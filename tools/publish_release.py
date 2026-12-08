@@ -155,7 +155,9 @@ def build_release_apk(vmeta):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build and publish Classic Goat Pro release or hot-patch to GitHub Releases.")
+    parser = argparse.ArgumentParser(
+        description="Build and publish Classic Goat Pro release or hot-patch to GitHub Releases. (For full Git push + APK + Release + Markdown log, use tools/ship_release.py.)"
+    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--patch", action="store_true", help="Build and publish a lightweight hot-patch zip")
     mode.add_argument("--apk", action="store_true", help="Build and publish a full signed Release APK")

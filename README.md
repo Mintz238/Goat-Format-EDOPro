@@ -37,16 +37,26 @@ A bilingual (Vietnamese / English) Yu-Gi-Oh! **April 2005 Goat Format** single-p
    ./gradlew assembleRelease
    ```
 
-## Publishing Updates (GitHub Releases)
-Use `tools/publish_release.py` (requires `gh` CLI authenticated):
-- **Lightweight Hot-Patch** (UI, catalog, packs, campaign, decks, databases):
-  ```bash
-  python tools/publish_release.py --patch --version 1.0.1 --changelog-vi "..." --changelog-en "..."
-  ```
-- **Full Signed APK Release**:
-  ```bash
-  python tools/publish_release.py --apk --version 1.1.0 --changelog-vi "..." --changelog-en "..."
-  ```
+## Publishing Updates (GitHub + APK + Release + Markdown Log)
+Use the all-in-one automation tool (`tools/ship_release.py` or double-click `Ship-Release.bat`) whenever you finish a task. It automatically bumps `version.json`, builds the Lobby UI + signed Release APK (and Hot-Patch zip when native/Java code did not change), updates `RELEASES.md` and `docs/releases/v<ver>.md`, audits and pushes to `origin/main`, and publishes the GitHub Release + `update_manifest.json`:
+
+```bash
+# Auto-detect mode (recommended): builds APK + Hot-Patch if UI/data changed, or full APK if Java/C++/C# changed
+python tools/ship_release.py --summary "Add Toon Table of Contents" --notes-vi "Thêm lá Toon Table of Contents" --notes-en "Added Toon Table of Contents"
+
+# Lightweight Hot-Patch only (skip rebuilding APK)
+python tools/ship_release.py --mode patch-only --summary "Fix card text"
+
+# Force full APK bump
+python tools/ship_release.py --mode apk --bump minor --summary "Engine update"
+
+# Preview without modifying files or pushing
+python tools/ship_release.py --dry-run --summary "Preview"
+```
+
+See [RELEASES.md](RELEASES.md) for the full release history.
+
+(For standalone GitHub Release asset uploads without git commit/Markdown logging, `tools/publish_release.py` is also available.)
 
 ## Upstream Credits & Licenses
 This project is a fork and modification of the following open-source projects:
