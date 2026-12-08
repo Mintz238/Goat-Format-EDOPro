@@ -1,0 +1,357 @@
+{
+  "41356846": {
+    "base_id": 41356845,
+    "name_en": "Acid Trap Hole",
+    "tier": "S"
+  },
+  "89631140": {
+    "base_id": 89631139,
+    "name_en": "Blue-Eyes White Dragon",
+    "tier": "SS"
+  },
+  "89631141": {
+    "base_id": 89631139,
+    "name_en": "Blue-Eyes White Dragon",
+    "tier": "SS"
+  },
+  "89631142": {
+    "base_id": 89631139,
+    "name_en": "Blue-Eyes White Dragon",
+    "tier": "SS"
+  },
+  "89631143": {
+    "base_id": 89631139,
+    "name_en": "Blue-Eyes White Dragon",
+    "tier": "SSS"
+  },
+  "89631144": {
+    "base_id": 89631139,
+    "name_en": "Blue-Eyes White Dragon",
+    "tier": "SSS"
+  },
+  "89631145": {
+    "base_id": 89631139,
+    "name_en": "Blue-Eyes White Dragon",
+    "tier": "SSS"
+  },
+  "89631146": {
+    "base_id": 89631139,
+    "name_en": "Blue-Eyes White Dragon",
+    "tier": "SSS"
+  },
+  "78193832": {
+    "base_id": 78193831,
+    "name_en": "Buster Blader",
+    "tier": "SS"
+  },
+  "91152257": {
+    "base_id": 91152256,
+    "name_en": "Celtic Guardian",
+    "tier": "S"
+  },
+  "91152258": {
+    "base_id": 91152256,
+    "name_en": "Celtic Guardian",
+    "tier": "SS"
+  },
+  "46986420": {
+    "base_id": 46986414,
+    "name_en": "Dark Magician",
+    "tier": "SS"
+  },
+  "46986421": {
+    "base_id": 46986414,
+    "name_en": "Dark Magician",
+    "tier": "SS"
+  },
+  "46986415": {
+    "base_id": 46986414,
+    "name_en": "Dark Magician",
+    "tier": "SS"
+  },
+  "46986416": {
+    "base_id": 46986414,
+    "name_en": "Dark Magician",
+    "tier": "SS"
+  },
+  "46986417": {
+    "base_id": 46986414,
+    "name_en": "Dark Magician",
+    "tier": "SSS"
+  },
+  "46986418": {
+    "base_id": 46986414,
+    "name_en": "Dark Magician",
+    "tier": "SSS"
+  },
+  "46986419": {
+    "base_id": 46986414,
+    "name_en": "Dark Magician",
+    "tier": "SSS"
+  },
+  "36996508": {
+    "base_id": 46986414,
+    "name_en": "Dark Magician",
+    "tier": "SSS"
+  },
+  "38033122": {
+    "base_id": 38033121,
+    "name_en": "Dark Magician Girl",
+    "tier": "SS"
+  },
+  "38033123": {
+    "base_id": 38033121,
+    "name_en": "Dark Magician Girl",
+    "tier": "SS"
+  },
+  "38033124": {
+    "base_id": 38033121,
+    "name_en": "Dark Magician Girl",
+    "tier": "SSS"
+  },
+  "38033125": {
+    "base_id": 38033121,
+    "name_en": "Dark Magician Girl",
+    "tier": "SSS"
+  },
+  "38033126": {
+    "base_id": 38033121,
+    "name_en": "Dark Magician Girl",
+    "tier": "SSS"
+  },
+  "98502114": {
+    "base_id": 98502113,
+    "name_en": "Dark Paladin",
+    "tier": "SSS"
+  },
+  "98502115": {
+    "base_id": 98502113,
+    "name_en": "Dark Paladin",
+    "tier": "SSS"
+  },
+  "84257640": {
+    "base_id": 84257639,
+    "name_en": "Dian Keto the Cure Master",
+    "tier": "S"
+  },
+  "80193356": {
+    "base_id": 80193355,
+    "name_en": "Dramatic Rescue",
+    "tier": "S"
+  },
+  "81172177": {
+    "base_id": 81172176,
+    "name_en": "Fiend Comedian",
+    "tier": "S"
+  },
+  "73134082": {
+    "base_id": 73134081,
+    "name_en": "Final Flame",
+    "tier": "S"
+  },
+  "45231178": {
+    "base_id": 45231177,
+    "name_en": "Flame Swordsman",
+    "tier": "S"
+  },
+  "6368039": {
+    "base_id": 6368038,
+    "name_en": "Gaia The Fierce Knight",
+    "tier": "S"
+  },
+  "69140099": {
+    "base_id": 69140098,
+    "name_en": "Gemini Elf",
+    "tier": "S"
+  },
+  "31122091": {
+    "base_id": 31122090,
+    "name_en": "Gyakutenno Megami",
+    "tier": "S"
+  },
+  "18144507": {
+    "base_id": 18144506,
+    "name_en": "Harpie's Feather Duster",
+    "tier": "SSS"
+  },
+  "77585514": {
+    "base_id": 77585513,
+    "name_en": "Jinzo",
+    "tier": "SSS"
+  },
+  "40640058": {
+    "base_id": 40640057,
+    "name_en": "Kuriboh",
+    "tier": "S"
+  },
+  "40640059": {
+    "base_id": 40640057,
+    "name_en": "Kuriboh",
+    "tier": "SS"
+  },
+  "97590748": {
+    "base_id": 97590747,
+    "name_en": "La Jinn the Mystical Genie of the Lamp",
+    "tier": "S"
+  },
+  "87322378": {
+    "base_id": 87322377,
+    "name_en": "Launcher Spider",
+    "tier": "S"
+  },
+  "68540059": {
+    "base_id": 68540058,
+    "name_en": "Metalmorph",
+    "tier": "S"
+  },
+  "32012842": {
+    "base_id": 32012841,
+    "name_en": "Millennium Shield",
+    "tier": "S"
+  },
+  "83764719": {
+    "base_id": 83764718,
+    "name_en": "Monster Reborn",
+    "tier": "SSS"
+  },
+  "83011278": {
+    "base_id": 83011277,
+    "name_en": "Mystic Tomato",
+    "tier": "S"
+  },
+  "19230408": {
+    "base_id": 19230407,
+    "name_en": "Offerings to the Doomed",
+    "tier": "S"
+  },
+  "39751094": {
+    "base_id": 39751093,
+    "name_en": "Otohime",
+    "tier": "S"
+  },
+  "27911550": {
+    "base_id": 27911549,
+    "name_en": "Parasite Paracide",
+    "tier": "S"
+  },
+  "27847700": {
+    "base_id": 24094653,
+    "name_en": "Polymerization",
+    "tier": "S"
+  },
+  "74677427": {
+    "base_id": 74677422,
+    "name_en": "Red-Eyes Black Dragon",
+    "tier": "SS"
+  },
+  "74677423": {
+    "base_id": 74677422,
+    "name_en": "Red-Eyes Black Dragon",
+    "tier": "SS"
+  },
+  "74677424": {
+    "base_id": 74677422,
+    "name_en": "Red-Eyes Black Dragon",
+    "tier": "SSS"
+  },
+  "74677425": {
+    "base_id": 74677422,
+    "name_en": "Red-Eyes Black Dragon",
+    "tier": "SSS"
+  },
+  "74677426": {
+    "base_id": 74677422,
+    "name_en": "Red-Eyes Black Dragon",
+    "tier": "SSS"
+  },
+  "64335805": {
+    "base_id": 64335804,
+    "name_en": "Red-Eyes Black Metal Dragon",
+    "tier": "SS"
+  },
+  "14878872": {
+    "base_id": 14878871,
+    "name_en": "Rescue Cat",
+    "tier": "S"
+  },
+  "83555667": {
+    "base_id": 83555666,
+    "name_en": "Ring of Destruction",
+    "tier": "SS"
+  },
+  "23401840": {
+    "base_id": 23401839,
+    "name_en": "Senju of the Thousand Hands",
+    "tier": "S"
+  },
+  "47852925": {
+    "base_id": 47852924,
+    "name_en": "Soul of the Pure",
+    "tier": "S"
+  },
+  "18807109": {
+    "base_id": 18807108,
+    "name_en": "Spellbinding Circle",
+    "tier": "S"
+  },
+  "70781053": {
+    "base_id": 70781052,
+    "name_en": "Summoned Skull",
+    "tier": "SS"
+  },
+  "70781054": {
+    "base_id": 70781052,
+    "name_en": "Summoned Skull",
+    "tier": "SSS"
+  },
+  "70781055": {
+    "base_id": 70781052,
+    "name_en": "Summoned Skull",
+    "tier": "SSS"
+  },
+  "90740330": {
+    "base_id": 90740329,
+    "name_en": "Taunt",
+    "tier": "S"
+  },
+  "84080939": {
+    "base_id": 84080938,
+    "name_en": "The Forgiving Maiden",
+    "tier": "S"
+  },
+  "41462084": {
+    "base_id": 41462083,
+    "name_en": "Thousand Dragon",
+    "tier": "SS"
+  },
+  "49791928": {
+    "base_id": 49791927,
+    "name_en": "Tiger Axe",
+    "tier": "S"
+  },
+  "15259704": {
+    "base_id": 15259703,
+    "name_en": "Toon World",
+    "tier": "S"
+  },
+  "35686188": {
+    "base_id": 35686187,
+    "name_en": "Tragedy",
+    "tier": "S"
+  },
+  "80604092": {
+    "base_id": 80604091,
+    "name_en": "Ultimate Offering",
+    "tier": "S"
+  },
+  "91998120": {
+    "base_id": 91998119,
+    "name_en": "XYZ-Dragon Cannon",
+    "tier": "SS"
+  },
+  "91998121": {
+    "base_id": 91998119,
+    "name_en": "XYZ-Dragon Cannon",
+    "tier": "SSS"
+  }
+}

@@ -1,0 +1,398 @@
+export type Language = 'vi' | 'en';
+export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
+export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
+
+export interface CardEntry {
+  id: number;
+  rule_alias: number;
+  alt_ids: number[];
+  alt_rarities?: Record<string, Rarity>;
+  name_en: string;
+  name_vi: string;
+  desc_en: string;
+  desc_vi: string;
+  type: number;
+  ygopro_type: string;
+  atk: number;
+  def: number;
+  level: number;
+  race: number;
+  attribute: number;
+  category?: number;
+  limit_strict: number;
+  limit_traditional: number;
+  pre_errata: boolean;
+  rarity: Rarity;
+  packs: string[];
+}
+
+export interface CatalogData {
+  total_unique: number;
+  total_artworks: number;
+  cards: CardEntry[];
+}
+
+export interface PackCardRef {
+  id: number;
+  rarity: Rarity;
+}
+
+export interface PackDef {
+  code: string;
+  name_en: string;
+  name_vi: string;
+  unlock_rank: number;
+  price: number;
+  cards_per_pack: number;
+  alt_art_chance: number;
+  card_count: number;
+  cards: PackCardRef[];
+}
+
+export interface RankDef {
+  rank: number;
+  name_en: string;
+  name_vi: string;
+  wins_to_advance: number;
+  unlock_packs: string[];
+}
+
+export interface StarterDef {
+  id: string;
+  name_en: string;
+  name_vi: string;
+  ydk: string;
+  main: number[];
+  extra: number[];
+  side: number[];
+}
+
+export interface CharacterDef {
+  id: string;
+  rank: number;
+  is_bonus_master: boolean;
+  name_en: string;
+  name_vi: string;
+  title_en: string;
+  title_vi: string;
+  archetype_en: string;
+  archetype_vi: string;
+  ace_card_id: number;
+  ace_card_name: string;
+  bot_ai: string;
+  difficulty: number;
+  reward_dp_single: number;
+  reward_dp_match: number;
+  quote_vi: string;
+  quote_en: string;
+  portrait: string;
+  deck_strict: string;
+  deck_traditional: string;
+  deck_main_strict?: number[];
+  deck_extra_strict?: number[];
+  deck_main_trad?: number[];
+  deck_extra_trad?: number[];
+  reward_pool_strict: number[];
+  reward_pool_traditional: number[];
+}
+
+export interface CampaignData {
+  ranks: RankDef[];
+  starters: StarterDef[];
+  characters: CharacterDef[];
+}
+
+export interface StaticGameData {
+  catalog: CatalogData;
+  packs: PackDef[];
+  campaign: CampaignData;
+}
+
+export interface DeckCardRef {
+  id: number;
+  finish: Finish;
+}
+
+export interface DeckData {
+  id: string;
+  name: string;
+  main: DeckCardRef[];
+  extra: DeckCardRef[];
+  side: DeckCardRef[];
+}
+
+export interface SettingsData {
+  language: Language;
+  allowForbidden: boolean;
+  sfxVolume: number;
+  bgmVolume: number;
+  duelMat: 'classic_stone' | 'duelist_kingdom' | 'battle_city' | 'pharaoh_temple' | 'ancient_tablet' | 'millennium_vault';
+  autoSaveReplay?: boolean;
+  autoCheckUpdate?: boolean;
+}
+
+export interface TraderOfferItem {
+  cardId: number;
+  purchased: boolean;
+}
+
+export interface TraderOfferState {
+  expiresAt: number;
+  items: TraderOfferItem[];
+}
+
+export interface CardDuelStat {
+  duels: number;
+  copiesUsed: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  lastUsedAt?: string;
+}
+
+export interface DeckDuelStat {
+  deckId: string;
+  deckName: string;
+  duels: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  lastUsedAt?: string;
+}
+
+export interface OpponentRecord {
+  duels: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  lastPlayedAt?: string;
+}
+
+export interface RecentMatchEntry {
+  timestamp: string;
+  opponentId: string;
+  opponentName: string;
+  deckName: string;
+  source: 'campaign' | 'free_duel';
+  matchMode: boolean;
+  winner: 'player' | 'bot' | 'draw' | 'surrender';
+  turns: number;
+  playerLp: number;
+  botLp: number;
+  damageDealt: number;
+  maxSingleHit: number;
+  durationSec: number;
+}
+
+export interface PlayerStats {
+  totalDraws: number;
+  totalSurrenders: number;
+  currentWinStreak: number;
+  bestWinStreak: number;
+  currentLossStreak: number;
+  campaignWins: number;
+  campaignLosses: number;
+  freeDuelWins: number;
+  freeDuelLosses: number;
+  matchModeWins: number;
+  matchModeLosses: number;
+  totalTurns: number;
+  totalDurationSec: number;
+  totalDamageDealt: number;
+  totalDamageTaken: number;
+  highestSingleHit: number;
+  fastestWinTurns: number;
+  longestDuelTurns: number;
+  perfectWins: number;
+  clutchWins: number;
+  blitzWins: number;
+  monstersSummoned: number;
+  spellsActivated: number;
+  trapsActivated: number;
+  monstersDestroyed: number;
+  cardsDrawn: number;
+  totalDpEarned: number;
+  totalDpSpent: number;
+  packsOpened: number;
+  traderPurchases: number;
+  cardStats: Record<string, CardDuelStat>;
+  deckStats: Record<string, DeckDuelStat>;
+  opponentStats: Record<string, OpponentRecord>;
+  recentMatches: RecentMatchEntry[];
+}
+
+export interface ProfileData {
+  slot: 1 | 2 | 3;
+  name: string;
+  starterId: string;
+  dp: number;
+  rank: number;
+  rankWins: Record<number, number>;
+  totalWins: number;
+  totalLosses: number;
+  characterWins: Record<string, number>;
+  campaignCleared?: Record<string, boolean>;
+  inventory: Record<string, number>; // "<cardId>:<finish>" -> count (1..3)
+  decks: DeckData[];
+  activeDeckId: string;
+  settings: SettingsData;
+  traderOffer?: TraderOfferState;
+  redeemedCodes?: string[];
+  stats?: PlayerStats;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DuelResult {
+  winner: 'player' | 'bot' | 'draw' | 'surrender';
+  reason: string;
+  player_wins: number;
+  bot_wins: number;
+  player_lp: number;
+  bot_lp: number;
+  turns: number;
+  damage_dealt: number;
+  damage_taken: number;
+  max_single_hit: number;
+  duration_sec?: number;
+  monsters_summoned?: number;
+  spells_activated?: number;
+  traps_activated?: number;
+  monsters_destroyed?: number;
+  cards_drawn?: number;
+  replay_file: string;
+}
+
+export interface ReplayEntry {
+  name: string;
+  path: string;
+  size: number;
+  mtimeMs: number;
+  opponent?: string;
+  winner?: string;
+  turns?: number;
+  playerLp?: number;
+  botLp?: number;
+}
+
+export interface PulledCard {
+  id: number;
+  baseId: number;
+  finish: Finish;
+  rarity: Rarity;
+  isAltArt: boolean;
+  isNew: boolean;
+  refundedDp: number;
+  fromOpponent?: boolean;
+}
+
+export interface InstalledVersionInfo {
+  platform: 'android' | 'desktop';
+  repo: string;
+  releasesUrl: string;
+  appVersionCode: number;
+  appVersionName: string;
+  contentVersion: number;
+  displayVersion: string;
+  canInstallPackages: boolean;
+}
+
+export interface RemoteUpdateManifest {
+  versionName?: string;
+  appVersionCode?: number;
+  minAppVersionCode?: number;
+  contentVersion?: number;
+  releaseUrl?: string;
+  changelog?: { vi?: string; en?: string };
+  apk?: { url: string; fileName: string; size?: number; sha256?: string };
+  patch?: { url: string; fileName: string; size?: number; sha256?: string };
+}
+
+export interface UpdateCheckResult {
+  ok: boolean;
+  error?: string;
+  checkedAt: number;
+  installed: InstalledVersionInfo;
+  remote?: RemoteUpdateManifest;
+  updateAvailable: boolean;
+  updateType: 'none' | 'patch' | 'apk';
+  downloadUrl: string;
+  fileName: string;
+  fileSize: number;
+  sha256: string;
+  changelogVi: string;
+  changelogEn: string;
+  releaseUrl: string;
+  targetContentVersion?: number;
+  targetVersionName?: string;
+}
+
+export interface UpdateProgressEvent {
+  phase: 'downloading' | 'verifying' | 'applying' | 'installing' | 'permission' | 'done' | 'cancelled' | 'error';
+  percent: number;
+  downloaded: number;
+  total: number;
+  message: string;
+  needsReload: boolean;
+}
+
+export type AppScreen =
+  | 'info'
+  | 'campaign'
+  | 'free_duel'
+  | 'shop'
+  | 'trader'
+  | 'deck_builder'
+  | 'album'
+  | 'replays'
+  | 'settings'
+  | 'update';
+
+declare global {
+  interface Window {
+    goatAPI: {
+      loadStaticData: () => Promise<StaticGameData>;
+      listProfiles: () => Promise<(ProfileData | null)[]>;
+      saveProfile: (slot: 1 | 2 | 3, data: ProfileData) => Promise<boolean>;
+      deleteProfile: (slot: 1 | 2 | 3) => Promise<boolean>;
+      listCustomBgm: () => Promise<string[]>;
+      launchDuel: (payload: {
+        slot: number;
+        language: Language;
+        playerName: string;
+        mainIds: number[];
+        extraIds: number[];
+        sideIds: number[];
+        botName: string;
+        botDeck: string;
+        botAi: string;
+        botDifficulty: number;
+        matchMode: boolean;
+        allowForbidden: boolean;
+        duelMat: string;
+        autoSaveReplay?: boolean;
+      }) => Promise<DuelResult>;
+      listReplays: () => Promise<ReplayEntry[]>;
+      playReplay: (payload: { file: string; language: Language }) => Promise<boolean>;
+      deleteReplay: (file: string) => Promise<boolean>;
+      deleteAllReplays: () => Promise<boolean>;
+      openFolder: (kind: 'bgm' | 'replays') => Promise<boolean>;
+      getVersionInfo?: () => Promise<InstalledVersionInfo>;
+      checkForUpdate?: () => Promise<UpdateCheckResult>;
+      startUpdate?: (
+        payload: {
+          updateType: 'patch' | 'apk';
+          downloadUrl: string;
+          fileName: string;
+          sha256?: string;
+          targetContentVersion?: number;
+          targetVersionName?: string;
+        },
+        onProgress: (ev: UpdateProgressEvent) => void
+      ) => Promise<UpdateProgressEvent>;
+      cancelUpdate?: () => void;
+      reloadLobby?: () => void;
+      openExternalUrl?: (url: string) => Promise<boolean>;
+    };
+  }
+}

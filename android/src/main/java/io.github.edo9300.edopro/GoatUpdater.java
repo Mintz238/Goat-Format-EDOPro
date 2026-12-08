@@ -1,0 +1,603 @@
+package io.github.edo9300.edopro;
+
+import android.content.Context;
+import android.os.Build;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+public class GoatUpdater {
+    private static final String TAG = "GoatUpdater";
+    private static final String MANIFEST_PRIMARY_URL =
+            "https://github.com/" + BuildConfig.UPDATE_REPO + "/releases/latest/download/update_manifest.json";
+    private static final String API_FALLBACK_URL =
+            "https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest";
+    private static final String RELEASES_PAGE_URL =
+            "https://github.com/" + BuildConfig.UPDATE_REPO + "/releases";
+
+    public interface ProgressCallback {
+        void onProgress(JSONObject event);
+        void onApkReady(File apkFile);
+    }
+
+    private final Context ctx;
+    private final AtomicBoolean cancelled = new AtomicBoolean(false);
+    private final AtomicBoolean running = new AtomicBoolean(false);
+
+    public GoatUpdater(Context ctx) {
+        this.ctx = ctx.getApplicationContext();
+    }
+
+    public boolean canInstallPackages() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
+        return ctx.getPackageManager().canRequestPackageInstalls();
+    }
+
+    public JSONObject getInstalledInfo(File goatDir) {
+        JSONObject out = new JSONObject();
+        try {
+            int localContentVer = BuildConfig.CONTENT_VERSION;
+            File cvFile = new File(goatDir, "content_version.txt");
+            if (cvFile.exists()) {
+                try {
+                    int parsed = Integer.parseInt(readUtf8(cvFile).trim());
+                    if (parsed > localContentVer) localContentVer = parsed;
+                } catch (Exception ignored) {}
+            }
+
+            String displayVer = BuildConfig.VERSION_NAME;
+            File cvNameFile = new File(goatDir, "content_version_name.txt");
+            if (localContentVer > BuildConfig.CONTENT_VERSION && cvNameFile.exists()) {
+                String n = readUtf8(cvNameFile).trim();
+                if (!n.isEmpty()) displayVer = n;
+            }
+
+            out.put("platform", "android");
+            out.put("repo", BuildConfig.UPDATE_REPO);
+            out.put("releasesUrl", RELEASES_PAGE_URL);
+            out.put("appVersionCode", BuildConfig.VERSION_CODE);
+            out.put("appVersionName", BuildConfig.VERSION_NAME);
+            out.put("contentVersion", localContentVer);
+            out.put("displayVersion", displayVer);
+            out.put("canInstallPackages", canInstallPackages());
+        } catch (Exception e) {
+            Log.e(TAG, "getInstalledInfo failed", e);
+        }
+        return out;
+    }
+
+    public JSONObject checkForUpdate(File goatDir) {
+        JSONObject res = new JSONObject();
+        JSONObject installed = getInstalledInfo(goatDir);
+        try {
+            res.put("installed", installed);
+            res.put("checkedAt", System.currentTimeMillis());
+
+            JSONObject manifest = fetchRemoteManifest();
+            if (manifest == null) {
+                res.put("ok", false);
+                res.put("error", "Could not fetch update manifest from GitHub Releases.");
+                res.put("updateAvailable", false);
+                res.put("updateType", "none");
+                return res;
+            }
+
+            int localAppCode = installed.optInt("appVersionCode", BuildConfig.VERSION_CODE);
+            int localContentVer = installed.optInt("contentVersion", BuildConfig.CONTENT_VERSION);
+
+            int remoteAppCode = manifest.optInt("appVersionCode", 0);
+            int remoteMinAppCode = manifest.optInt("minAppVersionCode", 0);
+            int remoteContentVer = manifest.optInt("contentVersion", 0);
+            String remoteVerName = manifest.optString("versionName", "");
+            String releaseUrl = manifest.optString("releaseUrl", RELEASES_PAGE_URL);
+
+            String changelogVi = "";
+            String changelogEn = "";
+            JSONObject ch = manifest.optJSONObject("changelog");
+            if (ch != null) {
+                changelogVi = ch.optString("vi", "");
+                changelogEn = ch.optString("en", "");
+            } else {
+                changelogVi = manifest.optString("changelogVi", "");
+                changelogEn = manifest.optString("changelogEn", "");
+            }
+
+            JSONObject apkObj = manifest.optJSONObject("apk");
+            JSONObject patchObj = manifest.optJSONObject("patch");
+
+            String apkUrl = apkObj != null ? apkObj.optString("url", "") : "";
+            String apkName = apkObj != null ? apkObj.optString("fileName", "ClassicGoatPro-update.apk") : "";
+            long apkSize = apkObj != null ? apkObj.optLong("size", 0L) : 0L;
+            String apkSha = apkObj != null ? apkObj.optString("sha256", "") : "";
+
+            String patchUrl = patchObj != null ? patchObj.optString("url", "") : "";
+            String patchName = patchObj != null ? patchObj.optString("fileName", "goat_patch.zip") : "";
+            long patchSize = patchObj != null ? patchObj.optLong("size", 0L) : 0L;
+            String patchSha = patchObj != null ? patchObj.optString("sha256", "") : "";
+
+            boolean updateAvailable = false;
+            String updateType = "none";
+            String dlUrl = "";
+            String fileName = "";
+            long fileSize = 0L;
+            String sha256 = "";
+
+            boolean requiresApk = (remoteAppCode > localAppCode) || (remoteMinAppCode > localAppCode);
+            if (requiresApk && !apkUrl.isEmpty()) {
+                updateAvailable = true;
+                updateType = "apk";
+                dlUrl = apkUrl;
+                fileName = apkName;
+                fileSize = apkSize;
+                sha256 = apkSha;
+            } else if (remoteContentVer > localContentVer && !patchUrl.isEmpty()) {
+                updateAvailable = true;
+                updateType = "patch";
+                dlUrl = patchUrl;
+                fileName = patchName;
+                fileSize = patchSize;
+                sha256 = patchSha;
+            } else if (remoteContentVer > localContentVer && !apkUrl.isEmpty()) {
+                updateAvailable = true;
+                updateType = "apk";
+                dlUrl = apkUrl;
+                fileName = apkName;
+                fileSize = apkSize;
+                sha256 = apkSha;
+            }
+
+            res.put("ok", true);
+            res.put("remote", manifest);
+            res.put("updateAvailable", updateAvailable);
+            res.put("updateType", updateType);
+            res.put("downloadUrl", dlUrl);
+            res.put("fileName", fileName);
+            res.put("fileSize", fileSize);
+            res.put("sha256", sha256);
+            res.put("changelogVi", changelogVi);
+            res.put("changelogEn", changelogEn);
+            res.put("releaseUrl", releaseUrl);
+            res.put("targetContentVersion", remoteContentVer);
+            res.put("targetVersionName", remoteVerName);
+            return res;
+        } catch (Exception e) {
+            Log.e(TAG, "checkForUpdate failed", e);
+            try {
+                res.put("ok", false);
+                res.put("error", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                res.put("updateAvailable", false);
+                res.put("updateType", "none");
+            } catch (Exception ignored) {}
+            return res;
+        }
+    }
+
+    public void cancelUpdate() {
+        cancelled.set(true);
+    }
+
+    public void startUpdate(
+            final File goatDir,
+            final String updateType,
+            final String downloadUrl,
+            final String fileName,
+            final String expectedSha256,
+            final int targetContentVersion,
+            final String targetVersionName,
+            final ProgressCallback cb
+    ) {
+        if (!running.compareAndSet(false, true)) {
+            emit(cb, "error", 0, 0, 0, "An update is already in progress.", false);
+            return;
+        }
+        cancelled.set(false);
+
+        new Thread(() -> {
+            File partFile = null;
+            try {
+                if (downloadUrl == null || downloadUrl.trim().isEmpty()) {
+                    throw new IOException("Missing download URL");
+                }
+                String safeName = sanitizeFileName(fileName, "apk".equals(updateType) ? "ClassicGoatPro-update.apk" : "goat_patch.zip");
+                File updatesDir = new File(ctx.getCacheDir(), "updates");
+                updatesDir.mkdirs();
+                cleanOldFiles(updatesDir, safeName);
+
+                partFile = new File(updatesDir, safeName + ".part");
+                File finalFile = new File(updatesDir, safeName);
+                if (partFile.exists()) partFile.delete();
+                if (finalFile.exists()) finalFile.delete();
+
+                emit(cb, "downloading", 0, 0, 0, "Connecting...", false);
+
+                HttpURLConnection conn = openWithRedirects(downloadUrl, 60000);
+                int code = conn.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    conn.disconnect();
+                    throw new IOException("HTTP " + code + " while downloading update");
+                }
+
+                long totalBytes = conn.getContentLengthLong();
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                long downloaded = 0L;
+                long lastEmit = 0L;
+                byte[] buf = new byte[32768];
+
+                try (InputStream is = new BufferedInputStream(conn.getInputStream());
+                     FileOutputStream fos = new FileOutputStream(partFile)) {
+                    int n;
+                    while ((n = is.read(buf)) > 0) {
+                        if (cancelled.get()) {
+                            throw new CancelledException();
+                        }
+                        fos.write(buf, 0, n);
+                        digest.update(buf, 0, n);
+                        downloaded += n;
+
+                        long now = System.currentTimeMillis();
+                        if (now - lastEmit >= 150) {
+                            int pct = totalBytes > 0 ? (int) Math.min(99, (downloaded * 100L) / totalBytes) : 0;
+                            emit(cb, "downloading", pct, downloaded, totalBytes, "", false);
+                            lastEmit = now;
+                        }
+                    }
+                    fos.getFD().sync();
+                } finally {
+                    conn.disconnect();
+                }
+
+                if (cancelled.get()) throw new CancelledException();
+
+                emit(cb, "verifying", 100, downloaded, totalBytes > 0 ? totalBytes : downloaded, "Verifying SHA-256...", false);
+                String actualSha = bytesToHex(digest.digest());
+                if (expectedSha256 != null && !expectedSha256.trim().isEmpty()) {
+                    if (!actualSha.equalsIgnoreCase(expectedSha256.trim())) {
+                        throw new IOException("SHA-256 mismatch (expected " + expectedSha256 + ", got " + actualSha + ")");
+                    }
+                }
+
+                if ("patch".equalsIgnoreCase(updateType)) {
+                    emit(cb, "applying", 100, downloaded, totalBytes > 0 ? totalBytes : downloaded, "Applying patch...", false);
+                    applyPatchZip(partFile, goatDir, targetContentVersion, targetVersionName);
+                    partFile.delete();
+                    emit(cb, "done", 100, downloaded, totalBytes > 0 ? totalBytes : downloaded, "Patch applied!", true);
+                } else {
+                    if (!partFile.renameTo(finalFile)) {
+                        copyFile(partFile, finalFile);
+                        partFile.delete();
+                    }
+                    emit(cb, "installing", 100, downloaded, totalBytes > 0 ? totalBytes : downloaded, "Opening Android installer...", false);
+                    cb.onApkReady(finalFile);
+                }
+            } catch (CancelledException ce) {
+                if (partFile != null && partFile.exists()) partFile.delete();
+                emit(cb, "cancelled", 0, 0, 0, "Update cancelled.", false);
+            } catch (Exception e) {
+                Log.e(TAG, "startUpdate failed", e);
+                if (partFile != null && partFile.exists()) partFile.delete();
+                emit(cb, "error", 0, 0, 0, e.getMessage() != null ? e.getMessage() : "Update failed", false);
+            } finally {
+                running.set(false);
+            }
+        }, "GoatUpdaterThread").start();
+    }
+
+    private void applyPatchZip(File zipFile, File goatDir, int targetContentVersion, String targetVersionName) throws IOException {
+        File stagingLobby = new File(goatDir, "lobby_patch_staging");
+        deleteRecursive(stagingLobby);
+        boolean hasLobbyPatch = false;
+        String goatCanon = goatDir.getCanonicalPath();
+        String lobbyCanon = stagingLobby.getCanonicalPath();
+
+        byte[] buf = new byte[65536];
+        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile)))) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                if (cancelled.get()) throw new CancelledException();
+                String rawName = entry.getName().replace('\\', '/').replaceFirst("^/+", "");
+                if (rawName.isEmpty() || rawName.contains("..")) {
+                    zis.closeEntry();
+                    continue;
+                }
+                // Hard safety guard: never overwrite user saves or replays
+                if (rawName.equals("saves") || rawName.startsWith("saves/")) {
+                    zis.closeEntry();
+                    continue;
+                }
+
+                if (rawName.equals("lobby") || rawName.startsWith("lobby/")) {
+                    String sub = rawName.length() > 6 ? rawName.substring(6) : "";
+                    if (sub.isEmpty()) {
+                        if (entry.isDirectory()) stagingLobby.mkdirs();
+                        zis.closeEntry();
+                        continue;
+                    }
+                    File out = new File(stagingLobby, sub);
+                    if (!out.getCanonicalPath().startsWith(lobbyCanon)) {
+                        throw new IOException("Zip traversal in lobby/: " + rawName);
+                    }
+                    hasLobbyPatch = true;
+                    if (entry.isDirectory()) {
+                        out.mkdirs();
+                    } else {
+                        File parent = out.getParentFile();
+                        if (parent != null) parent.mkdirs();
+                        try (FileOutputStream fos = new FileOutputStream(out)) {
+                            int n;
+                            while ((n = zis.read(buf)) > 0) fos.write(buf, 0, n);
+                        }
+                    }
+                } else {
+                    File out = new File(goatDir, rawName);
+                    if (!out.getCanonicalPath().startsWith(goatCanon)) {
+                        throw new IOException("Zip traversal: " + rawName);
+                    }
+                    if (entry.isDirectory()) {
+                        out.mkdirs();
+                    } else {
+                        File parent = out.getParentFile();
+                        if (parent != null) parent.mkdirs();
+                        File tmp = new File(parent, out.getName() + ".tmp");
+                        try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                            int n;
+                            while ((n = zis.read(buf)) > 0) fos.write(buf, 0, n);
+                        }
+                        if (out.exists()) out.delete();
+                        if (!tmp.renameTo(out)) {
+                            copyFile(tmp, out);
+                            tmp.delete();
+                        }
+                    }
+                }
+                zis.closeEntry();
+            }
+        }
+
+        if (hasLobbyPatch) {
+            writeUtf8(new File(stagingLobby, "apk_version_code.txt"), BuildConfig.VERSION_CODE + "\n");
+            File activeLobbyPatch = new File(goatDir, "lobby_patch");
+            deleteRecursive(activeLobbyPatch);
+            if (!stagingLobby.renameTo(activeLobbyPatch)) {
+                throw new IOException("Failed activating lobby_patch");
+            }
+        } else {
+            deleteRecursive(stagingLobby);
+        }
+
+        if (targetContentVersion > 0) {
+            writeUtf8(new File(goatDir, "content_version.txt"), targetContentVersion + "\n");
+        }
+        if (targetVersionName != null && !targetVersionName.trim().isEmpty()) {
+            writeUtf8(new File(goatDir, "content_version_name.txt"), targetVersionName.trim() + "\n");
+        }
+    }
+
+    private JSONObject fetchRemoteManifest() {
+        try {
+            String raw = fetchTextUrl(MANIFEST_PRIMARY_URL, 20000, false);
+            if (raw != null && !raw.trim().isEmpty()) {
+                return new JSONObject(raw);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Primary manifest fetch failed, trying GitHub API fallback: " + e.getMessage());
+        }
+
+        try {
+            String apiRaw = fetchTextUrl(API_FALLBACK_URL, 20000, true);
+            if (apiRaw == null || apiRaw.trim().isEmpty()) return null;
+            JSONObject rel = new JSONObject(apiRaw);
+            JSONArray assets = rel.optJSONArray("assets");
+            String manifestAssetUrl = "";
+            String apkUrl = "";
+            String apkName = "";
+            long apkSize = 0L;
+
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    String name = a.optString("name", "");
+                    String dl = a.optString("browser_download_url", "");
+                    if ("update_manifest.json".equalsIgnoreCase(name) && !dl.isEmpty()) {
+                        manifestAssetUrl = dl;
+                    } else if (name.toLowerCase(Locale.US).endsWith(".apk") && !dl.isEmpty()) {
+                        apkUrl = dl;
+                        apkName = name;
+                        apkSize = a.optLong("size", 0L);
+                    }
+                }
+            }
+
+            if (!manifestAssetUrl.isEmpty()) {
+                String mRaw = fetchTextUrl(manifestAssetUrl, 20000, false);
+                if (mRaw != null && !mRaw.trim().isEmpty()) {
+                    return new JSONObject(mRaw);
+                }
+            }
+
+            if (!apkUrl.isEmpty()) {
+                String tag = rel.optString("tag_name", "").replaceFirst("^v", "");
+                JSONObject synth = new JSONObject();
+                synth.put("versionName", tag.isEmpty() ? rel.optString("name", "1.0.0") : tag);
+                synth.put("appVersionCode", parseTagToCode(tag));
+                synth.put("minAppVersionCode", 1);
+                synth.put("contentVersion", parseTagToCode(tag));
+                synth.put("releaseUrl", rel.optString("html_url", RELEASES_PAGE_URL));
+                JSONObject ch = new JSONObject();
+                ch.put("vi", rel.optString("body", ""));
+                ch.put("en", rel.optString("body", ""));
+                synth.put("changelog", ch);
+                JSONObject apk = new JSONObject();
+                apk.put("url", apkUrl);
+                apk.put("fileName", apkName);
+                apk.put("size", apkSize);
+                apk.put("sha256", "");
+                synth.put("apk", apk);
+                return synth;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "GitHub API fallback failed", e);
+        }
+        return null;
+    }
+
+    private static int parseTagToCode(String tag) {
+        try {
+            String[] parts = tag.split("\\.");
+            if (parts.length == 3) {
+                int maj = Integer.parseInt(parts[0].replaceAll("\\D", ""));
+                int min = Integer.parseInt(parts[1].replaceAll("\\D", ""));
+                int pat = Integer.parseInt(parts[2].replaceAll("\\D", ""));
+                return Math.max(1, maj * 10000 + min * 100 + pat);
+            }
+        } catch (Exception ignored) {}
+        return 1;
+    }
+
+    private String fetchTextUrl(String urlStr, int readTimeoutMs, boolean githubApi) throws IOException {
+        HttpURLConnection conn = openWithRedirects(urlStr, readTimeoutMs, githubApi);
+        try {
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) {
+                throw new IOException("HTTP " + code + " for " + urlStr);
+            }
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            try (InputStream is = new BufferedInputStream(conn.getInputStream())) {
+                int n;
+                while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+            }
+            return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    private HttpURLConnection openWithRedirects(String urlStr, int readTimeoutMs) throws IOException {
+        return openWithRedirects(urlStr, readTimeoutMs, false);
+    }
+
+    private HttpURLConnection openWithRedirects(String urlStr, int readTimeoutMs, boolean githubApi) throws IOException {
+        String current = urlStr;
+        for (int hops = 0; hops < 6; hops++) {
+            HttpURLConnection conn = (HttpURLConnection) new URL(current).openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(readTimeoutMs);
+            conn.setRequestProperty("User-Agent", "ClassicGoatPro-Android/" + BuildConfig.VERSION_NAME);
+            if (githubApi) {
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+            }
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_PERM
+                    || code == HttpURLConnection.HTTP_MOVED_TEMP
+                    || code == HttpURLConnection.HTTP_SEE_OTHER
+                    || code == 307
+                    || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.isEmpty()) {
+                    throw new IOException("Redirect without Location header");
+                }
+                current = new URL(new URL(current), loc).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new IOException("Too many redirects");
+    }
+
+    private static void emit(ProgressCallback cb, String phase, int percent, long downloaded, long total, String message, boolean needsReload) {
+        try {
+            JSONObject ev = new JSONObject();
+            ev.put("phase", phase);
+            ev.put("percent", percent);
+            ev.put("downloaded", downloaded);
+            ev.put("total", total);
+            ev.put("message", message);
+            ev.put("needsReload", needsReload);
+            cb.onProgress(ev);
+        } catch (Exception ignored) {}
+    }
+
+    private static String sanitizeFileName(String name, String fallback) {
+        if (name == null || name.trim().isEmpty()) return fallback;
+        String clean = new File(name).getName().replaceAll("[^A-Za-z0-9._-]", "_");
+        return clean.isEmpty() ? fallback : clean;
+    }
+
+    private static void cleanOldFiles(File dir, String keepName) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (!f.getName().equals(keepName) && !f.getName().equals(keepName + ".part")) {
+                deleteRecursive(f);
+            }
+        }
+    }
+
+    private static void deleteRecursive(File f) {
+        if (f == null || !f.exists()) return;
+        if (f.isDirectory()) {
+            File[] children = f.listFiles();
+            if (children != null) {
+                for (File c : children) deleteRecursive(c);
+            }
+        }
+        f.delete();
+    }
+
+    private static String bytesToHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+            sb.append(Character.forDigit(b & 0xF, 16));
+        }
+        return sb.toString();
+    }
+
+    private static void copyFile(File src, File dst) throws IOException {
+        byte[] buf = new byte[65536];
+        try (FileInputStream fis = new FileInputStream(src);
+             FileOutputStream fos = new FileOutputStream(dst)) {
+            int n;
+            while ((n = fis.read(buf)) > 0) fos.write(buf, 0, n);
+        }
+    }
+
+    private static String readUtf8(File f) throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        try (FileInputStream fis = new FileInputStream(f)) {
+            int n;
+            while ((n = fis.read(buf)) > 0) bos.write(buf, 0, n);
+        }
+        return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    private static void writeUtf8(File f, String content) throws IOException {
+        File parent = f.getParentFile();
+        if (parent != null) parent.mkdirs();
+        try (FileOutputStream fos = new FileOutputStream(f)) {
+            fos.write(content.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private static class CancelledException extends IOException {}
+}

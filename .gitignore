@@ -1,0 +1,55 @@
+# Secrets, signing keys, local environment
+*.jks
+*.keystore
+android/local.properties
+.env
+.env.*
+
+# Build outputs & binaries
+*.apk
+*.aab
+release_stage/
+android/build/
+android/obj/
+android/deps/
+android/libs/
+android/.gradle/
+android/release/
+android/bugreports/
+android/src/main/assets/goat_data.zip
+android/src/main/assets/windbot_*.zip
+android/src/main/assets/lobby/
+android_stage/
+
+# Web & Electron dependencies / builds
+app/node_modules/
+app/dist/
+app/dist-electron/
+
+# Raw downloaded databases & third-party toolchains
+data/raw/
+tools/jdk21/
+tools/bin/
+.xwin-cache/
+
+# Engine build outputs & regenerated runtime assets
+engine/edopro/bin/
+engine/edopro/obj/
+engine/edopro/subprojects/
+engine/windbot/net8/
+engine/windbot/bin/
+engine/windbot/obj/
+engine/runtime/*
+!engine/runtime/fonts/
+!engine/runtime/config/
+!engine/runtime/strings_en.conf
+!engine/runtime/strings_vi.conf
+!engine/runtime/rarity_tiers.txt
+
+# User saves, replays, logs & caches
+saves/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db

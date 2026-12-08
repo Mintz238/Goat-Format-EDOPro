@@ -1,0 +1,173 @@
+import {
+  DuelResult,
+  InstalledVersionInfo,
+  ProfileData,
+  ReplayEntry,
+  StaticGameData,
+  UpdateCheckResult,
+  UpdateProgressEvent,
+} from '../types';
+
+interface NativeBridge {
+  loadStaticData(): string;
+  listProfiles(): string;
+  saveProfile(slot: number, json: string): boolean;
+  deleteProfile(slot: number): boolean;
+  listCustomBgm(): string;
+  listReplays(): string;
+  deleteReplay(fileName: string): boolean;
+  deleteAllReplays(): boolean;
+  openFolder(kind: string): boolean;
+  launchDuel(payloadJson: string): void;
+  playReplay(payloadJson: string): void;
+  getVersionInfo?(): string;
+  checkForUpdate?(): void;
+  startUpdate?(payloadJson: string): void;
+  cancelUpdate?(): void;
+  reloadLobby?(): void;
+  openExternalUrl?(url: string): boolean;
+}
+
+declare global {
+  interface Window {
+    AndroidGoatBridge?: NativeBridge;
+    __onGoatDuelComplete?: (result: DuelResult) => void;
+    __onGoatReplayComplete?: (ok: boolean) => void;
+    __onGoatUpdateCheck?: (result: UpdateCheckResult) => void;
+    __onGoatUpdateProgress?: (event: UpdateProgressEvent) => void;
+  }
+}
+
+export function installAndroidBridgeIfNeeded() {
+  if (window.goatAPI || !window.AndroidGoatBridge) return;
+  const bridge = window.AndroidGoatBridge;
+
+  window.goatAPI = {
+    loadStaticData: async (): Promise<StaticGameData> => {
+      return JSON.parse(bridge.loadStaticData());
+    },
+    listProfiles: async (): Promise<(ProfileData | null)[]> => {
+      return JSON.parse(bridge.listProfiles());
+    },
+    saveProfile: async (slot, data): Promise<boolean> => {
+      return bridge.saveProfile(slot, JSON.stringify(data));
+    },
+    deleteProfile: async (slot): Promise<boolean> => {
+      return bridge.deleteProfile(slot);
+    },
+    listCustomBgm: async (): Promise<string[]> => {
+      return JSON.parse(bridge.listCustomBgm());
+    },
+    listReplays: async (): Promise<ReplayEntry[]> => {
+      return JSON.parse(bridge.listReplays());
+    },
+    deleteReplay: async (file): Promise<boolean> => {
+      return typeof bridge.deleteReplay === 'function' ? bridge.deleteReplay(file) : false;
+    },
+    deleteAllReplays: async (): Promise<boolean> => {
+      return typeof bridge.deleteAllReplays === 'function' ? bridge.deleteAllReplays() : false;
+    },
+    openFolder: async (kind): Promise<boolean> => {
+      return bridge.openFolder(kind);
+    },
+    launchDuel: (payload): Promise<DuelResult> => {
+      return new Promise((resolve) => {
+        window.__onGoatDuelComplete = (res: DuelResult) => {
+          window.__onGoatDuelComplete = undefined;
+          resolve(res);
+        };
+        bridge.launchDuel(JSON.stringify(payload));
+      });
+    },
+    playReplay: (payload): Promise<boolean> => {
+      return new Promise((resolve) => {
+        window.__onGoatReplayComplete = (ok: boolean) => {
+          window.__onGoatReplayComplete = undefined;
+          resolve(Boolean(ok));
+        };
+        bridge.playReplay(JSON.stringify(payload));
+      });
+    },
+    getVersionInfo: async (): Promise<InstalledVersionInfo> => {
+      if (typeof bridge.getVersionInfo === 'function') {
+        return JSON.parse(bridge.getVersionInfo());
+      }
+      throw new Error('getVersionInfo not supported on this native shell');
+    },
+    checkForUpdate: (): Promise<UpdateCheckResult> => {
+      return new Promise((resolve) => {
+        if (typeof bridge.checkForUpdate !== 'function') {
+          resolve({
+            ok: false,
+            error: 'Native updater unavailable',
+            checkedAt: Date.now(),
+            installed: {
+              platform: 'android',
+              repo: 'Mintz238/Goat-Format-EDOPro',
+              releasesUrl: 'https://github.com/Mintz238/Goat-Format-EDOPro/releases',
+              appVersionCode: 1,
+              appVersionName: '1.0.0',
+              contentVersion: 1,
+              displayVersion: '1.0.0',
+              canInstallPackages: true,
+            },
+            updateAvailable: false,
+            updateType: 'none',
+            downloadUrl: '',
+            fileName: '',
+            fileSize: 0,
+            sha256: '',
+            changelogVi: '',
+            changelogEn: '',
+            releaseUrl: 'https://github.com/Mintz238/Goat-Format-EDOPro/releases',
+          });
+          return;
+        }
+        window.__onGoatUpdateCheck = (res: UpdateCheckResult) => {
+          window.__onGoatUpdateCheck = undefined;
+          resolve(res);
+        };
+        bridge.checkForUpdate();
+      });
+    },
+    startUpdate: (payload, onProgress): Promise<UpdateProgressEvent> => {
+      return new Promise((resolve) => {
+        if (typeof bridge.startUpdate !== 'function') {
+          const errEv: UpdateProgressEvent = {
+            phase: 'error',
+            percent: 0,
+            downloaded: 0,
+            total: 0,
+            message: 'Native updater unavailable',
+            needsReload: false,
+          };
+          onProgress(errEv);
+          resolve(errEv);
+          return;
+        }
+        window.__onGoatUpdateProgress = (ev: UpdateProgressEvent) => {
+          onProgress(ev);
+          if (ev.phase === 'done' || ev.phase === 'cancelled' || ev.phase === 'error') {
+            window.__onGoatUpdateProgress = undefined;
+            resolve(ev);
+          }
+        };
+        bridge.startUpdate(JSON.stringify(payload));
+      });
+    },
+    cancelUpdate: () => {
+      if (typeof bridge.cancelUpdate === 'function') bridge.cancelUpdate();
+    },
+    reloadLobby: () => {
+      if (typeof bridge.reloadLobby === 'function') bridge.reloadLobby();
+      else window.location.reload();
+    },
+    openExternalUrl: async (url: string): Promise<boolean> => {
+      if (typeof bridge.openExternalUrl === 'function') {
+        return bridge.openExternalUrl(url);
+      }
+      window.open(url, '_blank');
+      return true;
+    },
+  };
+}

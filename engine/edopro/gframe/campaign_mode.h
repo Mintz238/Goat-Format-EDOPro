@@ -1,0 +1,78 @@
+#ifndef CAMPAIGN_MODE_H
+#define CAMPAIGN_MODE_H
+
+#include <cstdint>
+#include <string>
+#include "cli_args.h"
+#include "text_types.h"
+
+namespace ygo {
+
+struct CampaignLaunchConfig {
+	bool active{ false };
+	bool replay_only{ false };
+	epro::path_string replay_path;
+	std::string language{ "vi" };
+	std::string player_name{ "Duelist" };
+	epro::path_string player_deck;
+	std::string bot_name{ "Anzu Mazaki" };
+	epro::path_string bot_deck;
+	std::string bot_ai{ "Default" };
+	int bot_difficulty{ 1 };
+	bool match_mode{ false };
+	bool allow_forbidden{ false };
+	epro::path_string duel_mat;
+	epro::path_string replay_dir;
+	epro::path_string result_out;
+	bool auto_save_replay{ true };
+	uint16_t port{ 17911 };
+};
+
+struct CampaignTelemetry {
+	bool result_written{ false };
+	bool duel_started{ false };
+	bool bot_launched{ false };
+	int player_game_wins{ 0 };
+	int bot_game_wins{ 0 };
+	int last_game_winner{ -1 };
+	int final_player_lp{ 8000 };
+	int final_bot_lp{ 8000 };
+	int turns{ 0 };
+	int damage_dealt{ 0 };
+	int damage_taken{ 0 };
+	int max_single_hit{ 0 };
+	int64_t start_time_ms{ 0 };
+	int duration_sec{ 0 };
+	int monsters_summoned{ 0 };
+	int spells_activated{ 0 };
+	int traps_activated{ 0 };
+	int monsters_destroyed{ 0 };
+	int cards_drawn{ 0 };
+	std::string saved_replay_path;
+};
+
+class CampaignMode {
+public:
+	static bool InitFromCli(const args_t& args);
+	static bool IsActive();
+	static bool IsReplayOnly();
+	static const CampaignLaunchConfig& Config();
+	static CampaignTelemetry& Telemetry();
+	static const std::string& GetLanguage();
+	static bool StartCampaignDuel();
+	static void LaunchCampaignBot();
+	static void RecordDuelStart();
+	static void RecordGameWin(int local_winner, int player_lp, int bot_lp, int turn_count);
+	static void RecordDamage(int local_player, int amount);
+	static void RecordSummon(int local_player);
+	static void RecordCardActivate(int local_player, uint32_t card_type);
+	static void RecordDraw(int local_player, int count);
+	static void RecordDestroy(int local_player, uint32_t card_type);
+	static void WriteResult(const std::string& reason);
+	static void FlushOnExit();
+	static uint8_t GetCardTier(uint32_t code); // 0=C, 1=B, 2=A, 3=S, 4=SS, 5=SSS
+};
+
+}
+
+#endif // CAMPAIGN_MODE_H

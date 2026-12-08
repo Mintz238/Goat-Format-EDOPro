@@ -1,0 +1,161 @@
+import json
+import os
+import shutil
+import zipfile
+from PIL import Image
+
+ROOT = r"c:\Users\Mintz\Downloads\New folder (5)\goat-pro"
+DATA = os.path.join(ROOT, "data")
+RUNTIME = os.path.join(ROOT, "engine", "runtime")
+ASSETS = os.path.join(ROOT, "assets")
+ANDROID_ASSETS = os.path.join(ROOT, "android", "src", "main", "assets")
+STAGE = os.path.join(ROOT, "android_stage")
+MOBILE_PICS = os.path.join(STAGE, "pics_mobile")
+
+
+def load_version_meta():
+    vpath = os.path.join(ROOT, "version.json")
+    if os.path.exists(vpath):
+        with open(vpath, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"versionName": "1.0.0", "appVersionCode": 1, "contentVersion": 1}
+
+os.makedirs(ANDROID_ASSETS, exist_ok=True)
+os.makedirs(MOBILE_PICS, exist_ok=True)
+
+def prepare_mobile_pics():
+    src_dir = os.path.join(RUNTIME, "pics")
+    files = [f for f in os.listdir(src_dir) if f.lower().endswith(".jpg")]
+    built = 0
+    for f in files:
+        src = os.path.join(src_dir, f)
+        dst = os.path.join(MOBILE_PICS, f)
+        if os.path.exists(dst) and os.path.getsize(dst) > 500:
+            continue
+        with Image.open(src) as im:
+            im = im.convert("RGB")
+            im_small = im.resize((340, 496), Image.Resampling.LANCZOS)
+            im_small.save(dst, "JPEG", quality=82, optimize=True)
+        built += 1
+    print(f"Mobile pics ready: {len(files)} total ({built} resized this run)")
+
+def add_dir_to_zip(zf, src_dir, arc_prefix):
+    for root, _, files in os.walk(src_dir):
+        for fn in files:
+            full = os.path.join(root, fn)
+            rel = os.path.relpath(full, src_dir).replace("\\", "/")
+            arc = f"{arc_prefix}/{rel}" if arc_prefix else rel
+            zf.write(full, arc)
+
+def pack_goat_data_zip():
+    vmeta = load_version_meta()
+    zip_path = os.path.join(ANDROID_ASSETS, "goat_data.zip")
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        zf.writestr("version.txt", "goat_pro_v11\n")
+        zf.writestr("content_version.txt", f"{int(vmeta.get('contentVersion', 1))}\n")
+        zf.writestr("content_version_name.txt", f"{vmeta.get('versionName', '1.0.0')}\n")
+        for f in ["cards_en.cdb", "cards_vi.cdb", "strings_en.conf", "strings_vi.conf", "rarity_tiers.txt"]:
+            zf.write(os.path.join(RUNTIME, f), f)
+        zf.write(os.path.join(RUNTIME, "config", "strings.conf"), "config/strings.conf")
+        sys_conf = (
+            "# Classic Goat Pro Android config\n"
+            "use_d3d = 0\n"
+            "use_image_scale = 0\n"
+            "pro_version = 1360\n"
+            "enable_sound = 1\n"
+            "sound_volume = 65\n"
+            "enable_music = 0\n"
+            "music_volume = 50\n"
+            "textfont = fonts/text_vi.ttf 16\n"
+            "numfont = fonts/num_mono.ttf\n"
+            "language = English\n"
+            "skin = GoatPharaoh\n"
+            "dpi_scale = 1.300000\n"
+            "showFPS = 0\n"
+            "noClientUpdates = 1\n"
+            "topdown_view = 1\n"
+            "imageDownloadThreads = 0\n"
+            "maxExtraDeckSize = 999\n"
+            "auto_search_limit = 0\n"
+        )
+        zf.writestr("config/system.conf", sys_conf)
+        zf.write(os.path.join(RUNTIME, "fonts", "font.ttf"), "fonts/font.ttf")
+        zf.write(os.path.join(RUNTIME, "fonts", "text_vi.ttf"), "fonts/text_vi.ttf")
+        zf.write(os.path.join(RUNTIME, "fonts", "num_mono.ttf"), "fonts/num_mono.ttf")
+
+        for folder, arc in [
+            (os.path.join(RUNTIME, "lflists"), "lflists"),
+            (os.path.join(RUNTIME, "script"), "script"),
+            (os.path.join(RUNTIME, "textures"), "textures"),
+            (os.path.join(RUNTIME, "sound"), "sound"),
+            (os.path.join(MOBILE_PICS, "."), "pics"),
+            (os.path.join(ASSETS, "skin", "GoatPharaoh"), "skin/GoatPharaoh"),
+            (os.path.join(ASSETS, "characters"), "assets/characters"),
+            (os.path.join(ASSETS, "mats"), "assets/mats"),
+            (os.path.join(ASSETS, "packs"), "assets/packs"),
+            (os.path.join(ASSETS, "audio"), "assets/audio"),
+            (os.path.join(DATA, "bot_decks"), "data/bot_decks"),
+            (os.path.join(DATA, "starters"), "data/starters"),
+        ]:
+            add_dir_to_zip(zf, folder, arc)
+
+        for df in ["catalog.json", "packs.json", "campaign.json"]:
+            zf.write(os.path.join(DATA, df), f"data/{df}")
+
+        wb_rt = os.path.join(RUNTIME, "WindBot")
+        add_dir_to_zip(zf, os.path.join(wb_rt, "Dialogs"), "WindBot/Dialogs")
+        add_dir_to_zip(zf, os.path.join(DATA, "bot_decks"), "WindBot/Decks")
+        if os.path.exists(os.path.join(wb_rt, "bots.json")):
+            zf.write(os.path.join(wb_rt, "bots.json"), "WindBot/bots.json")
+
+    mb = os.path.getsize(zip_path) / (1024 * 1024)
+    print(f"Packed goat_data.zip: {mb:.2f} MB")
+
+WINDBOT_NATIVE_LIBS = [
+    "libwindbot_goat.so",
+    "libhostfxr.so",
+    "libhostpolicy.so",
+    "libcoreclr.so",
+    "libe_sqlite3.so",
+    "libSystem.Globalization.Native.so",
+    "libSystem.IO.Compression.Native.so",
+    "libSystem.Native.so",
+    "libSystem.Security.Cryptography.Native.OpenSsl.so",
+]
+
+
+def pack_windbot_zips():
+    for abi, src_sub in [("x86_64", "wb_trim_x64"), ("arm64-v8a", "wb_trim_arm64")]:
+        src_dir = os.path.join(STAGE, src_sub)
+        abi_lib_dir = os.path.join(ROOT, "android", "libs", abi)
+        os.makedirs(abi_lib_dir, exist_ok=True)
+        for lib_name in WINDBOT_NATIVE_LIBS:
+            src_lib = os.path.join(src_dir, lib_name)
+            if os.path.exists(src_lib):
+                shutil.copy2(src_lib, os.path.join(abi_lib_dir, lib_name))
+
+        zip_path = os.path.join(ANDROID_ASSETS, f"windbot_{abi}.zip")
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+            for fn in sorted(os.listdir(src_dir)):
+                if fn == "WindBotAndroid" or fn.endswith((".so", ".a", ".pdb")):
+                    continue
+                zf.write(os.path.join(src_dir, fn), fn)
+        mb = os.path.getsize(zip_path) / (1024 * 1024)
+        print(f"Synced {len(WINDBOT_NATIVE_LIBS)} native libs to android/libs/{abi} and packed windbot_{abi}.zip: {mb:.2f} MB")
+
+def copy_lobby():
+    src = os.path.join(ROOT, "app", "dist")
+    dst = os.path.join(ANDROID_ASSETS, "lobby")
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+    print(f"Copied Lobby WebView build to {dst}")
+
+def main():
+    prepare_mobile_pics()
+    pack_goat_data_zip()
+    pack_windbot_zips()
+    copy_lobby()
+
+if __name__ == "__main__":
+    main()

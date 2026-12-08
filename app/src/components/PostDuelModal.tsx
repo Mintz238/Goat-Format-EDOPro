@@ -1,0 +1,381 @@
+import React from 'react';
+import { CharacterDef, DuelResult, Language, ProfileData, PulledCard, RankDef } from '../types';
+import { UI_TEXT } from '../i18n';
+import { CatalogIndex } from '../utils/deckRules';
+import { audio } from '../utils/audio';
+
+export interface DpBreakdownLine {
+  label_vi: string;
+  label_en: string;
+  amount: number;
+}
+
+export interface PostDuelSummaryData {
+  character: CharacterDef;
+  source: 'campaign' | 'free_duel';
+  matchMode: boolean;
+  result: DuelResult;
+  dpEarned: number;
+  dpBreakdown: DpBreakdownLine[];
+  prizeCards: PulledCard[];
+  canReroll: boolean;
+  rankedUpTo: number | null;
+  unlockedPacks: string[];
+}
+
+interface Props {
+  summary: PostDuelSummaryData;
+  profile: ProfileData;
+  ranks: RankDef[];
+  idx: CatalogIndex;
+  onReroll: () => void;
+  onRematch: () => void;
+  onWatchReplay: () => void;
+  onClose: () => void;
+}
+
+function formatDuration(sec: number | undefined): string {
+  if (!sec || sec <= 0) return '00:10';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function getDuelTitle(result: DuelResult, lang: Language): { label: string; color: string } {
+  const isWin = result.winner === 'player';
+  if (isWin) {
+    if (result.player_lp >= 8000) {
+      return {
+        label: lang === 'vi' ? '★ Áp Đảo Tuyệt Đối (Full LP)' : '★ Flawless Domination',
+        color: '#ffe67a',
+      };
+    }
+    if (result.turns > 0 && result.turns <= 5) {
+      return {
+        label: lang === 'vi' ? '⚡ Hạ Gục Chớp Nhoáng' : '⚡ Blitz Victory',
+        color: '#8ce6ff',
+      };
+    }
+    if (result.player_lp > 0 && result.player_lp <= 2000) {
+      return {
+        label: lang === 'vi' ? '🔥 Lội Ngược Dòng Ngoạn Mục' : '🔥 Clutch Comeback',
+        color: '#ff9666',
+      };
+    }
+    if (result.max_single_hit >= 3000) {
+      return {
+        label: lang === 'vi' ? '💥 Đòn Kết Liễu Hủy Diệt' : '💥 Devastating Finisher',
+        color: '#ffa8e6',
+      };
+    }
+    return {
+      label: lang === 'vi' ? '⚔ Chiến Thắng Bản Lĩnh' : '⚔ True Duelist Victory',
+      color: '#f5d16c',
+    };
+  }
+  if (result.winner === 'draw') {
+    return {
+      label: lang === 'vi' ? '⚖ Bất Phân Thắng Bại' : '⚖ Stalemate Draw',
+      color: '#9ed4ff',
+    };
+  }
+  return {
+    label: lang === 'vi' ? '🛡 Kiên Cường Chiến Đấu' : '🛡 Undaunted Spirit',
+    color: '#ff9e9e',
+  };
+}
+
+export const PostDuelModal: React.FC<Props> = ({
+  summary,
+  profile,
+  ranks,
+  idx,
+  onReroll,
+  onRematch,
+  onWatchReplay,
+  onClose,
+}) => {
+  const lang = profile.settings.language;
+  const t = UI_TEXT[lang];
+  const { result, dpBreakdown, dpEarned, prizeCards, canReroll, source, rankedUpTo, unlockedPacks, character } = summary;
+  const titleBadge = getDuelTitle(result, lang);
+  const canRematchBtn = !(source === 'campaign' && result.winner === 'player');
+
+  const curRankDef = ranks.find((r) => r.rank === profile.rank);
+  const rankWins = profile.rankWins[profile.rank] || 0;
+  const rankNeed = curRankDef?.wins_to_advance || 0;
+  const rankPct = rankNeed > 0 ? Math.min(100, Math.round((rankWins / rankNeed) * 100)) : 100;
+  const hasReplay = Boolean(result.replay_file && result.replay_file.trim().length > 0);
+
+  const statItems: { label: string; val: string; color?: string }[] = [
+    {
+      label: lang === 'vi' ? 'LP Cuối (Bạn / Địch)' : 'Final LP (You / Opp)',
+      val: `${result.player_lp} / ${result.bot_lp}`,
+      color: result.player_lp >= result.bot_lp ? '#8ef5aa' : '#ff9898',
+    },
+    { label: t.turns, val: String(result.turns || 0) },
+    { label: lang === 'vi' ? 'Thời lượng' : 'Duration', val: formatDuration(result.duration_sec) },
+    { label: t.damageDealt, val: result.damage_dealt.toLocaleString(), color: '#ffe07d' },
+    { label: t.maxHit, val: result.max_single_hit.toLocaleString() },
+    {
+      label: lang === 'vi' ? 'Quái Triệu Hồi' : 'Monsters Summoned',
+      val: String(result.monsters_summoned ?? 0),
+    },
+    {
+      label: lang === 'vi' ? 'Phép / Bẫy Đã Dùng' : 'Spells / Traps Used',
+      val: `${result.spells_activated ?? 0} / ${result.traps_activated ?? 0}`,
+    },
+    {
+      label: lang === 'vi' ? 'Quái Địch Tiêu Diệt' : 'Monsters Destroyed',
+      val: String(result.monsters_destroyed ?? 0),
+    },
+  ];
+
+  return (
+    <div className="modal-backdrop">
+      <div
+        className="stone-panel gold-frame"
+        style={{
+          width: 'min(760px, 95vw)',
+          maxHeight: '92vh',
+          padding: 14,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+          overflow: 'hidden',
+        }}
+      >
+        {/* Header Banner */}
+        <div style={{ textAlign: 'center', flexShrink: 0 }}>
+          <div
+            className="gold-title"
+            style={{
+              fontSize: 19,
+              color:
+                result.winner === 'player'
+                  ? '#ffe07d'
+                  : result.winner === 'draw'
+                  ? '#9ed4ff'
+                  : '#ff8e8e',
+            }}
+          >
+            {result.winner === 'player'
+              ? t.postDuelVictory
+              : result.winner === 'bot'
+              ? t.postDuelDefeat
+              : result.winner === 'draw'
+              ? t.postDuelDraw
+              : t.postDuelClosed}
+          </div>
+          <div style={{ fontSize: 11.5, marginTop: 3, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
+            <span style={{ color: 'var(--text-muted)' }}>
+              vs <strong style={{ color: '#f3e7cf' }}>{character.name_en}</strong>
+            </span>
+            <span
+              className="pill"
+              style={{
+                background: 'rgba(20, 15, 10, 0.9)',
+                borderColor: titleBadge.color,
+                color: titleBadge.color,
+                fontSize: 10.5,
+              }}
+            >
+              {titleBadge.label}
+            </span>
+          </div>
+        </div>
+
+        {/* Rank Up Banner */}
+        {rankedUpTo && (
+          <div
+            className="stone-panel"
+            style={{
+              padding: '7px 12px',
+              background: 'rgba(180, 128, 25, 0.24)',
+              borderColor: 'var(--gold-bright)',
+              textAlign: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <span style={{ fontWeight: 800, color: 'var(--gold-bright)', fontSize: 13 }}>
+              ★ {t.rankUpBanner} {t.rank} {rankedUpTo} ★
+            </span>
+            {unlockedPacks.length > 0 && (
+              <span style={{ fontSize: 11, color: '#fff0c2', marginLeft: 10 }}>
+                {t.unlockedPacksBanner} <strong>{unlockedPacks.join(', ')}</strong>
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* 2-Column Body */}
+        <div
+          className="scroll-pane"
+          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}
+        >
+          {/* Left: DP Breakdown + Prize Card + Rank Bar */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="stone-panel" style={{ padding: 10 }}>
+              <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--gold-bright)', marginBottom: 6 }}>
+                {lang === 'vi' ? 'PHÂN TÍCH THƯỞNG DP' : 'DP REWARD BREAKDOWN'}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5 }}>
+                {dpBreakdown.map((line, i) => (
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', color: '#dcd0b8' }}>
+                    <span>{lang === 'vi' ? line.label_vi : line.label_en}</span>
+                    <strong style={{ color: '#ffe07d' }}>+{line.amount} DP</strong>
+                  </div>
+                ))}
+                <div
+                  style={{
+                    borderTop: '1px solid #3f311c',
+                    paddingTop: 5,
+                    marginTop: 2,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: 13,
+                    fontWeight: 800,
+                    color: 'var(--gold-bright)',
+                  }}
+                >
+                  <span>{lang === 'vi' ? 'Tổng DP Nhận Được' : 'Total DP Earned'}</span>
+                  <span>+{dpEarned} DP</span>
+                </div>
+              </div>
+            </div>
+
+            {prizeCards.length > 0 && (
+              <div className="stone-panel" style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ fontSize: 10, color: 'var(--gold-mid)', fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <span>{t.cardDropTitle} ({prizeCards.length})</span>
+                  {canReroll && (
+                    <button
+                      className="btn-stone"
+                      style={{ fontSize: 10, padding: '2px 8px', borderColor: '#f5d16c', color: '#ffe67a' }}
+                      onClick={() => {
+                        audio.playSfx('pack_open');
+                        onReroll();
+                      }}
+                    >
+                      🎲 {lang === 'vi' ? 'Roll Lại (1 lần)' : 'Re-roll (1x)'}
+                    </button>
+                  )}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: prizeCards.length >= 4 ? '1fr 1fr' : '1fr', gap: 6 }}>
+                  {prizeCards.map((pc, pi) => (
+                    <div key={`${pc.id}_${pi}`} style={{ display: 'flex', gap: 7, alignItems: 'center', minWidth: 0 }}>
+                      <div className={`card-tile tier-${pc.rarity}`} style={{ width: 40, flexShrink: 0 }}>
+                        <img src={`goat://pics/${pc.id}.jpg`} alt="Prize" />
+                        <div className={`badge-tier badge-tier-${pc.rarity}`}>{pc.rarity}</div>
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--gold-bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {idx.byId.get(pc.baseId)?.name_en || ''}
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2, flexWrap: 'wrap' }}>
+                          <span
+                            className={pc.fromOpponent ? 'pill pill-gold' : 'pill pill-blue'}
+                            style={{ fontSize: 8.5, padding: '1px 5px' }}
+                          >
+                            {pc.fromOpponent
+                              ? `${lang === 'vi' ? 'Từ' : 'From'} ${character.name_en}`
+                              : lang === 'vi' ? 'Ngẫu nhiên' : 'Random'}
+                          </span>
+                          <span style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>
+                            {pc.rarity}{pc.isAltArt ? ` • ALT` : ''}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="stone-panel" style={{ padding: 9 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
+                <span style={{ color: 'var(--text-muted)' }}>
+                  {t.rank} {profile.rank}/7 • {curRankDef ? (lang === 'vi' ? curRankDef.name_vi : curRankDef.name_en) : ''}
+                </span>
+                <strong style={{ color: 'var(--gold-bright)' }}>
+                  {profile.rank < 7 ? `${rankWins}/${rankNeed}` : 'MAX'}
+                </strong>
+              </div>
+              <div style={{ height: 7, background: '#0e0b08', borderRadius: 4, overflow: 'hidden', border: '1px solid #3f311c' }}>
+                <div
+                  style={{
+                    width: `${rankPct}%`,
+                    height: '100%',
+                    background: 'linear-gradient(90deg, #b88424, #ffd966)',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Telemetry Stats Grid */}
+          <div className="stone-panel" style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--gold-bright)' }}>
+              {t.duelStats.toUpperCase()}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {statItems.map((st, i) => (
+                <div
+                  key={i}
+                  style={{
+                    background: 'rgba(14, 11, 8, 0.78)',
+                    border: '1px solid #332717',
+                    borderRadius: 5,
+                    padding: '6px 8px',
+                  }}
+                >
+                  <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>{st.label}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 800, color: st.color || '#f4ead2', marginTop: 1 }}>
+                    {st.val}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Action Buttons */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>
+          {canRematchBtn && (
+            <button
+              className="btn-stone"
+              style={{ fontSize: 12, padding: '7px 14px' }}
+              onClick={() => {
+                audio.playSfx('click');
+                onRematch();
+              }}
+            >
+              ⚔ {t.rematchBtn}
+            </button>
+          )}
+          <button
+            className="btn-stone"
+            style={{ fontSize: 12, padding: '7px 14px' }}
+            disabled={!hasReplay}
+            onClick={() => {
+              audio.playSfx('click');
+              onWatchReplay();
+            }}
+          >
+            ▶ {t.watchReplayShort}
+          </button>
+          <button
+            className="btn-gold"
+            style={{ fontSize: 12, padding: '7px 20px' }}
+            onClick={() => {
+              audio.playSfx('click');
+              onClose();
+            }}
+          >
+            {t.continueBtn}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
