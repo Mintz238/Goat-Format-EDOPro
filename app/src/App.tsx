@@ -20,7 +20,7 @@ import { computeDuelDpBreakdown } from './utils/duelRewards';
 import { applyGyroFoilSetting } from './utils/gyro';
 import { buildCatalogIndex, invKey, validateDeck } from './utils/deckRules';
 import { commitPrizeCardsToInventory, previewDuelRewardCards } from './utils/gacha';
-import { createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
+import { computeAchievements, createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
 import { ProfileSelect } from './components/ProfileSelect';
 import { LeftNavRail, TopStatusBar } from './components/MainHub';
 import { PlayerInfoView } from './components/PlayerInfoView';
@@ -220,6 +220,13 @@ export const App: React.FC = () => {
     }
     return validateDeck(activeDeck, activeProfile.inventory, activeProfile.settings.allowForbidden, idx);
   }, [activeProfile, activeDeck, idx]);
+
+  const unclaimedAchCount = useMemo(() => {
+    if (!activeProfile || !staticData) return 0;
+    return computeAchievements(activeProfile, staticData.campaign, staticData.catalog).filter(
+      (a) => a.unlocked && !a.claimed
+    ).length;
+  }, [activeProfile, staticData]);
 
   const handleChallenge = async (character: CharacterDef, matchMode: boolean, source: 'campaign' | 'free_duel' = 'campaign') => {
     if (!activeProfile || !activeDeck || !staticData || !idx || duelBusy) return;
@@ -454,6 +461,7 @@ export const App: React.FC = () => {
           language={lang}
           screen={screen}
           hasUpdate={Boolean(updateCheck?.ok && updateCheck.updateAvailable)}
+          unclaimedAchievementsCount={unclaimedAchCount}
           onNavigate={setScreen}
           onSwitchProfile={() => setActiveProfile(null)}
         />

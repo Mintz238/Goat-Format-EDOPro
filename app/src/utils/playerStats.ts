@@ -787,14 +787,21 @@ export function computeCollectionBreakdown(
   };
 }
 
+export type AchievementCategory = 'combat' | 'tactics' | 'campaign' | 'collection' | 'economy';
+export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'millennium';
+
 export interface AchievementItem {
   id: string;
+  category: AchievementCategory;
+  tier: AchievementTier;
+  rewardDp: number;
   icon: string;
   title_vi: string;
   title_en: string;
   desc_vi: string;
   desc_en: string;
   unlocked: boolean;
+  claimed: boolean;
   progressLabel: string;
   pct: number;
 }
@@ -808,162 +815,156 @@ export function computeAchievements(
   const col = getCollectionStats(catalog, profile.inventory);
   const totalDuels = profile.totalWins + profile.totalLosses + s.totalDraws;
   const winRate = totalDuels > 0 ? (profile.totalWins / totalDuels) * 100 : 0;
+  const claimedSet = new Set(profile.claimedAchievements || []);
 
-  let hasSssOrAlt = false;
+  const byId = new Map<number, CardEntry>();
+  let uniqueSssOwned = 0;
   for (const c of catalog.cards) {
-    const r = normalizeRarity(c.rarity);
-    if (r === 'SSS' && getOwnedCountForCard(c, profile.inventory) > 0) {
-      hasSssOrAlt = true;
-      break;
+    byId.set(c.id, c);
+    if (normalizeRarity(c.rarity) === 'SSS' && getOwnedCountForCard(c, profile.inventory) > 0) {
+      uniqueSssOwned += 1;
     }
-    for (const altId of c.alt_ids || []) {
-      if (FINISH_ORDER.some((f) => (profile.inventory[invKey(altId, f)] || 0) > 0)) {
-        hasSssOrAlt = true;
-        break;
-      }
-    }
-    if (hasSssOrAlt) break;
   }
 
+  const owns = (cardId: number): boolean => {
+    const c = byId.get(cardId);
+    return c ? getOwnedCountForCard(c, profile.inventory) > 0 : false;
+  };
+  const countOwned = (ids: number[]): number => ids.reduce((acc, id) => acc + (owns(id) ? 1 : 0), 0);
+
+  const exodiaCount = countOwned([33396948, 70903634, 7902349, 8124921, 44519536]);
+  const godsCount = countOwned([10000000, 10000010, 10000020]);
+  const acesCount = countOwned([89631139, 46986414, 74677422]);
+  const trinityCount = countOwned([55144522, 79571449, 44763025]);
+  const chaosCount = countOwned([72989439, 82301904]);
+  const goatComboCount = countOwned([73915051, 46411259, 63519819]);
+  const toonMonstersCount = countOwned([53183600, 59383041, 79875176, 42386471, 15270885, 16392422, 65458948, 91842653]);
+  const toonSetScore = (owns(15259703) ? 1 : 0) + (owns(89997728) ? 1 : 0) + Math.min(3, toonMonstersCount);
+
+  const pct10Goal = Math.ceil(col.totalUnique * 0.1);
   const pct25Goal = Math.ceil(col.totalUnique * 0.25);
   const pct50Goal = Math.ceil(col.totalUnique * 0.5);
+  const pct80Goal = Math.ceil(col.totalUnique * 0.8);
+
   const clearedOpponents = campaign.characters.filter(
     (ch) => profile.campaignCleared?.[ch.id] || (profile.characterWins[ch.id] || 0) > 0
   ).length;
+  const bonusMasters = campaign.characters.filter((ch) => ch.is_bonus_master);
+  const clearedMasters = bonusMasters.filter(
+    (ch) => profile.campaignCleared?.[ch.id] || (profile.characterWins[ch.id] || 0) > 0
+  ).length;
+
+  const mk = (
+    id: string,
+    category: AchievementCategory,
+    tier: AchievementTier,
+    rewardDp: number,
+    icon: string,
+    title_vi: string,
+    title_en: string,
+    desc_vi: string,
+    desc_en: string,
+    current: number,
+    target: number,
+    unlockedOverride?: boolean,
+    progressOverride?: string
+  ): AchievementItem => {
+    const unlocked = unlockedOverride !== undefined ? unlockedOverride : current >= target;
+    const clamped = Math.min(target, Math.max(0, current));
+    return {
+      id,
+      category,
+      tier,
+      rewardDp,
+      icon,
+      title_vi,
+      title_en,
+      desc_vi,
+      desc_en,
+      unlocked,
+      claimed: unlocked && claimedSet.has(id),
+      progressLabel: progressOverride ?? `${clamped.toLocaleString()}/${target.toLocaleString()}`,
+      pct: unlocked ? 100 : Math.min(99, Math.round((clamped / Math.max(1, target)) * 100)),
+    };
+  };
 
   return [
-    {
-      id: 'first_victory',
-      icon: '⚔',
-      title_vi: 'Chiến Thắng Đầu Tiên',
-      title_en: 'First Victory',
-      desc_vi: 'Giành chiến thắng đầu tiên trong đấu trường',
-      desc_en: 'Win your very first duel',
-      unlocked: profile.totalWins >= 1,
-      progressLabel: `${Math.min(1, profile.totalWins)}/1`,
-      pct: profile.totalWins >= 1 ? 100 : 0,
-    },
-    {
-      id: 'win_streak_5',
-      icon: '🔥',
-      title_vi: 'Chuỗi Thắng 5 Trận',
-      title_en: '5-Win Streak',
-      desc_vi: 'Thắng liên tiếp 5 trận đấu không thua',
-      desc_en: 'Win 5 duels in a row',
-      unlocked: s.bestWinStreak >= 5,
-      progressLabel: `${Math.min(5, s.bestWinStreak)}/5`,
-      pct: Math.min(100, Math.round((s.bestWinStreak / 5) * 100)),
-    },
-    {
-      id: 'high_winrate',
-      icon: '👑',
-      title_vi: 'Bậc Thầy Chiến Thuật',
-      title_en: 'Master Tactician',
-      desc_vi: 'Đạt tỉ lệ thắng ≥ 70% (tối thiểu 5 trận)',
-      desc_en: 'Reach ≥ 70% win rate (min 5 duels)',
-      unlocked: totalDuels >= 5 && winRate >= 70,
-      progressLabel: totalDuels >= 5 ? `${Math.round(winRate)}% / 70%` : `${totalDuels}/5 trận`,
-      pct: totalDuels < 5 ? Math.round((totalDuels / 5) * 50) : Math.min(100, Math.round((winRate / 70) * 100)),
-    },
-    {
-      id: 'flawless_win',
-      icon: '🛡',
-      title_vi: 'Chiến Thắng Hoàn Hảo',
-      title_en: 'Flawless Victory',
-      desc_vi: 'Thắng trận mà không mất điểm LP nào (Full 8000 LP)',
-      desc_en: 'Win a duel with full 8000 LP intact',
-      unlocked: s.perfectWins >= 1,
-      progressLabel: `${Math.min(1, s.perfectWins)}/1`,
-      pct: s.perfectWins >= 1 ? 100 : 0,
-    },
-    {
-      id: 'blitz_win',
-      icon: '⚡',
-      title_vi: 'Hạ Gục Chớp Nhoáng',
-      title_en: 'Blitz Finisher',
-      desc_vi: 'Chiến thắng trận đấu trong ≤ 5 lượt',
-      desc_en: 'Win a duel in 5 turns or fewer',
-      unlocked: s.blitzWins >= 1,
-      progressLabel: `${Math.min(1, s.blitzWins)}/1`,
-      pct: s.blitzWins >= 1 ? 100 : 0,
-    },
-    {
-      id: 'clutch_win',
-      icon: '💎',
-      title_vi: 'Lội Ngược Dòng',
-      title_en: 'Heart of the Cards',
-      desc_vi: 'Giành chiến thắng khi LP còn ≤ 2000',
-      desc_en: 'Win a duel with 2000 LP or less remaining',
-      unlocked: s.clutchWins >= 1,
-      progressLabel: `${Math.min(1, s.clutchWins)}/1`,
-      pct: s.clutchWins >= 1 ? 100 : 0,
-    },
-    {
-      id: 'heavy_hit',
-      icon: '💥',
-      title_vi: 'Đòn Đánh Hủy Diệt',
-      title_en: 'Heavy Hitter',
-      desc_vi: 'Gây sát thương đơn ≥ 3,000 trong 1 đòn',
-      desc_en: 'Deal 3,000+ damage in a single hit',
-      unlocked: s.highestSingleHit >= 3000,
-      progressLabel: `${Math.min(3000, s.highestSingleHit).toLocaleString()}/3,000`,
-      pct: Math.min(100, Math.round((s.highestSingleHit / 3000) * 100)),
-    },
-    {
-      id: 'collector_25',
-      icon: '📖',
-      title_vi: 'Nhà Sưu Tập Tập Sự',
-      title_en: 'Card Collector',
-      desc_vi: 'Sở hữu 25% tổng số thẻ bài trong Catalog',
-      desc_en: 'Collect 25% of all unique cards',
-      unlocked: col.unlockedUnique >= pct25Goal,
-      progressLabel: `${col.unlockedUnique}/${pct25Goal}`,
-      pct: Math.min(100, Math.round((col.unlockedUnique / Math.max(1, pct25Goal)) * 100)),
-    },
-    {
-      id: 'collector_50',
-      icon: '🏛',
-      title_vi: 'Thư Viện Hoàng Gia',
-      title_en: 'Master Collector',
-      desc_vi: 'Sở hữu 50% tổng số thẻ bài trong Catalog',
-      desc_en: 'Collect 50% of all unique cards',
-      unlocked: col.unlockedUnique >= pct50Goal,
-      progressLabel: `${col.unlockedUnique}/${pct50Goal}`,
-      pct: Math.min(100, Math.round((col.unlockedUnique / Math.max(1, pct50Goal)) * 100)),
-    },
-    {
-      id: 'legend_hunter',
-      icon: '✨',
-      title_vi: 'Thợ Săn Huyền Thoại',
-      title_en: 'Legend Hunter',
-      desc_vi: 'Sở hữu ít nhất 1 thẻ SSS hoặc Alt-Art hiếm',
-      desc_en: 'Own at least 1 SSS or Alt-Art card',
-      unlocked: hasSssOrAlt,
-      progressLabel: hasSssOrAlt ? '1/1' : '0/1',
-      pct: hasSssOrAlt ? 100 : 0,
-    },
-    {
-      id: 'campaign_conqueror',
-      icon: '🏆',
-      title_vi: 'Chinh Phục Ngai Vàng',
-      title_en: 'Campaign Conqueror',
-      desc_vi: 'Đạt Hạng 7 — Ngai Vàng Pharaoh',
-      desc_en: 'Reach Rank 7 — Throne of the Pharaoh',
-      unlocked: profile.rank >= 7,
-      progressLabel: `Rank ${profile.rank}/7 (${clearedOpponents}/${campaign.characters.length})`,
-      pct: Math.min(100, Math.round((profile.rank / 7) * 100)),
-    },
-    {
-      id: 'pack_opener',
-      icon: '🎴',
-      title_vi: 'Tay Khui Pack Đam Mê',
-      title_en: 'Booster Enthusiast',
-      desc_vi: 'Mở tổng cộng ít nhất 10 Booster Pack',
-      desc_en: 'Open at least 10 Booster Packs',
-      unlocked: s.packsOpened >= 10,
-      progressLabel: `${Math.min(10, s.packsOpened)}/10`,
-      pct: Math.min(100, Math.round((s.packsOpened / 10) * 100)),
-    },
+    // === COMBAT (13) ===
+    mk('first_victory', 'combat', 'bronze', 150, '⚔', 'Chiến Thắng Đầu Tiên', 'First Victory', 'Giành chiến thắng đầu tiên trong đấu trường', 'Win your very first duel', profile.totalWins, 1),
+    mk('wins_10', 'combat', 'bronze', 250, '🗡', 'Đấu Sĩ Khởi Hành', 'Seasoned Duelist', 'Thắng tổng cộng 10 trận đấu', 'Win 10 total duels', profile.totalWins, 10),
+    mk('wins_25', 'combat', 'silver', 450, '🛡', 'Chiến Binh Đấu Trường', 'Arena Veteran', 'Thắng tổng cộng 25 trận đấu', 'Win 25 total duels', profile.totalWins, 25),
+    mk('wins_50', 'combat', 'gold', 800, '🔱', 'Bá Chủ Sàn Đấu', 'Duel Overlord', 'Thắng tổng cộng 50 trận đấu', 'Win 50 total duels', profile.totalWins, 50),
+    mk('wins_100', 'combat', 'millennium', 1500, '👑', 'Huyền Thoại Bất Bại', 'Centurion Champion', 'Thắng tổng cộng 100 trận đấu', 'Win 100 total duels', profile.totalWins, 100),
+    mk('win_streak_3', 'combat', 'bronze', 200, '🔥', 'Chuỗi Thắng 3 Trận', '3-Win Streak', 'Thắng liên tiếp 3 trận không thua', 'Win 3 duels in a row', s.bestWinStreak, 3),
+    mk('win_streak_5', 'combat', 'silver', 450, '🔥', 'Chuỗi Thắng 5 Trận', '5-Win Streak', 'Thắng liên tiếp 5 trận đấu không thua', 'Win 5 duels in a row', s.bestWinStreak, 5),
+    mk('win_streak_10', 'combat', 'millennium', 1200, '☄', 'Chuỗi Thắng Bất Tử (10)', 'Unstoppable 10-Streak', 'Thắng liên tiếp 10 trận đấu không thua', 'Win 10 duels in a row', s.bestWinStreak, 10),
+    mk(
+      'high_winrate', 'combat', 'gold', 700, '🎯',
+      'Bậc Thầy Chiến Thuật', 'Master Tactician',
+      'Đạt tỉ lệ thắng ≥ 70% (tối thiểu 10 trận)', 'Reach ≥ 70% win rate (min 10 duels)',
+      totalDuels < 10 ? totalDuels : Math.round(winRate),
+      totalDuels < 10 ? 10 : 70,
+      totalDuels >= 10 && winRate >= 70,
+      totalDuels >= 10 ? `${Math.round(winRate)}% / 70%` : `${totalDuels}/10`
+    ),
+    mk('flawless_win', 'combat', 'silver', 350, '🌟', 'Chiến Thắng Hoàn Hảo', 'Flawless Victory', 'Thắng trận mà không mất LP nào (Full 8000 LP)', 'Win a duel with full 8000 LP intact', s.perfectWins, 1),
+    mk('flawless_5', 'combat', 'gold', 850, '✨', 'Bất Khả Xâm Phạm (5)', 'Untouchable (5)', 'Đạt 5 trận thắng giữ nguyên 8000 LP', 'Achieve 5 flawless 8000 LP victories', s.perfectWins, 5),
+    mk('clutch_win', 'combat', 'silver', 350, '💎', 'Lội Ngược Dòng', 'Heart of the Cards', 'Giành chiến thắng khi LP còn ≤ 2000', 'Win a duel with 2000 LP or less remaining', s.clutchWins, 1),
+    mk('clutch_5', 'combat', 'gold', 850, '💢', 'Vua Lật Kèo (5)', 'Comeback King (5)', 'Lội ngược dòng thắng 5 trận khi LP ≤ 2000', 'Win 5 clutch duels at ≤ 2000 LP', s.clutchWins, 5),
+
+    // === TACTICS (17) ===
+    mk('blitz_win', 'tactics', 'bronze', 250, '⚡', 'Hạ Gục Chớp Nhoáng', 'Blitz Finisher', 'Chiến thắng trận đấu trong ≤ 5 lượt', 'Win a duel in 5 turns or fewer', s.blitzWins, 1),
+    mk('blitz_10', 'tactics', 'gold', 750, '⚡', 'Tia Chớp Vàng (10)', 'Speed Blitz Master', 'Đạt 10 chiến thắng chớp nhoáng (≤ 5 lượt)', 'Achieve 10 blitz victories (≤ 5 turns)', s.blitzWins, 10),
+    mk('marathon_duel', 'tactics', 'silver', 350, '⏳', 'Trận Chiến Trường Kỳ', 'Marathon Duelist', 'Tham gia một trận đấu kéo dài ≥ 15 lượt', 'Complete a duel lasting 15+ turns', s.longestDuelTurns, 15),
+    mk('marathon_25', 'tactics', 'gold', 700, '🕰', 'Đại Chiến Bền Bỉ (25)', 'Endurance Legend', 'Tham gia một trận đấu kéo dài ≥ 25 lượt', 'Complete an epic duel lasting 25+ turns', s.longestDuelTurns, 25),
+    mk('heavy_hit', 'tactics', 'bronze', 250, '💥', 'Đòn Đánh Hủy Diệt', 'Heavy Hitter', 'Gây sát thương đơn ≥ 3,000 trong 1 đòn', 'Deal 3,000+ damage in a single hit', s.highestSingleHit, 3000),
+    mk('colossal_hit', 'tactics', 'silver', 500, '☄', 'Nhát Chém Phá Trời', 'Colossal Strike', 'Gây sát thương đơn ≥ 5,000 trong 1 đòn', 'Deal 5,000+ damage in a single hit', s.highestSingleHit, 5000),
+    mk('god_slayer_hit', 'tactics', 'millennium', 1200, '🌩', 'Sức Mạnh Thần Linh', 'Divine Overkill', 'Gây sát thương đơn ≥ 8,000 trong 1 đòn (OTK)', 'Deal 8,000+ damage in a single hit', s.highestSingleHit, 8000),
+    mk('total_dmg_100k', 'tactics', 'silver', 400, '💢', 'Bão Táp Sát Thương (100K)', '100K Damage Dealt', 'Gây tổng cộng 100,000 sát thương', 'Deal 100,000 cumulative battle damage', s.totalDamageDealt, 100000),
+    mk('total_dmg_500k', 'tactics', 'gold', 900, '🌋', 'Hủy Diệt Toàn Cầu (500K)', '500K Damage Dealt', 'Gây tổng cộng 500,000 sát thương', 'Deal 500,000 cumulative battle damage', s.totalDamageDealt, 500000),
+    mk('summoner_50', 'tactics', 'bronze', 250, '🐉', 'Triệu Hồi Sư (50)', 'Monster Summoner', 'Triệu hồi tổng cộng 50 quái thú trong trận', 'Summon 50 monsters in duels', s.monstersSummoned, 50),
+    mk('summoner_250', 'tactics', 'gold', 700, '🐲', 'Chúa Tể Triệu Hồi (250)', 'Grand Summoner', 'Triệu hồi tổng cộng 250 quái thú trong trận', 'Summon 250 monsters in duels', s.monstersSummoned, 250),
+    mk('spell_master_50', 'tactics', 'silver', 400, '🪄', 'Đại Pháp Sư (50 Phép)', 'Archmage of Spells', 'Kích hoạt 50 lá Bài Phép trong trận', 'Activate 50 Spell Cards in duels', s.spellsActivated, 50),
+    mk('trap_master_30', 'tactics', 'silver', 400, '🕸', 'Bậc Thầy Phục Kích (30 Bẫy)', 'Trap Mastermind', 'Kích hoạt 30 lá Bài Bẫy trong trận', 'Activate 30 Trap Cards in duels', s.trapsActivated, 30),
+    mk('destroyer_100', 'tactics', 'gold', 650, '💀', 'Thợ Săn Quái Thú (100)', 'Monster Slayer', 'Tiêu diệt 100 quái thú của đối thủ', 'Destroy 100 opponent monsters', s.monstersDestroyed, 100),
+    mk('card_drawer_200', 'tactics', 'silver', 400, '🃏', 'Cỗ Máy Rút Bài (200)', 'Draw Engine', 'Rút tổng cộng 200 lá bài trong khi đấu', 'Draw 200 cards during duels', s.cardsDrawn, 200),
+    mk('bo3_champion', 'tactics', 'silver', 450, '⚖', 'Chuyên Gia Match BO3 (5)', 'BO3 Competitor', 'Thắng 5 trận thể thức Match (BO3 + Side)', 'Win 5 Match (BO3 + Side) duels', s.matchModeWins, 5),
+    mk('bo3_legend', 'tactics', 'millennium', 1100, '🏅', 'Nhà Vô Địch Giải Đấu (20)', 'BO3 Tournament Pro', 'Thắng 20 trận thể thức Match (BO3 + Side)', 'Win 20 Match (BO3 + Side) duels', s.matchModeWins, 20),
+
+    // === CAMPAIGN (8) ===
+    mk('rank_3', 'campaign', 'bronze', 300, '🏙', 'Tiến Vào Battle City', 'Battle City Entrant', 'Đạt Hạng 3 trong lộ trình Chiến Dịch', 'Reach Campaign Rank 3', profile.rank, 3),
+    mk('rank_5', 'campaign', 'silver', 550, '👁', 'Người Gác Đền Bóng Tối', 'Shadow Keeper', 'Đạt Hạng 5 trong lộ trình Chiến Dịch', 'Reach Campaign Rank 5', profile.rank, 5),
+    mk('campaign_conqueror', 'campaign', 'gold', 1000, '🏆', 'Chinh Phục Ngai Vàng', 'Campaign Conqueror', 'Đạt Hạng 7 — Ngai Vàng Pharaoh', 'Reach Rank 7 — Throne of the Pharaoh', profile.rank, 7),
+    mk('clear_10_opponents', 'campaign', 'silver', 500, '🎖', 'Kẻ Thách Thức Danh Tiếng', 'Rival Challenger', 'Đánh bại ít nhất 10 đối thủ khác nhau', 'Defeat 10 unique Campaign opponents', clearedOpponents, Math.min(10, campaign.characters.length)),
+    mk('clear_all_opponents', 'campaign', 'millennium', 1500, '👑', 'Độc Cô Cầu Bại', 'All Rivals Conquered', 'Đánh bại toàn bộ đối thủ trong Chiến Dịch', 'Defeat every single Campaign opponent', clearedOpponents, campaign.characters.length),
+    mk('beat_bonus_master', 'campaign', 'gold', 700, '☀', 'Khiêu Chiến Huyền Thoại', 'Master Challenger', 'Đánh bại ít nhất 1 Đấu Sư Huyền Thoại (Boss)', 'Defeat at least 1 Bonus Legend Master', clearedMasters, Math.min(1, bonusMasters.length)),
+    mk('beat_all_masters', 'campaign', 'millennium', 1500, '🌌', 'Truyền Nhân Pharaoh', 'Pharaoh Successor', 'Đánh bại toàn bộ Đấu Sư Huyền Thoại', 'Defeat all Bonus Legend Masters', clearedMasters, Math.max(1, bonusMasters.length)),
+    mk('free_duel_15', 'campaign', 'silver', 450, '⚡', 'Cao Thủ Đấu Tự Do (15)', 'Free Duel Regular', 'Thắng 15 trận trong chế độ Đấu Tự Do', 'Win 15 Free Duels', s.freeDuelWins, 15),
+
+    // === COLLECTION & GOAT SETS (15) ===
+    mk('collector_10', 'collection', 'bronze', 250, '📚', 'Người Khởi Đầu Sưu Tập', 'Budding Collector', 'Sở hữu 10% tổng số thẻ bài trong Catalog', 'Collect 10% of all unique cards', col.unlockedUnique, pct10Goal),
+    mk('collector_25', 'collection', 'silver', 450, '📖', 'Nhà Sưu Tập Tập Sự', 'Card Collector', 'Sở hữu 25% tổng số thẻ bài trong Catalog', 'Collect 25% of all unique cards', col.unlockedUnique, pct25Goal),
+    mk('collector_50', 'collection', 'gold', 900, '🏛', 'Thư Viện Hoàng Gia', 'Master Collector', 'Sở hữu 50% tổng số thẻ bài trong Catalog', 'Collect 50% of all unique cards', col.unlockedUnique, pct50Goal),
+    mk('collector_80', 'collection', 'millennium', 1500, '🏺', 'Kho Tàng Ngàn Năm (80%)', 'Millennium Archive', 'Sở hữu 80% tổng số thẻ bài trong Catalog', 'Collect 80% of all unique cards', col.unlockedUnique, pct80Goal),
+    mk('legend_hunter', 'collection', 'silver', 350, '✨', 'Thợ Săn Huyền Thoại', 'Legend Hunter', 'Sở hữu ít nhất 1 thẻ SSS hoặc Alt-Art hiếm', 'Own at least 1 SSS or Alt-Art card', (uniqueSssOwned > 0 || col.unlockedAltArts > 0) ? 1 : 0, 1),
+    mk('sss_collector_10', 'collection', 'gold', 850, '🌠', 'Chủ Nhân Thánh Vật (10 SSS)', 'Relic Bearer (10 SSS)', 'Sở hữu 10 lá bài bậc SSS khác nhau', 'Own 10 unique SSS-tier cards', uniqueSssOwned, 10),
+    mk('alt_art_5', 'collection', 'silver', 450, '🖼', 'Người Yêu Tranh Hiếm (5 Alt)', 'Alt-Art Aficionado (5)', 'Sở hữu 5 phiên bản Alt-Art khác nhau', 'Collect 5 unique Alt-Art artworks', col.unlockedAltArts, 5),
+    mk('alt_art_20', 'collection', 'millennium', 1300, '🎨', 'Bảo Tàng Nghệ Thuật (20 Alt)', 'Grand Art Gallery (20)', 'Sở hữu 20 phiên bản Alt-Art khác nhau', 'Collect 20 unique Alt-Art artworks', col.unlockedAltArts, 20),
+    mk('exodia_complete', 'collection', 'millennium', 1400, '🔱', 'Triệu Hồi Exodia!', 'Exodia Obliterate!', 'Thu thập đủ 5 mảnh Exodia Bị Phong Ấn', 'Collect all 5 pieces of Exodia the Forbidden One', exodiaCount, 5),
+    mk('egyptian_gods', 'collection', 'millennium', 1500, '☀', 'Ba Vị Thần Ai Cập', 'Three Egyptian Gods', 'Sở hữu cả Obelisk, Ra và Slifer', 'Own Obelisk, Winged Dragon of Ra, and Slifer', godsCount, 3),
+    mk('iconic_aces', 'collection', 'gold', 800, '🐉', 'Tam Đại Huyền Thoại DM', 'Original Trio Aces', 'Sở hữu Rồng Trắng, Phù Thủy Áo Đen & Rồng Đen', 'Own Blue-Eyes, Dark Magician, and Red-Eyes', acesCount, 3),
+    mk('goat_trinity', 'collection', 'gold', 750, '🏺', 'Bộ Ba Phép Thuật Goat', 'Holy Trinity of 2005', 'Sở hữu Pot of Greed, Graceful Charity & Delinquent Duo', 'Own Pot of Greed, Graceful Charity & Delinquent Duo', trinityCount, 3),
+    mk('chaos_envoys', 'collection', 'gold', 750, '🌓', 'Sứ Giả Hỗn Mang', 'Envoys of Chaos', 'Sở hữu cả BLS - Envoy và Chaos Emperor Dragon', 'Own both BLS - Envoy and Chaos Emperor Dragon', chaosCount, 2),
+    mk('goat_control_combo', 'collection', 'silver', 500, '🐐', 'Kỹ Nghệ Goat Control', 'Goat Control Artisan', 'Sở hữu Scapegoat, Metamorphosis & Thousand-Eyes Restrict', 'Own Scapegoat, Metamorphosis & Thousand-Eyes Restrict', goatComboCount, 3),
+    mk('toon_collector', 'collection', 'silver', 500, '📖', 'Thế Giới Hoạt Hình Toon', 'Toon World Curator', 'Sở hữu Toon World, Toon Table of Contents & ≥ 3 quái Toon', 'Own Toon World, Toon Table of Contents & 3+ Toon monsters', toonSetScore, 5),
+
+    // === ECONOMY & CRAFT (6) ===
+    mk('pack_opener', 'economy', 'bronze', 250, '🎴', 'Tay Khui Pack Đam Mê (10)', 'Booster Enthusiast', 'Mở tổng cộng ít nhất 10 Booster Pack', 'Open at least 10 Booster Packs', s.packsOpened, 10),
+    mk('pack_opener_50', 'economy', 'silver', 500, '📦', 'Thợ Săn Pack Chuyên Nghiệp', 'Pack Collector (50)', 'Mở tổng cộng ít nhất 50 Booster Pack', 'Open at least 50 Booster Packs', s.packsOpened, 50),
+    mk('pack_opener_200', 'economy', 'millennium', 1200, '💫', 'Đại Gia Khui Pack (200)', 'Pack Tycoon (200)', 'Mở tổng cộng ít nhất 200 Booster Pack', 'Open at least 200 Booster Packs', s.packsOpened, 200),
+    mk('trader_regular', 'economy', 'silver', 400, '⚖', 'Khách Quen Đổi Bài Lẻ', 'Card Trader Patron', 'Mua 10 lá bài từ Bàn Trao Đổi Bài Lẻ', 'Purchase 10 singles from the Card Trader', s.traderPurchases, 10),
+    mk('dp_tycoon', 'economy', 'gold', 800, '🪙', 'Tỉ Phú Duel Points (50K)', 'DP Millionaire (50K)', 'Kiếm tích lũy tổng cộng 50,000 DP', 'Earn 50,000 cumulative DP', s.totalDpEarned, 50000),
+    mk('deck_architect', 'economy', 'bronze', 250, '🗂', 'Kiến Trúc Sư Bộ Bài', 'Deck Architect', 'Xây dựng và lưu ít nhất 5 bộ bài trong hồ sơ', 'Build and save at least 5 decks in your profile', profile.decks.length, 5),
   ];
 }
 

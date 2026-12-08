@@ -239,6 +239,7 @@ export interface ProfileData {
   settings: SettingsData;
   traderOffer?: TraderOfferState;
   redeemedCodes?: string[];
+  claimedAchievements?: string[];
   stats?: PlayerStats;
   createdAt: string;
   updatedAt: string;

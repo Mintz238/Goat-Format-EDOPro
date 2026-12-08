@@ -97,9 +97,10 @@ export const LeftNavRail: React.FC<{
   language: Language;
   screen: AppScreen;
   hasUpdate?: boolean;
+  unclaimedAchievementsCount?: number;
   onNavigate: (s: AppScreen) => void;
   onSwitchProfile: () => void;
-}> = ({ language, screen, hasUpdate, onNavigate, onSwitchProfile }) => {
+}> = ({ language, screen, hasUpdate, unclaimedAchievementsCount = 0, onNavigate, onSwitchProfile }) => {
   const t = UI_TEXT[language];
   const tabs: { key: AppScreen; icon: string; label: string }[] = [
     { key: 'info', icon: '👤', label: t.navInfo },
@@ -129,6 +130,29 @@ export const LeftNavRail: React.FC<{
           >
             <span style={{ width: 18, textAlign: 'center', fontSize: 14 }}>{tb.icon}</span>
             <span>{tb.label}</span>
+            {tb.key === 'info' && unclaimedAchievementsCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  right: 6,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  minWidth: 16,
+                  height: 16,
+                  padding: '0 4px',
+                  borderRadius: 8,
+                  background: '#ffd54f',
+                  color: '#1b1307',
+                  fontSize: 9,
+                  fontWeight: 900,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {unclaimedAchievementsCount}
+              </span>
+            )}
             {tb.key === 'update' && hasUpdate && (
               <span
                 style={{
