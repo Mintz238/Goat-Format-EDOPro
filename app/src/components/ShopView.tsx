@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { CardEntry, PackDef, ProfileData, PulledCard, Rarity } from '../types';
 import { UI_TEXT } from '../i18n';
 import { CatalogIndex, getOwnedCountForCard } from '../utils/deckRules';
@@ -8,6 +8,15 @@ import { computePackDropRates, getShimmerJitterVars, normalizeRarity, RARITY_DES
 import { CardTile } from './CardTile';
 import { CardDetailPanel } from './CardDetailPanel';
 import { audio } from '../utils/audio';
+
+interface PackRipState {
+  pack: PackDef;
+  qty: number;
+  pulls: PulledCard[];
+  refundSum: number;
+  highestRarity: Rarity;
+  ripping: boolean;
+}
 
 interface Props {
   profile: ProfileData;
@@ -34,7 +43,10 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
   const [revealCards, setRevealCards] = useState<PulledCard[] | null>(null);
   const [flipped, setFlipped] = useState<boolean[]>([]);
   const [refundTotal, setRefundTotal] = useState(0);
-  const [openingPack, setOpeningPack] = useState<boolean>(false);
+  const [packRip, setPackRip] = useState<PackRipState | null>(null);
+  const [highOnlyFilter, setHighOnlyFilter] = useState<boolean>(false);
+  const swipeStartX = useRef<number | null>(null);
+  const ripTriggeredRef = useRef<boolean>(false);
 
   const openInspector = (pk: PackDef) => {
     audio.playSfx('click');
@@ -81,36 +93,66 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
       return;
     }
 
-    setOpeningPack(true);
-    audio.playSfx('pack_open');
-    setTimeout(() => {
-      const nextInv = { ...profile.inventory };
-      const allPulls: PulledCard[] = [];
-      let refundSum = 0;
+    const nextInv = { ...profile.inventory };
+    const allPulls: PulledCard[] = [];
+    let refundSum = 0;
 
-      for (let i = 0; i < qty; i++) {
-        const guaranteeSS = qty >= 5 && i === qty - 1;
-        const { pulls, totalRefundDp } = openBoosterPack(pack, idx, nextInv, guaranteeSS);
-        allPulls.push(...pulls);
-        refundSum += totalRefundDp;
+    for (let i = 0; i < qty; i++) {
+      const guaranteeSS = qty >= 5 && (i + 1) % 5 === 0;
+      const { pulls, totalRefundDp } = openBoosterPack(pack, idx, nextInv, guaranteeSS);
+      allPulls.push(...pulls);
+      refundSum += totalRefundDp;
+    }
+
+    onUpdateProfile((p) => ({
+      ...p,
+      dp: p.dp - totalCost + refundSum,
+      inventory: nextInv,
+      stats: recordShopPurchaseInStats(p.stats, {
+        packsCount: qty,
+        dpSpent: totalCost,
+        dpRefunded: refundSum,
+      }),
+    }));
+
+    let highestRarity: Rarity = 'C';
+    for (const r of RARITY_DESC) {
+      if (allPulls.some((p) => normalizeRarity(p.rarity) === r)) {
+        highestRarity = r;
+        break;
       }
+    }
 
-      onUpdateProfile((p) => ({
-        ...p,
-        dp: p.dp - totalCost + refundSum,
-        inventory: nextInv,
-        stats: recordShopPurchaseInStats(p.stats, {
-          packsCount: qty,
-          dpSpent: totalCost,
-          dpRefunded: refundSum,
-        }),
-      }));
+    audio.playSfx('pack_open');
+    ripTriggeredRef.current = false;
+    setHighOnlyFilter(false);
+    setPackRip({
+      pack,
+      qty,
+      pulls: allPulls,
+      refundSum,
+      highestRarity,
+      ripping: false,
+    });
+  };
 
-      setOpeningPack(false);
-      setRevealCards(allPulls);
-      setFlipped(allPulls.map(() => false));
-      setRefundTotal(refundSum);
-    }, 320);
+  const finishPackRipToReveal = (rip: PackRipState) => {
+    setPackRip(null);
+    setRevealCards(rip.pulls);
+    setFlipped(rip.pulls.map(() => false));
+    setRefundTotal(rip.refundSum);
+  };
+
+  const triggerPackRip = () => {
+    if (!packRip || ripTriggeredRef.current) return;
+    ripTriggeredRef.current = true;
+    const isUltra = packRip.highestRarity === 'SSS' || packRip.highestRarity === 'SS';
+    audio.playSfx(isUltra ? 'ultra_pull' : 'rare_pull');
+    const snapshot = packRip;
+    setPackRip((prev) => (prev ? { ...prev, ripping: true } : prev));
+    setTimeout(() => {
+      finishPackRipToReveal(snapshot);
+    }, 480);
   };
 
   const revealSingle = (index: number) => {
@@ -211,22 +253,30 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 4, marginTop: 'auto' }}>
+                <div style={{ display: 'flex', gap: 3, marginTop: 'auto' }}>
                   <button
                     className="btn-gold"
-                    style={{ flex: 1, fontSize: 10.5, padding: '5px 4px' }}
+                    style={{ flex: 1, fontSize: 10, padding: '5px 3px' }}
                     disabled={!unlocked || profile.dp < pk.price}
                     onClick={() => handleBuy(pk, 1)}
                   >
-                    {pk.price} DP
+                    x1 ({pk.price})
                   </button>
                   <button
                     className="btn-stone"
-                    style={{ fontSize: 10.5, padding: '5px 7px' }}
+                    style={{ fontSize: 10, padding: '5px 5px' }}
                     disabled={!unlocked || profile.dp < pk.price * 5}
                     onClick={() => handleBuy(pk, 5)}
                   >
-                    x5 ({pk.price * 5})
+                    x5
+                  </button>
+                  <button
+                    className="btn-stone"
+                    style={{ fontSize: 10, padding: '5px 5px', borderColor: 'var(--gold-mid)', color: 'var(--gold-bright)' }}
+                    disabled={!unlocked || profile.dp < pk.price * 20}
+                    onClick={() => handleBuy(pk, 20)}
+                  >
+                    x20
                   </button>
                 </div>
               </div>
@@ -282,6 +332,14 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                   onClick={() => handleBuy(inspectPack, 5)}
                 >
                   x5 ({inspectPack.price * 5})
+                </button>
+                <button
+                  className="btn-stone"
+                  style={{ fontSize: 11, padding: '5px 9px', borderColor: 'var(--gold-mid)', color: 'var(--gold-bright)' }}
+                  disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price * 20}
+                  onClick={() => handleBuy(inspectPack, 20)}
+                >
+                  x20 ({inspectPack.price * 20})
                 </button>
                 <button className="btn-danger" style={{ fontSize: 11, padding: '5px 9px' }} onClick={() => setInspectPack(null)}>
                   ✕
@@ -422,93 +480,216 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
         </div>
       )}
 
-      {openingPack && (
+      {packRip && (
         <div className="modal-backdrop">
-          <div className="stone-panel gold-frame" style={{ padding: '24px 30px', textAlign: 'center', maxWidth: 360 }}>
-            <div className="goat-spinner" />
-            <div className="gold-title" style={{ fontSize: 16 }}>
-              {lang === 'vi' ? 'Đang khui Booster Pack...' : 'Opening Booster Pack...'}
+          <div
+            className="stone-panel gold-frame"
+            style={{
+              padding: '20px 28px',
+              textAlign: 'center',
+              maxWidth: 420,
+              width: '90vw',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 14,
+              position: 'relative',
+              overflow: 'hidden',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="gold-title" style={{ fontSize: 16 }}>
+                [{packRip.pack.code}] {lang === 'vi' ? packRip.pack.name_vi : packRip.pack.name_en}
+              </span>
+              <span className="pill pill-gold">x{packRip.qty}</span>
             </div>
+
+            <div
+              className={`pack-rip-wrapper${packRip.ripping ? ' ripping' : ''}`}
+              style={{
+                filter: `drop-shadow(0 0 18px ${RARITY_META[packRip.highestRarity].border})`,
+              }}
+              onPointerDown={(e) => {
+                swipeStartX.current = e.clientX;
+              }}
+              onPointerMove={(e) => {
+                if (swipeStartX.current !== null && Math.abs(e.clientX - swipeStartX.current) >= 28) {
+                  swipeStartX.current = null;
+                  triggerPackRip();
+                }
+              }}
+              onPointerUp={() => {
+                swipeStartX.current = null;
+                triggerPackRip();
+              }}
+            >
+              {/* Bottom 80% Pack Body */}
+              <img
+                src={`goat://packs/${packRip.pack.code}.png`}
+                alt={packRip.pack.code}
+                draggable={false}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  borderRadius: 8,
+                  clipPath: 'inset(20% 0 0 0)',
+                  boxShadow: RARITY_META[packRip.highestRarity].glow,
+                }}
+              />
+              {/* Top 20% Foil Crimp Cap (tears off) */}
+              <div className="pack-rip-top-cap">
+                <img
+                  src={`goat://packs/${packRip.pack.code}.png`}
+                  alt=""
+                  draggable={false}
+                  style={{ width: '100%', height: '500%', objectFit: 'cover', display: 'block' }}
+                />
+              </div>
+              <div className="pack-rip-tear-line" />
+              {packRip.ripping && <div className="pack-flash-overlay" />}
+            </div>
+
+            <div style={{ fontSize: 12.5, color: RARITY_META[packRip.highestRarity].color, fontWeight: 700 }}>
+              {t.packRipHint}
+            </div>
+
+            <button
+              className="btn-stone"
+              style={{ fontSize: 11, padding: '5px 14px' }}
+              onClick={() => {
+                audio.playSfx('click');
+                finishPackRipToReveal(packRip);
+              }}
+            >
+              {t.skipAnim} ⏭
+            </button>
           </div>
         </div>
       )}
 
       {/* Pack Opening Gacha Reveal Modal */}
-      {revealCards && (
-        <div className="modal-backdrop">
-          <div className="stone-panel gold-frame" style={{ width: '94vw', maxWidth: 980, maxHeight: '90vh', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div className="gold-title" style={{ fontSize: 17 }}>{t.packOpeningTitle}</div>
-                {refundTotal > 0 && (
-                  <div style={{ fontSize: 11.5, color: 'var(--gold-bright)', marginTop: 2 }}>
-                    +{refundTotal} DP ({lang === 'vi' ? 'Quy đổi bản dư >3' : 'Extra copy DP refund'})
-                  </div>
-                )}
-              </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className="btn-stone" style={{ fontSize: 11, padding: '5px 10px' }} onClick={revealAll}>{t.flipAll}</button>
-                <button className="btn-gold" style={{ fontSize: 11, padding: '5px 10px' }} onClick={() => setRevealCards(null)}>{t.closeReveal}</button>
-              </div>
-            </div>
+      {revealCards && (() => {
+        const indexedPulls = revealCards.map((pull, idxPos) => ({ pull, idxPos }));
+        const highPulls = indexedPulls.filter(
+          ({ pull }) => pull.isAltArt || pull.rarity === 'SSS' || pull.rarity === 'SS' || pull.rarity === 'S'
+        );
+        const visiblePulls = highOnlyFilter ? highPulls : indexedPulls;
+        const sssCnt = revealCards.filter((p) => normalizeRarity(p.rarity) === 'SSS').length;
+        const ssCnt = revealCards.filter((p) => normalizeRarity(p.rarity) === 'SS').length;
+        const sCnt = revealCards.filter((p) => normalizeRarity(p.rarity) === 'S').length;
+        const altCnt = revealCards.filter((p) => p.isAltArt).length;
 
-            <div className="scroll-pane">
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 10, padding: 3 }}>
-                {revealCards.map((pull, idxPos) => {
-                  const isFaceUp = flipped[idxPos];
-                  const card = idx.byId.get(pull.baseId);
-                  if (!card) return null;
-                  const r = normalizeRarity(pull.rarity);
-                  const meta = RARITY_META[r];
-                  if (!isFaceUp) {
+        return (
+          <div className="modal-backdrop">
+            <div className="stone-panel gold-frame" style={{ width: '94vw', maxWidth: 980, maxHeight: '90vh', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <div className="gold-title" style={{ fontSize: 17 }}>{t.packOpeningTitle} ({revealCards.length})</div>
+                    {sssCnt > 0 && <span className="pill" style={{ background: '#5b1840', borderColor: '#ffd86b', color: '#fff4b8', fontSize: 10 }}>SSS ×{sssCnt}</span>}
+                    {ssCnt > 0 && <span className="pill pill-red" style={{ fontSize: 10 }}>SS ×{ssCnt}</span>}
+                    {sCnt > 0 && <span className="pill pill-gold" style={{ fontSize: 10 }}>S ×{sCnt}</span>}
+                    {altCnt > 0 && <span className="pill pill-blue" style={{ fontSize: 10 }}>ALT ×{altCnt}</span>}
+                  </div>
+                  {refundTotal > 0 && (
+                    <div style={{ fontSize: 11.5, color: 'var(--gold-bright)', marginTop: 2 }}>
+                      +{refundTotal} DP ({lang === 'vi' ? 'Quy đổi bản dư >3' : 'Extra copy DP refund'})
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {revealCards.length > 10 && (
+                    <button
+                      className={highOnlyFilter ? 'btn-gold' : 'btn-stone'}
+                      style={{ fontSize: 11, padding: '5px 10px' }}
+                      onClick={() => {
+                        audio.playSfx('click');
+                        setHighOnlyFilter((v) => !v);
+                      }}
+                    >
+                      {highOnlyFilter ? `${t.showAllPulled} (${revealCards.length})` : `${t.filterHighRarity} (${highPulls.length})`}
+                    </button>
+                  )}
+                  <button className="btn-stone" style={{ fontSize: 11, padding: '5px 10px' }} onClick={revealAll}>{t.flipAll}</button>
+                  <button className="btn-gold" style={{ fontSize: 11, padding: '5px 10px' }} onClick={() => setRevealCards(null)}>{t.closeReveal}</button>
+                </div>
+              </div>
+
+              <div className="scroll-pane">
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 10, padding: 3 }}>
+                  {visiblePulls.map(({ pull, idxPos }) => {
+                    const isFaceUp = flipped[idxPos];
+                    const card = idx.byId.get(pull.baseId);
+                    if (!card) return null;
+                    const r = normalizeRarity(pull.rarity);
+                    const meta = RARITY_META[r];
+                    const isChase = pull.isAltArt || r === 'SSS' || r === 'SS' || r === 'S';
                     return (
-                      <div
-                        key={idxPos}
-                        onClick={() => revealSingle(idxPos)}
-                        className="stone-panel gold-frame"
-                        style={{
-                          aspectRatio: '421 / 614',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          background: 'radial-gradient(circle, #3b2615 0%, #150e0a 70%)',
-                          borderColor: r === 'SSS' || r === 'SS' ? meta.border : 'var(--gold-mid)',
-                          boxShadow: meta.glow,
-                        }}
-                      >
-                        <div style={{ fontSize: 22, color: meta.color }}>◈</div>
-                        <div style={{ fontSize: 11, fontWeight: 800, color: meta.color, marginTop: 4 }}>{r}</div>
-                      </div>
-                    );
-                  }
-                  return (
-                    <div key={idxPos} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                      <div className={`card-tile tier-${r}`} style={getShimmerJitterVars(pull.id, idxPos)}>
-                        <img src={`goat://pics/${pull.id}.jpg`} alt={card.name_en} />
-                        <div className={`badge-tier badge-tier-${r}`}>{r}</div>
-                        {pull.isAltArt && <div className="badge-alt">{t.altArtTag}</div>}
-                        {pull.isNew && (
-                          <div className="badge-count" style={{ left: 3, right: 'auto', background: '#1f6e3d', borderColor: '#69f09e', color: '#fff' }}>
-                            {t.newTag}
+                      <div key={idxPos} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                        <div
+                          className="card-flip-scene"
+                          onClick={() => !isFaceUp && revealSingle(idxPos)}
+                          style={{ cursor: isFaceUp ? 'default' : 'pointer' }}
+                        >
+                          <div className={`card-flip-inner${isFaceUp ? ' is-flipped' : ''}`}>
+                            {/* Face Down Back */}
+                            <div
+                              className="card-flip-face card-flip-back stone-panel gold-frame"
+                              style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: 'radial-gradient(circle, #3b2615 0%, #150e0a 70%)',
+                                borderColor: r === 'SSS' || r === 'SS' ? meta.border : 'var(--gold-mid)',
+                                boxShadow: meta.glow,
+                              }}
+                            >
+                              <div style={{ fontSize: 22, color: meta.color }}>◈</div>
+                              <div style={{ fontSize: 11, fontWeight: 800, color: meta.color, marginTop: 4 }}>{r}</div>
+                            </div>
+
+                            {/* Face Up Front */}
+                            <div
+                              className={`card-flip-face card-flip-front card-tile gyro-tilt-card tier-${r}${isFaceUp && isChase ? ' is-chase-revealed' : ''}`}
+                              style={getShimmerJitterVars(pull.id, idxPos)}
+                            >
+                              <img src={`goat://pics/${pull.id}.jpg`} alt={card.name_en} />
+                              <div className={`badge-tier badge-tier-${r}`}>{r}</div>
+                              {pull.isAltArt && <div className="badge-alt">{t.altArtTag}</div>}
+                              {pull.isNew && (
+                                <div className="badge-count" style={{ left: 3, right: 'auto', background: '#1f6e3d', borderColor: '#69f09e', color: '#fff' }}>
+                                  {t.newTag}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {isFaceUp ? (
+                          <>
+                            <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--gold-bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              {card.name_en}
+                            </div>
+                            <div style={{ fontSize: 9.5, color: meta.color }}>
+                              Tier {r}{pull.refundedDp > 0 ? ` • +${pull.refundedDp} DP` : ''}
+                            </div>
+                          </>
+                        ) : (
+                          <div style={{ fontSize: 9.5, color: 'var(--text-muted)', textAlign: 'center' }}>
+                            Tap to flip
                           </div>
                         )}
                       </div>
-                      <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--gold-bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {card.name_en}
-                      </div>
-                      <div style={{ fontSize: 9.5, color: meta.color }}>
-                        Tier {r}{pull.refundedDp > 0 ? ` • +${pull.refundedDp} DP` : ''}
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

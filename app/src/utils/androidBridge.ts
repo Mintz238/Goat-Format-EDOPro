@@ -26,6 +26,7 @@ interface NativeBridge {
   cancelUpdate?(): void;
   reloadLobby?(): void;
   openExternalUrl?(url: string): boolean;
+  setGyroEnabled?(enabled: boolean): void;
 }
 
 declare global {
@@ -35,6 +36,7 @@ declare global {
     __onGoatReplayComplete?: (ok: boolean) => void;
     __onGoatUpdateCheck?: (result: UpdateCheckResult) => void;
     __onGoatUpdateProgress?: (event: UpdateProgressEvent) => void;
+    __onGoatGyro?: (nx: number, ny: number) => void;
   }
 }
 
@@ -168,6 +170,11 @@ export function installAndroidBridgeIfNeeded() {
       }
       window.open(url, '_blank');
       return true;
+    },
+    setGyroEnabled: (enabled: boolean) => {
+      if (typeof bridge.setGyroEnabled === 'function') {
+        bridge.setGyroEnabled(Boolean(enabled));
+      }
     },
   };
 }

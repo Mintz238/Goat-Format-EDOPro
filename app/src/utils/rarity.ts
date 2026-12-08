@@ -21,8 +21,8 @@ export const RARITY_META: Record<Rarity, RarityMeta> = {
     border: '#686258',
     bg: 'rgba(54, 50, 44, 0.92)',
     glow: 'none',
-    refundDp: 15,
-    traderPrice: 30,
+    refundDp: 20,
+    traderPrice: 40,
   },
   B: {
     code: 'B',
@@ -30,8 +30,8 @@ export const RARITY_META: Record<Rarity, RarityMeta> = {
     border: '#3b8ad9',
     bg: 'rgba(18, 52, 92, 0.92)',
     glow: '0 0 8px rgba(78, 168, 255, 0.4)',
-    refundDp: 30,
-    traderPrice: 60,
+    refundDp: 40,
+    traderPrice: 80,
   },
   A: {
     code: 'A',
@@ -39,8 +39,8 @@ export const RARITY_META: Record<Rarity, RarityMeta> = {
     border: '#a552e6',
     bg: 'rgba(66, 24, 102, 0.92)',
     glow: '0 0 10px rgba(186, 98, 255, 0.45)',
-    refundDp: 60,
-    traderPrice: 120,
+    refundDp: 80,
+    traderPrice: 160,
   },
   S: {
     code: 'S',
@@ -48,8 +48,8 @@ export const RARITY_META: Record<Rarity, RarityMeta> = {
     border: '#f2b824',
     bg: 'rgba(98, 66, 12, 0.95)',
     glow: '0 0 12px rgba(255, 210, 70, 0.65)',
-    refundDp: 120,
-    traderPrice: 240,
+    refundDp: 160,
+    traderPrice: 320,
   },
   SS: {
     code: 'SS',
@@ -57,8 +57,8 @@ export const RARITY_META: Record<Rarity, RarityMeta> = {
     border: '#ff2e68',
     bg: 'rgba(116, 16, 44, 0.95)',
     glow: '0 0 15px rgba(255, 56, 112, 0.72)',
-    refundDp: 260,
-    traderPrice: 520,
+    refundDp: 340,
+    traderPrice: 680,
   },
   SSS: {
     code: 'SSS',
@@ -66,8 +66,8 @@ export const RARITY_META: Record<Rarity, RarityMeta> = {
     border: '#ffd86b',
     bg: 'linear-gradient(135deg, #b8297a 0%, #3d6be8 50%, #e69d1e 100%)',
     glow: '0 0 18px rgba(255, 224, 102, 0.85)',
-    refundDp: 550,
-    traderPrice: 1100,
+    refundDp: 725,
+    traderPrice: 1450,
   },
 };
 

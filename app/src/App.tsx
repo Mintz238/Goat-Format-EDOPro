@@ -16,6 +16,8 @@ import {
 import { UI_TEXT } from './i18n';
 import { audio } from './utils/audio';
 import { checkUpdatesUnified, formatBytes, getFallbackInstalledInfo, getInstalledVersionInfo } from './utils/updater';
+import { computeDuelDpBreakdown } from './utils/duelRewards';
+import { applyGyroFoilSetting } from './utils/gyro';
 import { buildCatalogIndex, invKey, validateDeck } from './utils/deckRules';
 import { commitPrizeCardsToInventory, previewDuelRewardCards } from './utils/gacha';
 import { createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
@@ -73,6 +75,13 @@ export const App: React.FC = () => {
       audio.setVolumes(activeProfile.settings.sfxVolume, activeProfile.settings.bgmVolume);
     }
   }, [activeProfile?.settings.sfxVolume, activeProfile?.settings.bgmVolume]);
+
+  useEffect(() => {
+    applyGyroFoilSetting(Boolean(activeProfile?.settings.gyroFoil));
+    return () => {
+      applyGyroFoilSetting(false);
+    };
+  }, [activeProfile?.settings.gyroFoil]);
 
   const runUpdateCheck = async (showModalIfAvailable: boolean) => {
     setCheckingUpdate(true);
@@ -182,6 +191,7 @@ export const App: React.FC = () => {
         duelMat: 'classic_stone',
         autoSaveReplay: true,
         autoCheckUpdate: true,
+        gyroFoil: false,
       },
       stats: createEmptyPlayerStats(),
       createdAt: now,
@@ -250,41 +260,14 @@ export const App: React.FC = () => {
       });
 
       const isWin = result.winner === 'player';
-      const isDraw = result.winner === 'draw';
-      const dpBreakdown: DpBreakdownLine[] = [];
-      let baseDp = 0;
-      if (isWin) {
-        baseDp = matchMode ? character.reward_dp_match : character.reward_dp_single;
-        dpBreakdown.push({
-          label_vi: matchMode ? 'Thắng Match (BO3)' : 'Chiến thắng cơ bản',
-          label_en: matchMode ? 'Match Win (Bo3)' : 'Base Victory',
-          amount: baseDp,
-        });
-        if ((activeProfile.characterWins[character.id] || 0) === 0) {
-          baseDp += 120;
-          dpBreakdown.push({ label_vi: 'Lần đầu đánh bại đối thủ', label_en: 'First Clear Bonus', amount: 120 });
-        }
-        if (result.damage_taken === 0 && result.player_lp >= 8000) {
-          baseDp += 100;
-          dpBreakdown.push({ label_vi: 'Không mất điểm gốc (Full LP)', label_en: 'No Damage Taken', amount: 100 });
-        }
-        if (result.turns > 0 && result.turns <= 5) {
-          baseDp += 60;
-          dpBreakdown.push({ label_vi: 'Thắng nhanh (≤ 5 lượt)', label_en: 'Blitz Win (≤ 5 Turns)', amount: 60 });
-        }
-        if (result.max_single_hit >= 3000) {
-          baseDp += 40;
-          dpBreakdown.push({ label_vi: 'Đòn đánh uy lực (≥ 3000)', label_en: 'Heavy Hit (≥ 3000 DMG)', amount: 40 });
-        }
-      } else if (isDraw) {
-        baseDp = 75;
-        dpBreakdown.push({ label_vi: 'Thưởng trận Hoà', label_en: 'Draw Reward', amount: 75 });
-      } else if (result.winner === 'bot') {
-        baseDp = 40;
-        dpBreakdown.push({ label_vi: 'Khích lệ chiến đấu', label_en: 'Participation Bonus', amount: 40 });
-      } else {
-        dpBreakdown.push({ label_vi: 'Đầu hàng giữa trận', label_en: 'Surrendered Duel', amount: 0 });
-      }
+      const { dpEarned, dpBreakdown } = computeDuelDpBreakdown({
+        result,
+        character,
+        matchMode,
+        previousCharWins: activeProfile.characterWins[character.id] || 0,
+        currentWinStreak: activeProfile.stats?.currentWinStreak || 0,
+        deckMainCount: activeDeck.main.length,
+      });
 
       const unlockedPacksSet = new Set(
         staticData.packs.filter((pk) => pk.unlock_rank <= activeProfile.rank).map((pk) => pk.code)
@@ -302,7 +285,6 @@ export const App: React.FC = () => {
             activeProfile.inventory
           )
         : [];
-      const dpEarned = baseDp;
 
       let rankedUpTo: number | null = null;
       let unlockedPacks: string[] = [];

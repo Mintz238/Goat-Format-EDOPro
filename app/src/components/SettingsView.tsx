@@ -95,6 +95,27 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
           <div>
+            <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{t.gyroFoilLabel}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>{t.gyroFoilDesc}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+            <button
+              className={!(s.gyroFoil ?? false) ? 'btn-gold' : 'btn-stone'}
+              onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ gyroFoil: false }); }}
+            >
+              OFF
+            </button>
+            <button
+              className={(s.gyroFoil ?? false) ? 'btn-gold' : 'btn-stone'}
+              onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ gyroFoil: true }); }}
+            >
+              ON
+            </button>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
+          <div>
             <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{t.autoCheckUpdateLabel}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>{t.autoCheckUpdateDesc}</div>
           </div>

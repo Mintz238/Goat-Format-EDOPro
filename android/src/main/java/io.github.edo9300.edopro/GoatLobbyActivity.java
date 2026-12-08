@@ -5,6 +5,10 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,6 +16,7 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.Surface;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
@@ -53,7 +58,7 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-public class GoatLobbyActivity extends Activity {
+public class GoatLobbyActivity extends Activity implements SensorEventListener {
     private static final String TAG = "GoatLobby";
     private static final String EXPECTED_DATA_VERSION = "goat_pro_v11";
     private static final String EXPECTED_WINDBOT_VERSION = "wb_native_v2";
@@ -71,6 +76,20 @@ public class GoatLobbyActivity extends Activity {
     private GoatUpdater updater;
     private File pendingInstallApk;
 
+    private SensorManager sensorManager;
+    private Sensor activeGyroSensor;
+    private boolean gyroEnabled = false;
+    private boolean gyroRegistered = false;
+    private boolean hasGyroBaseline = false;
+    private float basePitch = 0f;
+    private float baseRoll = 0f;
+    private float smoothGyroX = 0f;
+    private float smoothGyroY = 0f;
+    private long lastGyroEmitMs = 0L;
+    private final float[] gyroRotMatrix = new float[9];
+    private final float[] gyroRemapMatrix = new float[9];
+    private final float[] gyroOrient = new float[3];
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -86,6 +105,17 @@ public class GoatLobbyActivity extends Activity {
         decksDir.mkdirs();
         replaysDir.mkdirs();
         updater = new GoatUpdater(this);
+
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sensorManager != null) {
+            activeGyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR);
+            if (activeGyroSensor == null) {
+                activeGyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
+            }
+            if (activeGyroSensor == null) {
+                activeGyroSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            }
+        }
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0B0908"));
@@ -123,11 +153,120 @@ public class GoatLobbyActivity extends Activity {
     protected void onResume() {
         super.onResume();
         makeFullScreen();
+        if (gyroEnabled) {
+            startGyroListening();
+        }
         if (pendingInstallApk != null && pendingInstallApk.exists() && updater != null && updater.canInstallPackages()) {
             File apk = pendingInstallApk;
             pendingInstallApk = null;
             launchApkInstaller(apk);
         }
+    }
+
+    @Override
+    protected void onPause() {
+        stopGyroListening();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopGyroListening();
+        super.onDestroy();
+    }
+
+    private void startGyroListening() {
+        if (!gyroEnabled || sensorManager == null || activeGyroSensor == null || gyroRegistered) return;
+        hasGyroBaseline = false;
+        smoothGyroX = 0f;
+        smoothGyroY = 0f;
+        lastGyroEmitMs = 0L;
+        gyroRegistered = sensorManager.registerListener(this, activeGyroSensor, SensorManager.SENSOR_DELAY_GAME);
+    }
+
+    private void stopGyroListening() {
+        if (sensorManager != null && gyroRegistered) {
+            sensorManager.unregisterListener(this);
+        }
+        gyroRegistered = false;
+        hasGyroBaseline = false;
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // Not needed
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onSensorChanged(SensorEvent event) {
+        if (!gyroEnabled || event == null || event.sensor == null) return;
+        int rotation = getWindowManager().getDefaultDisplay().getRotation();
+        float pitch;
+        float roll;
+
+        int stype = event.sensor.getType();
+        if (stype == Sensor.TYPE_GAME_ROTATION_VECTOR || stype == Sensor.TYPE_ROTATION_VECTOR) {
+            SensorManager.getRotationMatrixFromVector(gyroRotMatrix, event.values);
+            int axisX = SensorManager.AXIS_X;
+            int axisY = SensorManager.AXIS_Y;
+            if (rotation == Surface.ROTATION_90) {
+                axisX = SensorManager.AXIS_Y;
+                axisY = SensorManager.AXIS_MINUS_X;
+            } else if (rotation == Surface.ROTATION_270) {
+                axisX = SensorManager.AXIS_MINUS_Y;
+                axisY = SensorManager.AXIS_X;
+            } else if (rotation == Surface.ROTATION_180) {
+                axisX = SensorManager.AXIS_MINUS_X;
+                axisY = SensorManager.AXIS_MINUS_Y;
+            }
+            SensorManager.remapCoordinateSystem(gyroRotMatrix, axisX, axisY, gyroRemapMatrix);
+            SensorManager.getOrientation(gyroRemapMatrix, gyroOrient);
+            pitch = gyroOrient[1];
+            roll = gyroOrient[2];
+        } else {
+            float ax = event.values[0];
+            float ay = event.values[1];
+            float az = event.values[2];
+            float rx = ax;
+            float ry = ay;
+            if (rotation == Surface.ROTATION_90) {
+                rx = -ay;
+                ry = ax;
+            } else if (rotation == Surface.ROTATION_270) {
+                rx = ay;
+                ry = -ax;
+            } else if (rotation == Surface.ROTATION_180) {
+                rx = -ax;
+                ry = -ay;
+            }
+            roll = (float) Math.atan2(rx, Math.sqrt(ry * ry + az * az));
+            pitch = (float) Math.atan2(ry, Math.sqrt(rx * rx + az * az));
+        }
+
+        if (!hasGyroBaseline) {
+            basePitch = pitch;
+            baseRoll = roll;
+            hasGyroBaseline = true;
+        } else {
+            // Very gentle drift recenter so comfortable hand posture stays centered
+            basePitch += (pitch - basePitch) * 0.008f;
+            baseRoll += (roll - baseRoll) * 0.008f;
+        }
+
+        float maxTiltRad = 0.61f; // ~35 degrees
+        float nx = Math.max(-1f, Math.min(1f, (roll - baseRoll) / maxTiltRad));
+        float ny = Math.max(-1f, Math.min(1f, (pitch - basePitch) / maxTiltRad));
+
+        smoothGyroX += (nx - smoothGyroX) * 0.22f;
+        smoothGyroY += (ny - smoothGyroY) * 0.22f;
+
+        long now = System.currentTimeMillis();
+        if (now - lastGyroEmitMs < 30L) return;
+        lastGyroEmitMs = now;
+
+        final String js = String.format(Locale.US, "window.__onGoatGyro && window.__onGoatGyro(%.4f,%.4f);", smoothGyroX, smoothGyroY);
+        webView.evaluateJavascript(js, null);
     }
 
     @SuppressWarnings("deprecation")
@@ -807,6 +946,18 @@ public class GoatLobbyActivity extends Activity {
                 Log.e(TAG, "openExternalUrl failed", e);
                 return false;
             }
+        }
+
+        @JavascriptInterface
+        public void setGyroEnabled(boolean enabled) {
+            runOnUiThread(() -> {
+                gyroEnabled = enabled;
+                if (enabled) {
+                    startGyroListening();
+                } else {
+                    stopGyroListening();
+                }
+            });
         }
     }
 }

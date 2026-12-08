@@ -129,6 +129,7 @@ export interface SettingsData {
   duelMat: 'classic_stone' | 'duelist_kingdom' | 'battle_city' | 'pharaoh_temple' | 'ancient_tablet' | 'millennium_vault';
   autoSaveReplay?: boolean;
   autoCheckUpdate?: boolean;
+  gyroFoil?: boolean;
 }
 
 export interface TraderOfferItem {
@@ -393,6 +394,7 @@ declare global {
       cancelUpdate?: () => void;
       reloadLobby?: () => void;
       openExternalUrl?: (url: string) => Promise<boolean>;
+      setGyroEnabled?: (enabled: boolean) => void;
     };
   }
 }

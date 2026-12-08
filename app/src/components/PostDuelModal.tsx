@@ -217,30 +217,30 @@ export const PostDuelModal: React.FC<Props> = ({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="stone-panel" style={{ padding: 10 }}>
               <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--gold-bright)', marginBottom: 6 }}>
-                {lang === 'vi' ? 'PHÂN TÍCH THƯỞNG DP' : 'DP REWARD BREAKDOWN'}
+                {lang === 'vi' ? 'PHÂN TÍCH THƯỞNG DP' : 'DP REWARD BREAKDOWN'} ({dpBreakdown.length})
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11.5, maxHeight: 165, overflowY: 'auto', paddingRight: 4 }}>
                 {dpBreakdown.map((line, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', color: '#dcd0b8' }}>
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, color: '#dcd0b8' }}>
                     <span>{lang === 'vi' ? line.label_vi : line.label_en}</span>
-                    <strong style={{ color: '#ffe07d' }}>+{line.amount} DP</strong>
+                    <strong style={{ color: '#ffe07d', flexShrink: 0 }}>+{line.amount} DP</strong>
                   </div>
                 ))}
-                <div
-                  style={{
-                    borderTop: '1px solid #3f311c',
-                    paddingTop: 5,
-                    marginTop: 2,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: 13,
-                    fontWeight: 800,
-                    color: 'var(--gold-bright)',
-                  }}
-                >
-                  <span>{lang === 'vi' ? 'Tổng DP Nhận Được' : 'Total DP Earned'}</span>
-                  <span>+{dpEarned} DP</span>
-                </div>
+              </div>
+              <div
+                style={{
+                  borderTop: '1px solid #3f311c',
+                  paddingTop: 5,
+                  marginTop: 5,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontSize: 13,
+                  fontWeight: 800,
+                  color: 'var(--gold-bright)',
+                }}
+              >
+                <span>{lang === 'vi' ? 'Tổng DP Nhận Được' : 'Total DP Earned'}</span>
+                <span>+{dpEarned} DP</span>
               </div>
             </div>
 

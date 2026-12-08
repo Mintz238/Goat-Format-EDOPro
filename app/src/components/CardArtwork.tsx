@@ -14,7 +14,7 @@ export const CardArtwork: React.FC<Props> = ({ artId, alt = '', rarity, isAlt = 
   const jitterStyle = getShimmerJitterVars(artId, size);
   return (
     <div
-      className={`card-artwork-box tier-${rarity}`}
+      className={`card-artwork-box gyro-tilt-card tier-${rarity}`}
       style={{ width: size, height: size, ...jitterStyle }}
     >
       <img src={`goat://pics/${artId}.jpg`} alt={alt} />

@@ -9,22 +9,22 @@ DATA = os.path.join(ROOT, "data")
 RUNTIME = os.path.join(ROOT, "engine", "runtime")
 
 PACK_DEFS = [
-    {"code": "LOB", "name_en": "Legend of Blue Eyes White Dragon", "name_vi": "Huyền Thoại Rồng Trắng Mắt Xanh", "unlock_rank": 1, "price": 450, "match_prefixes": ["LOB"]},
-    {"code": "MRD", "name_en": "Metal Raiders", "name_vi": "Kẻ Đột Kích Kim Loại", "unlock_rank": 1, "price": 450, "match_prefixes": ["MRD"]},
-    {"code": "MRL", "name_en": "Magic Ruler", "name_vi": "Thước Đo Ma Thuật", "unlock_rank": 1, "price": 450, "match_prefixes": ["MRL", "SRL"]},
-    {"code": "PSV", "name_en": "Pharaoh's Servant", "name_vi": "Bề Tôi Của Pharaoh", "unlock_rank": 2, "price": 450, "match_prefixes": ["PSV"]},
-    {"code": "LON", "name_en": "Labyrinth of Nightmare", "name_vi": "Mê Cung Ác Mộng", "unlock_rank": 2, "price": 450, "match_prefixes": ["LON"]},
-    {"code": "LOD", "name_en": "Legacy of Darkness", "name_vi": "Di Sản Bóng Tối", "unlock_rank": 3, "price": 450, "match_prefixes": ["LOD"]},
-    {"code": "PGD", "name_en": "Pharaonic Guardian", "name_vi": "Vệ Binh Pharaoh", "unlock_rank": 3, "price": 450, "match_prefixes": ["PGD"]},
-    {"code": "MFC", "name_en": "Magician's Force", "name_vi": "Sức Mạnh Pháp Sư", "unlock_rank": 4, "price": 500, "match_prefixes": ["MFC"]},
-    {"code": "DCR", "name_en": "Dark Crisis", "name_vi": "Khủng Hoảng Bóng Đêm", "unlock_rank": 4, "price": 500, "match_prefixes": ["DCR"]},
-    {"code": "IOC", "name_en": "Invasion of Chaos", "name_vi": "Cuộc Xâm Lăng Hỗn Mang", "unlock_rank": 5, "price": 500, "match_prefixes": ["IOC"]},
-    {"code": "AST", "name_en": "Ancient Sanctuary", "name_vi": "Thánh Địa Cổ Đại", "unlock_rank": 5, "price": 500, "match_prefixes": ["AST"]},
-    {"code": "SOD", "name_en": "Soul of the Duelist", "name_vi": "Linh Hồn Bài Thủ", "unlock_rank": 6, "price": 550, "match_prefixes": ["SOD"]},
-    {"code": "RDS", "name_en": "Rise of Destiny", "name_vi": "Sự Trỗi Dậy Của Định Mệnh", "unlock_rank": 6, "price": 550, "match_prefixes": ["RDS"]},
-    {"code": "FET", "name_en": "Flaming Eternity", "name_vi": "Ngọn Lửa Vĩnh Cửu", "unlock_rank": 7, "price": 550, "match_prefixes": ["FET"]},
-    {"code": "TLM", "name_en": "The Lost Millennium", "name_vi": "Thiên Niên Kỷ Đã Mất", "unlock_rank": 7, "price": 550, "match_prefixes": ["TLM"]},
-    {"code": "LEG", "name_en": "Duel Monsters Legends", "name_vi": "Huyền Thoại Duel Monsters (Promo & Alt-Art)", "unlock_rank": 3, "price": 550, "match_prefixes": []},
+    {"code": "LOB", "name_en": "Legend of Blue Eyes White Dragon", "name_vi": "Huyền Thoại Rồng Trắng Mắt Xanh", "unlock_rank": 1, "price": 600, "match_prefixes": ["LOB"]},
+    {"code": "MRD", "name_en": "Metal Raiders", "name_vi": "Kẻ Đột Kích Kim Loại", "unlock_rank": 1, "price": 600, "match_prefixes": ["MRD"]},
+    {"code": "MRL", "name_en": "Magic Ruler", "name_vi": "Thước Đo Ma Thuật", "unlock_rank": 1, "price": 600, "match_prefixes": ["MRL", "SRL"]},
+    {"code": "PSV", "name_en": "Pharaoh's Servant", "name_vi": "Bề Tôi Của Pharaoh", "unlock_rank": 2, "price": 600, "match_prefixes": ["PSV"]},
+    {"code": "LON", "name_en": "Labyrinth of Nightmare", "name_vi": "Mê Cung Ác Mộng", "unlock_rank": 2, "price": 600, "match_prefixes": ["LON"]},
+    {"code": "LOD", "name_en": "Legacy of Darkness", "name_vi": "Di Sản Bóng Tối", "unlock_rank": 3, "price": 600, "match_prefixes": ["LOD"]},
+    {"code": "PGD", "name_en": "Pharaonic Guardian", "name_vi": "Vệ Binh Pharaoh", "unlock_rank": 3, "price": 600, "match_prefixes": ["PGD"]},
+    {"code": "MFC", "name_en": "Magician's Force", "name_vi": "Sức Mạnh Pháp Sư", "unlock_rank": 4, "price": 650, "match_prefixes": ["MFC"]},
+    {"code": "DCR", "name_en": "Dark Crisis", "name_vi": "Khủng Hoảng Bóng Đêm", "unlock_rank": 4, "price": 650, "match_prefixes": ["DCR"]},
+    {"code": "IOC", "name_en": "Invasion of Chaos", "name_vi": "Cuộc Xâm Lăng Hỗn Mang", "unlock_rank": 5, "price": 650, "match_prefixes": ["IOC"]},
+    {"code": "AST", "name_en": "Ancient Sanctuary", "name_vi": "Thánh Địa Cổ Đại", "unlock_rank": 5, "price": 650, "match_prefixes": ["AST"]},
+    {"code": "SOD", "name_en": "Soul of the Duelist", "name_vi": "Linh Hồn Bài Thủ", "unlock_rank": 6, "price": 700, "match_prefixes": ["SOD"]},
+    {"code": "RDS", "name_en": "Rise of Destiny", "name_vi": "Sự Trỗi Dậy Của Định Mệnh", "unlock_rank": 6, "price": 700, "match_prefixes": ["RDS"]},
+    {"code": "FET", "name_en": "Flaming Eternity", "name_vi": "Ngọn Lửa Vĩnh Cửu", "unlock_rank": 7, "price": 700, "match_prefixes": ["FET"]},
+    {"code": "TLM", "name_en": "The Lost Millennium", "name_vi": "Thiên Niên Kỷ Đã Mất", "unlock_rank": 7, "price": 700, "match_prefixes": ["TLM"]},
+    {"code": "LEG", "name_en": "Duel Monsters Legends", "name_vi": "Huyền Thoại Duel Monsters (Promo & Alt-Art)", "unlock_rank": 3, "price": 750, "match_prefixes": []},
 ]
 
 TIER_ORDER = {"C": 0, "B": 1, "A": 2, "S": 3, "SS": 4, "SSS": 5}

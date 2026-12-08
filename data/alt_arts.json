@@ -353,5 +353,80 @@
     "base_id": 91998119,
     "name_en": "XYZ-Dragon Cannon",
     "tier": "SSS"
+  },
+  "81480461": {
+    "base_id": 81480460,
+    "name": "Barrel Dragon",
+    "tier": "SS"
+  },
+  "89631147": {
+    "base_id": 89631139,
+    "name": "Blue-Eyes White Dragon",
+    "tier": "SSS"
+  },
+  "46986422": {
+    "base_id": 46986414,
+    "name": "Dark Magician",
+    "tier": "SSS"
+  },
+  "38033127": {
+    "base_id": 38033121,
+    "name": "Dark Magician Girl",
+    "tier": "SSS"
+  },
+  "24094654": {
+    "base_id": 24094653,
+    "name": "Polymerization",
+    "tier": "SS"
+  },
+  "74677428": {
+    "base_id": 74677422,
+    "name": "Red-Eyes Black Dragon",
+    "tier": "SSS"
+  },
+  "32807847": {
+    "base_id": 32807846,
+    "name": "Reinforcement of the Army",
+    "tier": "SS"
+  },
+  "10000001": {
+    "base_id": 10000000,
+    "name": "Obelisk the Tormentor",
+    "tier": "SSS"
+  },
+  "10000002": {
+    "base_id": 10000000,
+    "name": "Obelisk the Tormentor",
+    "tier": "SSS"
+  },
+  "10000003": {
+    "base_id": 10000000,
+    "name": "Obelisk the Tormentor",
+    "tier": "SSS"
+  },
+  "10000011": {
+    "base_id": 10000010,
+    "name": "The Winged Dragon of Ra",
+    "tier": "SSS"
+  },
+  "10000012": {
+    "base_id": 10000010,
+    "name": "The Winged Dragon of Ra",
+    "tier": "SSS"
+  },
+  "10000021": {
+    "base_id": 10000020,
+    "name": "Slifer the Sky Dragon",
+    "tier": "SSS"
+  },
+  "10000022": {
+    "base_id": 10000020,
+    "name": "Slifer the Sky Dragon",
+    "tier": "SSS"
+  },
+  "10000023": {
+    "base_id": 10000020,
+    "name": "Slifer the Sky Dragon",
+    "tier": "SSS"
   }
 }
