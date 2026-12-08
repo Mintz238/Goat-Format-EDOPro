@@ -81,6 +81,8 @@ def main():
                 pre_overrides[alias] = (r[:11], r[11:], gid, script_path)
 
     # Parse GOAT.lflist.conf using canonical IDs
+    # Only collapse aliases for pre-errata/goat overrides or same-name alt-arts;
+    # keep distinct-name rule-aliases (e.g. Cyber Harpie Lady, A Legendary Ocean, Harpie Lady 1/2/3).
     raw_lf = {}
     with open(os.path.join(RAW, "LFLists", "GOAT.lflist.conf"), "r", encoding="utf-8", errors="ignore") as f:
         for line in f:
@@ -92,17 +94,21 @@ def main():
                 cid = int(parts[0])
                 lim = int(parts[1])
                 canon = cid
-                for con in (c_goat, c_unoff, c_main):
-                    row = con.execute("SELECT alias FROM datas WHERE id=?", (cid,)).fetchone()
-                    if row:
-                        if row[0] != 0:
-                            canon = row[0]
-                        break
+                r_g = c_goat.execute("SELECT alias FROM datas WHERE id=?", (cid,)).fetchone()
+                r_u = c_unoff.execute("SELECT alias FROM datas WHERE id=?", (cid,)).fetchone()
+                if r_g and r_g[0] != 0:
+                    canon = r_g[0]
+                elif r_u and r_u[0] != 0:
+                    canon = r_u[0]
+                elif cid in main_datas and main_datas[cid][2] != 0:
+                    al = main_datas[cid][2]
+                    if al in main_texts and cid in main_texts and main_texts[al][1] == main_texts[cid][1]:
+                        canon = al
                 # Keep the most restrictive or first seen
                 if canon not in raw_lf or lim < raw_lf[canon]:
                     raw_lf[canon] = lim
 
-    # Filter Pure DM Goat cards
+    # Filter Standard Goat Format cards directly from GOAT.lflist.conf
     selected_cards = []
     seen_base_ids = set()
 
@@ -111,34 +117,6 @@ def main():
         if any(x in t for x in ["Synchro", "XYZ", "Pendulum", "Link", "Skill", "Token"]):
             continue
         name = c["name"]
-        if name.startswith(BAD_NAME_PREFIXES) and "Ojama" not in name:
-            # Wait: Ojama Green/Black/Yellow/Trio/King ARE in IOC/SOD/DR2 (2004 DM era)! Keep Ojamas from IOC/SOD!
-            continue
-        if name.startswith(("Elemental HERO", "Ancient Gear", "Winged Kuriboh")):
-            continue
-
-        sets = {s["set_code"].split("-")[0] for s in c.get("card_sets", [])}
-        misc = (c.get("misc_info") or [{}])[0]
-        tcg_date = misc.get("tcg_date") or "9999-99-99"
-
-        in_pool = False
-        if name in EXPLICIT_DM_INCLUDES:
-            in_pool = True
-        elif sets & CORE_BOOSTERS:
-            in_pool = True
-        elif (sets & DM_PROMO_SETS) and tcg_date <= "2005-05-01":
-            if "TLM" in sets and not (sets & CORE_BOOSTERS):
-                in_pool = False
-            else:
-                in_pool = True
-
-        if not in_pool:
-            continue
-
-        # Exclude pure TLM / late-May 2005 cards
-        if name in {"Brain Control", "Card of Sanctity", "A Feather of the Phoenix", "Reshef the Dark Being", "Master of Oz", "Des Wombat"}:
-            if not (sets & CORE_BOOSTERS):
-                continue
 
         # Find canonical base_id in BabelCDB (only collapse alias if it shares the SAME card name, i.e., true Alt-Art!)
         img_ids = [img["id"] for img in c.get("card_images", [])]
@@ -161,6 +139,8 @@ def main():
                 base_id = r[1] if r[1] != 0 else r[0]
         if base_id is None or base_id in seen_base_ids:
             continue
+        if base_id not in raw_lf:
+            continue
         seen_base_ids.add(base_id)
 
         # Collect all artwork IDs from YGOPRODeck card_images + BabelCDB alias rows
@@ -176,7 +156,7 @@ def main():
             "alt_ids": alt_ids,
         })
 
-    print(f"Selected {len(selected_cards)} unique DM-Goat cards.")
+    print(f"Selected {len(selected_cards)} unique Standard Goat cards.")
 
     # Build filtered cards_en.cdb
     out_cdb_en = os.path.join(ROOT, "data", "cards_en.cdb")
@@ -319,6 +299,8 @@ def main():
 
     with open(os.path.join(RAW, "pool_manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+    shutil.copy2(out_cdb_en, os.path.join(RUNTIME, "cards_en.cdb"))
 
     print(f"Built cards_en.cdb with {len(manifest)} base cards + {sum(len(m['alt_ids']) for m in manifest)} alt arts.")
     print(f"Missing non-vanilla scripts: {len(missing_scripts)} {missing_scripts[:10]}")

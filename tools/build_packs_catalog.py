@@ -23,6 +23,7 @@ PACK_DEFS = [
     {"code": "SOD", "name_en": "Soul of the Duelist", "name_vi": "Linh Hồn Bài Thủ", "unlock_rank": 6, "price": 550, "match_prefixes": ["SOD"]},
     {"code": "RDS", "name_en": "Rise of Destiny", "name_vi": "Sự Trỗi Dậy Của Định Mệnh", "unlock_rank": 6, "price": 550, "match_prefixes": ["RDS"]},
     {"code": "FET", "name_en": "Flaming Eternity", "name_vi": "Ngọn Lửa Vĩnh Cửu", "unlock_rank": 7, "price": 550, "match_prefixes": ["FET"]},
+    {"code": "TLM", "name_en": "The Lost Millennium", "name_vi": "Thiên Niên Kỷ Đã Mất", "unlock_rank": 7, "price": 550, "match_prefixes": ["TLM"]},
     {"code": "LEG", "name_en": "Duel Monsters Legends", "name_vi": "Huyền Thoại Duel Monsters (Promo & Alt-Art)", "unlock_rank": 3, "price": 550, "match_prefixes": []},
 ]
 
@@ -77,6 +78,12 @@ SSS_CARD_IDS = {
     10000000,  # Obelisk the Tormentor
     10000010,  # The Winged Dragon of Ra
     10000020,  # Slifer the Sky Dragon
+    89997728,  # Toon Table of Contents
+    87910978,  # Brain Control
+    83104731,  # Ancient Gear Golem
+    35809262,  # Elemental HERO Flame Wingman
+    58921041,  # Anti-Spell Fragrance
+    77754944,  # Widespread Ruin
 }
 
 def infer_fallback_rarity(m):

@@ -151,7 +151,7 @@ def main():
         {"rank": 4, "name_en": "Rank 4 — Quarterfinalists", "name_vi": "Hạng 4 — Tứ Kết Battle City", "wins_to_advance": 4, "unlock_packs": ["MFC", "DCR"]},
         {"rank": 5, "name_en": "Rank 5 — Shadow Realm Keepers", "name_vi": "Hạng 5 — Kẻ Gác Cổng Bóng Tối", "wins_to_advance": 4, "unlock_packs": ["IOC", "AST"]},
         {"rank": 6, "name_en": "Rank 6 — KaibaCorp Summit", "name_vi": "Hạng 6 — Đỉnh Tháp KaibaCorp", "wins_to_advance": 2, "unlock_packs": ["SOD", "RDS"]},
-        {"rank": 7, "name_en": "Rank 7 — Throne of the Pharaoh", "name_vi": "Hạng 7 — Ngai Vàng Pharaoh", "wins_to_advance": 2, "unlock_packs": ["FET"]},
+        {"rank": 7, "name_en": "Rank 7 — Throne of the Pharaoh", "name_vi": "Hạng 7 — Ngai Vàng Pharaoh", "wins_to_advance": 2, "unlock_packs": ["FET", "TLM"]},
     ]
 
     chars_out = []

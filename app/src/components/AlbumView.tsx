@@ -59,7 +59,7 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
         </div>
         <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexShrink: 0 }}>
           <button className={tab === 'all' ? 'btn-gold' : 'btn-stone'} style={{ fontSize: 10.5, padding: '4px 8px' }} onClick={() => setTab('all')}>
-            {t.tabAllCards}
+            {t.tabAllCards} ({totalUnique.toLocaleString()})
           </button>
           <button className={tab === 'alt' ? 'btn-gold' : 'btn-stone'} style={{ fontSize: 10.5, padding: '4px 8px' }} onClick={() => setTab('alt')}>
             {t.tabAltShowcase}

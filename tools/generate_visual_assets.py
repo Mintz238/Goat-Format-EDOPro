@@ -187,6 +187,7 @@ PACK_COLORS = {
     "SOD": ((34, 18, 12), (235, 115, 55)),
     "RDS": ((16, 26, 22), (80, 205, 155)),
     "FET": ((42, 16, 10), (245, 95, 45)),
+    "TLM": ((36, 26, 14), (235, 185, 72)),
     "LEG": ((30, 20, 8), (255, 212, 92)),
 }
 
@@ -205,6 +206,7 @@ FEATURE_CARDS = {
     "SOD": 48229808,  # Horus LV8 / Armed Dragon
     "RDS": 71413901,  # Silent Swordsman / Phoenix
     "FET": 12071500,  # Sacred Phoenix of Nephthys
+    "TLM": 83104731,  # Ancient Gear Golem
     "LEG": 46986414,  # Dark Magician
 }
 
