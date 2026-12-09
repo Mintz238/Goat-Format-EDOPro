@@ -8,6 +8,7 @@ import {
   getCardKindTag,
   getCardVisualBadge,
   getRaceIcon,
+  getShimmerJitterVars,
   getSpellTrapIcon,
   STAT_ICONS,
 } from '../utils/rarity';
@@ -196,20 +197,25 @@ export const CardDetailPanel: React.FC<Props> = ({
     );
   };
 
-  const artMaxSize = compactVertical ? 102 : 148;
+  const artMaxSize = compactVertical ? 84 : 114;
+  const atkText = card.atk < 0 ? '?' : String(card.atk);
+  const defText = card.def < 0 ? '?' : String(card.def);
+  const foilVars = getShimmerJitterVars(displayId, 3);
 
   return (
     <div
+      className={`card-frame-foil card-frame-foil-${rarity}`}
       style={{
+        ...foilVars,
         height: '100%',
-        padding: compactVertical ? 6 : 10,
+        padding: compactVertical ? 5 : 9,
         borderRadius: 10,
         background: palette.bg,
         border: `2.5px solid ${palette.border}`,
         boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 18px rgba(0,0,0,0.55), 0 6px 18px rgba(0,0,0,0.65)',
         display: 'flex',
         flexDirection: 'column',
-        gap: compactVertical ? 4 : 7,
+        gap: compactVertical ? 4 : 6,
         overflow: 'hidden',
         minWidth: 0,
       }}
@@ -221,7 +227,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 6,
-          padding: compactVertical ? '3px 6px' : '6px 10px',
+          padding: compactVertical ? '3px 6px' : '5px 9px',
           borderRadius: 5,
           background: palette.headerBg,
           border: `1.5px solid ${palette.innerBorder}`,
@@ -234,7 +240,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           style={{
             fontFamily: 'var(--font-ui)',
             fontWeight: 800,
-            fontSize: compactVertical ? 11.5 : 15,
+            fontSize: compactVertical ? 11.5 : 14.5,
             color: palette.titleColor,
             whiteSpace: 'nowrap',
             overflow: 'hidden',
@@ -248,7 +254,7 @@ export const CardDetailPanel: React.FC<Props> = ({
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
           {renderBanBadge()}
-          <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={compactVertical ? 16 : 21} height={compactVertical ? 16 : 21} />
+          <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={compactVertical ? 16 : 20} height={compactVertical ? 16 : 20} />
         </div>
       </div>
 
@@ -259,7 +265,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 6,
-          padding: compactVertical ? '2px 5px' : '4px 8px',
+          padding: compactVertical ? '2px 5px' : '3px 8px',
           borderRadius: 4,
           background: 'rgba(8, 7, 6, 0.44)',
           border: `1px solid ${palette.innerBorder}`,
@@ -269,14 +275,14 @@ export const CardDetailPanel: React.FC<Props> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, overflow: 'hidden' }}>
           {raceIcon && (
-            <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={compactVertical ? 14 : 16} height={compactVertical ? 14 : 16} />
+            <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
           )}
           {stIcon && (
-            <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={compactVertical ? 14 : 16} height={compactVertical ? 14 : 16} />
+            <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
           )}
           <span
             style={{
-              fontSize: compactVertical ? 10 : 11.5,
+              fontSize: compactVertical ? 9.8 : 11,
               fontWeight: 700,
               color: '#f5ecd8',
               whiteSpace: 'nowrap',
@@ -290,12 +296,12 @@ export const CardDetailPanel: React.FC<Props> = ({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
           {isMonster && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: compactVertical ? 10.5 : 12, fontWeight: 800, color: '#ffe47a', fontFamily: 'var(--font-mono)' }}>
-              <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2.5, fontSize: compactVertical ? 10 : 11.5, fontWeight: 800, color: '#ffe47a', fontFamily: 'var(--font-mono)' }}>
+              <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={compactVertical ? 12 : 14} height={compactVertical ? 12 : 14} />
               {card.level}
             </span>
           )}
-          <span className={`badge-tier badge-tier-${rarity}`} style={{ position: 'static', fontSize: compactVertical ? 9 : 10, padding: '1px 5px' }}>
+          <span className={`badge-tier badge-tier-${rarity}`} style={{ position: 'static', fontSize: compactVertical ? 8.5 : 9.5, padding: '1px 5px' }}>
             {rarity}
           </span>
           {card.pre_errata && (
@@ -306,31 +312,105 @@ export const CardDetailPanel: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* 3. Framed Card Artwork (Ảnh bài đóng khung) */}
+      {/* 3. Framed Card Artwork with Side ATK / DEF for Monsters */}
       <div
         style={{
-          display: 'flex',
+          display: isMonster ? 'grid' : 'flex',
+          gridTemplateColumns: isMonster ? 'minmax(0, 1fr) auto minmax(0, 1fr)' : undefined,
           justifyContent: 'center',
           alignItems: 'center',
-          padding: compactVertical ? 4 : 6,
+          gap: compactVertical ? 4 : 8,
+          padding: compactVertical ? '4px 3px' : '6px 8px',
           borderRadius: 7,
           background: 'rgba(10, 8, 6, 0.56)',
           border: `2px solid ${palette.innerBorder}`,
           flexShrink: 0,
         }}
       >
-        <CardArtwork
-          artId={displayId}
-          alt={card.name_en}
-          rarity={rarity}
-          isAlt={isAlt}
-          fillWidth={true}
-          maxSize={artMaxSize}
-          hideTierBadge={true}
-        />
+        {isMonster && (
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: compactVertical ? 2 : 4,
+              padding: compactVertical ? '4px 2px' : '6px 4px',
+              borderRadius: 5,
+              background: 'rgba(255, 210, 95, 0.08)',
+              border: '1px solid rgba(255, 215, 110, 0.25)',
+              minWidth: 0,
+            }}
+            title={`ATK / ${atkText}`}
+          >
+            <img className="ygo-icon" src={STAT_ICONS.atk} alt="ATK" width={compactVertical ? 16 : 20} height={compactVertical ? 16 : 20} />
+            <span style={{ fontSize: compactVertical ? 8 : 9, fontWeight: 800, color: '#e6c57a', letterSpacing: 0.5, lineHeight: 1 }}>
+              ATK
+            </span>
+            <span
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontWeight: 900,
+                fontSize: compactVertical ? 12.5 : 15,
+                color: '#ffe47a',
+                lineHeight: 1.05,
+                textShadow: '0 1px 4px rgba(0,0,0,0.85)',
+              }}
+            >
+              {atkText}
+            </span>
+          </div>
+        )}
+
+        <div style={{ width: artMaxSize, flexShrink: 0 }}>
+          <CardArtwork
+            artId={displayId}
+            alt={card.name_en}
+            rarity={rarity}
+            isAlt={isAlt}
+            fillWidth={true}
+            maxSize={artMaxSize}
+            hideTierBadge={true}
+          />
+        </div>
+
+        {isMonster && (
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: compactVertical ? 2 : 4,
+              padding: compactVertical ? '4px 2px' : '6px 4px',
+              borderRadius: 5,
+              background: 'rgba(115, 195, 255, 0.08)',
+              border: '1px solid rgba(135, 205, 255, 0.25)',
+              minWidth: 0,
+            }}
+            title={`DEF / ${defText}`}
+          >
+            <img className="ygo-icon" src={STAT_ICONS.def} alt="DEF" width={compactVertical ? 16 : 20} height={compactVertical ? 16 : 20} />
+            <span style={{ fontSize: compactVertical ? 8 : 9, fontWeight: 800, color: '#9ed2f7', letterSpacing: 0.5, lineHeight: 1 }}>
+              DEF
+            </span>
+            <span
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontWeight: 900,
+                fontSize: compactVertical ? 12.5 : 15,
+                color: '#bde4ff',
+                lineHeight: 1.05,
+                textShadow: '0 1px 4px rgba(0,0,0,0.85)',
+              }}
+            >
+              {defText}
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* 4. Effect Description Box (Dưới cùng là Effect) */}
+      {/* 4. Effect Description Box (Tối đa không gian đọc chữ) */}
       <div
         style={{
           flex: 1,
@@ -339,57 +419,15 @@ export const CardDetailPanel: React.FC<Props> = ({
           background: palette.effectBg,
           border: `1.5px solid ${palette.innerBorder}`,
           borderRadius: 5,
-          padding: compactVertical ? '5px 6px' : '8px 10px',
+          padding: compactVertical ? '4px 6px' : '6px 8px',
           fontFamily: 'var(--font-body)',
-          fontSize: compactVertical ? 10.5 : 12,
-          lineHeight: 1.45,
+          fontSize: compactVertical ? 9.6 : 10.6,
+          lineHeight: 1.36,
           color: '#f4ebd8',
           whiteSpace: 'pre-wrap',
         }}
       >
         {language === 'vi' ? card.desc_vi : card.desc_en}
-      </div>
-
-      {/* 5. Bottom ATK / DEF Stat Bar (Dưới nữa là Công / Thủ) */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 6,
-          padding: compactVertical ? '3px 6px' : '6px 10px',
-          borderRadius: 5,
-          background: palette.headerBg,
-          border: `1.5px solid ${palette.innerBorder}`,
-          flexShrink: 0,
-        }}
-      >
-        {isMonster ? (
-          <>
-            <span style={{ fontSize: 10.5, color: '#d4c8b0', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {card.packs.length > 0 ? card.packs[0] : palette.label}
-            </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: compactVertical ? 11 : 13.5, color: '#ffe47a', flexShrink: 0 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <img className="ygo-icon" src={STAT_ICONS.atk} alt="ATK" width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
-                ATK/{card.atk < 0 ? '?' : card.atk}
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                <img className="ygo-icon" src={STAT_ICONS.def} alt="DEF" width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
-                DEF/{card.def < 0 ? '?' : card.def}
-              </span>
-            </div>
-          </>
-        ) : (
-          <>
-            <span style={{ fontSize: 11, fontWeight: 800, color: palette.titleColor, fontFamily: 'var(--font-ui)', letterSpacing: 0.4 }}>
-              [{kindTag}]
-            </span>
-            <span style={{ fontSize: 10, color: '#d4c8b0', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {card.packs.length > 0 ? card.packs.slice(0, 2).join(', ') : palette.label}
-            </span>
-          </>
-        )}
       </div>
 
       {actions && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flexShrink: 0 }}>{actions}</div>}

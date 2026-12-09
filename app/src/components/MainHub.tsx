@@ -130,8 +130,8 @@ export const LeftNavRail: React.FC<{
               onNavigate(tb.key);
             }}
           >
-            <span style={{ width: 18, textAlign: 'center', fontSize: 14 }}>{tb.icon}</span>
-            <span>{tb.label}</span>
+            <span style={{ width: 18, textAlign: 'center', fontSize: 14, flexShrink: 0 }}>{tb.icon}</span>
+            <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{tb.label}</span>
             {tb.key === 'info' && unclaimedAchievementsCount > 0 && (
               <span
                 style={{

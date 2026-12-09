@@ -455,87 +455,90 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, height: '100%' }}>
-      {/* Top Toolbar */}
-      <div className="stone-panel" style={{ padding: '4px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'nowrap', gap: 6, flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', minWidth: 0 }}>
-          <div className="gold-title" style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>{t.deckBuilderTitle}</div>
-          <select className="input-stone" style={{ fontSize: 11, padding: '3px 6px', maxWidth: 145 }} value={deck.id} onChange={(e) => setEditingDeckId(e.target.value)}>
-            {profile.decks.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} {d.id === profile.activeDeckId ? `(${t.activeTag})` : ''}
-              </option>
-            ))}
-          </select>
-          <button className="btn-stone" style={{ padding: '4px 7px', fontSize: 10.5, whiteSpace: 'nowrap' }} onClick={createNewDeck}>{t.newDeck}</button>
-          <button className="btn-stone" style={{ padding: '4px 7px', fontSize: 10.5, whiteSpace: 'nowrap' }} onClick={renameDeck}>{t.renameDeck}</button>
-          {profile.activeDeckId !== deck.id && (
-            <button
-              className="btn-gold"
-              style={{ padding: '4px 7px', fontSize: 10.5, whiteSpace: 'nowrap' }}
-              onClick={() => {
-                audio.playSfx('confirm');
-                onUpdateProfile((p) => ({ ...p, activeDeckId: deck.id }));
-              }}
-            >
-              {t.setActive}
-            </button>
-          )}
-          {profile.decks.length > 1 && (
-            <button className="btn-danger" style={{ padding: '4px 7px', fontSize: 10.5, whiteSpace: 'nowrap' }} onClick={deleteDeck}>
-              {t.deleteDeck}
-            </button>
-          )}
+    <div className="deck-builder-outer">
+      {/* Left: Full-Height Card Detail Panel */}
+      <CardDetailPanel
+        card={selectedCard}
+        artId={selectedRef?.id}
+        language={lang}
+        allowForbidden={allowForbidden}
+        compactVertical={true}
+        actions={
+          selectedCard && selectedRef && (
+            <>
+              <button
+                className="btn-gold"
+                style={{ flex: 1, fontSize: 10.5, padding: '5px 4px' }}
+                disabled={!canAddCopy(selectedRef.id, isFusionCard(selectedCard) ? 'extra' : 'main')}
+                onClick={() => addToDeck(selectedRef.id, false)}
+              >
+                {t.addMain}
+              </button>
+              <button
+                className="btn-stone"
+                style={{ flex: 1, fontSize: 10.5, padding: '5px 4px' }}
+                disabled={!canAddCopy(selectedRef.id, 'side')}
+                onClick={() => addToDeck(selectedRef.id, true)}
+              >
+                {t.addSide}
+              </button>
+              {selectedZone && (
+                <button
+                  className="btn-danger"
+                  style={{ width: '100%', fontSize: 10.5, padding: '5px 6px' }}
+                  onClick={() => {
+                    removeOneFromZone(selectedZone, selectedRef.id);
+                  }}
+                >
+                  ✕ {t.removeCard}
+                </button>
+              )}
+            </>
+          )
+        }
+      />
+
+      {/* Right Column: Top Toolbar + 2-Column (Deck | Trunk) */}
+      <div className="deck-builder-right-col">
+        {/* Top Toolbar (Shifted right so CardDetailPanel extends to the top) */}
+        <div className="stone-panel" style={{ padding: '4px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'nowrap', gap: 4, flexShrink: 0, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'nowrap', minWidth: 0, flex: 1, overflow: 'hidden' }}>
+            <div className="gold-title" style={{ fontSize: 11, whiteSpace: 'nowrap', flexShrink: 0 }}>{t.deckBuilderTitle}</div>
+            <select className="input-stone" style={{ fontSize: 10, padding: '3px 4px', flex: '1 1 65px', minWidth: 52, maxWidth: 122 }} value={deck.id} onChange={(e) => setEditingDeckId(e.target.value)}>
+              {profile.decks.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} {d.id === profile.activeDeckId ? `(${t.activeTag})` : ''}
+                </option>
+              ))}
+            </select>
+            <button className="btn-stone" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={createNewDeck}>{t.newDeck}</button>
+            <button className="btn-stone" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={renameDeck}>{t.renameDeck}</button>
+            {profile.activeDeckId !== deck.id && (
+              <button
+                className="btn-gold"
+                style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }}
+                onClick={() => {
+                  audio.playSfx('confirm');
+                  onUpdateProfile((p) => ({ ...p, activeDeckId: deck.id }));
+                }}
+              >
+                {t.setActive}
+              </button>
+            )}
+            {profile.decks.length > 1 && (
+              <button className="btn-danger" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={deleteDeck}>
+                {t.deleteDeck}
+              </button>
+            )}
+          </div>
+
+          <span className={`pill ${validation.valid ? 'pill-green' : 'pill-red'}`} style={{ fontSize: 9.5, padding: '2px 5px', flexShrink: 0, whiteSpace: 'nowrap' }}>
+            {validation.valid ? `✓ ${t.deckValid}` : `✕ ${t.deckInvalid} (${validation.errors.length})`}
+          </span>
         </div>
 
-        <span className={`pill ${validation.valid ? 'pill-green' : 'pill-red'}`} style={{ fontSize: 10.5, padding: '2px 7px', flexShrink: 0 }}>
-          {validation.valid ? `✓ ${t.deckValid}` : `✕ ${t.deckInvalid} (${validation.errors.length})`}
-        </span>
-      </div>
-
-      {/* 3-Column Builder Workspace: Slim Left Detail -> Enlarged Deck -> 1-Column Owned Trunk */}
-      <div className="deck-builder-grid">
-        {/* Left: Slim Vertical Card Detail Panel */}
-        <CardDetailPanel
-          card={selectedCard}
-          artId={selectedRef?.id}
-          language={lang}
-          allowForbidden={allowForbidden}
-          compactVertical={true}
-          actions={
-            selectedCard && selectedRef && (
-              <>
-                <button
-                  className="btn-gold"
-                  style={{ flex: 1, fontSize: 10.5, padding: '5px 4px' }}
-                  disabled={!canAddCopy(selectedRef.id, isFusionCard(selectedCard) ? 'extra' : 'main')}
-                  onClick={() => addToDeck(selectedRef.id, false)}
-                >
-                  {t.addMain}
-                </button>
-                <button
-                  className="btn-stone"
-                  style={{ flex: 1, fontSize: 10.5, padding: '5px 4px' }}
-                  disabled={!canAddCopy(selectedRef.id, 'side')}
-                  onClick={() => addToDeck(selectedRef.id, true)}
-                >
-                  {t.addSide}
-                </button>
-                {selectedZone && (
-                  <button
-                    className="btn-danger"
-                    style={{ width: '100%', fontSize: 10.5, padding: '5px 6px' }}
-                    onClick={() => {
-                      removeOneFromZone(selectedZone, selectedRef.id);
-                    }}
-                  >
-                    ✕ {t.removeCard}
-                  </button>
-                )}
-              </>
-            )
-          }
-        />
+        {/* 2-Column Workspace: Enlarged 3-Tab Deck -> Owned Trunk */}
+        <div className="deck-builder-grid">
 
         {/* Center: 3-Tab Deck Workspace (Main / Fusion / Side) */}
         <div
@@ -552,14 +555,15 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
           }}
         >
           {/* 3 Top Tabs: Main / Fusion / Side */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5, flexShrink: 0 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4, flexShrink: 0 }}>
             <button
               data-drop-zone="main"
               className={activeDeckTab === 'main' ? 'btn-gold' : 'btn-stone'}
               style={{
-                padding: '6px 4px',
-                minHeight: 36,
-                fontSize: 11.5,
+                padding: '5px 2px',
+                minHeight: 34,
+                minWidth: 0,
+                fontSize: 10.5,
                 fontWeight: 800,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -571,15 +575,16 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                 setActiveDeckTab('main');
               }}
             >
-              Main ({deck.main.length}/60)
+              Main ({deck.main.length})
             </button>
             <button
               data-drop-zone="extra"
               className={activeDeckTab === 'extra' ? 'btn-gold' : 'btn-stone'}
               style={{
-                padding: '6px 4px',
-                minHeight: 36,
-                fontSize: 11.5,
+                padding: '5px 2px',
+                minHeight: 34,
+                minWidth: 0,
+                fontSize: 10.5,
                 fontWeight: 800,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -600,9 +605,10 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
               data-drop-zone="side"
               className={activeDeckTab === 'side' ? 'btn-gold' : 'btn-stone'}
               style={{
-                padding: '6px 4px',
-                minHeight: 36,
-                fontSize: 11.5,
+                padding: '5px 2px',
+                minHeight: 34,
+                minWidth: 0,
+                fontSize: 10.5,
                 fontWeight: 800,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -617,7 +623,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                 setActiveDeckTab('side');
               }}
             >
-              Side ({deck.side.length}/15)
+              Side ({deck.side.length})
             </button>
           </div>
 
@@ -751,7 +757,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                     </div>
 
                     {/* Center 3-Line Quick Stats */}
-                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 2 }}>
                       {/* Line 1: Card Name + Banlist Orb + Available Count */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
                         {lim < 3 && (
@@ -875,6 +881,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
               )}
             </div>
           </div>
+        </div>
         </div>
       </div>
 
