@@ -55,6 +55,11 @@ export const App: React.FC = () => {
   const [selectLang, setSelectLang] = useState<Language>('vi');
   const [screen, setScreen] = useState<AppScreen>('campaign');
   const [duelBusy, setDuelBusy] = useState<boolean>(false);
+  const [launchingDuel, setLaunchingDuel] = useState<{
+    character: CharacterDef;
+    deckName: string;
+    matchMode: boolean;
+  } | null>(null);
   const [loadingMsg, setLoadingMsg] = useState<string | null>(null);
   const [postDuel, setPostDuel] = useState<PostDuelSummaryData | null>(null);
   const [versionInfo, setVersionInfo] = useState<InstalledVersionInfo>(() => getFallbackInstalledInfo());
@@ -268,6 +273,7 @@ export const App: React.FC = () => {
   ) => {
     if (!activeProfile || !activeDeck || !staticData || !idx || duelBusy) return;
     setDuelBusy(true);
+    setLaunchingDuel({ character, deckName: activeDeck.name, matchMode });
     audio.pauseBgm();
 
     const campaignMatForChar = (ch: CharacterDef): SettingsData['duelMat'] => {
@@ -464,6 +470,7 @@ export const App: React.FC = () => {
       });
     } finally {
       setDuelBusy(false);
+      setLaunchingDuel(null);
       audio.resumeBgm();
     }
   };
@@ -763,14 +770,131 @@ export const App: React.FC = () => {
       )}
 
       {(duelBusy || loadingMsg) && (
-        <div className="modal-backdrop">
-          <div className="stone-panel gold-frame" style={{ padding: '26px 32px', textAlign: 'center', maxWidth: 440 }}>
-            <div className="goat-spinner" />
-            <div className="gold-title" style={{ fontSize: 18, marginBottom: 8 }}>⚔ Classic Goat Pro Arena</div>
-            <div style={{ fontSize: 13.5, color: '#e5d8c0', lineHeight: 1.5 }}>
-              {loadingMsg || t.duelLaunching}
+        <div className="modal-backdrop" style={{ background: 'rgba(6, 4, 3, 0.90)' }}>
+          {launchingDuel && !loadingMsg ? (
+            <div
+              className="stone-panel gold-frame"
+              style={{
+                padding: '20px 26px',
+                width: 'min(92%, 560px)',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 14,
+                background: 'linear-gradient(165deg, rgba(32, 24, 16, 0.98), rgba(11, 8, 6, 0.99))',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="pill pill-gold" style={{ fontSize: 10.5 }}>
+                  {launchingDuel.matchMode ? 'BO3 MATCH' : 'SINGLE DUEL'}
+                </span>
+                <span className="gold-title" style={{ fontSize: 15, letterSpacing: 1 }}>
+                  {lang === 'vi' ? 'ĐANG CHUẨN BỊ ĐẤU TRƯỜNG' : 'PREPARING DUEL ARENA'}
+                </span>
+              </div>
+
+              {/* VS Duelists Banner */}
+              <div style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 12 }}>
+                {/* Player */}
+                <div
+                  className="stone-panel"
+                  style={{
+                    padding: '12px 10px',
+                    textAlign: 'center',
+                    borderColor: '#4ea5ff',
+                    background: 'linear-gradient(180deg, rgba(20, 44, 72, 0.55), rgba(10, 14, 22, 0.85))',
+                  }}
+                >
+                  <div style={{ fontSize: 10, color: '#9ed6ff', fontWeight: 700, letterSpacing: 0.8 }}>
+                    {lang === 'vi' ? 'BÀI THỦ' : 'PLAYER'}
+                  </div>
+                  <div style={{ fontSize: 15, fontWeight: 900, color: '#fff4d2', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {activeProfile.name}
+                  </div>
+                  <div style={{ fontSize: 10.5, color: '#c4d8ec', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    🃏 {launchingDuel.deckName}
+                  </div>
+                </div>
+
+                {/* VS Emblem */}
+                <div
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'radial-gradient(circle, #ffe47a 0%, #c88d20 65%, #5e3d0a 100%)',
+                    border: '2px solid #fff4b8',
+                    boxShadow: '0 0 18px rgba(255, 210, 80, 0.72)',
+                    color: '#1a1104',
+                    fontFamily: 'var(--font-title)',
+                    fontWeight: 900,
+                    fontSize: 17,
+                  }}
+                >
+                  VS
+                </div>
+
+                {/* Opponent */}
+                <div
+                  className="stone-panel"
+                  style={{
+                    padding: '8px 10px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    borderColor: '#e86878',
+                    background: 'linear-gradient(180deg, rgba(72, 20, 30, 0.55), rgba(20, 10, 12, 0.85))',
+                    minWidth: 0,
+                  }}
+                >
+                  <img
+                    src={`goat://characters/${launchingDuel.character.id}.png`}
+                    alt={launchingDuel.character.name_en}
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 6,
+                      objectFit: 'cover',
+                      border: '1.5px solid #ffd86b',
+                      flexShrink: 0,
+                    }}
+                  />
+                  <div style={{ minWidth: 0, textAlign: 'left' }}>
+                    <div style={{ fontSize: 9.5, color: '#ffa8b4', fontWeight: 700 }}>
+                      RANK {launchingDuel.character.rank}
+                    </div>
+                    <div style={{ fontSize: 13.5, fontWeight: 900, color: '#ffe6b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {lang === 'vi' ? launchingDuel.character.name_vi : launchingDuel.character.name_en}
+                    </div>
+                    <div style={{ fontSize: 10, color: '#d8c2a8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {lang === 'vi' ? launchingDuel.character.title_vi : launchingDuel.character.title_en}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Animated Gold Progress Track */}
+              <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ width: '100%', height: 8, borderRadius: 4, background: '#0c0907', border: '1px solid #8c6828', overflow: 'hidden', position: 'relative' }}>
+                  <div className="duel-load-bar-fill" />
+                </div>
+                <div style={{ fontSize: 11.5, color: '#dfcfa8', textAlign: 'center' }}>
+                  {lang === 'vi' ? 'Đang xào bộ bài & kết nối Đấu Trường Goat 2005...' : 'Shuffling decks & connecting to Goat 2005 Arena...'}
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="stone-panel gold-frame" style={{ padding: '26px 32px', textAlign: 'center', maxWidth: 440 }}>
+              <div className="goat-spinner" />
+              <div className="gold-title" style={{ fontSize: 18, marginBottom: 8 }}>⚔ Classic Goat Pro Arena</div>
+              <div style={{ fontSize: 13.5, color: '#e5d8c0', lineHeight: 1.5 }}>
+                {loadingMsg || t.duelLaunching}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

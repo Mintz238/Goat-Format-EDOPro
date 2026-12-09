@@ -1080,3 +1080,15 @@ button, select, input {
 .card-flip-front.is-chase-revealed {
   animation: rarityRevealPop 0.55s ease-out;
 }
+
+@keyframes duelLoadSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.duel-load-bar-fill {
+  width: 36%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, #ffe47a 35%, #fff7c8 50%, #e0a028 75%, transparent);
+  animation: duelLoadSweep 1.25s ease-in-out infinite;
+}

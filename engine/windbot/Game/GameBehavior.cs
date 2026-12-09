@@ -28,6 +28,8 @@ namespace WindBot.Game
         private bool _debug;
         private long _select_hint;
         private GameMessage _lastMessage;
+        private int _lastBattleTurn = -1;
+        private int _battleCmdRepeats = 0;
         public class LocationInfo
         {
             public int controler;
@@ -1081,6 +1083,21 @@ namespace WindBot.Game
             battle.CanMainPhaseTwo = packet.ReadByte() != 0;
             battle.CanEndPhase = packet.ReadByte() != 0;
 
+            if (_duel.Turn != _lastBattleTurn)
+            {
+                _lastBattleTurn = _duel.Turn;
+                _battleCmdRepeats = 0;
+            }
+            _battleCmdRepeats++;
+            if (_battleCmdRepeats > 18)
+            {
+                BattlePhaseAction fallback = battle.CanMainPhaseTwo
+                    ? new BattlePhaseAction(BattlePhaseAction.BattleAction.ToMainPhaseTwo)
+                    : new BattlePhaseAction(BattlePhaseAction.BattleAction.ToEndPhase);
+                Connection.Send(CtosMessage.Response, fallback.ToValue());
+                return;
+            }
+
             Connection.Send(CtosMessage.Response, _ai.OnSelectBattleCmd(battle).ToValue());
         }
 
@@ -1092,6 +1109,7 @@ namespace WindBot.Game
             int max = packet.ReadInt32();
 
             IList<ClientCard> cards = new List<ClientCard>();
+            IList<int> origIndices = new List<int>();
             int count = packet.ReadInt32();
             for (int i = 0; i < count; ++i)
             {
@@ -1117,6 +1135,7 @@ namespace WindBot.Game
                 if (card.Id == 0)
                     card.SetId(id);
                 cards.Add(card);
+                origIndices.Add(i);
             }
 
             IList<ClientCard> selected = func(cards, min, max, _select_hint, cancelable);
@@ -1136,12 +1155,12 @@ namespace WindBot.Game
             for (int i = 0; i < selected.Count; ++i)
             {
                 int id = 0;
-                for (int j = 0; j < count; ++j)
+                for (int j = 0; j < cards.Count; ++j)
                 {
                     if (cards[j] == null) continue;
                     if (cards[j].Equals(selected[i]))
                     {
-                        id = j;
+                        id = origIndices[j];
                         break;
                     }
                 }
@@ -1159,6 +1178,7 @@ namespace WindBot.Game
             int max = packet.ReadInt32();
 
             IList<ClientCard> cards = new List<ClientCard>();
+            IList<int> origIndices = new List<int>();
             int count = packet.ReadInt32();
             for (int i = 0; i < count; ++i)
             {
@@ -1175,6 +1195,7 @@ namespace WindBot.Game
                 if (card.Id == 0)
                     card.SetId(id);
                 cards.Add(card);
+                origIndices.Add(i);
             }
             int count2 = packet.ReadInt32();
             for (int i = 0; i < count2; ++i)
@@ -1183,7 +1204,23 @@ namespace WindBot.Game
                 LocationInfo info = new LocationInfo(packet, _duel.IsFirst);
             }
 
-            IList<ClientCard> selected = func(cards, (finishable ? 0 : 1), 1, _select_hint, cancelable);
+            // When no card is selected yet (count2 == 0) and selectable candidates exist
+            // (e.g. Insect Queen attack cost Tribute via SelectUnselect with finishable=true),
+            // request at least 1 card so the bot pays the cost instead of cancelling into a battle loop.
+            int reqMin = (cards.Count > 0 && count2 == 0) ? 1 : (finishable ? 0 : 1);
+            IList<ClientCard> selected = func(cards, reqMin, 1, _select_hint, cancelable);
+            if (selected.Count == 0 && cards.Count > 0 && count2 == 0 && _select_hint == (long)HintMsg.Release)
+            {
+                // Pick lowest-ATK / Token monster to pay Tribute attack cost cleanly
+                ClientCard best = cards[0];
+                for (int i = 1; i < cards.Count; ++i)
+                {
+                    if (cards[i].Attack < best.Attack)
+                        best = cards[i];
+                }
+                selected = new List<ClientCard> { best };
+            }
+            _select_hint = 0;
 
             if (selected.Count == 0 && cancelable)
             {
@@ -1196,12 +1233,12 @@ namespace WindBot.Game
             for (int i = 0; i < selected.Count; ++i)
             {
                 int id = 0;
-                for (int j = 0; j < count; ++j)
+                for (int j = 0; j < cards.Count; ++j)
                 {
                     if (cards[j] == null) continue;
                     if (cards[j].Equals(selected[i]))
                     {
-                        id = j;
+                        id = origIndices[j];
                         break;
                     }
                 }
