@@ -722,7 +722,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                           style={{ cursor: isFaceUp ? 'default' : 'pointer' }}
                         >
                           <div className={`card-flip-inner${isFaceUp ? ' is-flipped' : ''}`}>
-                            {/* Face Down Back — True Official Card Back (No Rarity Spoiler!) */}
+                            {/* Face Down Back — True Official Card Back (Zero Rarity Spoiler!) */}
                             <div
                               className="card-flip-face card-flip-back"
                               style={{
@@ -731,6 +731,8 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                                 border: '1.5px solid #6f501a',
                                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.78)',
                                 background: '#140e0a',
+                                opacity: isFaceUp ? 0 : 1,
+                                transition: 'opacity 0.18s ease 0.16s',
                               }}
                             >
                               <img
@@ -741,17 +743,28 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                               />
                             </div>
 
-                            {/* Face Up Front */}
+                            {/* Face Up Front — Child .card-tile mounted ONLY after flip (zero bleed-through & zero animation conflict) */}
                             <div
-                              className={`card-flip-face card-flip-front card-tile gyro-tilt-card tier-${r}${isSparkleRarity(r) ? ` sparkle-v${getCardSparkleVariant(pull.id)}` : ''}${isFaceUp && isChase ? ' is-chase-revealed' : ''}`}
-                              style={isSparkleRarity(r) ? getShimmerJitterVars(pull.id, idxPos) : undefined}
+                              className={`card-flip-face card-flip-front${isFaceUp && isChase ? ' is-chase-revealed' : ''}`}
+                              style={{ visibility: isFaceUp ? 'visible' : 'hidden' }}
                             >
-                              <img src={`goat://pics/${pull.id}.jpg`} alt={card.name_en} />
-                              <div className={`badge-tier badge-tier-${r}`}>{r}</div>
-                              {pull.isAltArt && <div className="badge-alt">{t.altArtTag}</div>}
-                              {pull.isNew && (
-                                <div className="badge-count" style={{ left: 3, right: 'auto', background: '#1f6e3d', borderColor: '#69f09e', color: '#fff' }}>
-                                  {t.newTag}
+                              {isFaceUp && (
+                                <div
+                                  className={`card-tile tier-${r}${isSparkleRarity(r) ? ` sparkle-v${getCardSparkleVariant(pull.id)}` : ''}`}
+                                  style={{
+                                    width: '100%',
+                                    height: '100%',
+                                    ...(isSparkleRarity(r) ? getShimmerJitterVars(pull.id, idxPos) : undefined),
+                                  }}
+                                >
+                                  <img src={`goat://pics/${pull.id}.jpg`} alt={card.name_en} />
+                                  <div className={`badge-tier badge-tier-${r}`}>{r}</div>
+                                  {pull.isAltArt && <div className="badge-alt">{t.altArtTag}</div>}
+                                  {pull.isNew && (
+                                    <div className="badge-count" style={{ left: 3, right: 'auto', background: '#1f6e3d', borderColor: '#69f09e', color: '#fff' }}>
+                                      {t.newTag}
+                                    </div>
+                                  )}
                                 </div>
                               )}
                             </div>
