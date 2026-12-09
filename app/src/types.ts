@@ -2,6 +2,7 @@ export type Language = 'vi' | 'en';
 export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
 export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
 export type ColorTier = 1 | 2 | 3 | 4 | 5;
+export type AspectRatioPreset = 'auto' | '16:9' | '19.5:9' | '20:9' | '21:9' | '4:3';
 
 export interface CardEntry {
   id: number;
@@ -172,6 +173,8 @@ export interface SettingsData {
   autoSaveReplay?: boolean;
   autoCheckUpdate?: boolean;
   gyroFoil?: boolean;
+  aspectRatio?: AspectRatioPreset;
+  safeArea?: boolean;
 }
 
 export interface TraderOfferItem {

@@ -24,6 +24,123 @@ interface Props {
   actions?: React.ReactNode;
 }
 
+interface CardFramePalette {
+  bg: string;
+  border: string;
+  headerBg: string;
+  innerBorder: string;
+  titleColor: string;
+  effectBg: string;
+  label: string;
+}
+
+function getCardFramePalette(card: CardEntry): CardFramePalette {
+  // Egyptian Gods signature tints
+  if (card.id === 10000000) {
+    return {
+      bg: 'linear-gradient(160deg, #254f91 0%, #152d57 55%, #0c1933 100%)',
+      border: '#7bb5ff',
+      headerBg: 'rgba(10, 22, 46, 0.72)',
+      innerBorder: 'rgba(130, 185, 255, 0.55)',
+      titleColor: '#e0f0ff',
+      effectBg: 'rgba(8, 16, 34, 0.84)',
+      label: 'DIVINE',
+    };
+  }
+  if (card.id === 10000010) {
+    return {
+      bg: 'linear-gradient(160deg, #9e741c 0%, #63460d 55%, #362405 100%)',
+      border: '#ffe078',
+      headerBg: 'rgba(38, 26, 4, 0.74)',
+      innerBorder: 'rgba(255, 224, 120, 0.58)',
+      titleColor: '#fff4c2',
+      effectBg: 'rgba(24, 16, 4, 0.84)',
+      label: 'DIVINE',
+    };
+  }
+  if (card.id === 10000020) {
+    return {
+      bg: 'linear-gradient(160deg, #8f2222 0%, #571212 55%, #2e0808 100%)',
+      border: '#ff8a8a',
+      headerBg: 'rgba(38, 8, 8, 0.74)',
+      innerBorder: 'rgba(255, 138, 138, 0.55)',
+      titleColor: '#ffe0e0',
+      effectBg: 'rgba(24, 6, 6, 0.84)',
+      label: 'DIVINE',
+    };
+  }
+  // Spell
+  if ((card.type & 0x2) !== 0) {
+    return {
+      bg: 'linear-gradient(160deg, #166e5b 0%, #0e473b 55%, #082922 100%)',
+      border: '#4fd9b8',
+      headerBg: 'rgba(6, 34, 28, 0.72)',
+      innerBorder: 'rgba(86, 224, 190, 0.52)',
+      titleColor: '#cafff2',
+      effectBg: 'rgba(6, 24, 20, 0.84)',
+      label: 'SPELL',
+    };
+  }
+  // Trap
+  if ((card.type & 0x4) !== 0) {
+    return {
+      bg: 'linear-gradient(160deg, #87265c 0%, #59163c 55%, #330b22 100%)',
+      border: '#ee7cbd',
+      headerBg: 'rgba(40, 8, 27, 0.74)',
+      innerBorder: 'rgba(238, 124, 189, 0.52)',
+      titleColor: '#ffd6ee',
+      effectBg: 'rgba(28, 6, 18, 0.84)',
+      label: 'TRAP',
+    };
+  }
+  // Fusion Monster
+  if ((card.type & 0x40) !== 0) {
+    return {
+      bg: 'linear-gradient(160deg, #683b87 0%, #432359 55%, #241133 100%)',
+      border: '#c792f2',
+      headerBg: 'rgba(28, 12, 42, 0.74)',
+      innerBorder: 'rgba(199, 146, 242, 0.52)',
+      titleColor: '#f0dcff',
+      effectBg: 'rgba(20, 10, 30, 0.84)',
+      label: 'FUSION',
+    };
+  }
+  // Ritual Monster
+  if ((card.type & 0x80) !== 0) {
+    return {
+      bg: 'linear-gradient(160deg, #325b99 0%, #1e3b66 55%, #10213b 100%)',
+      border: '#84baff',
+      headerBg: 'rgba(12, 24, 46, 0.74)',
+      innerBorder: 'rgba(132, 186, 255, 0.52)',
+      titleColor: '#dbeeff',
+      effectBg: 'rgba(10, 18, 34, 0.84)',
+      label: 'RITUAL',
+    };
+  }
+  // Effect Monster
+  if ((card.type & 0x20) !== 0) {
+    return {
+      bg: 'linear-gradient(160deg, #8f4e22 0%, #5c3012 55%, #331908 100%)',
+      border: '#eba66a',
+      headerBg: 'rgba(38, 18, 6, 0.74)',
+      innerBorder: 'rgba(235, 166, 106, 0.52)',
+      titleColor: '#ffe7cc',
+      effectBg: 'rgba(24, 12, 5, 0.84)',
+      label: 'EFFECT',
+    };
+  }
+  // Normal Monster
+  return {
+    bg: 'linear-gradient(160deg, #9c7b38 0%, #695020 55%, #382a0e 100%)',
+    border: '#f2d388',
+    headerBg: 'rgba(38, 28, 8, 0.74)',
+    innerBorder: 'rgba(242, 211, 136, 0.54)',
+    titleColor: '#fff2cc',
+    effectBg: 'rgba(24, 18, 6, 0.84)',
+    label: 'NORMAL',
+  };
+}
+
 export const CardDetailPanel: React.FC<Props> = ({
   card,
   artId,
@@ -49,7 +166,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           fontSize: compactVertical ? 11 : 12,
         }}
       >
-        {language === 'vi' ? 'Chạm 1 lá bài để xem ảnh, thông số & hiệu ứng.' : 'Tap a card to inspect artwork, stats & effect.'}
+        {language === 'vi' ? 'Chạm 1 lá bài để xem khung bài chi tiết.' : 'Tap a card to inspect its framed card view.'}
       </div>
     );
   }
@@ -63,13 +180,15 @@ export const CardDetailPanel: React.FC<Props> = ({
   const raceIcon = getRaceIcon(card, language);
   const stIcon = getSpellTrapIcon(card, language);
   const kindTag = getCardKindTag(card, language);
+  const palette = getCardFramePalette(card);
+  const isMonster = isMonsterCard(card);
 
   const renderBanBadge = () => {
-    if (limit === 3) return null; // Unlimited renders blank!
+    if (limit === 3) return null;
     return (
       <span
         className={`ban-orb ban-${limit}`}
-        style={{ position: 'static', flexShrink: 0, width: 18, height: 18, fontSize: 10 }}
+        style={{ position: 'static', flexShrink: 0, width: 17, height: 17, fontSize: 9.5 }}
         title={limit === 0 ? t.forbidden : limit === 1 ? t.limited : t.semiLimited}
       >
         {limit === 0 ? '' : limit}
@@ -77,218 +196,195 @@ export const CardDetailPanel: React.FC<Props> = ({
     );
   };
 
-  if (compactVertical) {
-    // Slim Vertical Layout for Deck Builder: Name Top -> Type/Stats -> Artwork -> Scrollable Effect -> Actions
-    return (
-      <div
-        className="stone-panel"
-        style={{
-          padding: 6,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 5,
-          overflow: 'hidden',
-          minWidth: 0,
-        }}
-      >
-        {/* 1. Card Name on Top */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 4, minWidth: 0 }}>
-          <div
-            style={{
-              fontFamily: 'var(--font-ui)',
-              fontWeight: 700,
-              fontSize: 12,
-              color: 'var(--gold-bright)',
-              lineHeight: 1.2,
-              wordBreak: 'break-word',
-            }}
-          >
-            {card.name_en}
-          </div>
-          {renderBanBadge()}
-        </div>
-
-        {/* 2. Official Icons & Stats Underneath */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-            <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={16} height={16} />
-            {raceIcon && (
-              <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={16} height={16} />
-            )}
-            {stIcon && (
-              <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={16} height={16} />
-            )}
-            {isMonsterCard(card) && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 10.5, fontWeight: 700, color: '#ffe08a', fontFamily: 'var(--font-mono)' }}>
-                <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={14} height={14} />
-                {card.level}
-              </span>
-            )}
-          </div>
-          {isMonsterCard(card) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, fontWeight: 700, color: '#ffe08a', fontFamily: 'var(--font-mono)', flexWrap: 'wrap' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-                <img className="ygo-icon" src={STAT_ICONS.atk} alt="ATK" width={12} height={12} />
-                {card.atk < 0 ? '?' : card.atk}
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-                <img className="ygo-icon" src={STAT_ICONS.def} alt="DEF" width={12} height={12} />
-                {card.def < 0 ? '?' : card.def}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* 3. Centered Artwork Box */}
-        <div className="compact-detail-art" style={{ display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
-          <CardArtwork artId={displayId} alt={card.name_en} rarity={rarity} isAlt={isAlt} size={76} />
-        </div>
-
-        {/* 4. Bottom Effect Box */}
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            overflowY: 'auto',
-            background: 'rgba(10, 8, 6, 0.8)',
-            border: '1px solid #3c2e1b',
-            borderRadius: 4,
-            padding: '5px 6px',
-            fontFamily: 'var(--font-body)',
-            fontSize: 11,
-            lineHeight: 1.4,
-            color: '#efe5d2',
-            whiteSpace: 'pre-wrap',
-          }}
-        >
-          {language === 'vi' ? card.desc_vi : card.desc_en}
-        </div>
-
-        {actions && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flexShrink: 0 }}>{actions}</div>}
-      </div>
-    );
-  }
+  const artSize = compactVertical ? 78 : 116;
 
   return (
     <div
-      className="stone-panel"
       style={{
-        padding: 9,
         height: '100%',
+        padding: compactVertical ? 6 : 8,
+        borderRadius: 9,
+        background: palette.bg,
+        border: `2px solid ${palette.border}`,
+        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 18px rgba(0,0,0,0.55), 0 6px 18px rgba(0,0,0,0.65)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 7,
+        gap: compactVertical ? 4 : 6,
         overflow: 'hidden',
         minWidth: 0,
       }}
     >
-      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', minWidth: 0 }}>
-        <CardArtwork artId={displayId} alt={card.name_en} rarity={rarity} isAlt={isAlt} size={78} />
+      {/* 1. Framed Card Name Header (Tên ở trên, đóng khung) */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 6,
+          padding: compactVertical ? '3px 6px' : '4px 8px',
+          borderRadius: 5,
+          background: palette.headerBg,
+          border: `1.5px solid ${palette.innerBorder}`,
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14)',
+          flexShrink: 0,
+          minWidth: 0,
+        }}
+      >
+        <div
+          style={{
+            fontFamily: 'var(--font-ui)',
+            fontWeight: 800,
+            fontSize: compactVertical ? 11.5 : 13,
+            color: palette.titleColor,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            minWidth: 0,
+            flex: 1,
+          }}
+          title={card.name_en}
+        >
+          {card.name_en}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+          {renderBanBadge()}
+          <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={compactVertical ? 16 : 18} height={compactVertical ? 16 : 18} />
+        </div>
+      </div>
 
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <div
+      {/* 2. Quick Info Strip (Thông tin nhanh của lá bài) */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 5,
+          padding: '2px 5px',
+          borderRadius: 4,
+          background: 'rgba(8, 7, 6, 0.42)',
+          border: `1px solid ${palette.innerBorder}`,
+          flexShrink: 0,
+          minWidth: 0,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, overflow: 'hidden' }}>
+          {raceIcon && (
+            <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={14} height={14} />
+          )}
+          {stIcon && (
+            <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={14} height={14} />
+          )}
+          <span
             style={{
-              fontFamily: 'var(--font-ui)',
+              fontSize: 10,
               fontWeight: 700,
-              fontSize: 13,
-              color: 'var(--gold-bright)',
-              lineHeight: 1.2,
-              wordBreak: 'break-word',
+              color: '#f5ecd8',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
             }}
           >
-            {card.name_en}
-          </div>
+            {kindTag}
+          </span>
+        </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-            <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={17} height={17} />
-            {raceIcon && (
-              <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={17} height={17} />
-            )}
-            {stIcon && (
-              <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={17} height={17} />
-            )}
-            <span
-              style={{
-                fontSize: 10.5,
-                color: '#cfe2f5',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {kindTag}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+          {isMonster && (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 10.5, fontWeight: 800, color: '#ffe47a', fontFamily: 'var(--font-mono)' }}>
+              <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={13} height={13} />
+              {card.level}
             </span>
-          </div>
-
-          {isMonsterCard(card) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', fontSize: 11, fontWeight: 700, color: '#ffe08a', fontFamily: 'var(--font-mono)' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={15} height={15} />
-                {card.level}
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                <img className="ygo-icon" src={STAT_ICONS.atk} alt="ATK" width={13} height={13} />
-                {card.atk < 0 ? '?' : card.atk}
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                <img className="ygo-icon" src={STAT_ICONS.def} alt="DEF" width={13} height={13} />
-                {card.def < 0 ? '?' : card.def}
-              </span>
-            </div>
           )}
-
-          {(limit < 3 || card.pre_errata) && (
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 1 }}>
-              {renderBanBadge()}
-              {limit < 3 && (
-                <span style={{ fontSize: 10, fontWeight: 700, color: limit === 0 ? '#ff8e8e' : '#ffd87a' }}>
-                  {limit === 0 ? t.forbidden : limit === 1 ? t.limited : t.semiLimited}
-                </span>
-              )}
-              {card.pre_errata && (
-                <span className="pill pill-blue" style={{ fontSize: 9, padding: '1px 5px' }}>
-                  {t.preErrata}
-                </span>
-              )}
-            </div>
+          <span className={`badge-tier badge-tier-${rarity}`} style={{ position: 'static', fontSize: 9, padding: '0 4px' }}>
+            {rarity}
+          </span>
+          {card.pre_errata && (
+            <span className="pill pill-blue" style={{ fontSize: 8.5, padding: '0 4px' }}>
+              PRE
+            </span>
           )}
         </div>
       </div>
 
+      {/* 3. Framed Card Artwork (Ảnh bài đóng khung) */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: compactVertical ? 3 : 5,
+          borderRadius: 6,
+          background: 'rgba(10, 8, 6, 0.55)',
+          border: `1.5px solid ${palette.innerBorder}`,
+          flexShrink: 0,
+        }}
+      >
+        <CardArtwork artId={displayId} alt={card.name_en} rarity={rarity} isAlt={isAlt} size={artSize} />
+      </div>
+
+      {/* 4. Effect Description Box (Dưới cùng là Effect) */}
       <div
         style={{
           flex: 1,
           minHeight: 0,
           overflowY: 'auto',
-          background: 'rgba(10, 8, 6, 0.78)',
-          border: '1px solid #3c2e1b',
-          borderRadius: 4,
-          padding: '7px 8px',
-          fontSize: 11.5,
-          lineHeight: 1.42,
-          color: '#efe5d2',
+          background: palette.effectBg,
+          border: `1.5px solid ${palette.innerBorder}`,
+          borderRadius: 5,
+          padding: compactVertical ? '5px 6px' : '6px 8px',
+          fontFamily: 'var(--font-body)',
+          fontSize: compactVertical ? 10.5 : 11,
+          lineHeight: 1.4,
+          color: '#f4ebd8',
           whiteSpace: 'pre-wrap',
         }}
       >
         {language === 'vi' ? card.desc_vi : card.desc_en}
       </div>
 
-      {card.packs.length > 0 && (
-        <div
-          style={{
-            fontSize: 10,
-            color: 'var(--text-muted)',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Packs: {card.packs.join(', ')}
-        </div>
-      )}
+      {/* 5. Bottom ATK / DEF Stat Bar (Dưới nữa là Công / Thủ) */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 6,
+          padding: compactVertical ? '3px 6px' : '4px 8px',
+          borderRadius: 5,
+          background: palette.headerBg,
+          border: `1.5px solid ${palette.innerBorder}`,
+          flexShrink: 0,
+        }}
+      >
+        {isMonster ? (
+          <>
+            <span style={{ fontSize: 9.5, color: '#d4c8b0', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {card.packs.length > 0 ? card.packs[0] : palette.label}
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: compactVertical ? 11 : 12, color: '#ffe47a', flexShrink: 0 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                <img className="ygo-icon" src={STAT_ICONS.atk} alt="ATK" width={13} height={13} />
+                ATK/{card.atk < 0 ? '?' : card.atk}
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                <img className="ygo-icon" src={STAT_ICONS.def} alt="DEF" width={13} height={13} />
+                DEF/{card.def < 0 ? '?' : card.def}
+              </span>
+            </div>
+          </>
+        ) : (
+          <>
+            <span style={{ fontSize: 10, fontWeight: 800, color: palette.titleColor, fontFamily: 'var(--font-ui)', letterSpacing: 0.4 }}>
+              [{kindTag}]
+            </span>
+            <span style={{ fontSize: 9.5, color: '#d4c8b0', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {card.packs.length > 0 ? card.packs.slice(0, 2).join(', ') : palette.label}
+            </span>
+          </>
+        )}
+      </div>
 
-      {actions && <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', flexShrink: 0 }}>{actions}</div>}
+      {actions && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flexShrink: 0 }}>{actions}</div>}
     </div>
   );
 };

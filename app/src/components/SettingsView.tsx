@@ -1,6 +1,7 @@
 import React from 'react';
-import { CatalogData, Language, ProfileData, SettingsData } from '../types';
+import { AspectRatioPreset, CatalogData, Language, ProfileData, SettingsData } from '../types';
 import { UI_TEXT } from '../i18n';
+import { ASPECT_PRESETS, useViewportScale } from '../utils/viewportScale';
 import { audio } from '../utils/audio';
 import { GiftcodeBar } from './GiftcodeBar';
 
@@ -15,6 +16,8 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
   const s = profile.settings;
   const lang: Language = s.language;
   const t = UI_TEXT[lang];
+  const vp = useViewportScale(s.aspectRatio, s.safeArea);
+  const currentRatio: AspectRatioPreset = s.aspectRatio || 'auto';
 
   return (
     <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 920 }}>
@@ -90,6 +93,61 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
               style={{ width: '100%', marginTop: 8 }}
               onChange={(e) => onUpdateSettings({ bgmVolume: Number(e.target.value) })}
             />
+          </div>
+        </div>
+
+        {/* Display Aspect Ratio & Fixed Virtual Canvas */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>
+                {lang === 'vi' ? 'Tỉ Lệ Màn Hình Cố Định (Scale Chuẩn)' : 'Fixed Aspect Ratio & Scaling'}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                {lang === 'vi'
+                  ? `Đang hiển thị: ${vp.resolvedPreset.label} • Tỉ lệ phóng ${Math.round(vp.scale * 100)}% (Màn thật: ${vp.winW}×${vp.winH})`
+                  : `Active Canvas: ${vp.resolvedPreset.label} • Scale ${Math.round(vp.scale * 100)}% (Screen: ${vp.winW}×${vp.winH})`}
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                {lang === 'vi' ? 'Vùng an toàn (Tai thỏ/Camera):' : 'Safe Area (Notch/Cutout):'}
+              </span>
+              <button
+                className={(s.safeArea ?? true) ? 'btn-gold' : 'btn-stone'}
+                style={{ padding: '4px 10px', fontSize: 11 }}
+                onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ safeArea: true }); }}
+              >
+                ON
+              </button>
+              <button
+                className={!(s.safeArea ?? true) ? 'btn-gold' : 'btn-stone'}
+                style={{ padding: '4px 10px', fontSize: 11 }}
+                onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ safeArea: false }); }}
+              >
+                OFF
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              className={currentRatio === 'auto' ? 'btn-gold' : 'btn-stone'}
+              style={{ padding: '5px 10px', fontSize: 11 }}
+              onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ aspectRatio: 'auto' }); }}
+            >
+              {lang === 'vi' ? 'Tự động (Khớp máy)' : 'Auto (Match Device)'}
+            </button>
+            {ASPECT_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                className={currentRatio === p.id ? 'btn-gold' : 'btn-stone'}
+                style={{ padding: '5px 10px', fontSize: 11 }}
+                onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ aspectRatio: p.id }); }}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
         </div>
 

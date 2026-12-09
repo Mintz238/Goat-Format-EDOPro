@@ -19,6 +19,7 @@ import { audio } from './utils/audio';
 import { checkUpdatesUnified, formatBytes, getFallbackInstalledInfo, getInstalledVersionInfo } from './utils/updater';
 import { computeDuelDpBreakdown } from './utils/duelRewards';
 import { applyGyroFoilSetting } from './utils/gyro';
+import { useViewportScale } from './utils/viewportScale';
 import { buildCatalogIndex, invKey, validateDeck } from './utils/deckRules';
 import { commitPrizeCardsToInventory, previewDuelRewardCards } from './utils/gacha';
 import { computeAchievements, createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
@@ -62,6 +63,7 @@ export const App: React.FC = () => {
   const [updateProgress, setUpdateProgress] = useState<UpdateProgressEvent | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState<boolean>(false);
   const [hasCheckedStartup, setHasCheckedStartup] = useState<boolean>(false);
+  const vp = useViewportScale(activeProfile?.settings.aspectRatio, activeProfile?.settings.safeArea);
 
   useEffect(() => {
     (async () => {
@@ -219,6 +221,8 @@ export const App: React.FC = () => {
         autoSaveReplay: true,
         autoCheckUpdate: true,
         gyroFoil: false,
+        aspectRatio: 'auto',
+        safeArea: true,
       },
       stats: createEmptyPlayerStats(),
       createdAt: now,
@@ -528,18 +532,29 @@ export const App: React.FC = () => {
 
   if (!activeProfile) {
     return (
-      <ProfileSelect
-        profiles={profiles}
-        starters={staticData.campaign.starters}
-        language={selectLang}
-        onChangeLanguage={setSelectLang}
-        onSelectProfile={(prof) => {
-          setActiveProfile(prof);
-          setScreen('campaign');
-        }}
-        onCreateProfile={handleCreateProfile}
-        onDeleteProfile={handleDeleteProfile}
-      />
+      <div className="viewport-outer">
+        <div
+          className="viewport-stage"
+          style={{
+            width: vp.virtualW,
+            height: vp.virtualH,
+            transform: `scale(${vp.scale})`,
+          }}
+        >
+          <ProfileSelect
+            profiles={profiles}
+            starters={staticData.campaign.starters}
+            language={selectLang}
+            onChangeLanguage={setSelectLang}
+            onSelectProfile={(prof) => {
+              setActiveProfile(prof);
+              setScreen('campaign');
+            }}
+            onCreateProfile={handleCreateProfile}
+            onDeleteProfile={handleDeleteProfile}
+          />
+        </div>
+      </div>
     );
   }
 
@@ -547,7 +562,16 @@ export const App: React.FC = () => {
   const t = UI_TEXT[lang];
 
   return (
-    <div className="hub-shell">
+    <div className="viewport-outer">
+      <div
+        className="viewport-stage"
+        style={{
+          width: vp.virtualW,
+          height: vp.virtualH,
+          transform: `scale(${vp.scale})`,
+        }}
+      >
+        <div className="hub-shell">
       <TopStatusBar
         profile={activeProfile}
         catalog={staticData.catalog}
@@ -776,6 +800,8 @@ export const App: React.FC = () => {
           onClose={commitAndClosePostDuel}
         />
       )}
+        </div>
+      </div>
     </div>
   );
 };

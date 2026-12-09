@@ -29,10 +29,29 @@ html, body, #root {
   padding: 0;
   width: 100%;
   height: 100%;
-  background: radial-gradient(ellipse at 55% 18%, #281e14 0%, #120d0a 52%, #070504 100%);
+  background: radial-gradient(ellipse at 55% 18%, #1e1610 0%, #0d0a08 55%, #050403 100%);
   color: var(--text-main);
   font-family: var(--font-body);
   overflow: hidden;
+}
+
+.viewport-outer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #1b140e 0%, #090705 70%, #030202 100%);
+}
+
+.viewport-stage {
+  position: relative;
+  flex-shrink: 0;
+  transform-origin: center center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 55% 18%, #281e14 0%, #120d0a 52%, #070504 100%);
+  box-shadow: 0 0 36px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(199, 152, 56, 0.28);
 }
 
 button, select, input {
