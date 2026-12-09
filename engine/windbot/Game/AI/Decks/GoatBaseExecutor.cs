@@ -63,6 +63,22 @@ namespace WindBot.Game.AI.Decks
             public const int Completed7 = 86198326;
             public const int BurstStreamOfDestruction = 17655904;
             public const int CreatureSwap = 31036355;
+            public const int Reasoning = 58577036;
+            public const int MonsterGate = 43040603;
+            public const int DimensionFusion = 23557835;
+            public const int BookOfTaiyou = 38699854;
+            public const int TheShallowGrave = 43434803;
+            public const int SoulExchange = 68005187;
+            public const int BrainControl = 87910978;
+            public const int UpstartGoblin = 70368879;
+            public const int ToonTableOfContents = 89997728;
+            public const int GiantTrunade = 42703248;
+            public const int LevelUp = 25290459;
+            public const int RoyalTribute = 72405967;
+            public const int Necrovalley = 47355498;
+            public const int BigBangShot = 61127349;
+            public const int LastWill = 85602018;
+            public const int OjamaDeltaHurricane = 8251996;
 
             // Field Spells
             public const int ALegendaryOcean = 295517;
@@ -100,6 +116,35 @@ namespace WindBot.Game.AI.Decks
             public const int MagicJammer = 77414722;
             public const int SolemnWishes = 35346968;
             public const int DestinyBoard = 94212438;
+            public const int SkillDrain = 82732705;
+            public const int RoyalDecree = 51452091;
+            public const int ReturnFromDifferentDimension = 27174286;
+            public const int RiteOfSpirit = 30450531;
+            public const int SecretBarrel = 27053506;
+            public const int JustDesserts = 24068492;
+            public const int TimeSeal = 35316708;
+            public const int DropOff = 54913680;
+            public const int CompulsoryEvacuationDevice = 94192409;
+
+            // Additional Bosses & Meta Engines
+            public const int ChaosSorcerer = 9596126;
+            public const int ThunderDragon = 31786629;
+            public const int RescueCat = 14878871;
+            public const int StrikeNinja = 41006930;
+            public const int BazooTheSoulEater = 40133511;
+            public const int ZaborgTheThunderMonarch = 51945556;
+            public const int MobiusTheFrostMonarch = 4929256;
+            public const int GatlingDragon = 87751584;
+            public const int DarkBladeTheDragonKnight = 86805855;
+            public const int ReaperOnTheNightmare = 85684223;
+            public const int GravekeepersSpy = 24317029;
+            public const int DesLacooda = 28720123;
+            public const int ApprenticeMagician = 9156135;
+            public const int MagicalMerchant = 32362575;
+            public const int ArmedDragonLV5 = 46384672;
+            public const int ArmedDragonLV7 = 73879377;
+            public const int XYZDragonCannon = 91998119;
+            public const int KingOfTheSwamp = 79109599;
 
             // Special Summon / Boss Monsters
             public const int BlackLusterSoldierEotB = 72989439;
@@ -164,7 +209,8 @@ namespace WindBot.Game.AI.Decks
             GoatCardId.MaskOfDarkness, GoatCardId.Dekoichi, GoatCardId.StealthBird,
             GoatCardId.DesKoala, GoatCardId.SpiritReaper, GoatCardId.Ladybug4Starred,
             GoatCardId.ParasiteParacide, GoatCardId.SwarmOfScarabs, GoatCardId.SwarmOfLocusts,
-            GoatCardId.SinisterSerpent
+            GoatCardId.SinisterSerpent, GoatCardId.GravekeepersSpy, GoatCardId.DesLacooda,
+            GoatCardId.ApprenticeMagician, GoatCardId.MagicalMerchant
         };
 
         private static readonly HashSet<int> EquipSpellIds = new HashSet<int>
@@ -178,16 +224,21 @@ namespace WindBot.Game.AI.Decks
 
         protected GoatBaseExecutor(GameAI ai, Duel duel) : base(ai, duel)
         {
-            Difficulty = Math.Clamp(Program.BotDifficulty, 1, 7);
+            Difficulty = Math.Clamp(Program.BotDifficulty, 1, 10);
 
-            // 1. Draw & Hand Disruption Spells (Always highest priority in Main Phase)
+            // 1. Draw, Thinning & Hand Disruption Spells (Always highest priority in Main Phase)
+            AddExecutor(ExecutorType.Activate, GoatCardId.ThunderDragon, ThunderDragonEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.UpstartGoblin);
+            AddExecutor(ExecutorType.Activate, GoatCardId.ToonTableOfContents);
             AddExecutor(ExecutorType.Activate, GoatCardId.PotOfGreed);
             AddExecutor(ExecutorType.Activate, GoatCardId.GracefulCharity, GracefulCharityEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.DelinquentDuo, DelinquentDuoEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.Confiscation, HandPeekEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.TheForcefulSentry, HandPeekEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.PainfulChoice);
+            AddExecutor(ExecutorType.Activate, GoatCardId.RoyalTribute, RoyalTributeEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.CardDestruction, CardDestructionEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.KingOfTheSwamp, KingOfTheSwampEffect);
 
             // 2. Searchers & Field Spells
             AddExecutor(ExecutorType.Activate, GoatCardId.Terraforming, DefaultField);
@@ -200,12 +251,14 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.TheSanctuaryInTheSky, FieldSpellEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.Wasteland, FieldSpellEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.Forest, FieldSpellEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.Necrovalley, FieldSpellEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.ToonWorld, ToonWorldEffect);
 
             // 3. Backrow Removal
             AddExecutor(ExecutorType.Activate, GoatCardId.HarpiesFeatherDuster, DefaultHarpiesFeatherDusterFirst);
-            AddExecutor(ExecutorType.Activate, GoatCardId.HeavyStorm, DefaultHeavyStorm);
-            AddExecutor(ExecutorType.Activate, GoatCardId.MysticalSpaceTyphoon, DefaultMysticalSpaceTyphoon);
+            AddExecutor(ExecutorType.Activate, GoatCardId.HeavyStorm, SmartHeavyStormEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.GiantTrunade, GiantTrunadeEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.MysticalSpaceTyphoon, SmartMstEffect);
 
             // 4. Board Clears & Targeted Removal
             AddExecutor(ExecutorType.Activate, GoatCardId.Raigeki, DefaultRaigeki);
@@ -216,6 +269,16 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.BurstStreamOfDestruction, BurstStreamEffect);
 
             // 5. Revival, Control & Combos
+            AddExecutor(ExecutorType.Activate, GoatCardId.Reasoning);
+            AddExecutor(ExecutorType.Activate, GoatCardId.MonsterGate, MonsterGateEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.DimensionFusion, DimensionFusionEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.LevelUp);
+            AddExecutor(ExecutorType.Activate, GoatCardId.OjamaDeltaHurricane);
+            AddExecutor(ExecutorType.Activate, GoatCardId.LastWill);
+            AddExecutor(ExecutorType.Activate, GoatCardId.BookOfTaiyou, BookOfTaiyouEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.TheShallowGrave, ShallowGraveEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.BrainControl, BrainControlEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.SoulExchange, SoulExchangeEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.ChangeOfHeart, TakeControlEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.SnatchSteal, TakeControlEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.CreatureSwap, CreatureSwapEffect);
@@ -230,6 +293,8 @@ namespace WindBot.Game.AI.Decks
             // 6. Special Summon Bosses
             AddExecutor(ExecutorType.SpSummon, GoatCardId.BlackLusterSoldierEotB);
             AddExecutor(ExecutorType.SpSummon, GoatCardId.ChaosEmperorDragon);
+            AddExecutor(ExecutorType.SpSummon, GoatCardId.ChaosSorcerer);
+            AddExecutor(ExecutorType.SpSummon, GoatCardId.XYZDragonCannon);
             AddExecutor(ExecutorType.SpSummon, GoatCardId.DarkNecrofear);
             AddExecutor(ExecutorType.SpSummon, GoatCardId.LavaGolem, LavaGolemEffect);
             AddExecutor(ExecutorType.SpSummon, GoatCardId.Relinquished);
@@ -237,6 +302,16 @@ namespace WindBot.Game.AI.Decks
             // 7. Key Monster Effects
             AddExecutor(ExecutorType.Activate, GoatCardId.BlackLusterSoldierEotB, BlsEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.ChaosEmperorDragon, CedEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.ChaosSorcerer, ChaosSorcererEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.RescueCat, RescueCatEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.BazooTheSoulEater, BazooEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.StrikeNinja, StrikeNinjaEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.ArmedDragonLV5, ArmedDragonEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.ArmedDragonLV7, ArmedDragonEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.XYZDragonCannon, GunDragonEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.ZaborgTheThunderMonarch, GunDragonEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.MobiusTheFrostMonarch, LocustsEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.DesLacooda);
             AddExecutor(ExecutorType.Activate, GoatCardId.Relinquished, RelinquishedEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.ThousandEyesRestrict, RelinquishedEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.BreakerTheMagicalWarrior, BreakerEffect);
@@ -271,6 +346,7 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.AxeOfDespair, EquipBestBotMonster);
             AddExecutor(ExecutorType.Activate, GoatCardId.MalevolentNuzzler, EquipBestBotMonster);
             AddExecutor(ExecutorType.Activate, GoatCardId.SilverBowAndArrow, EquipBestBotMonster);
+            AddExecutor(ExecutorType.Activate, GoatCardId.BigBangShot, EquipBestBotMonster);
             AddExecutor(ExecutorType.Activate, GoatCardId.Completed7, EquipBestBotMonster);
             AddExecutor(ExecutorType.Activate, GoatCardId.DianKeto);
             AddExecutor(ExecutorType.Activate, GoatCardId.WaveMotionCannon, WaveMotionEffect);
@@ -316,6 +392,15 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.SkullDice, BattleTrickEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.FairyBox, AttackResponseTrap);
             AddExecutor(ExecutorType.Activate, GoatCardId.MagicJammer, MagicJammerEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.SkillDrain, SkillDrainEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.RoyalDecree, RoyalDecreeEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.ReturnFromDifferentDimension, ReturnDimensionEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.RiteOfSpirit);
+            AddExecutor(ExecutorType.Activate, GoatCardId.SecretBarrel, BurnTrapEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.JustDesserts, BurnTrapEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.TimeSeal, DrawPhaseTrapEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.DropOff, DrawPhaseTrapEffect);
+            AddExecutor(ExecutorType.Activate, GoatCardId.CompulsoryEvacuationDevice, AttackResponseTrap);
         }
 
         // --- Helpers ---
@@ -388,7 +473,166 @@ namespace WindBot.Game.AI.Decks
                 AI.SelectCard(GoatCardId.ThousandEyesRestrict);
                 return true;
             }
+            if (Difficulty >= 6)
+            {
+                var lv5 = Bot.GetMonsters().FirstOrDefault(m => m.Level == 5 && m.Attack < 2000);
+                if (lv5 != null)
+                {
+                    AI.SelectCard(lv5);
+                    AI.SelectCard(GoatCardId.DarkBalterTheTerrible, GoatCardId.ReaperOnTheNightmare);
+                    return true;
+                }
+                var lv6 = Bot.GetMonsters().FirstOrDefault(m => m.Level == 6 && m.Attack < 2200);
+                if (lv6 != null)
+                {
+                    AI.SelectCard(lv6);
+                    AI.SelectCard(GoatCardId.RyuSenshi, GoatCardId.FiendSkullDragon);
+                    return true;
+                }
+                var lv7 = Bot.GetMonsters().FirstOrDefault(m => m.Level == 7 && m.Attack < 2400);
+                if (lv7 != null)
+                {
+                    AI.SelectCard(lv7);
+                    AI.SelectCard(GoatCardId.KingDragun);
+                    return true;
+                }
+            }
             return false;
+        }
+
+        private bool ThunderDragonEffect() => Card.Location == CardLocation.Hand && Difficulty >= 3;
+        private bool RoyalTributeEffect() => Bot.HasInSpellZone(GoatCardId.Necrovalley, true) && Enemy.Hand.Count >= 2;
+        private bool KingOfTheSwampEffect() => Card.Location == CardLocation.Hand && !Bot.HasInHand(GoatCardId.Polymerization);
+
+        private bool SmartHeavyStormEffect()
+        {
+            if (Difficulty >= 7)
+            {
+                // Avoid blowing up our own critical floodgates/field engines
+                if (Bot.HasInSpellZone(GoatCardId.SkillDrain, true)
+                    || Bot.HasInSpellZone(GoatCardId.Necrovalley, true)
+                    || Bot.HasInSpellZone(GoatCardId.MessengerOfPeace, true)
+                    || Bot.HasInSpellZone(GoatCardId.GravityBind, true)
+                    || Bot.HasInSpellZone(GoatCardId.LevelLimitAreaB, true))
+                {
+                    return false;
+                }
+            }
+            return DefaultHeavyStorm();
+        }
+
+        private bool GiantTrunadeEffect()
+        {
+            return Enemy.GetSpellCount() >= 2 || (Enemy.GetSpellCount() >= 1 && Bot.GetMonsterCount() >= 2);
+        }
+
+        private bool SmartMstEffect()
+        {
+            if (Difficulty >= 7 && Card.Location == CardLocation.SpellZone && Duel.Player == 1 && Duel.Phase != DuelPhase.End && !Util.IsChainTarget(Card))
+            {
+                // Hold set MST for End Phase or chainable face-up threats
+                bool hasFaceupThreat = Enemy.GetSpells().Any(s => s.IsFaceup() && (s.HasType(CardType.Continuous) || s.HasType(CardType.Field) || s.HasType(CardType.Equip)));
+                if (!hasFaceupThreat) return false;
+            }
+            return DefaultMysticalSpaceTyphoon();
+        }
+
+        private bool MonsterGateEffect()
+        {
+            return Bot.GetMonsterCount() > 0 && (Bot.GetMonsters().Any(m => m.Attack <= 1400 || m.Level <= 3));
+        }
+
+        private bool DimensionFusionEffect()
+        {
+            if (Bot.LifePoints <= 2200) return false;
+            int myBanished = Bot.Banished.Count(c => c.IsMonster());
+            return myBanished >= 2;
+        }
+
+        private bool ReturnDimensionEffect()
+        {
+            if (Bot.LifePoints <= 1000) return false;
+            int myBanished = Bot.Banished.Count(c => c.IsMonster());
+            return myBanished >= 2 && (Duel.Player == 0 || Duel.Phase == DuelPhase.BattleStart);
+        }
+
+        private bool BookOfTaiyouEffect()
+        {
+            var jar = Bot.GetMonsters().FirstOrDefault(m => m.IsFacedown() && (m.IsCode(GoatCardId.MorphingJar) || m.IsCode(GoatCardId.CyberJar)));
+            if (jar != null)
+            {
+                AI.SelectCard(jar);
+                return true;
+            }
+            return false;
+        }
+
+        private bool ShallowGraveEffect()
+        {
+            return Bot.Graveyard.Any(g => g.IsMonster() && g.IsCanRevive()) && Bot.GetMonsterCount() < 5;
+        }
+
+        private bool BrainControlEffect()
+        {
+            if (Bot.LifePoints <= 1200) return false;
+            return TakeControlEffect();
+        }
+
+        private bool SoulExchangeEffect()
+        {
+            return Enemy.GetMonsterCount() > 0 && Bot.Hand.Any(c => c.IsMonster() && c.Level >= 5);
+        }
+
+        private bool ChaosSorcererEffect()
+        {
+            ClientCard target = Util.GetProblematicEnemyMonster(0, true) ?? Util.GetBestEnemyMonster(true, true);
+            if (target != null && (Difficulty >= 6 || target.Attack >= 1700))
+            {
+                AI.SelectCard(target);
+                return true;
+            }
+            return false;
+        }
+
+        private bool RescueCatEffect() => Bot.GetMonsterCount() <= 4;
+
+        private bool BazooEffect()
+        {
+            return Bot.Graveyard.Count(c => c.IsMonster()) >= 2;
+        }
+
+        private bool StrikeNinjaEffect()
+        {
+            if (Difficulty < 6) return false;
+            return Util.IsChainTarget(Card) || (Duel.Player == 1 && Duel.Phase == DuelPhase.BattleStart && Util.IsOneEnemyBetter(true));
+        }
+
+        private bool ArmedDragonEffect()
+        {
+            ClientCard target = Util.GetBestEnemyMonster(true, true);
+            return target != null && Bot.Hand.Any(c => c.IsMonster());
+        }
+
+        private bool SkillDrainEffect()
+        {
+            if (Bot.LifePoints <= 1500) return false;
+            return Enemy.GetMonsters().Any(m => m.IsFaceup() && m.HasType(CardType.Effect)) || Bot.GetMonsterCount() > 0;
+        }
+
+        private bool RoyalDecreeEffect()
+        {
+            return Duel.LastChainPlayer == 1 || Enemy.GetSpellCount() >= 2;
+        }
+
+        private bool BurnTrapEffect()
+        {
+            if (Enemy.LifePoints <= 1500) return true;
+            return (Enemy.GetMonsterCount() + Enemy.GetSpellCount() + Enemy.Hand.Count) >= 5;
+        }
+
+        private bool DrawPhaseTrapEffect()
+        {
+            return Duel.Player == 1 && (Duel.Phase == DuelPhase.Draw || Duel.Phase == DuelPhase.Standby);
         }
 
         private bool LavaGolemEffect()
@@ -473,14 +717,24 @@ namespace WindBot.Game.AI.Decks
 
         private bool TsukuyomiEffect()
         {
+            // High-tier Goat Control signature lock: flip own Thousand-Eyes Restrict face-down to reset its absorb!
+            if (Difficulty >= 8)
+            {
+                ClientCard ter = Bot.GetMonsters().FirstOrDefault(m => m.IsFaceup() && m.IsCode(GoatCardId.ThousandEyesRestrict));
+                if (ter != null && Enemy.GetMonsterCount() > 0)
+                {
+                    AI.SelectCard(ter);
+                    return true;
+                }
+            }
             ClientCard threat = Enemy.GetMonsters().FirstOrDefault(m => m.IsFaceup() && m.Attack >= 1500 && m.Defense < 1100);
             if (threat != null)
             {
                 AI.SelectCard(threat);
                 return true;
             }
-            ClientCard mof = Bot.GetMonsters().FirstOrDefault(m => m.IsFaceup() && m.IsCode(GoatCardId.MagicianOfFaith));
-            if (mof != null)
+            ClientCard mof = Bot.GetMonsters().FirstOrDefault(m => m.IsFaceup() && (m.IsCode(GoatCardId.MagicianOfFaith) || m.IsCode(GoatCardId.Dekoichi) || m.IsCode(GoatCardId.MaskOfDarkness)));
+            if (mof != null && Difficulty >= 5)
             {
                 AI.SelectCard(mof);
                 return true;
@@ -616,7 +870,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool GoatScapegoatEffect()
         {
-            if (Difficulty >= 4)
+            if (Difficulty >= 6)
                 return DefaultScapegoat();
             return Duel.Player == 1 && (Duel.Phase == DuelPhase.End || Enemy.GetMonsterCount() > 0);
         }
@@ -644,24 +898,27 @@ namespace WindBot.Game.AI.Decks
         private bool GoatSpellSet()
         {
             if (Card.IsTrap() || Card.HasType(CardType.QuickPlay))
-                return Bot.GetSpellCountWithoutField() < 4;
+            {
+                int maxSet = Difficulty <= 2 ? 2 : (Difficulty <= 5 ? 3 : 4);
+                return Bot.GetSpellCountWithoutField() < maxSet;
+            }
             return false;
         }
 
         private bool MirrorForceEffect()
         {
             if (Duel.Player == 0) return false;
-            if (Difficulty >= 5)
+            if (Difficulty >= 7)
             {
                 int enemyAtkCount = Enemy.GetMonsters().Count(m => m.IsAttack());
-                return enemyAtkCount >= 2 || Util.GetTotalAttackingMonsterAttack(1) >= Bot.LifePoints || (Enemy.BattlingMonster?.Attack ?? 0) >= 1800;
+                return enemyAtkCount >= 2 || Util.GetTotalAttackingMonsterAttack(1) >= Bot.LifePoints || (Enemy.BattlingMonster?.Attack ?? 0) >= 1900;
             }
             return DefaultTrap();
         }
 
         private bool TorrentialEffect()
         {
-            if (Difficulty >= 4)
+            if (Difficulty >= 6)
                 return DefaultTorrentialTribute();
             return Enemy.GetMonsterCount() > Bot.GetMonsterCount();
         }
@@ -721,7 +978,7 @@ namespace WindBot.Game.AI.Decks
         private bool SolemnJudgmentEffect()
         {
             if (Bot.LifePoints <= 1200) return false;
-            if (Difficulty >= 5)
+            if (Difficulty >= 7)
                 return Duel.LastChainPlayer == 1 && DefaultSolemnJudgment();
             return Duel.LastChainPlayer == 1;
         }

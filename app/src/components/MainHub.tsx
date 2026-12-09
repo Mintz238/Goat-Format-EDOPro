@@ -2,6 +2,7 @@ import React from 'react';
 import { AppScreen, CatalogData, Language, ProfileData } from '../types';
 import { UI_TEXT } from '../i18n';
 import { DeckValidationResult, getCollectionStats } from '../utils/deckRules';
+import { getProfileRp, MAX_RANK } from '../utils/rankSystem';
 import { audio } from '../utils/audio';
 
 interface Props {
@@ -56,7 +57,7 @@ export const TopStatusBar: React.FC<Props> = ({
           onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(245, 209, 108, 0.12)'; }}
           onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
         >
-          {profile.name} • <span style={{ color: 'var(--gold-bright)' }}>{t.rank} {profile.rank}/7</span>
+          {profile.name} • <span style={{ color: 'var(--gold-bright)' }}>{t.rank} {profile.rank}/{MAX_RANK}</span> • <span style={{ color: '#8cd4ff' }}>{getProfileRp(profile)} RP</span>
         </button>
       </div>
 

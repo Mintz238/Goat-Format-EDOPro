@@ -1,5 +1,6 @@
-import { CharacterDef, DuelResult } from '../types';
+import { CharacterDef, ColorTier, DuelResult } from '../types';
 import type { DpBreakdownLine } from '../components/PostDuelModal';
+import { COLOR_TIERS } from './rankSystem';
 
 export interface DuelDpInput {
   result: DuelResult;
@@ -8,6 +9,7 @@ export interface DuelDpInput {
   previousCharWins: number;
   currentWinStreak: number;
   deckMainCount: number;
+  colorTier?: ColorTier;
 }
 
 export function computeDuelDpBreakdown({
@@ -17,6 +19,7 @@ export function computeDuelDpBreakdown({
   previousCharWins,
   currentWinStreak,
   deckMainCount,
+  colorTier = 1,
 }: DuelDpInput): { dpEarned: number; dpBreakdown: DpBreakdownLine[] } {
   const dpBreakdown: DpBreakdownLine[] = [];
   const addLine = (label_vi: string, label_en: string, amount: number) => {
@@ -36,17 +39,20 @@ export function computeDuelDpBreakdown({
   const drawn = result.cards_drawn || 0;
 
   if (result.winner === 'player') {
-    const baseWin = matchMode ? character.reward_dp_match : character.reward_dp_single;
+    const tierInfo = COLOR_TIERS[colorTier];
+    const baseWin = Math.round((matchMode ? character.reward_dp_match : character.reward_dp_single) * (character.is_mystery_boss ? 1 : tierInfo.dpMult));
     addLine(
-      matchMode ? 'Thắng Match (BO3)' : 'Chiến thắng cơ bản',
-      matchMode ? 'Match Win (Bo3)' : 'Base Victory',
+      matchMode ? `Thắng Match (BO3 • ${tierInfo.short_vi})` : `Chiến thắng cơ bản (${tierInfo.short_vi})`,
+      matchMode ? `Match Win (Bo3 • ${tierInfo.short_en})` : `Base Victory (${tierInfo.short_en})`,
       baseWin
     );
 
     if (previousCharWins === 0) {
       addLine('Lần đầu đánh bại đối thủ', 'First Clear Bonus', 150);
     }
-    if (character.is_bonus_master) {
+    if (character.is_mystery_boss) {
+      addLine('Hạ gục Kẻ Vô Danh (Rank 10)', 'Phantom Duelist Vanquished', 300);
+    } else if (character.is_bonus_master) {
       addLine('Hạ gục Đấu Sư Huyền Thoại', 'Legendary Master Defeated', 120);
     }
 

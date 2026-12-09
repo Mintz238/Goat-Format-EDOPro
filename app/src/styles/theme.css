@@ -197,44 +197,14 @@ button, select, input {
 .tier-B {
   position: relative;
   border: 1.5px solid #3e93e8 !important;
-  box-shadow: 0 0 8px rgba(62, 147, 232, 0.35);
-}
-@keyframes bBlueSweep {
-  0% { background-position: -120% 0; }
-  100% { background-position: 220% 0; }
-}
-.tier-B::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(110deg, transparent 35%, rgba(120, 200, 255, 0.24) 50%, transparent 65%);
-  background-size: 240% 100%;
-  animation: bBlueSweep calc(var(--shimmer-dur, 3.2s) * 1.4) ease-in-out var(--shimmer-delay, 0ms) infinite;
-  mix-blend-mode: screen;
 }
 .tier-A {
   position: relative;
   border: 1.5px solid #b55cff !important;
-  box-shadow: 0 0 10px rgba(181, 92, 255, 0.42);
-}
-@keyframes aVioletSweep {
-  0%, 100% { opacity: 0.35; background-position: 0% 0%; }
-  50% { opacity: 0.78; background-position: 100% 100%; }
-}
-.tier-A::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(135deg, transparent 22%, rgba(220, 165, 255, 0.28) 48%, rgba(165, 95, 255, 0.14) 58%, transparent 78%);
-  background-size: 200% 200%;
-  animation: aVioletSweep calc(var(--shimmer-dur, 3.0s) * 1.15) ease-in-out var(--shimmer-delay, 0ms) infinite;
-  mix-blend-mode: screen;
 }
 @keyframes sGoldSweep {
-  0%, 100% { box-shadow: 0 0 10px rgba(255, 210, 75, 0.55), inset 0 0 8px rgba(255, 224, 120, 0.25); }
-  50% { box-shadow: 0 0 18px rgba(255, 230, 110, 0.85), inset 0 0 12px rgba(255, 238, 150, 0.45); }
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 210, 75, 0.55), inset 0 0 8px rgba(255, 224, 120, 0.22); }
+  50% { box-shadow: 0 0 18px rgba(255, 230, 110, 0.85), inset 0 0 12px rgba(255, 238, 150, 0.42); }
 }
 .tier-S {
   position: relative;
@@ -246,7 +216,7 @@ button, select, input {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(125deg, rgba(255, 220, 90, 0.10) 0%, transparent 36%, rgba(255, 248, 185, 0.46) 50%, transparent 64%, rgba(255, 215, 80, 0.12) 100%);
+  background: linear-gradient(var(--sparkle-angle, 125deg), rgba(255, 220, 90, 0.10) 0%, transparent 36%, rgba(255, 248, 185, 0.46) 50%, transparent 64%, rgba(255, 215, 80, 0.12) 100%);
   background-size: 220% 220%;
   animation: prismaticShift var(--shimmer-dur, 2.8s) linear var(--shimmer-delay, 0ms) infinite;
   mix-blend-mode: screen;
@@ -265,7 +235,7 @@ button, select, input {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(120deg, rgba(255, 50, 110, 0.18), rgba(255, 224, 140, 0.42), rgba(255, 110, 160, 0.28), transparent);
+  background: linear-gradient(var(--sparkle-angle, 120deg), rgba(255, 50, 110, 0.18), rgba(255, 224, 140, 0.42), rgba(255, 110, 160, 0.28), transparent);
   background-size: 240% 240%;
   animation: prismaticShift var(--shimmer-dur, 2.4s) ease var(--shimmer-delay, 0ms) infinite;
   mix-blend-mode: screen;
@@ -280,9 +250,17 @@ button, select, input {
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
+@keyframes diagFlash {
+  0% { background-position: -140% -140%; }
+  100% { background-position: 240% 240%; }
+}
 @keyframes sssSparkle {
-  0%, 100% { opacity: 0.25; transform: scale(0.95); }
-  50% { opacity: 0.85; transform: scale(1.03); }
+  0%, 100% { opacity: 0.22; transform: scale(0.95); }
+  50% { opacity: 0.92; transform: scale(1.03); }
+}
+@keyframes starPulseAlt {
+  0%, 100% { opacity: 0.15; filter: hue-rotate(0deg); }
+  50% { opacity: 0.9; filter: hue-rotate(28deg); }
 }
 .tier-SSS {
   position: relative;
@@ -296,10 +274,10 @@ button, select, input {
   pointer-events: none;
   z-index: 2;
   background:
-    radial-gradient(circle at 22% 24%, rgba(255,255,255,0.85) 0 1.2px, transparent 2.5px),
-    radial-gradient(circle at 76% 32%, rgba(255,244,170,0.9) 0 1.4px, transparent 2.8px),
-    radial-gradient(circle at 42% 72%, rgba(160,245,255,0.9) 0 1.3px, transparent 2.8px),
-    radial-gradient(circle at 80% 78%, rgba(255,180,235,0.9) 0 1.2px, transparent 2.6px);
+    radial-gradient(circle at 22% 24%, rgba(255,255,255,0.88) 0 1.2px, transparent 2.6px),
+    radial-gradient(circle at 76% 32%, rgba(255,244,170,0.92) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 42% 72%, rgba(160,245,255,0.92) 0 1.4px, transparent 2.8px),
+    radial-gradient(circle at 80% 78%, rgba(255,180,235,0.92) 0 1.3px, transparent 2.6px);
   animation: sssSparkle calc(var(--shimmer-dur, 2.3s) * 0.75) ease-in-out var(--shimmer-delay, 0ms) infinite;
   mix-blend-mode: screen;
 }
@@ -308,10 +286,75 @@ button, select, input {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(115deg, rgba(255, 80, 190, 0.28), rgba(90, 225, 255, 0.34), rgba(255, 238, 110, 0.32), rgba(140, 255, 180, 0.26));
+  background: linear-gradient(var(--sparkle-angle, 115deg), rgba(255, 80, 190, 0.28), rgba(90, 225, 255, 0.34), rgba(255, 238, 110, 0.32), rgba(140, 255, 180, 0.26));
   background-size: 250% 250%;
   animation: prismaticShift var(--shimmer-dur, 2.2s) ease var(--shimmer-delay, 0ms) infinite;
   mix-blend-mode: screen;
+}
+
+/* 10 Distinct Per-Card Sparkle Signatures (S / SS / SSS only) */
+.sparkle-v0::after {
+  background: linear-gradient(var(--sparkle-angle, 128deg), transparent 28%, rgba(255, 238, 150, 0.56) 49%, rgba(255, 255, 255, 0.72) 51%, transparent 70%);
+  background-size: 260% 260%;
+  animation: diagFlash var(--shimmer-dur, 2.6s) ease-in-out var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v1::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 18% 22%, #fff 0 1.3px, transparent 3px),
+    radial-gradient(circle at 82% 26%, #ffe680 0 1.6px, transparent 3.4px),
+    radial-gradient(circle at 32% 64%, #fff8cc 0 1.4px, transparent 3px),
+    radial-gradient(circle at 74% 80%, #9ef0ff 0 1.5px, transparent 3.2px),
+    radial-gradient(circle at 52% 40%, #ffffff 0 1.2px, transparent 2.8px);
+  animation: starPulseAlt calc(var(--shimmer-dur, 2.4s) * 0.85) ease-in-out var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v2::after {
+  background: linear-gradient(var(--sparkle-angle, 112deg), rgba(255, 95, 195, 0.25), rgba(105, 235, 255, 0.42), rgba(255, 240, 125, 0.40), rgba(145, 255, 190, 0.28));
+  background-size: 280% 280%;
+  animation: prismaticShift var(--shimmer-dur, 2.3s) linear var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v3::after {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 244, 185, 0.16) 0 3px, transparent 3px 9px),
+    repeating-linear-gradient(-45deg, rgba(160, 235, 255, 0.14) 0 3px, transparent 3px 9px);
+  background-size: 200% 200%;
+  animation: prismaticShift var(--shimmer-dur, 2.9s) ease-in-out var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v4::after {
+  background: linear-gradient(160deg, transparent 15%, rgba(88, 255, 200, 0.34) 40%, rgba(120, 190, 255, 0.38) 58%, rgba(255, 150, 240, 0.28) 76%, transparent 90%);
+  background-size: 240% 240%;
+  animation: prismaticShift var(--shimmer-dur, 2.7s) ease var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v5::after {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 234, 128, 0.48) 0%, rgba(255, 185, 65, 0.22) 38%, transparent 72%);
+  animation: sssSparkle var(--shimmer-dur, 2.2s) ease-in-out var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v6::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at 28% 18%, #e8ffff 0 1.4px, transparent 3.2px),
+    radial-gradient(circle at 64% 30%, #ffd8f8 0 1.5px, transparent 3.2px),
+    radial-gradient(circle at 20% 78%, #fff0a8 0 1.3px, transparent 3px),
+    radial-gradient(circle at 86% 62%, #b5f4ff 0 1.6px, transparent 3.4px);
+  animation: sssSparkle calc(var(--shimmer-dur, 2.1s) * 0.8) ease-in-out var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v7::after {
+  background: linear-gradient(var(--sparkle-angle, 102deg), transparent 38%, rgba(225, 244, 255, 0.62) 49%, rgba(255, 255, 255, 0.80) 51%, transparent 62%);
+  background-size: 280% 280%;
+  animation: diagFlash calc(var(--shimmer-dur, 2.5s) * 0.9) linear var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v8::after {
+  background: linear-gradient(135deg, rgba(255, 115, 45, 0.24), rgba(255, 224, 105, 0.48), rgba(255, 85, 125, 0.26), transparent 82%);
+  background-size: 250% 250%;
+  animation: prismaticShift var(--shimmer-dur, 2.4s) ease var(--shimmer-delay, 0ms) infinite;
+}
+.sparkle-v9::after {
+  background:
+    radial-gradient(circle at 30% 35%, rgba(195, 110, 255, 0.42), transparent 55%),
+    radial-gradient(circle at 72% 70%, rgba(90, 230, 255, 0.42), transparent 55%),
+    linear-gradient(var(--sparkle-angle, 140deg), transparent 32%, rgba(255, 245, 195, 0.45) 50%, transparent 68%);
+  background-size: 230% 230%;
+  animation: prismaticShift var(--shimmer-dur, 2.6s) ease-in-out var(--shimmer-delay, 0ms) infinite;
 }
 
 .badge-tier {
@@ -700,32 +743,14 @@ button, select, input {
 /* =========================================================
    Gyroscope Foil Shimmer Mode (replaces auto-shimmer)
    ========================================================= */
-.gyro-foil-on .tier-B,
-.gyro-foil-on .tier-A,
 .gyro-foil-on .tier-S,
 .gyro-foil-on .tier-SS,
 .gyro-foil-on .tier-SSS,
-.gyro-foil-on .tier-B::after,
-.gyro-foil-on .tier-A::after,
 .gyro-foil-on .tier-S::after,
 .gyro-foil-on .tier-SS::after,
 .gyro-foil-on .tier-SSS::before,
 .gyro-foil-on .tier-SSS::after {
   animation: none !important;
-}
-
-.gyro-foil-on .tier-B::after {
-  background: linear-gradient(var(--gyro-angle, 115deg), transparent 28%, rgba(120, 200, 255, 0.36) 50%, transparent 72%);
-  background-size: 240% 240%;
-  background-position: var(--gyro-x, 50%) var(--gyro-y, 50%);
-  opacity: var(--gyro-glint, 0.35);
-}
-
-.gyro-foil-on .tier-A::after {
-  background: linear-gradient(var(--gyro-angle, 125deg), transparent 24%, rgba(220, 165, 255, 0.42) 48%, rgba(165, 95, 255, 0.2) 58%, transparent 78%);
-  background-size: 240% 240%;
-  background-position: var(--gyro-x, 50%) var(--gyro-y, 50%);
-  opacity: var(--gyro-glint, 0.4);
 }
 
 .gyro-foil-on .tier-S {

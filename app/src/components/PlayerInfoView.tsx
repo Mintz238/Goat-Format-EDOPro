@@ -27,6 +27,7 @@ import { CardArtwork } from './CardArtwork';
 import { CardTile } from './CardTile';
 import { CardDetailPanel } from './CardDetailPanel';
 import { GiftcodeBar } from './GiftcodeBar';
+import { getNextRankDef, getProfileRp, MAX_RANK } from '../utils/rankSystem';
 import { audio } from '../utils/audio';
 
 interface Props {
@@ -91,9 +92,14 @@ export const PlayerInfoView: React.FC<Props> = ({
 
   const starterDef = campaign.starters.find((s) => s.id === profile.starterId);
   const currentRankDef = campaign.ranks.find((r) => r.rank === profile.rank);
-  const currentRankWins = profile.rankWins[profile.rank] || 0;
-  const rankNeed = currentRankDef?.wins_to_advance || 0;
-  const rankPct = rankNeed > 0 ? Math.min(100, Math.round((currentRankWins / rankNeed) * 100)) : 100;
+  const nextRankDef = getNextRankDef(profile.rank, campaign.ranks);
+  const rp = getProfileRp(profile);
+  const curMinRp = currentRankDef?.min_rp ?? 0;
+  const nextMinRp = nextRankDef?.min_rp ?? curMinRp;
+  const rankPct =
+    nextRankDef && nextMinRp > curMinRp
+      ? Math.max(0, Math.min(100, Math.round(((rp - curMinRp) / (nextMinRp - curMinRp)) * 100)))
+      : 100;
   const activeDeck = profile.decks.find((d) => d.id === profile.activeDeckId) || profile.decks[0];
 
   const deckRecords = useMemo(() => {
@@ -367,7 +373,7 @@ export const PlayerInfoView: React.FC<Props> = ({
                       {currentRankDef ? (lang === 'vi' ? currentRankDef.name_vi : currentRankDef.name_en) : `${t.rank} ${profile.rank}`}
                     </span>
                     <span style={{ fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>
-                      {profile.rank < 7 ? `${currentRankWins}/${rankNeed} ${t.winsNeeded}` : 'MAX'}
+                      {profile.rank < MAX_RANK && nextRankDef ? `${rp}/${nextMinRp} RP` : `${rp} RP (MAX)`}
                     </span>
                   </div>
                   <div style={{ height: 7, background: '#0c0907', borderRadius: 4, overflow: 'hidden', border: '1px solid #3f311c' }}>

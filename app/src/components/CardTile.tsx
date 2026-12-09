@@ -1,7 +1,7 @@
 import React from 'react';
 import { CardEntry, Finish, Language, Rarity } from '../types';
 import { getCardLimit } from '../utils/deckRules';
-import { getArtRarity, getShimmerJitterVars } from '../utils/rarity';
+import { getArtRarity, getCardSparkleVariant, getShimmerJitterVars, isSparkleRarity } from '../utils/rarity';
 
 interface Props {
   card: CardEntry;
@@ -44,11 +44,13 @@ export const CardTile: React.FC<Props> = ({
   const limit = getCardLimit(card, allowForbidden);
   const isAlt = displayId !== card.id;
   const tier: Rarity = rarityOverride || getArtRarity(card, displayId);
-  const jitterVars = getShimmerJitterVars(displayId, jitterIndex);
+  const hasSparkle = isSparkleRarity(tier);
+  const sparkleClass = hasSparkle ? ` sparkle-v${getCardSparkleVariant(displayId)}` : '';
+  const jitterVars = hasSparkle ? getShimmerJitterVars(displayId, jitterIndex) : {};
 
   return (
     <div
-      className={`card-tile tier-${tier}`}
+      className={`card-tile tier-${tier}${sparkleClass}`}
       style={{
         ...jitterVars,
         opacity: dimmed ? 0.34 : 1,

@@ -1,6 +1,7 @@
 export type Language = 'vi' | 'en';
 export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
 export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
+export type ColorTier = 1 | 2 | 3 | 4 | 5;
 
 export interface CardEntry {
   id: number;
@@ -49,12 +50,24 @@ export interface PackDef {
   cards: PackCardRef[];
 }
 
+export interface RankMilestoneCardSpec {
+  rarity: Rarity;
+  count: number;
+}
+
+export interface RankMilestoneReward {
+  dp: number;
+  cards: RankMilestoneCardSpec[];
+}
+
 export interface RankDef {
   rank: number;
   name_en: string;
   name_vi: string;
+  min_rp: number;
   wins_to_advance: number;
   unlock_packs: string[];
+  milestone_reward?: RankMilestoneReward | null;
 }
 
 export interface StarterDef {
@@ -67,10 +80,37 @@ export interface StarterDef {
   side: number[];
 }
 
+export interface CharacterTierDeck {
+  tier: ColorTier;
+  difficulty: number;
+  deck_strict: string;
+  deck_traditional: string;
+  deck_main_strict: number[];
+  deck_extra_strict: number[];
+  deck_main_trad: number[];
+  deck_extra_trad: number[];
+}
+
+export interface MysteryDeckDef {
+  id: string;
+  name_en: string;
+  name_vi: string;
+  bot_ai: string;
+  deck_strict: string;
+  deck_traditional: string;
+  deck_main_strict: number[];
+  deck_extra_strict: number[];
+  deck_main_trad: number[];
+  deck_extra_trad: number[];
+}
+
 export interface CharacterDef {
   id: string;
   rank: number;
+  order_index?: number;
+  unlock_rp?: number;
   is_bonus_master: boolean;
+  is_mystery_boss?: boolean;
   name_en: string;
   name_vi: string;
   title_en: string;
@@ -92,6 +132,8 @@ export interface CharacterDef {
   deck_extra_strict?: number[];
   deck_main_trad?: number[];
   deck_extra_trad?: number[];
+  tier_decks?: Record<string, CharacterTierDeck>;
+  mystery_decks?: MysteryDeckDef[];
   reward_pool_strict: number[];
   reward_pool_traditional: number[];
 }
@@ -228,6 +270,11 @@ export interface ProfileData {
   starterId: string;
   dp: number;
   rank: number;
+  rp?: number;
+  progressionVersion?: number;
+  claimedRankMilestones?: number[];
+  characterCampaignTier?: Record<string, number>;
+  characterMaxClearedTier?: Record<string, number>;
   rankWins: Record<number, number>;
   totalWins: number;
   totalLosses: number;

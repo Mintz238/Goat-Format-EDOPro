@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { CardEntry, CharacterDef, Language } from '../types';
+import { CardEntry, CharacterDef, ColorTier, Language, MysteryDeckDef } from '../types';
 import { CatalogIndex, isMonsterCard } from '../utils/deckRules';
 import { getCardKindTag, getCardVisualBadge, normalizeRarity, RARITY_DESC } from '../utils/rarity';
+import { COLOR_TIERS } from '../utils/rankSystem';
 import { CardTile } from './CardTile';
 import { audio } from '../utils/audio';
 
@@ -10,6 +11,9 @@ interface Props {
   allowForbidden: boolean;
   language: Language;
   idx: CatalogIndex;
+  colorTier?: ColorTier;
+  mysteryDeck?: MysteryDeckDef | null;
+  hideMysteryDeck?: boolean;
   onClose: () => void;
 }
 
@@ -18,13 +22,27 @@ export const OpponentInspectModal: React.FC<Props> = ({
   allowForbidden,
   language,
   idx,
+  colorTier = 1,
+  mysteryDeck = null,
+  hideMysteryDeck = false,
   onClose,
 }) => {
   const [tab, setTab] = useState<'deck' | 'drops'>('deck');
   const [previewCard, setPreviewCard] = useState<CardEntry | null>(null);
 
-  const mainIds = (allowForbidden ? character.deck_main_trad : character.deck_main_strict) || character.reward_pool_strict || [];
-  const extraIds = (allowForbidden ? character.deck_extra_trad : character.deck_extra_strict) || [];
+  const tierObj = character.tier_decks?.[String(colorTier)];
+  const tierStyle = COLOR_TIERS[colorTier];
+
+  const mainIds = mysteryDeck
+    ? (allowForbidden ? mysteryDeck.deck_main_trad : mysteryDeck.deck_main_strict)
+    : tierObj
+    ? (allowForbidden ? tierObj.deck_main_trad : tierObj.deck_main_strict)
+    : (allowForbidden ? character.deck_main_trad : character.deck_main_strict) || character.reward_pool_strict || [];
+  const extraIds = mysteryDeck
+    ? (allowForbidden ? mysteryDeck.deck_extra_trad : mysteryDeck.deck_extra_strict)
+    : tierObj
+    ? (allowForbidden ? tierObj.deck_extra_trad : tierObj.deck_extra_strict)
+    : (allowForbidden ? character.deck_extra_trad : character.deck_extra_strict) || [];
   const dropIds = allowForbidden ? character.reward_pool_traditional : character.reward_pool_strict;
 
   const groupedDeck = useMemo(() => {
@@ -94,7 +112,20 @@ export const OpponentInspectModal: React.FC<Props> = ({
                 {language === 'vi' ? character.name_vi : character.name_en}
               </div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Rank {character.rank} • {language === 'vi' ? character.archetype_vi : character.archetype_en} • +{character.reward_dp_single} DP
+                Rank {character.rank} •{' '}
+                {character.is_mystery_boss ? (
+                  <span style={{ color: '#e5a8ff', fontWeight: 700 }}>
+                    {mysteryDeck ? (language === 'vi' ? mysteryDeck.name_vi : mysteryDeck.name_en) : '??? (20 Goat Meta Decks)'}
+                  </span>
+                ) : (
+                  <>
+                    <span style={{ color: tierStyle.accentText, fontWeight: 700 }}>
+                      {language === 'vi' ? tierStyle.name_vi : tierStyle.name_en} (AI Lv.{tierStyle.difficulty})
+                    </span>
+                    {' • '}
+                    {language === 'vi' ? character.archetype_vi : character.archetype_en}
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -123,6 +154,19 @@ export const OpponentInspectModal: React.FC<Props> = ({
         {/* Wide Uncluttered Card Grid (no fixed left sidebar) */}
         <div className="stone-panel scroll-pane" style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {tab === 'deck' ? (
+            hideMysteryDeck ? (
+              <div style={{ padding: '42px 24px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+                <div style={{ fontSize: 54, fontWeight: 900, color: '#e6b2ff', textShadow: '0 0 18px rgba(196,112,255,0.75)' }}>???</div>
+                <div className="gold-title" style={{ fontSize: 16 }}>
+                  {language === 'vi' ? 'Bộ Bài Bí Ẩn — Không Thể Soi Trước' : 'Hidden Deck — Cannot Be Inspected'}
+                </div>
+                <div style={{ maxWidth: 460, fontSize: 12.5, color: '#d8cbb6', lineHeight: 1.6 }}>
+                  {language === 'vi'
+                    ? 'Kẻ Vô Danh sở hữu kho 20 bộ bài huyền thoại từ GoatFormat.com (Goat Control, Chaos Turbo, Reasoning Gate, PACMAN, Empty Jar, Rescue Cat, Monarchs, Skill Drain, Gravekeeper\'s...). Mỗi trận đấu sẽ bốc ngẫu nhiên 1 bộ với AI tối đa Lv.10!'
+                    : 'The Phantom Duelist wields 20 legendary GoatFormat.com decks (Goat Control, Chaos Turbo, Reasoning Gate, PACMAN, Empty Jar, Rescue Cat, Monarchs, Skill Drain, Gravekeeper\'s...). Each duel draws a random meta deck at max AI Lv.10!'}
+                </div>
+              </div>
+            ) : (
             <>
               <div>
                 <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--gold-bright)', marginBottom: 6 }}>
@@ -167,6 +211,7 @@ export const OpponentInspectModal: React.FC<Props> = ({
                 </div>
               )}
             </>
+            )
           ) : (
             <div>
               <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--gold-bright)', marginBottom: 6 }}>

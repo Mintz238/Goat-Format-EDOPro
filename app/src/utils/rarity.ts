@@ -105,14 +105,27 @@ export function getArtRarity(card: CardEntry, artId?: number): Rarity {
   return normalizeRarity(card.rarity);
 }
 
+export function isSparkleRarity(rarity: Rarity): boolean {
+  return rarity === 'S' || rarity === 'SS' || rarity === 'SSS';
+}
+
+export function getCardSparkleVariant(cardId: number): number {
+  const h = Math.imul(cardId ^ 0x9e3779b9, 2654435761) >>> 0;
+  return h % 10;
+}
+
 export function getShimmerJitterVars(cardId: number, idx = 0): CSSProperties {
-  // Deterministic non-uniform delay & speed per card/slot so neighboring foils never shimmer in sync
+  // Deterministic non-uniform delay, speed, angle & star positions per card
   const seed = Math.abs((cardId * 2654435761) ^ ((idx + 1) * 2246822519)) >>> 0;
   const delayMs = -((seed % 4700) + 120);
   const durMs = 2150 + ((seed >>> 8) % 1450);
+  const angleDeg = 95 + ((seed >>> 16) % 70);
+  const hueShift = ((seed >>> 4) % 36) - 18;
   return {
     ['--shimmer-delay' as string]: `${delayMs}ms`,
     ['--shimmer-dur' as string]: `${durMs}ms`,
+    ['--sparkle-angle' as string]: `${angleDeg}deg`,
+    ['--sparkle-hue' as string]: `${hueShift}deg`,
   };
 }
 

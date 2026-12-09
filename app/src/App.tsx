@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AppScreen,
   CharacterDef,
+  ColorTier,
   DuelResult,
   InstalledVersionInfo,
   Language,
@@ -21,6 +22,17 @@ import { applyGyroFoilSetting } from './utils/gyro';
 import { buildCatalogIndex, invKey, validateDeck } from './utils/deckRules';
 import { commitPrizeCardsToInventory, previewDuelRewardCards } from './utils/gacha';
 import { computeAchievements, createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
+import {
+  computeEloRpDelta,
+  getCampaignCharacterTier,
+  getMaxClearedTier,
+  getProfileRp,
+  grantRankMilestoneRewards,
+  migrateProfileToV2,
+  MilestoneRewardGrant,
+  PROGRESSION_VERSION,
+  resolveBotDuelConfig,
+} from './utils/rankSystem';
 import { ProfileSelect } from './components/ProfileSelect';
 import { LeftNavRail, TopStatusBar } from './components/MainHub';
 import { PlayerInfoView } from './components/PlayerInfoView';
@@ -59,7 +71,17 @@ export const App: React.FC = () => {
         getInstalledVersionInfo(),
       ]);
       setStaticData(sData);
-      setProfiles(profs);
+      const migratedProfs = await Promise.all(
+        profs.map(async (p) => {
+          if (!p) return null;
+          const m = migrateProfileToV2(p);
+          if (m !== p) {
+            await window.goatAPI.saveProfile(m.slot, m);
+          }
+          return m;
+        })
+      );
+      setProfiles(migratedProfs);
       setVersionInfo(vInfo);
       void audio.initCustomBgm();
     })();
@@ -168,7 +190,12 @@ export const App: React.FC = () => {
       starterId: starter.id,
       dp: 500,
       rank: 1,
-      rankWins: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 },
+      rp: 0,
+      progressionVersion: PROGRESSION_VERSION,
+      claimedRankMilestones: [],
+      characterCampaignTier: {},
+      characterMaxClearedTier: {},
+      rankWins: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0 },
       totalWins: 0,
       totalLosses: 0,
       characterWins: {},
@@ -228,23 +255,39 @@ export const App: React.FC = () => {
     ).length;
   }, [activeProfile, staticData]);
 
-  const handleChallenge = async (character: CharacterDef, matchMode: boolean, source: 'campaign' | 'free_duel' = 'campaign') => {
+  const handleChallenge = async (
+    character: CharacterDef,
+    matchMode: boolean,
+    source: 'campaign' | 'free_duel' = 'campaign',
+    colorTierOverride?: ColorTier,
+    mysteryDeckId?: string | 'random'
+  ) => {
     if (!activeProfile || !activeDeck || !staticData || !idx || duelBusy) return;
     setDuelBusy(true);
     audio.pauseBgm();
 
     const campaignMatForChar = (ch: CharacterDef): SettingsData['duelMat'] => {
-      if (ch.is_bonus_master) return 'millennium_vault';
+      if (ch.is_mystery_boss || ch.is_bonus_master) return 'millennium_vault';
       if (ch.rank <= 2) return 'duelist_kingdom';
       if (ch.rank <= 4) return 'battle_city';
       if (ch.rank === 5) return 'ancient_tablet';
-      return 'pharaoh_temple';
+      if (ch.rank <= 7) return 'pharaoh_temple';
+      return 'classic_stone';
     };
 
     try {
-      const botDeck = activeProfile.settings.allowForbidden
-        ? character.deck_traditional
-        : character.deck_strict;
+      const effectiveTier: ColorTier =
+        source === 'campaign'
+          ? (character.is_mystery_boss ? 5 : getCampaignCharacterTier(activeProfile, character.id))
+          : (colorTierOverride || 1);
+
+      const resolvedBot = resolveBotDuelConfig(
+        character,
+        effectiveTier,
+        activeProfile.settings.allowForbidden,
+        source === 'campaign' ? 'random' : mysteryDeckId
+      );
+
       const resolvedMat = source === 'free_duel'
         ? (activeProfile.settings.duelMat || 'classic_stone')
         : campaignMatForChar(character);
@@ -257,9 +300,9 @@ export const App: React.FC = () => {
         extraIds: activeDeck.extra.map((c) => c.id),
         sideIds: activeDeck.side.map((c) => c.id),
         botName: activeProfile.settings.language === 'vi' ? character.name_vi : character.name_en,
-        botDeck,
-        botAi: character.bot_ai,
-        botDifficulty: character.difficulty,
+        botDeck: resolvedBot.botDeck,
+        botAi: resolvedBot.botAi,
+        botDifficulty: resolvedBot.botDifficulty,
         matchMode,
         allowForbidden: activeProfile.settings.allowForbidden,
         duelMat: resolvedMat,
@@ -274,12 +317,62 @@ export const App: React.FC = () => {
         previousCharWins: activeProfile.characterWins[character.id] || 0,
         currentWinStreak: activeProfile.stats?.currentWinStreak || 0,
         deckMainCount: activeDeck.main.length,
+        colorTier: effectiveTier,
       });
 
+      const prevRp = getProfileRp(activeProfile);
+      let rpDelta = 0;
+      let nextRp = prevRp;
+      let nextRank = activeProfile.rank;
+      let rankedUpTo: number | null = null;
+      let demotedTo: number | null = null;
+      let unlockedPacks: string[] = [];
+      let milestoneGrants: MilestoneRewardGrant[] = [];
+      let milestoneBonusDp = 0;
+      let nextClaimedMilestones = activeProfile.claimedRankMilestones || [];
+      let evolvedToTier: ColorTier | null = null;
+      const nextInventory = { ...activeProfile.inventory };
+
+      if (source === 'campaign') {
+        const elo = computeEloRpDelta({
+          playerRp: prevRp,
+          character,
+          colorTier: effectiveTier,
+          winner: result.winner,
+          matchMode,
+          currentWinStreak: activeProfile.stats?.currentWinStreak || 0,
+          ranks: staticData.campaign.ranks,
+        });
+        rpDelta = elo.rpDelta;
+        nextRp = elo.nextRp;
+        nextRank = elo.nextRank;
+        if (elo.promoted) {
+          rankedUpTo = elo.nextRank;
+          for (let r = elo.prevRank + 1; r <= elo.nextRank; r++) {
+            const rDef = staticData.campaign.ranks.find((x) => x.rank === r);
+            if (rDef?.unlock_packs) unlockedPacks.push(...rDef.unlock_packs);
+          }
+          const mg = grantRankMilestoneRewards(
+            elo.prevRank,
+            elo.nextRank,
+            nextClaimedMilestones,
+            staticData.campaign,
+            staticData.packs,
+            staticData.catalog.cards,
+            idx,
+            nextInventory
+          );
+          milestoneGrants = mg.grants;
+          nextClaimedMilestones = mg.nextClaimed;
+          milestoneBonusDp = mg.totalDp;
+        } else if (elo.demoted) {
+          demotedTo = elo.nextRank;
+        }
+      }
+
       const unlockedPacksSet = new Set(
-        staticData.packs.filter((pk) => pk.unlock_rank <= activeProfile.rank).map((pk) => pk.code)
+        staticData.packs.filter((pk) => pk.unlock_rank <= nextRank).map((pk) => pk.code)
       );
-      // Preview prize cards (without mutating inventory yet) so player can 1x Re-roll cleanly
       const prizeCards = isWin
         ? previewDuelRewardCards(
             character,
@@ -289,32 +382,32 @@ export const App: React.FC = () => {
             unlockedPacksSet,
             staticData.catalog.cards,
             idx,
-            activeProfile.inventory
+            nextInventory
           )
         : [];
 
-      let rankedUpTo: number | null = null;
-      let unlockedPacks: string[] = [];
-
       updateActiveProfile((p) => {
-        const nextRankWins = { ...p.rankWins };
-        let nextRank = p.rank;
-        if (isWin && character.rank === p.rank && p.rank < 7) {
-          const credit = matchMode ? 2 : 1;
-          nextRankWins[p.rank] = (nextRankWins[p.rank] || 0) + credit;
-          const rDef = staticData.campaign.ranks.find((r) => r.rank === p.rank);
-          if (rDef && nextRankWins[p.rank] >= rDef.wins_to_advance) {
-            nextRank = Math.min(7, p.rank + 1);
-            rankedUpTo = nextRank;
-            const newRankDef = staticData.campaign.ranks.find((r) => r.rank === nextRank);
-            unlockedPacks = newRankDef?.unlock_packs || [];
+        const nextCampTier = { ...(p.characterCampaignTier || {}) };
+        const nextMaxCleared = { ...(p.characterMaxClearedTier || {}) };
+        if (isWin && source === 'campaign') {
+          const prevCleared = getMaxClearedTier(p, character.id);
+          nextMaxCleared[character.id] = Math.max(prevCleared, effectiveTier);
+          if (!character.is_mystery_boss && effectiveTier < 5) {
+            const upgraded = (effectiveTier + 1) as ColorTier;
+            nextCampTier[character.id] = Math.max(nextCampTier[character.id] || 1, upgraded);
+            evolvedToTier = upgraded;
           }
         }
         return {
           ...p,
-          dp: p.dp + dpEarned,
+          dp: p.dp + dpEarned + milestoneBonusDp,
           rank: nextRank,
-          rankWins: nextRankWins,
+          rp: nextRp,
+          progressionVersion: PROGRESSION_VERSION,
+          claimedRankMilestones: nextClaimedMilestones,
+          characterCampaignTier: nextCampTier,
+          characterMaxClearedTier: nextMaxCleared,
+          inventory: milestoneGrants.length > 0 ? nextInventory : p.inventory,
           totalWins: p.totalWins + (isWin ? 1 : 0),
           totalLosses: p.totalLosses + (result.winner === 'bot' || result.winner === 'surrender' ? 1 : 0),
           characterWins: isWin
@@ -330,7 +423,7 @@ export const App: React.FC = () => {
             source,
             matchMode,
             result,
-            dpEarned,
+            dpEarned: dpEarned + milestoneBonusDp,
             idx,
           }),
         };
@@ -348,13 +441,22 @@ export const App: React.FC = () => {
         character,
         source,
         matchMode,
+        colorTier: effectiveTier,
+        mysteryDeckUsed: resolvedBot.mysteryDeck,
+        mysteryDeckChoice: source === 'free_duel' ? mysteryDeckId : 'random',
         result,
         dpEarned,
         dpBreakdown,
         prizeCards,
         canReroll: isWin && prizeCards.length > 0,
         rankedUpTo,
+        demotedTo,
+        rpDelta,
+        prevRp,
+        nextRp,
         unlockedPacks,
+        milestoneGrants,
+        evolvedToTier,
       });
     } finally {
       setDuelBusy(false);
@@ -493,7 +595,7 @@ export const App: React.FC = () => {
             deckValid={activeDeckValidation.valid}
             onSelectDeckId={(deckId) => updateActiveProfile((p) => ({ ...p, activeDeckId: deckId }))}
             onSelectMat={(mat) => handleUpdateSettings({ duelMat: mat })}
-            onChallenge={(ch, mm) => void handleChallenge(ch, mm, 'free_duel')}
+            onChallenge={(ch, mm, tier, mysteryId) => void handleChallenge(ch, mm, 'free_duel', tier, mysteryId)}
           />
         )}
         {screen === 'shop' && (
@@ -656,9 +758,9 @@ export const App: React.FC = () => {
           idx={idx}
           onReroll={handleRerollPostDuel}
           onRematch={() => {
-            const { character, matchMode, source } = postDuel;
+            const { character, matchMode, source, colorTier, mysteryDeckChoice } = postDuel;
             commitAndClosePostDuel();
-            void handleChallenge(character, matchMode, source);
+            void handleChallenge(character, matchMode, source, colorTier, mysteryDeckChoice);
           }}
           onWatchReplay={() => {
             const replayFile = postDuel.result.replay_file;

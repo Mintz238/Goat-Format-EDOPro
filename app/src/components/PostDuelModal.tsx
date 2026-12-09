@@ -1,7 +1,8 @@
 import React from 'react';
-import { CharacterDef, DuelResult, Language, ProfileData, PulledCard, RankDef } from '../types';
+import { CharacterDef, ColorTier, DuelResult, Language, MysteryDeckDef, ProfileData, PulledCard, RankDef } from '../types';
 import { UI_TEXT } from '../i18n';
 import { CatalogIndex } from '../utils/deckRules';
+import { COLOR_TIERS, getNextRankDef, getProfileRp, MAX_RANK, MilestoneRewardGrant } from '../utils/rankSystem';
 import { audio } from '../utils/audio';
 
 export interface DpBreakdownLine {
@@ -14,13 +15,22 @@ export interface PostDuelSummaryData {
   character: CharacterDef;
   source: 'campaign' | 'free_duel';
   matchMode: boolean;
+  colorTier?: ColorTier;
+  mysteryDeckUsed?: MysteryDeckDef;
+  mysteryDeckChoice?: string | 'random';
   result: DuelResult;
   dpEarned: number;
   dpBreakdown: DpBreakdownLine[];
   prizeCards: PulledCard[];
   canReroll: boolean;
   rankedUpTo: number | null;
+  demotedTo?: number | null;
+  rpDelta?: number;
+  prevRp?: number;
+  nextRp?: number;
   unlockedPacks: string[];
+  milestoneGrants?: MilestoneRewardGrant[];
+  evolvedToTier?: ColorTier | null;
 }
 
 interface Props {
@@ -97,14 +107,36 @@ export const PostDuelModal: React.FC<Props> = ({
 }) => {
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
-  const { result, dpBreakdown, dpEarned, prizeCards, canReroll, source, rankedUpTo, unlockedPacks, character } = summary;
+  const {
+    result,
+    dpBreakdown,
+    dpEarned,
+    prizeCards,
+    canReroll,
+    source,
+    rankedUpTo,
+    demotedTo,
+    rpDelta = 0,
+    prevRp,
+    nextRp,
+    unlockedPacks,
+    character,
+    milestoneGrants = [],
+    evolvedToTier,
+    mysteryDeckUsed,
+  } = summary;
   const titleBadge = getDuelTitle(result, lang);
-  const canRematchBtn = !(source === 'campaign' && result.winner === 'player');
+  const canRematchBtn = source === 'free_duel' || (!demotedTo || profile.rank >= character.rank);
 
   const curRankDef = ranks.find((r) => r.rank === profile.rank);
-  const rankWins = profile.rankWins[profile.rank] || 0;
-  const rankNeed = curRankDef?.wins_to_advance || 0;
-  const rankPct = rankNeed > 0 ? Math.min(100, Math.round((rankWins / rankNeed) * 100)) : 100;
+  const nextRankDef = getNextRankDef(profile.rank, ranks);
+  const rp = getProfileRp(profile);
+  const curMinRp = curRankDef?.min_rp ?? 0;
+  const nextMinRp = nextRankDef?.min_rp ?? curMinRp;
+  const rankPct =
+    nextRankDef && nextMinRp > curMinRp
+      ? Math.max(0, Math.min(100, Math.round(((rp - curMinRp) / (nextMinRp - curMinRp)) * 100)))
+      : 100;
   const hasReplay = Boolean(result.replay_file && result.replay_file.trim().length > 0);
 
   const statItems: { label: string; val: string; color?: string }[] = [
@@ -167,10 +199,23 @@ export const PostDuelModal: React.FC<Props> = ({
               ? t.postDuelDraw
               : t.postDuelClosed}
           </div>
-          <div style={{ fontSize: 11.5, marginTop: 3, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontSize: 11.5, marginTop: 3, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ color: 'var(--text-muted)' }}>
-              vs <strong style={{ color: '#f3e7cf' }}>{character.name_en}</strong>
+              vs <strong style={{ color: '#f3e7cf' }}>{lang === 'vi' ? character.name_vi : character.name_en}</strong>
             </span>
+            {mysteryDeckUsed && (
+              <span className="pill" style={{ background: 'rgba(130, 50, 200, 0.35)', borderColor: '#d88cff', color: '#f2ccff', fontSize: 10.5 }}>
+                🃏 {lang === 'vi' ? mysteryDeckUsed.name_vi : mysteryDeckUsed.name_en}
+              </span>
+            )}
+            {source === 'campaign' && (
+              <span
+                className={`pill ${rpDelta >= 0 ? 'pill-green' : 'pill-red'}`}
+                style={{ fontSize: 10.5, fontWeight: 800 }}
+              >
+                {rpDelta >= 0 ? `+${rpDelta}` : rpDelta} RP ({prevRp ?? rp} → {nextRp ?? rp})
+              </span>
+            )}
             <span
               className="pill"
               style={{
@@ -205,6 +250,78 @@ export const PostDuelModal: React.FC<Props> = ({
                 {t.unlockedPacksBanner} <strong>{unlockedPacks.join(', ')}</strong>
               </span>
             )}
+          </div>
+        )}
+
+        {/* Demotion Warning Banner */}
+        {demotedTo && (
+          <div
+            className="stone-panel"
+            style={{
+              padding: '7px 12px',
+              background: 'rgba(175, 32, 46, 0.28)',
+              borderColor: '#ff5c6c',
+              textAlign: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <span style={{ fontWeight: 800, color: '#ff9ca6', fontSize: 12.5 }}>
+              ▼ {lang === 'vi' ? `GIÁNG HẠNG XUỐNG HẠNG ${demotedTo}! Khu vực & Pack hạng cao tạm khóa cho đến khi bạn leo lại đủ RP.` : `DEMOTED TO RANK ${demotedTo}! Higher-rank areas & packs are locked until you climb back.`}
+            </span>
+          </div>
+        )}
+
+        {/* Opponent Evolved Color Tier Notice */}
+        {evolvedToTier && (
+          <div
+            className="stone-panel"
+            style={{
+              padding: '5px 10px',
+              background: COLOR_TIERS[evolvedToTier].badgeBg,
+              borderColor: COLOR_TIERS[evolvedToTier].borderColor,
+              textAlign: 'center',
+              fontSize: 11,
+              fontWeight: 700,
+              color: COLOR_TIERS[evolvedToTier].badgeText,
+              flexShrink: 0,
+            }}
+          >
+            ⬆ {lang === 'vi'
+              ? `${character.name_vi} đã tiến hóa lên bậc ${COLOR_TIERS[evolvedToTier].name_vi} (AI Lv.${COLOR_TIERS[evolvedToTier].difficulty}) và mở khóa bậc trước trong Đấu Tự Do!`
+              : `${character.name_en} evolved to ${COLOR_TIERS[evolvedToTier].name_en} (AI Lv.${COLOR_TIERS[evolvedToTier].difficulty}) and unlocked the previous tier in Free Duel!`}
+          </div>
+        )}
+
+        {/* One-time Milestone Rewards */}
+        {milestoneGrants.length > 0 && (
+          <div
+            className="stone-panel"
+            style={{
+              padding: '7px 10px',
+              background: 'rgba(42, 118, 212, 0.20)',
+              borderColor: '#6ec4ff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              flexWrap: 'wrap',
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ fontSize: 11.5, fontWeight: 800, color: '#a8dcff' }}>
+              🎁 {lang === 'vi' ? 'QUÀ VƯỢT MỐC (1 LẦN DUY NHẤT):' : 'ONE-TIME RANK MILESTONE REWARD:'}{' '}
+              <span style={{ color: '#ffe47a' }}>
+                +{milestoneGrants.reduce((s, g) => s + g.dp + g.refundDp, 0).toLocaleString()} DP
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {milestoneGrants.flatMap((g) => g.cards).map((mc, mi) => (
+                <span key={`${mc.id}_${mi}`} className="pill pill-gold" style={{ fontSize: 10, padding: '2px 7px' }}>
+                  [{mc.rarity}] {idx.byId.get(mc.baseId)?.name_en || mc.baseId}
+                  {mc.refundedDp > 0 ? ` (+${mc.refundedDp} DP)` : ''}
+                </span>
+              ))}
+            </div>
           </div>
         )}
 
@@ -295,10 +412,10 @@ export const PostDuelModal: React.FC<Props> = ({
             <div className="stone-panel" style={{ padding: 9 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
                 <span style={{ color: 'var(--text-muted)' }}>
-                  {t.rank} {profile.rank}/7 • {curRankDef ? (lang === 'vi' ? curRankDef.name_vi : curRankDef.name_en) : ''}
+                  {t.rank} {profile.rank}/{MAX_RANK} • {curRankDef ? (lang === 'vi' ? curRankDef.name_vi : curRankDef.name_en) : ''}
                 </span>
                 <strong style={{ color: 'var(--gold-bright)' }}>
-                  {profile.rank < 7 ? `${rankWins}/${rankNeed}` : 'MAX'}
+                  {profile.rank < MAX_RANK && nextRankDef ? `${rp}/${nextMinRp} RP` : `${rp} RP (MAX)`}
                 </strong>
               </div>
               <div style={{ height: 7, background: '#0e0b08', borderRadius: 4, overflow: 'hidden', border: '1px solid #3f311c' }}>

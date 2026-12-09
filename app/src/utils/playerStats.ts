@@ -934,7 +934,8 @@ export function computeAchievements(
     // === CAMPAIGN (8) ===
     mk('rank_3', 'campaign', 'bronze', 300, '🏙', 'Tiến Vào Battle City', 'Battle City Entrant', 'Đạt Hạng 3 trong lộ trình Chiến Dịch', 'Reach Campaign Rank 3', profile.rank, 3),
     mk('rank_5', 'campaign', 'silver', 550, '👁', 'Người Gác Đền Bóng Tối', 'Shadow Keeper', 'Đạt Hạng 5 trong lộ trình Chiến Dịch', 'Reach Campaign Rank 5', profile.rank, 5),
-    mk('campaign_conqueror', 'campaign', 'gold', 1000, '🏆', 'Chinh Phục Ngai Vàng', 'Campaign Conqueror', 'Đạt Hạng 7 — Ngai Vàng Pharaoh', 'Reach Rank 7 — Throne of the Pharaoh', profile.rank, 7),
+    mk('campaign_conqueror', 'campaign', 'gold', 1000, '🏆', 'Chinh Phục Học Viện & Ngai Vàng', 'Campaign Conqueror', 'Đạt Hạng 8 — Học Viện Đấu Bài (GX)', 'Reach Rank 8 — Duel Academy', profile.rank, 8),
+    mk('rank_10_apex', 'campaign', 'millennium', 2000, '🌌', 'Vực Thẳm Tháng 4/2005', 'Apex of Goat Format', 'Đạt Hạng tối đa 10 và chạm trán Kẻ Vô Danh', 'Reach max Rank 10 and face The Phantom Duelist', profile.rank, 10),
     mk('clear_10_opponents', 'campaign', 'silver', 500, '🎖', 'Kẻ Thách Thức Danh Tiếng', 'Rival Challenger', 'Đánh bại ít nhất 10 đối thủ khác nhau', 'Defeat 10 unique Campaign opponents', clearedOpponents, Math.min(10, campaign.characters.length)),
     mk('clear_all_opponents', 'campaign', 'millennium', 1500, '👑', 'Độc Cô Cầu Bại', 'All Rivals Conquered', 'Đánh bại toàn bộ đối thủ trong Chiến Dịch', 'Defeat every single Campaign opponent', clearedOpponents, campaign.characters.length),
     mk('beat_bonus_master', 'campaign', 'gold', 700, '☀', 'Khiêu Chiến Huyền Thoại', 'Master Challenger', 'Đánh bại ít nhất 1 Đấu Sư Huyền Thoại (Boss)', 'Defeat at least 1 Bonus Legend Master', clearedMasters, Math.min(1, bonusMasters.length)),

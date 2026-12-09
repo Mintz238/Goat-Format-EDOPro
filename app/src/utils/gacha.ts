@@ -27,7 +27,6 @@ function tierToFinish(rarity: Rarity): Finish {
   if (rarity === 'SSS') return 'millennium';
   if (rarity === 'SS') return 'prismatic';
   if (rarity === 'S') return 'gold';
-  if (rarity === 'A') return 'foil';
   return 'normal';
 }
 
