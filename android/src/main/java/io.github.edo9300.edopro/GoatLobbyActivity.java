@@ -61,7 +61,7 @@ import java.util.zip.ZipInputStream;
 public class GoatLobbyActivity extends Activity implements SensorEventListener {
     private static final String TAG = "GoatLobby";
     private static final String EXPECTED_DATA_VERSION = "goat_pro_v11";
-    private static final String EXPECTED_WINDBOT_VERSION = "wb_native_v2";
+    private static final String EXPECTED_WINDBOT_VERSION = "wb_native_v" + BuildConfig.VERSION_CODE;
     private static final int REQ_DUEL = 1001;
     private static final int REQ_REPLAY = 1002;
     private static final int REQ_UNKNOWN_SOURCES = 1003;

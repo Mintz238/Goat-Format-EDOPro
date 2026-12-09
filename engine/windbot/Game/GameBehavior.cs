@@ -1209,7 +1209,7 @@ namespace WindBot.Game
             // request at least 1 card so the bot pays the cost instead of cancelling into a battle loop.
             int reqMin = (cards.Count > 0 && count2 == 0) ? 1 : (finishable ? 0 : 1);
             IList<ClientCard> selected = func(cards, reqMin, 1, _select_hint, cancelable);
-            if (selected.Count == 0 && cards.Count > 0 && count2 == 0 && _select_hint == (long)HintMsg.Release)
+            if ((selected == null || selected.Count == 0) && cards.Count > 0 && count2 == 0)
             {
                 // Pick lowest-ATK / Token monster to pay Tribute attack cost cleanly
                 ClientCard best = cards[0];
@@ -1220,9 +1220,14 @@ namespace WindBot.Game
                 }
                 selected = new List<ClientCard> { best };
             }
+            if (selected != null && selected.Count > 1)
+            {
+                // MSG_SELECT_UNSELECT_CARD strictly accepts at most 1 card per response (returns[0] == 1)
+                selected = new List<ClientCard> { selected[0] };
+            }
             _select_hint = 0;
 
-            if (selected.Count == 0 && cancelable)
+            if ((selected == null || selected.Count == 0) && cancelable)
             {
                 Connection.Send(CtosMessage.Response, -1);
                 return;
