@@ -254,8 +254,10 @@ void CampaignMode::WriteResult(const std::string& reason) {
 
 	std::string winner = "draw";
 	if(reason == "surrender" || reason == "window_closed") {
-		if(g_tel.player_game_wins > g_tel.bot_game_wins && reason != "surrender")
+		if(reason != "surrender" && (g_tel.player_game_wins > g_tel.bot_game_wins || (g_tel.player_game_wins == g_tel.bot_game_wins && g_tel.last_game_winner == 0)))
 			winner = "player";
+		else if(reason == "window_closed" && (g_tel.bot_game_wins > g_tel.player_game_wins || (g_tel.player_game_wins == g_tel.bot_game_wins && g_tel.last_game_winner == 1)))
+			winner = "bot";
 		else
 			winner = "surrender";
 	} else {

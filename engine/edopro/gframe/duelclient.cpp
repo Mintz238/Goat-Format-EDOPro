@@ -1305,6 +1305,12 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 		break;
 	}
 	case STOC_REMATCH: {
+		if(CampaignMode::IsActive()) {
+			CTOS_RematchResponse crr{};
+			crr.rematch = false;
+			DuelClient::SendPacketToServer(CTOS_REMATCH_RESPONSE, crr);
+			break;
+		}
 		std::lock_guard<epro::mutex> lock(mainGame->gMutex);
 		mainGame->dInfo.checkRematch = true;
 		if(mainGame->wQuery->isVisible())
