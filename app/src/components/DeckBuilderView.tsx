@@ -104,6 +104,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
   const [showEffectModal, setShowEffectModal] = useState(false);
   const [selectedRef, setSelectedRef] = useState<DeckCardRef | null>(null);
   const [selectedZone, setSelectedZone] = useState<'main' | 'extra' | 'side' | null>(null);
+  const [activeDeckTab, setActiveDeckTab] = useState<'main' | 'extra' | 'side'>('main');
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [hoverDropZone, setHoverDropZone] = useState<string | null>(null);
   const suppressClickRef = useRef<boolean>(false);
@@ -175,6 +176,12 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
   useEffect(() => {
     setVisibleLimit(120);
   }, [search, typeFilter, tierFilter, banFilter, effectMask, sortBy]);
+
+  useEffect(() => {
+    if (!selectedRef && ownedList.length > 0) {
+      setSelectedRef({ id: ownedList[0].artId, finish: 'normal' });
+    }
+  }, [ownedList, selectedRef]);
 
   const effectCount = countSelectedEffects(effectMask);
 
@@ -530,60 +537,101 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
           }
         />
 
-        {/* Center: Bigger Grouped Deck Zones */}
+        {/* Center: 3-Tab Deck Workspace (Main / Fusion / Side) */}
         <div
-          data-drop-zone="main"
-          className="stone-panel scroll-pane"
+          data-drop-zone={activeDeckTab}
+          className="stone-panel"
           style={{
             padding: 6,
             display: 'flex',
             flexDirection: 'column',
             gap: 6,
             minWidth: 0,
-            outline: dragState?.active && hoverDropZone === 'main' ? '2px dashed #f5d16c' : undefined,
+            overflow: 'hidden',
+            outline: dragState?.active && hoverDropZone === activeDeckTab ? '2px dashed #f5d16c' : undefined,
           }}
         >
-          <div data-drop-zone="main">
-            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--gold-bright)', marginBottom: 4 }}>
-              {t.mainDeck} ({deck.main.length}/60)
-            </div>
-            {renderDeckZoneGrid('main', groupedMain)}
+          {/* 3 Top Tabs: Main / Fusion / Side */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5, flexShrink: 0 }}>
+            <button
+              data-drop-zone="main"
+              className={activeDeckTab === 'main' ? 'btn-gold' : 'btn-stone'}
+              style={{
+                padding: '6px 4px',
+                minHeight: 36,
+                fontSize: 11.5,
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                outline: dragState?.active && hoverDropZone === 'main' ? '2px dashed #f5d16c' : undefined,
+              }}
+              onClick={() => {
+                audio.playSfx('click');
+                setActiveDeckTab('main');
+              }}
+            >
+              Main ({deck.main.length}/60)
+            </button>
+            <button
+              data-drop-zone="extra"
+              className={activeDeckTab === 'extra' ? 'btn-gold' : 'btn-stone'}
+              style={{
+                padding: '6px 4px',
+                minHeight: 36,
+                fontSize: 11.5,
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                borderColor: activeDeckTab === 'extra' ? '#e0b8ff' : '#5e3d82',
+                color: activeDeckTab === 'extra' ? '#160f04' : '#d8b4ff',
+                background: activeDeckTab === 'extra' ? 'linear-gradient(180deg, #cfa2ff 0%, #8e52d4 100%)' : undefined,
+                outline: dragState?.active && hoverDropZone === 'extra' ? '2px dashed #cfa6ff' : undefined,
+              }}
+              onClick={() => {
+                audio.playSfx('click');
+                setActiveDeckTab('extra');
+              }}
+            >
+              Fusion ({deck.extra.length})
+            </button>
+            <button
+              data-drop-zone="side"
+              className={activeDeckTab === 'side' ? 'btn-gold' : 'btn-stone'}
+              style={{
+                padding: '6px 4px',
+                minHeight: 36,
+                fontSize: 11.5,
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                borderColor: activeDeckTab === 'side' ? '#b3e6ff' : '#2d668f',
+                color: activeDeckTab === 'side' ? '#0b1824' : '#9ee0ff',
+                background: activeDeckTab === 'side' ? 'linear-gradient(180deg, #8cd8ff 0%, #3d98d4 100%)' : undefined,
+                outline: dragState?.active && hoverDropZone === 'side' ? '2px dashed #7fd0ff' : undefined,
+              }}
+              onClick={() => {
+                audio.playSfx('click');
+                setActiveDeckTab('side');
+              }}
+            >
+              Side ({deck.side.length}/15)
+            </button>
           </div>
 
-          <div
-            data-drop-zone="extra"
-            style={{
-              paddingTop: 4,
-              borderTop: '1px solid #2e2418',
-              outline: dragState?.active && hoverDropZone === 'extra' ? '2px dashed #cfa6ff' : undefined,
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#cfa6ff', marginBottom: 4 }}>
-              {t.extraDeck} ({deck.extra.length})
-            </div>
-            {renderDeckZoneGrid('extra', groupedExtra)}
+          {/* Active Zone Full-Height Grid */}
+          <div className="scroll-pane" data-drop-zone={activeDeckTab} style={{ flex: 1, minHeight: 0, paddingRight: 2 }}>
+            {activeDeckTab === 'main' && renderDeckZoneGrid('main', groupedMain)}
+            {activeDeckTab === 'extra' && renderDeckZoneGrid('extra', groupedExtra)}
+            {activeDeckTab === 'side' && renderDeckZoneGrid('side', groupedSide)}
           </div>
 
-          <div
-            data-drop-zone="side"
-            style={{
-              padding: 4,
-              borderRadius: 5,
-              borderTop: '1px solid #2e2418',
-              background: dragState?.active && hoverDropZone === 'side' ? 'rgba(83,169,255,0.12)' : undefined,
-              outline: dragState?.active && hoverDropZone === 'side' ? '2px dashed #7fd0ff' : undefined,
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#9ee0ff', marginBottom: 4 }}>
-              {t.sideDeck} ({deck.side.length}/15)
-            </div>
-            {renderDeckZoneGrid('side', groupedSide)}
-          </div>
-
-          <div className="deck-hint-line">
+          <div className="deck-hint-line" style={{ flexShrink: 0 }}>
             {lang === 'vi'
-              ? 'Chạm lá bài để xem chi tiết • Bấm + hoặc chạm đúp để thêm/gỡ • Nhấn giữ (~0.3s) để kéo thả.'
-              : 'Tap card to inspect • + or double-tap to add/remove • Long-press (~0.3s) to drag.'}
+              ? 'Chạm lá bài xem chi tiết • Bấm + hoặc chạm đúp để thêm/gỡ • Nhấn giữ kéo thả.'
+              : 'Tap to inspect • + or double-tap to add/remove • Long-press to drag.'}
           </div>
         </div>
 
@@ -719,8 +767,8 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                             flex: 1,
                             minWidth: 0,
                             fontFamily: 'var(--font-ui)',
-                            fontWeight: 700,
-                            fontSize: 11.5,
+                            fontWeight: 800,
+                            fontSize: 13.5,
                             color: '#f7ebd2',
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
@@ -732,7 +780,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                         <span
                           style={{
                             fontFamily: 'var(--font-mono)',
-                            fontSize: 10.5,
+                            fontSize: 12.5,
                             fontWeight: 800,
                             color: avail > 0 ? 'var(--gold-bright)' : '#8d8270',
                             flexShrink: 0,
@@ -743,15 +791,15 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                       </div>
 
                       {/* Line 2: Official Icons (Attribute / Monster Race + Level Star / Spell-Trap Property) */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-                        <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={16} height={16} />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                        <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={18} height={18} />
                         {isMon ? (
                           <>
                             {raceIcon && (
-                              <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={16} height={16} />
+                              <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={18} height={18} />
                             )}
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontFamily: 'var(--font-mono)', fontSize: 10.5, fontWeight: 800, color: '#ffd966' }}>
-                              <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={14} height={14} />
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 800, color: '#ffd966' }}>
+                              <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={16} height={16} />
                               {entry.card.level}
                             </span>
                           </>

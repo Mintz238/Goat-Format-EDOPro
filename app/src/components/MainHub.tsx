@@ -43,10 +43,11 @@ export const TopStatusBar: React.FC<Props> = ({
           style={{
             background: 'transparent',
             border: 'none',
-            padding: '2px 5px',
+            padding: '0 8px',
+            minHeight: 34,
             borderRadius: 4,
             cursor: 'pointer',
-            fontSize: 11,
+            fontSize: 11.5,
             color: '#e8dcc6',
             fontWeight: 700,
             overflow: 'hidden',
@@ -76,14 +77,14 @@ export const TopStatusBar: React.FC<Props> = ({
         <div style={{ display: 'flex', border: '1px solid var(--gold-dark)', borderRadius: 4, overflow: 'hidden' }}>
           <button
             className={lang === 'vi' ? 'btn-gold' : 'btn-stone'}
-            style={{ border: 'none', borderRadius: 0, padding: '2px 7px', fontSize: 10.5 }}
+            style={{ border: 'none', borderRadius: 0, padding: '0 10px', minHeight: 34, minWidth: 38, fontSize: 11.5 }}
             onClick={() => { audio.playSfx('click'); onToggleLanguage('vi'); }}
           >
             VI
           </button>
           <button
             className={lang === 'en' ? 'btn-gold' : 'btn-stone'}
-            style={{ border: 'none', borderRadius: 0, padding: '2px 7px', fontSize: 10.5 }}
+            style={{ border: 'none', borderRadius: 0, padding: '0 10px', minHeight: 34, minWidth: 38, fontSize: 11.5 }}
             onClick={() => { audio.playSfx('click'); onToggleLanguage('en'); }}
           >
             EN

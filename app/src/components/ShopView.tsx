@@ -4,7 +4,7 @@ import { UI_TEXT } from '../i18n';
 import { CatalogIndex, getOwnedCountForCard } from '../utils/deckRules';
 import { openBoosterPack } from '../utils/gacha';
 import { recordShopPurchaseInStats } from '../utils/playerStats';
-import { computePackDropRates, getShimmerJitterVars, normalizeRarity, RARITY_DESC, RARITY_META } from '../utils/rarity';
+import { computePackDropRates, getCardSparkleVariant, getShimmerJitterVars, isSparkleRarity, normalizeRarity, RARITY_DESC, RARITY_META } from '../utils/rarity';
 import { CardTile } from './CardTile';
 import { CardDetailPanel } from './CardDetailPanel';
 import { audio } from '../utils/audio';
@@ -190,7 +190,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
       </div>
 
       <div className="scroll-pane">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 9 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(205px, 1fr))', gap: 11, paddingBottom: 6 }}>
           {packs.map((pk) => {
             const unlocked = pk.unlock_rank <= profile.rank;
             let ownedInPack = 0;
@@ -204,16 +204,71 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
               <div
                 key={pk.code}
                 className="stone-panel gold-frame"
-                style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6, opacity: unlocked ? 1 : 0.5 }}
+                style={{
+                  padding: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  opacity: unlocked ? 1 : 0.56,
+                  background: unlocked
+                    ? 'linear-gradient(165deg, rgba(42, 31, 20, 0.96), rgba(14, 10, 8, 0.98))'
+                    : 'linear-gradient(165deg, rgba(24, 20, 16, 0.94), rgba(10, 8, 7, 0.98))',
+                }}
               >
+                {/* Showcase Pack Art Box */}
                 <div
                   onClick={() => openInspector(pk)}
-                  style={{ position: 'relative', textAlign: 'center', cursor: 'pointer' }}
+                  style={{
+                    position: 'relative',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '10px 8px',
+                    borderRadius: 7,
+                    background: 'radial-gradient(circle at 50% 45%, rgba(245, 209, 108, 0.20), rgba(10, 8, 6, 0.90) 76%)',
+                    border: '1px solid rgba(199, 152, 56, 0.35)',
+                    cursor: 'pointer',
+                    overflow: 'hidden',
+                  }}
                 >
+                  <span
+                    className={`pill ${unlocked ? 'pill-gold' : 'pill-red'}`}
+                    style={{ position: 'absolute', top: 6, left: 6, fontSize: 9.5, padding: '1px 6px', zIndex: 2 }}
+                  >
+                    R{pk.unlock_rank}
+                  </span>
+                  <span
+                    title={t.inspectPack}
+                    style={{
+                      position: 'absolute',
+                      top: 6,
+                      right: 6,
+                      width: 22,
+                      height: 22,
+                      borderRadius: '50%',
+                      background: 'rgba(14, 11, 8, 0.85)',
+                      border: '1px solid var(--gold-mid)',
+                      color: '#9ee0ff',
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 2,
+                    }}
+                  >
+                    ⓘ
+                  </span>
                   <img
                     src={`goat://packs/${pk.code}.png`}
                     alt={pk.code}
-                    style={{ width: '100%', maxWidth: 112, borderRadius: 5, boxShadow: '0 4px 10px rgba(0,0,0,0.7)' }}
+                    style={{
+                      width: 118,
+                      height: 158,
+                      objectFit: 'contain',
+                      borderRadius: 5,
+                      filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.85))',
+                    }}
                   />
                   {!unlocked && (
                     <div
@@ -223,11 +278,11 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        background: 'rgba(10,8,6,0.75)',
-                        borderRadius: 5,
+                        background: 'rgba(8,6,5,0.78)',
                         fontWeight: 800,
-                        fontSize: 11,
-                        color: '#ffaaaa',
+                        fontSize: 12.5,
+                        color: '#ff9ea6',
+                        zIndex: 3,
                       }}
                     >
                       🔒 {t.packLocked} {pk.unlock_rank}
@@ -235,48 +290,78 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                   )}
                 </div>
 
-                <div onClick={() => openInspector(pk)} style={{ cursor: 'pointer', minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontWeight: 800,
-                      color: 'var(--gold-bright)',
-                      fontSize: 11.5,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    [{pk.code}] {lang === 'vi' ? pk.name_vi : pk.name_en}
+                {/* Title & Progress Bar */}
+                <div onClick={() => openInspector(pk)} style={{ cursor: 'pointer', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        color: 'var(--gold-bright)',
+                        fontSize: 12.5,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        minWidth: 0,
+                      }}
+                      title={`[${pk.code}] ${lang === 'vi' ? pk.name_vi : pk.name_en}`}
+                    >
+                      [{pk.code}] {lang === 'vi' ? pk.name_vi : pk.name_en}
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        fontFamily: 'var(--font-mono)',
+                        color: '#ffe47a',
+                        background: 'rgba(180, 128, 24, 0.24)',
+                        border: '1px solid var(--gold-mid)',
+                        borderRadius: 4,
+                        padding: '1px 6px',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {pk.price.toLocaleString()} DP
+                    </span>
                   </div>
-                  <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
-                    {ownedInPack}/{pk.card_count} ({pct}%) • <span style={{ color: '#9ee0ff' }}>{t.inspectPack}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ flex: 1, height: 6, borderRadius: 4, background: '#0c0907', border: '1px solid #3f311c', overflow: 'hidden' }}>
+                      <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #b88424, #ffe270)' }} />
+                    </div>
+                    <span style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: '#e0d2b8', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      {ownedInPack}/{pk.card_count} ({pct}%)
+                    </span>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 3, marginTop: 'auto' }}>
+                {/* Big Tactile Buy Buttons with Clear DP Prices */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5, marginTop: 'auto' }}>
                   <button
                     className="btn-gold"
-                    style={{ flex: 1, fontSize: 10, padding: '5px 3px' }}
+                    style={{ fontSize: 10.5, padding: '5px 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.15 }}
                     disabled={!unlocked || profile.dp < pk.price}
                     onClick={() => handleBuy(pk, 1)}
                   >
-                    x1 ({pk.price})
+                    <span style={{ fontWeight: 900 }}>x1</span>
+                    <span style={{ fontSize: 9.5, opacity: 0.92 }}>{pk.price.toLocaleString()}</span>
                   </button>
                   <button
                     className="btn-stone"
-                    style={{ fontSize: 10, padding: '5px 5px' }}
+                    style={{ fontSize: 10.5, padding: '5px 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.15 }}
                     disabled={!unlocked || profile.dp < pk.price * 5}
                     onClick={() => handleBuy(pk, 5)}
                   >
-                    x5
+                    <span style={{ fontWeight: 800 }}>x5</span>
+                    <span style={{ fontSize: 9.5, color: '#e6d4a8' }}>{(pk.price * 5).toLocaleString()}</span>
                   </button>
                   <button
                     className="btn-stone"
-                    style={{ fontSize: 10, padding: '5px 5px', borderColor: 'var(--gold-mid)', color: 'var(--gold-bright)' }}
+                    style={{ fontSize: 10.5, padding: '5px 4px', borderColor: 'var(--gold-mid)', color: 'var(--gold-bright)', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.15 }}
                     disabled={!unlocked || profile.dp < pk.price * 20}
                     onClick={() => handleBuy(pk, 20)}
                   >
-                    x20
+                    <span style={{ fontWeight: 800 }}>x20</span>
+                    <span style={{ fontSize: 9.5, color: '#ffe47a' }}>{(pk.price * 20).toLocaleString()}</span>
                   </button>
                 </div>
               </div>
@@ -507,7 +592,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
             <div
               className={`pack-rip-wrapper${packRip.ripping ? ' ripping' : ''}`}
               style={{
-                filter: `drop-shadow(0 0 18px ${RARITY_META[packRip.highestRarity].border})`,
+                filter: 'drop-shadow(0 0 16px rgba(214, 173, 84, 0.55))',
               }}
               onPointerDown={(e) => {
                 swipeStartX.current = e.clientX;
@@ -534,7 +619,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                   objectFit: 'cover',
                   borderRadius: 8,
                   clipPath: 'inset(20% 0 0 0)',
-                  boxShadow: RARITY_META[packRip.highestRarity].glow,
+                  boxShadow: '0 8px 22px rgba(0, 0, 0, 0.85)',
                 }}
               />
               {/* Top 20% Foil Crimp Cap (tears off) */}
@@ -550,7 +635,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
               {packRip.ripping && <div className="pack-flash-overlay" />}
             </div>
 
-            <div style={{ fontSize: 12.5, color: RARITY_META[packRip.highestRarity].color, fontWeight: 700 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--gold-bright)', fontWeight: 700 }}>
               {t.packRipHint}
             </div>
 
@@ -571,14 +656,18 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
       {/* Pack Opening Gacha Reveal Modal */}
       {revealCards && (() => {
         const indexedPulls = revealCards.map((pull, idxPos) => ({ pull, idxPos }));
+        const revealedPulls = indexedPulls.filter(({ idxPos }) => Boolean(flipped[idxPos]));
         const highPulls = indexedPulls.filter(
-          ({ pull }) => pull.isAltArt || pull.rarity === 'SSS' || pull.rarity === 'SS' || pull.rarity === 'S'
+          ({ pull, idxPos }) =>
+            Boolean(flipped[idxPos]) &&
+            (pull.isAltArt || pull.rarity === 'SSS' || pull.rarity === 'SS' || pull.rarity === 'S')
         );
         const visiblePulls = highOnlyFilter ? highPulls : indexedPulls;
-        const sssCnt = revealCards.filter((p) => normalizeRarity(p.rarity) === 'SSS').length;
-        const ssCnt = revealCards.filter((p) => normalizeRarity(p.rarity) === 'SS').length;
-        const sCnt = revealCards.filter((p) => normalizeRarity(p.rarity) === 'S').length;
-        const altCnt = revealCards.filter((p) => p.isAltArt).length;
+        const sssCnt = revealedPulls.filter(({ pull }) => normalizeRarity(pull.rarity) === 'SSS').length;
+        const ssCnt = revealedPulls.filter(({ pull }) => normalizeRarity(pull.rarity) === 'SS').length;
+        const sCnt = revealedPulls.filter(({ pull }) => normalizeRarity(pull.rarity) === 'S').length;
+        const altCnt = revealedPulls.filter(({ pull }) => pull.isAltArt).length;
+        const allRevealed = revealedPulls.length >= revealCards.length;
 
         return (
           <div className="modal-backdrop">
@@ -592,7 +681,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     {sCnt > 0 && <span className="pill pill-gold" style={{ fontSize: 10 }}>S ×{sCnt}</span>}
                     {altCnt > 0 && <span className="pill pill-blue" style={{ fontSize: 10 }}>ALT ×{altCnt}</span>}
                   </div>
-                  {refundTotal > 0 && (
+                  {allRevealed && refundTotal > 0 && (
                     <div style={{ fontSize: 11.5, color: 'var(--gold-bright)', marginTop: 2 }}>
                       +{refundTotal} DP ({lang === 'vi' ? 'Quy đổi bản dư >3' : 'Extra copy DP refund'})
                     </div>
@@ -633,27 +722,29 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                           style={{ cursor: isFaceUp ? 'default' : 'pointer' }}
                         >
                           <div className={`card-flip-inner${isFaceUp ? ' is-flipped' : ''}`}>
-                            {/* Face Down Back */}
+                            {/* Face Down Back — True Official Card Back (No Rarity Spoiler!) */}
                             <div
-                              className="card-flip-face card-flip-back stone-panel gold-frame"
+                              className="card-flip-face card-flip-back"
                               style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                background: 'radial-gradient(circle, #3b2615 0%, #150e0a 70%)',
-                                borderColor: r === 'SSS' || r === 'SS' ? meta.border : 'var(--gold-mid)',
-                                boxShadow: meta.glow,
+                                borderRadius: 5,
+                                overflow: 'hidden',
+                                border: '1.5px solid #6f501a',
+                                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.78)',
+                                background: '#140e0a',
                               }}
                             >
-                              <div style={{ fontSize: 22, color: meta.color }}>◈</div>
-                              <div style={{ fontSize: 11, fontWeight: 800, color: meta.color, marginTop: 4 }}>{r}</div>
+                              <img
+                                src="./card_back.jpg"
+                                alt="Card Back"
+                                draggable={false}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                              />
                             </div>
 
                             {/* Face Up Front */}
                             <div
-                              className={`card-flip-face card-flip-front card-tile gyro-tilt-card tier-${r}${isFaceUp && isChase ? ' is-chase-revealed' : ''}`}
-                              style={getShimmerJitterVars(pull.id, idxPos)}
+                              className={`card-flip-face card-flip-front card-tile gyro-tilt-card tier-${r}${isSparkleRarity(r) ? ` sparkle-v${getCardSparkleVariant(pull.id)}` : ''}${isFaceUp && isChase ? ' is-chase-revealed' : ''}`}
+                              style={isSparkleRarity(r) ? getShimmerJitterVars(pull.id, idxPos) : undefined}
                             >
                               <img src={`goat://pics/${pull.id}.jpg`} alt={card.name_en} />
                               <div className={`badge-tier badge-tier-${r}`}>{r}</div>

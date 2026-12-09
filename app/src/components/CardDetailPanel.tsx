@@ -196,20 +196,20 @@ export const CardDetailPanel: React.FC<Props> = ({
     );
   };
 
-  const artSize = compactVertical ? 78 : 116;
+  const artMaxSize = compactVertical ? 102 : 148;
 
   return (
     <div
       style={{
         height: '100%',
-        padding: compactVertical ? 6 : 8,
-        borderRadius: 9,
+        padding: compactVertical ? 6 : 10,
+        borderRadius: 10,
         background: palette.bg,
-        border: `2px solid ${palette.border}`,
+        border: `2.5px solid ${palette.border}`,
         boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 18px rgba(0,0,0,0.55), 0 6px 18px rgba(0,0,0,0.65)',
         display: 'flex',
         flexDirection: 'column',
-        gap: compactVertical ? 4 : 6,
+        gap: compactVertical ? 4 : 7,
         overflow: 'hidden',
         minWidth: 0,
       }}
@@ -221,7 +221,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 6,
-          padding: compactVertical ? '3px 6px' : '4px 8px',
+          padding: compactVertical ? '3px 6px' : '6px 10px',
           borderRadius: 5,
           background: palette.headerBg,
           border: `1.5px solid ${palette.innerBorder}`,
@@ -234,7 +234,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           style={{
             fontFamily: 'var(--font-ui)',
             fontWeight: 800,
-            fontSize: compactVertical ? 11.5 : 13,
+            fontSize: compactVertical ? 11.5 : 15,
             color: palette.titleColor,
             whiteSpace: 'nowrap',
             overflow: 'hidden',
@@ -246,9 +246,9 @@ export const CardDetailPanel: React.FC<Props> = ({
         >
           {card.name_en}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
           {renderBanBadge()}
-          <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={compactVertical ? 16 : 18} height={compactVertical ? 16 : 18} />
+          <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={compactVertical ? 16 : 21} height={compactVertical ? 16 : 21} />
         </div>
       </div>
 
@@ -258,25 +258,25 @@ export const CardDetailPanel: React.FC<Props> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 5,
-          padding: '2px 5px',
+          gap: 6,
+          padding: compactVertical ? '2px 5px' : '4px 8px',
           borderRadius: 4,
-          background: 'rgba(8, 7, 6, 0.42)',
+          background: 'rgba(8, 7, 6, 0.44)',
           border: `1px solid ${palette.innerBorder}`,
           flexShrink: 0,
           minWidth: 0,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, overflow: 'hidden' }}>
           {raceIcon && (
-            <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={14} height={14} />
+            <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={compactVertical ? 14 : 16} height={compactVertical ? 14 : 16} />
           )}
           {stIcon && (
-            <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={14} height={14} />
+            <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={compactVertical ? 14 : 16} height={compactVertical ? 14 : 16} />
           )}
           <span
             style={{
-              fontSize: 10,
+              fontSize: compactVertical ? 10 : 11.5,
               fontWeight: 700,
               color: '#f5ecd8',
               whiteSpace: 'nowrap',
@@ -288,14 +288,14 @@ export const CardDetailPanel: React.FC<Props> = ({
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
           {isMonster && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: 10.5, fontWeight: 800, color: '#ffe47a', fontFamily: 'var(--font-mono)' }}>
-              <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={13} height={13} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: compactVertical ? 10.5 : 12, fontWeight: 800, color: '#ffe47a', fontFamily: 'var(--font-mono)' }}>
+              <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
               {card.level}
             </span>
           )}
-          <span className={`badge-tier badge-tier-${rarity}`} style={{ position: 'static', fontSize: 9, padding: '0 4px' }}>
+          <span className={`badge-tier badge-tier-${rarity}`} style={{ position: 'static', fontSize: compactVertical ? 9 : 10, padding: '1px 5px' }}>
             {rarity}
           </span>
           {card.pre_errata && (
@@ -312,14 +312,22 @@ export const CardDetailPanel: React.FC<Props> = ({
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          padding: compactVertical ? 3 : 5,
-          borderRadius: 6,
-          background: 'rgba(10, 8, 6, 0.55)',
-          border: `1.5px solid ${palette.innerBorder}`,
+          padding: compactVertical ? 4 : 6,
+          borderRadius: 7,
+          background: 'rgba(10, 8, 6, 0.56)',
+          border: `2px solid ${palette.innerBorder}`,
           flexShrink: 0,
         }}
       >
-        <CardArtwork artId={displayId} alt={card.name_en} rarity={rarity} isAlt={isAlt} size={artSize} />
+        <CardArtwork
+          artId={displayId}
+          alt={card.name_en}
+          rarity={rarity}
+          isAlt={isAlt}
+          fillWidth={true}
+          maxSize={artMaxSize}
+          hideTierBadge={true}
+        />
       </div>
 
       {/* 4. Effect Description Box (Dưới cùng là Effect) */}
@@ -331,10 +339,10 @@ export const CardDetailPanel: React.FC<Props> = ({
           background: palette.effectBg,
           border: `1.5px solid ${palette.innerBorder}`,
           borderRadius: 5,
-          padding: compactVertical ? '5px 6px' : '6px 8px',
+          padding: compactVertical ? '5px 6px' : '8px 10px',
           fontFamily: 'var(--font-body)',
-          fontSize: compactVertical ? 10.5 : 11,
-          lineHeight: 1.4,
+          fontSize: compactVertical ? 10.5 : 12,
+          lineHeight: 1.45,
           color: '#f4ebd8',
           whiteSpace: 'pre-wrap',
         }}
@@ -349,7 +357,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 6,
-          padding: compactVertical ? '3px 6px' : '4px 8px',
+          padding: compactVertical ? '3px 6px' : '6px 10px',
           borderRadius: 5,
           background: palette.headerBg,
           border: `1.5px solid ${palette.innerBorder}`,
@@ -358,26 +366,26 @@ export const CardDetailPanel: React.FC<Props> = ({
       >
         {isMonster ? (
           <>
-            <span style={{ fontSize: 9.5, color: '#d4c8b0', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 10.5, color: '#d4c8b0', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {card.packs.length > 0 ? card.packs[0] : palette.label}
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: compactVertical ? 11 : 12, color: '#ffe47a', flexShrink: 0 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                <img className="ygo-icon" src={STAT_ICONS.atk} alt="ATK" width={13} height={13} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: compactVertical ? 11 : 13.5, color: '#ffe47a', flexShrink: 0 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <img className="ygo-icon" src={STAT_ICONS.atk} alt="ATK" width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
                 ATK/{card.atk < 0 ? '?' : card.atk}
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                <img className="ygo-icon" src={STAT_ICONS.def} alt="DEF" width={13} height={13} />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <img className="ygo-icon" src={STAT_ICONS.def} alt="DEF" width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
                 DEF/{card.def < 0 ? '?' : card.def}
               </span>
             </div>
           </>
         ) : (
           <>
-            <span style={{ fontSize: 10, fontWeight: 800, color: palette.titleColor, fontFamily: 'var(--font-ui)', letterSpacing: 0.4 }}>
+            <span style={{ fontSize: 11, fontWeight: 800, color: palette.titleColor, fontFamily: 'var(--font-ui)', letterSpacing: 0.4 }}>
               [{kindTag}]
             </span>
-            <span style={{ fontSize: 9.5, color: '#d4c8b0', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 10, color: '#d4c8b0', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {card.packs.length > 0 ? card.packs.slice(0, 2).join(', ') : palette.label}
             </span>
           </>

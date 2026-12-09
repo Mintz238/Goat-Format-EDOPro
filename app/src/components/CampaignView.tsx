@@ -103,10 +103,10 @@ export const CampaignView: React.FC<Props> = ({
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             <select
               className="input-stone"
-              style={{ fontSize: 11, padding: '4px 6px', maxWidth: 165 }}
+              style={{ fontSize: 12.5, padding: '6px 10px', maxWidth: 190 }}
               value={profile.activeDeckId}
               onChange={(e) => onSelectDeckId(e.target.value)}
             >
@@ -115,17 +115,17 @@ export const CampaignView: React.FC<Props> = ({
               ))}
             </select>
 
-            <div style={{ display: 'flex', border: '1px solid var(--gold-dark)', borderRadius: 4, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', border: '1px solid var(--gold-dark)', borderRadius: 5, overflow: 'hidden' }}>
               <button
                 className={!matchMode ? 'btn-gold' : 'btn-stone'}
-                style={{ border: 'none', borderRadius: 0, padding: '4px 9px', fontSize: 11 }}
+                style={{ border: 'none', borderRadius: 0, padding: '7px 14px', fontSize: 12.5 }}
                 onClick={() => { audio.playSfx('click'); setMatchMode(false); }}
               >
                 Single
               </button>
               <button
                 className={matchMode ? 'btn-gold' : 'btn-stone'}
-                style={{ border: 'none', borderRadius: 0, padding: '4px 9px', fontSize: 11 }}
+                style={{ border: 'none', borderRadius: 0, padding: '7px 14px', fontSize: 12.5 }}
                 onClick={() => { audio.playSfx('click'); setMatchMode(true); }}
               >
                 BO3
@@ -135,7 +135,7 @@ export const CampaignView: React.FC<Props> = ({
         </div>
 
         {/* 10-Rank Selector */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', gap: 4 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, minmax(0, 1fr))', gap: 5 }}>
           {campaign.ranks.map((rk) => {
             const unlocked = rk.rank <= profile.rank;
             const active = rk.rank === selectedRank;
@@ -146,10 +146,10 @@ export const CampaignView: React.FC<Props> = ({
                 onClick={() => { audio.playSfx('click'); setSelectedRank(rk.rank); }}
                 className="stone-panel"
                 style={{
-                  padding: '4px 2px',
+                  padding: '7px 3px',
                   cursor: 'pointer',
                   textAlign: 'center',
-                  opacity: unlocked ? 1 : 0.45,
+                  opacity: unlocked ? 1 : 0.48,
                   borderColor: active
                     ? (isApex ? '#d88cff' : 'var(--gold-bright)')
                     : unlocked
@@ -162,10 +162,10 @@ export const CampaignView: React.FC<Props> = ({
                     : undefined,
                 }}
               >
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: unlocked ? (isApex ? '#ecc2ff' : 'var(--gold-bright)') : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: unlocked ? (isApex ? '#ecc2ff' : 'var(--gold-bright)') : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                   {unlocked ? (isApex ? '🌌 R10' : `★ R${rk.rank}`) : `🔒 R${rk.rank}`}
                 </div>
-                <div style={{ fontSize: 8.5, color: 'var(--text-muted)', marginTop: 1 }}>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
                   {rk.min_rp ?? 0} RP
                 </div>
               </button>
@@ -176,7 +176,7 @@ export const CampaignView: React.FC<Props> = ({
 
       {/* Opponent Cards Grid */}
       <div className="scroll-pane">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(335px, 1fr))', gap: 9 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 9 }}>
           {rankChars.map((ch) => {
             const unlockCheck = checkCampaignCharacterUnlock(profile, ch, campaign.characters);
             const isMystery = Boolean(ch.is_mystery_boss);
@@ -202,26 +202,26 @@ export const CampaignView: React.FC<Props> = ({
                 key={ch.id}
                 className="stone-panel"
                 style={{
-                  padding: 10,
+                  padding: 13,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 8,
+                  gap: 10,
                   opacity: unlockCheck.unlocked ? 1 : 0.58,
                   background: cardBg,
-                  border: `1.5px solid ${borderCol}`,
+                  border: `2px solid ${borderCol}`,
                   overflow: 'hidden',
                   minWidth: 0,
                 }}
               >
-                <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                  <div style={{ width: 88, height: 88, flexShrink: 0, position: 'relative' }}>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                  <div style={{ width: 108, height: 108, flexShrink: 0, position: 'relative' }}>
                     <img
                       src={`goat://characters/${ch.id}.png`}
                       alt={ch.name_en}
                       style={{
                         width: '100%',
                         height: '100%',
-                        borderRadius: 6,
+                        borderRadius: 7,
                         objectFit: 'cover',
                         objectPosition: 'top center',
                         border: `2px solid ${borderCol}`,
@@ -231,15 +231,15 @@ export const CampaignView: React.FC<Props> = ({
                       <div
                         style={{
                           position: 'absolute',
-                          bottom: 3,
-                          left: 3,
-                          right: 3,
-                          fontSize: 9,
+                          bottom: 4,
+                          left: 4,
+                          right: 4,
+                          fontSize: 10.5,
                           fontWeight: 800,
                           textAlign: 'center',
-                          padding: '1px 4px',
-                          borderRadius: 3,
-                          background: 'rgba(10,10,12,0.86)',
+                          padding: '2px 4px',
+                          borderRadius: 4,
+                          background: 'rgba(10,10,12,0.88)',
                           border: `1px solid ${tierStyle.borderColor}`,
                           color: tierStyle.badgeText,
                         }}
@@ -251,20 +251,20 @@ export const CampaignView: React.FC<Props> = ({
 
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                      <div style={{ fontSize: 15, fontWeight: 800, color: isMystery ? '#f0c4ff' : 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: 17.5, fontWeight: 800, color: isMystery ? '#f0c4ff' : 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {lang === 'vi' ? ch.name_vi : ch.name_en}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                         {isMystery ? (
-                          <span className="pill" style={{ fontSize: 9.5, padding: '1px 6px', background: 'rgba(155,65,235,0.35)', border: '1px solid #d88cff', color: '#f4d4ff' }}>
+                          <span className="pill" style={{ fontSize: 10.5, padding: '2px 8px', background: 'rgba(155,65,235,0.35)', border: '1px solid #d88cff', color: '#f4d4ff' }}>
                             APEX BOSS
                           </span>
                         ) : (
                           <span
                             className="pill"
                             style={{
-                              fontSize: 9.5,
-                              padding: '1px 6px',
+                              fontSize: 10.5,
+                              padding: '2px 8px',
                               background: tierStyle.badgeBg,
                               border: `1px solid ${tierStyle.borderColor}`,
                               color: tierStyle.badgeText,
@@ -281,9 +281,9 @@ export const CampaignView: React.FC<Props> = ({
                             setInspectState({ ch, tier: curTier });
                           }}
                           style={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: 4,
+                            width: 32,
+                            height: 32,
+                            borderRadius: 5,
                             border: '1.5px solid var(--gold-mid)',
                             background: 'rgba(18, 14, 10, 0.95)',
                             color: 'var(--gold-bright)',
@@ -292,39 +292,39 @@ export const CampaignView: React.FC<Props> = ({
                             flexDirection: 'column',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            gap: 2.5,
+                            gap: 3.5,
                             padding: 0,
                           }}
                         >
-                          <span style={{ width: 12, height: 1.8, background: 'currentColor', borderRadius: 1 }} />
-                          <span style={{ width: 12, height: 1.8, background: 'currentColor', borderRadius: 1 }} />
-                          <span style={{ width: 12, height: 1.8, background: 'currentColor', borderRadius: 1 }} />
+                          <span style={{ width: 15, height: 2, background: 'currentColor', borderRadius: 1 }} />
+                          <span style={{ width: 15, height: 2, background: 'currentColor', borderRadius: 1 }} />
+                          <span style={{ width: 15, height: 2, background: 'currentColor', borderRadius: 1 }} />
                         </button>
                       </div>
                     </div>
 
-                    <div style={{ fontSize: 11.5, color: '#e2d4bc', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 12.5, color: '#e2d4bc', marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {lang === 'vi' ? ch.title_vi : ch.title_en} • <span style={{ color: isMystery ? '#dca6ff' : tierStyle.accentText }}>{lang === 'vi' ? ch.archetype_vi : ch.archetype_en}</span>
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic', marginTop: 6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', lineHeight: 1.4 }}>
                       “{lang === 'vi' ? ch.quote_vi : ch.quote_en}”
                     </div>
                   </div>
                 </div>
 
                 {/* Bottom Action Bar */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingTop: 5, borderTop: '1px solid rgba(255,255,255,0.12)', minWidth: 0 }}>
-                  <div style={{ fontSize: 11, color: '#ddd0b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 7, borderTop: '1px solid rgba(255,255,255,0.14)', minWidth: 0 }}>
+                  <div style={{ fontSize: 12.5, color: '#ddd0b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
                     <strong style={{ color: 'var(--gold-bright)' }}>+{dpReward} DP</strong> • {lang === 'vi' ? 'Thắng' : 'Wins'}: <strong>{wins}</strong>
                     {maxCleared > 0 && !isMystery && (
-                      <span style={{ color: '#8ef5aa', marginLeft: 5 }}>✓ {maxCleared}/5</span>
+                      <span style={{ color: '#8ef5aa', marginLeft: 6 }}>✓ {maxCleared}/5</span>
                     )}
                   </div>
 
                   {unlockCheck.unlocked ? (
                     <button
                       className="btn-gold"
-                      style={{ padding: '5px 12px', fontSize: 11, whiteSpace: 'nowrap', flexShrink: 0 }}
+                      style={{ padding: '9px 18px', fontSize: 13, whiteSpace: 'nowrap', flexShrink: 0 }}
                       disabled={!deckValid}
                       title={!deckValid ? t.deckInvalid : ''}
                       onClick={() => {
@@ -337,7 +337,7 @@ export const CampaignView: React.FC<Props> = ({
                   ) : (
                     <span
                       className="pill pill-red"
-                      style={{ fontSize: 9.5, padding: '2px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                      style={{ fontSize: 11.5, padding: '5px 12px', whiteSpace: 'nowrap', flexShrink: 0 }}
                       title={
                         !unlockCheck.prevCleared && unlockCheck.prevChar
                           ? (lang === 'vi' ? `Cần đánh bại ${unlockCheck.prevChar.name_vi} trước` : `Defeat ${unlockCheck.prevChar.name_en} first`)

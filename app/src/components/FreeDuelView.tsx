@@ -75,10 +75,10 @@ export const FreeDuelView: React.FC<Props> = ({
               : 'Unranked practice (No RP change) • Use ◀ ▶ to choose unlocked color tiers'}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <select
             className="input-stone"
-            style={{ fontSize: 10.5, padding: '4px 6px', maxWidth: 165 }}
+            style={{ fontSize: 12, padding: '6px 8px', maxWidth: 185 }}
             value={selectedMat}
             onChange={(e) => {
               audio.playSfx('click');
@@ -90,22 +90,22 @@ export const FreeDuelView: React.FC<Props> = ({
               <option key={m.id} value={m.id}>{lang === 'vi' ? m.label_vi : m.label_en}</option>
             ))}
           </select>
-          <select className="input-stone" style={{ fontSize: 11, padding: '4px 6px', maxWidth: 145 }} value={profile.activeDeckId} onChange={(e) => onSelectDeckId(e.target.value)}>
+          <select className="input-stone" style={{ fontSize: 12, padding: '6px 8px', maxWidth: 165 }} value={profile.activeDeckId} onChange={(e) => onSelectDeckId(e.target.value)}>
             {profile.decks.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>
-          <div style={{ display: 'flex', border: '1px solid var(--gold-dark)', borderRadius: 4, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', border: '1px solid var(--gold-dark)', borderRadius: 5, overflow: 'hidden' }}>
             <button
               className={!matchMode ? 'btn-gold' : 'btn-stone'}
-              style={{ border: 'none', borderRadius: 0, padding: '4px 9px', fontSize: 11 }}
+              style={{ border: 'none', borderRadius: 0, padding: '7px 14px', fontSize: 12.5 }}
               onClick={() => { audio.playSfx('click'); setMatchMode(false); }}
             >
               Single
             </button>
             <button
               className={matchMode ? 'btn-gold' : 'btn-stone'}
-              style={{ border: 'none', borderRadius: 0, padding: '4px 9px', fontSize: 11 }}
+              style={{ border: 'none', borderRadius: 0, padding: '7px 14px', fontSize: 12.5 }}
               onClick={() => { audio.playSfx('click'); setMatchMode(true); }}
             >
               BO3
@@ -115,7 +115,7 @@ export const FreeDuelView: React.FC<Props> = ({
       </div>
 
       <div className="scroll-pane">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(255px, 1fr))', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 9 }}>
           {campaign.characters.map((ch) => {
             const isMystery = Boolean(ch.is_mystery_boss);
             const maxCleared = getMaxClearedTier(profile, ch.id);
@@ -138,36 +138,36 @@ export const FreeDuelView: React.FC<Props> = ({
                 key={ch.id}
                 className="stone-panel"
                 style={{
-                  padding: 10,
+                  padding: 12,
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: 7,
+                  gap: 9,
                   opacity: charUnlocked ? (tierUnlocked ? 1 : 0.78) : 0.48,
                   background: cardBg,
-                  border: `1.5px solid ${borderCol}`,
+                  border: `2px solid ${borderCol}`,
                   transition: 'background 0.2s ease, border-color 0.2s ease',
                   overflow: 'hidden',
                   minWidth: 0,
                 }}
               >
-                <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start' }}>
-                  <div style={{ width: 64, height: 64, flexShrink: 0 }}>
+                <div style={{ display: 'flex', gap: 11, alignItems: 'flex-start' }}>
+                  <div style={{ width: 84, height: 84, flexShrink: 0 }}>
                     <img
                       src={`goat://characters/${ch.id}.png`}
                       alt={ch.name_en}
                       style={{
                         width: '100%',
                         height: '100%',
-                        borderRadius: 6,
+                        borderRadius: 7,
                         objectFit: 'cover',
                         objectPosition: 'top center',
-                        border: `1.5px solid ${borderCol}`,
+                        border: `2px solid ${borderCol}`,
                       }}
                     />
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
-                      <div style={{ fontSize: 10.5, color: isMystery ? '#dca6ff' : tierStyle.accentText, fontWeight: 700 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <div style={{ fontSize: 12, color: isMystery ? '#dca6ff' : tierStyle.accentText, fontWeight: 800 }}>
                         {t.rank} {ch.rank} {!isMystery && `• ${maxCleared}/5`}
                       </div>
                       <button
@@ -183,9 +183,9 @@ export const FreeDuelView: React.FC<Props> = ({
                           });
                         }}
                         style={{
-                          width: 22,
-                          height: 22,
-                          borderRadius: 4,
+                          width: 30,
+                          height: 30,
+                          borderRadius: 5,
                           border: '1.5px solid var(--gold-mid)',
                           background: 'rgba(18, 14, 10, 0.95)',
                           color: 'var(--gold-bright)',
@@ -194,41 +194,41 @@ export const FreeDuelView: React.FC<Props> = ({
                           flexDirection: 'column',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: 2,
+                          gap: 3,
                           padding: 0,
                           flexShrink: 0,
                         }}
                       >
-                        <span style={{ width: 11, height: 1.6, background: 'currentColor', borderRadius: 1 }} />
-                        <span style={{ width: 11, height: 1.6, background: 'currentColor', borderRadius: 1 }} />
-                        <span style={{ width: 11, height: 1.6, background: 'currentColor', borderRadius: 1 }} />
+                        <span style={{ width: 14, height: 2, background: 'currentColor', borderRadius: 1 }} />
+                        <span style={{ width: 14, height: 2, background: 'currentColor', borderRadius: 1 }} />
+                        <span style={{ width: 14, height: 2, background: 'currentColor', borderRadius: 1 }} />
                       </button>
                     </div>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: isMystery ? '#f2c8ff' : 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 16.5, fontWeight: 800, color: isMystery ? '#f2c8ff' : 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2 }}>
                       {lang === 'vi' ? ch.name_vi : ch.name_en}
                     </div>
-                    <div style={{ fontSize: 11, color: '#dcd0bc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 12, color: '#dcd0bc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2 }}>
                       {lang === 'vi' ? ch.archetype_vi : ch.archetype_en}
                     </div>
                   </div>
                 </div>
 
-                {/* Color Tier / Phantom Meta Deck Selector with ◀ ▶ Arrows */}
+                {/* Color Tier / Phantom Meta Deck Selector with Big ◀ ▶ Arrows */}
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: 4,
-                    padding: '3px 5px',
-                    borderRadius: 5,
-                    background: 'rgba(10, 10, 14, 0.65)',
-                    border: `1px solid ${borderCol}`,
+                    gap: 6,
+                    padding: '5px 6px',
+                    borderRadius: 6,
+                    background: 'rgba(10, 10, 14, 0.72)',
+                    border: `1.5px solid ${borderCol}`,
                   }}
                 >
                   <button
                     className="btn-stone"
-                    style={{ padding: '2px 7px', fontSize: 10.5, minWidth: 24 }}
+                    style={{ padding: 0, width: 38, height: 34, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                     onClick={() => {
                       if (isMystery) {
                         audio.playSfx('click');
@@ -245,7 +245,7 @@ export const FreeDuelView: React.FC<Props> = ({
                     style={{
                       flex: 1,
                       textAlign: 'center',
-                      fontSize: 10.5,
+                      fontSize: 12.5,
                       fontWeight: 800,
                       color: isMystery ? '#f0c6ff' : tierStyle.badgeText,
                       overflow: 'hidden',
@@ -261,7 +261,7 @@ export const FreeDuelView: React.FC<Props> = ({
                   </div>
                   <button
                     className="btn-stone"
-                    style={{ padding: '2px 7px', fontSize: 10.5, minWidth: 24 }}
+                    style={{ padding: 0, width: 38, height: 34, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                     onClick={() => {
                       if (isMystery) {
                         audio.playSfx('click');
@@ -277,12 +277,12 @@ export const FreeDuelView: React.FC<Props> = ({
                 </div>
 
                 {/* Footer */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, paddingTop: 4, borderTop: '1px solid rgba(255,255,255,0.12)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, paddingTop: 6, borderTop: '1px solid rgba(255,255,255,0.14)' }}>
                   <span style={{ whiteSpace: 'nowrap' }}>{t.winsCount}: <strong>{profile.characterWins[ch.id] || 0}</strong></span>
                   {charUnlocked && tierUnlocked ? (
                     <button
                       className="btn-gold"
-                      style={{ padding: '5px 11px', fontSize: 11, whiteSpace: 'nowrap' }}
+                      style={{ padding: '8px 16px', fontSize: 12.5, whiteSpace: 'nowrap' }}
                       disabled={!deckValid}
                       onClick={() => {
                         audio.playSfx('confirm');
@@ -297,7 +297,7 @@ export const FreeDuelView: React.FC<Props> = ({
                       ⚔ {t.challengeDuel}
                     </button>
                   ) : (
-                    <span className="pill pill-red" style={{ fontSize: 9.5, padding: '2px 7px', whiteSpace: 'nowrap' }}>
+                    <span className="pill pill-red" style={{ fontSize: 11, padding: '4px 10px', whiteSpace: 'nowrap' }}>
                       🔒{' '}
                       {!charUnlocked
                         ? (lang === 'vi' ? 'Thắng Chiến Dịch' : 'Beat in Campaign')

@@ -20,8 +20,8 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
   const currentRatio: AspectRatioPreset = s.aspectRatio || 'auto';
 
   return (
-    <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 920 }}>
-      <div className="stone-panel" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', height: '100%' }}>
+      <div className="stone-panel" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
         <div className="gold-title" style={{ fontSize: 20 }}>{t.settingsTitle}</div>
 
         {/* Language Toggle */}
@@ -105,8 +105,8 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                 {lang === 'vi'
-                  ? `Đang hiển thị: ${vp.resolvedPreset.label} • Tỉ lệ phóng ${Math.round(vp.scale * 100)}% (Màn thật: ${vp.winW}×${vp.winH})`
-                  : `Active Canvas: ${vp.resolvedPreset.label} • Scale ${Math.round(vp.scale * 100)}% (Screen: ${vp.winW}×${vp.winH})`}
+                  ? `Đang hiển thị: ${vp.resolvedLabel} • Tỉ lệ phóng ${Math.round(vp.scale * 100)}% (Màn thật: ${vp.winW}×${vp.winH})`
+                  : `Active Canvas: ${vp.resolvedLabel} • Scale ${Math.round(vp.scale * 100)}% (Screen: ${vp.winW}×${vp.winH})`}
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
