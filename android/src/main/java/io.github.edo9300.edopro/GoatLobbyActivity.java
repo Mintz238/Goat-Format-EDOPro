@@ -572,11 +572,17 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             File resFile = new File(savesDir, "duel_result.json");
             if (resFile.exists()) {
                 try {
-                    resultJson = readFileUtf8(resFile);
-                } catch (Exception ignored) {}
+                    String raw = readFileUtf8(resFile).trim();
+                    if (!raw.isEmpty()) {
+                        resultJson = new JSONObject(raw).toString();
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "Invalid duel_result.json, using fallback", e);
+                }
             }
-            final String jsArg = resultJson;
-            runOnUiThread(() -> webView.evaluateJavascript("window.__onGoatDuelComplete && window.__onGoatDuelComplete(" + jsArg + ");", null));
+            final String quotedJson = JSONObject.quote(resultJson);
+            runOnUiThread(() -> webView.evaluateJavascript(
+                    "window.__onGoatDuelComplete && window.__onGoatDuelComplete(JSON.parse(" + quotedJson + "));", null));
         } else if (requestCode == REQ_REPLAY) {
             runOnUiThread(() -> webView.evaluateJavascript("window.__onGoatReplayComplete && window.__onGoatReplayComplete(true);", null));
         } else if (requestCode == REQ_UNKNOWN_SOURCES) {

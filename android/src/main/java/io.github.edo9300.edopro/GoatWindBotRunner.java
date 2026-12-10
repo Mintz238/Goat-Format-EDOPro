@@ -27,11 +27,13 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class GoatWindBotRunner {
     private static final String TAG = "GoatWindBot";
     private static final List<String> databases = Collections.synchronizedList(new ArrayList<>());
     private static final List<Process> activeProcesses = Collections.synchronizedList(new ArrayList<>());
+    private static final AtomicInteger runGeneration = new AtomicInteger(0);
     private static volatile boolean stopping = false;
 
     private static final String[] RUNTIME_SO_NAMES = new String[]{
@@ -159,7 +161,7 @@ public final class GoatWindBotRunner {
             List<String> cmd,
             String monoEnvOptions,
             boolean verboseTrace,
-            StringBuilder outBuf,
+            StringBuffer outBuf,
             AtomicBoolean botReady
     ) {
         String modeLabel = (monoEnvOptions != null && !monoEnvOptions.isEmpty()) ? monoEnvOptions : "default-jit";
@@ -236,6 +238,7 @@ public final class GoatWindBotRunner {
 
     public static void runAndroid(Context ctx, String jsonArgs) {
         stopping = false;
+        final int myGen = runGeneration.incrementAndGet();
         new Thread(() -> {
             File goatDir = new File(ctx.getFilesDir(), "GoatPro");
             File logFile = new File(goatDir, "windbot_last.log");
@@ -267,12 +270,12 @@ public final class GoatWindBotRunner {
                 tmpDir.mkdirs();
             }
 
-            StringBuilder outBuf = new StringBuilder();
+            StringBuffer outBuf = new StringBuffer();
             AtomicBoolean botReady = new AtomicBoolean(false);
             AtomicBoolean finished = new AtomicBoolean(false);
             Handler watchdogHandler = new Handler(Looper.getMainLooper());
             Runnable watchdogTask = () -> {
-                if (!stopping && !finished.get() && !botReady.get()) {
+                if (!stopping && runGeneration.get() == myGen && !finished.get() && !botReady.get()) {
                     String logSnap = outBuf.length() > 0 ? outBuf.toString() : "(no stdout/stderr captured)";
                     String logcatTail = captureAppLogcatTail();
                     showDiagnosticDialog(ctx, "WindBot Startup Timeout (8s)",
@@ -314,7 +317,7 @@ public final class GoatWindBotRunner {
                 outBuf.append("[Attempt 1: default-jit]\n");
                 int code = runSingleAttempt(logFile, false, wbRt, launcher, appDll, libDir, tmpDir, cmd, "", false, outBuf, botReady);
 
-                if (!stopping && !botReady.get()) {
+                if (!stopping && runGeneration.get() == myGen && !botReady.get()) {
                     t0 = System.currentTimeMillis();
                     outBuf.append("\n[Attempt 2: --interpreter + trace]\n");
                     code = runSingleAttempt(logFile, true, wbRt, launcher, appDll, libDir, tmpDir, cmd, "--interpreter", true, outBuf, botReady);
@@ -324,7 +327,7 @@ public final class GoatWindBotRunner {
                 finished.set(true);
                 watchdogHandler.removeCallbacks(watchdogTask);
 
-                if (!stopping && (!botReady.get() || (code != 0 && elapsed < 10000))) {
+                if (!stopping && runGeneration.get() == myGen && (!botReady.get() || (code != 0 && elapsed < 10000))) {
                     String logSnap = outBuf.length() > 0 ? outBuf.toString() : ("exit code " + code);
                     String logcatTail = captureAppLogcatTail();
                     showDiagnosticDialog(ctx, "WindBot AI Error (code=" + code + ")",
@@ -334,7 +337,7 @@ public final class GoatWindBotRunner {
                 finished.set(true);
                 watchdogHandler.removeCallbacks(watchdogTask);
                 Log.e(TAG, "Failed launching WindBot", e);
-                if (!stopping) {
+                if (!stopping && runGeneration.get() == myGen) {
                     String logcatTail = captureAppLogcatTail();
                     showDiagnosticDialog(ctx, "WindBot Launch Exception",
                             diagHeader + "\n\n" + e + "\n\n" + outBuf + "\n=== App Logcat ===\n" + logcatTail);
@@ -345,6 +348,7 @@ public final class GoatWindBotRunner {
 
     public static void stopAll() {
         stopping = true;
+        runGeneration.incrementAndGet();
         synchronized (activeProcesses) {
             for (Process p : activeProcesses) {
                 try {

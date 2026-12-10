@@ -1204,12 +1204,13 @@ namespace WindBot.Game
                 LocationInfo info = new LocationInfo(packet, _duel.IsFirst);
             }
 
-            // When no card is selected yet (count2 == 0) and selectable candidates exist
-            // (e.g. Insect Queen attack cost Tribute via SelectUnselect with finishable=true),
-            // request at least 1 card so the bot pays the cost instead of cancelling into a battle loop.
-            int reqMin = (cards.Count > 0 && count2 == 0) ? 1 : (finishable ? 0 : 1);
+            // Only force selecting 1 card when OCGCore asks for a Tribute cost via SelectUnselect
+            // with finishable=true and count2==0 (e.g. Insect Queen attack cost), preserving upstream
+            // behavior for all other optional SelectUnselect prompts.
+            bool isAttackTributePrompt = finishable && cards.Count > 0 && count2 == 0 && _select_hint == (long)HintMsg.Release;
+            int reqMin = isAttackTributePrompt ? 1 : (finishable ? 0 : 1);
             IList<ClientCard> selected = func(cards, reqMin, 1, _select_hint, cancelable);
-            if ((selected == null || selected.Count == 0) && cards.Count > 0 && count2 == 0)
+            if ((selected == null || selected.Count == 0) && isAttackTributePrompt)
             {
                 // Pick lowest-ATK / Token monster to pay Tribute attack cost cleanly
                 ClientCard best = cards[0];
@@ -1231,6 +1232,10 @@ namespace WindBot.Game
             {
                 Connection.Send(CtosMessage.Response, -1);
                 return;
+            }
+            if (selected == null)
+            {
+                selected = new List<ClientCard>();
             }
 
             BinaryWriter reply = GamePacketFactory.Create(CtosMessage.Response);
@@ -1287,7 +1292,9 @@ namespace WindBot.Game
                 }
 
                 ClientCard card = _duel.GetCard(info.controler, info.location, info.sequence, info.position);
-                if (card.Id == 0)
+                if (card == null)
+                    card = new ClientCard(id, (CardLocation)info.location, info.sequence, info.controler);
+                else if (card.Id == 0)
                     card.SetId(id);
 
                 cards.Add(card);
@@ -1345,90 +1352,104 @@ namespace WindBot.Game
         private void OnSelectDisfield(BinaryReader packet)
         {
             packet.ReadByte(); // player
-            packet.ReadByte(); // TODO: min
+            int min = Math.Max(1, (int)packet.ReadByte());
             int field = ~packet.ReadInt32();
 
-            int player;
-            CardLocation location;
-            int filter;
-            if ((field & 0x7f0000) != 0)
-            {
-                player = 1;
-                location = CardLocation.MonsterZone;
-                filter = (field >> 16) & Zones.MonsterZones;
-            }
-            else if ((field & 0x1f000000) != 0)
-            {
-                player = 1;
-                location = CardLocation.SpellZone;
-                filter = (field >> 24) & Zones.SpellZones;
-            }
-            else if ((field & 0x7f) != 0)
-            {
-                player = 0;
-                location = CardLocation.MonsterZone;
-                filter = field & Zones.MonsterZones;
-            }
-            else if ((field & 0x1f00) != 0)
-            {
-                player = 0;
-                location = CardLocation.SpellZone;
-                filter = (field >> 8) & Zones.SpellZones;
-            }
-            else if ((field & 0x2000) != 0)
-            {
-                player = 0;
-                location = CardLocation.FieldZone;
-                filter = Zones.FieldZone;
-            }
-            else if ((field & 0xc000) != 0)
-            {
-                player = 0;
-                location = CardLocation.PendulumZone;
-                filter = (field >> 14) & Zones.PendulumZones;
-            }
-            else if ((field & 0x20000000) != 0)
-            {
-                player = 1;
-                location = CardLocation.FieldZone;
-                filter = Zones.FieldZone;
-            }
-            else
-            {
-                player = 1;
-                location = CardLocation.PendulumZone;
-                filter = (field >> 30) & Zones.PendulumZones;
-            }
-
-            int selected = _ai.OnSelectPlace(_select_hint, player, location, filter);
+            long hint = _select_hint;
             _select_hint = 0;
 
-            byte[] resp = new byte[3];
-            resp[0] = (byte)GetLocalPlayer(player);
-
-            if (location != CardLocation.PendulumZone && location != CardLocation.FieldZone)
+            byte[] resp = new byte[min * 3];
+            for (int step = 0; step < min; ++step)
             {
-                resp[1] = (byte)location;
-                if ((selected & filter) > 0)
-                    filter &= selected;
+                int player;
+                CardLocation location;
+                int filter;
+                if ((field & 0x7f0000) != 0)
+                {
+                    player = 1;
+                    location = CardLocation.MonsterZone;
+                    filter = (field >> 16) & Zones.MonsterZones;
+                }
+                else if ((field & 0x1f000000) != 0)
+                {
+                    player = 1;
+                    location = CardLocation.SpellZone;
+                    filter = (field >> 24) & Zones.SpellZones;
+                }
+                else if ((field & 0x7f) != 0)
+                {
+                    player = 0;
+                    location = CardLocation.MonsterZone;
+                    filter = field & Zones.MonsterZones;
+                }
+                else if ((field & 0x1f00) != 0)
+                {
+                    player = 0;
+                    location = CardLocation.SpellZone;
+                    filter = (field >> 8) & Zones.SpellZones;
+                }
+                else if ((field & 0x2000) != 0)
+                {
+                    player = 0;
+                    location = CardLocation.FieldZone;
+                    filter = Zones.FieldZone;
+                }
+                else if ((field & 0xc000) != 0)
+                {
+                    player = 0;
+                    location = CardLocation.PendulumZone;
+                    filter = (field >> 14) & Zones.PendulumZones;
+                }
+                else if ((field & 0x20000000) != 0)
+                {
+                    player = 1;
+                    location = CardLocation.FieldZone;
+                    filter = Zones.FieldZone;
+                }
+                else
+                {
+                    player = 1;
+                    location = CardLocation.PendulumZone;
+                    filter = (field >> 30) & Zones.PendulumZones;
+                }
 
-                if ((filter & Zones.z2) != 0) resp[2] = 2;
-                else if ((filter & Zones.z1) != 0) resp[2] = 1;
-                else if ((filter & Zones.z3) != 0) resp[2] = 3;
-                else if ((filter & Zones.z0) != 0) resp[2] = 0;
-                else if ((filter & Zones.z4) != 0) resp[2] = 4;
-                else if ((filter & Zones.z6) != 0) resp[2] = 6;
-                else if ((filter & Zones.z5) != 0) resp[2] = 5;
-            }
-            else
-            {
-                resp[1] = (byte)CardLocation.SpellZone;
-                if ((selected & filter) > 0)
-                    filter &= selected;
+                int selected = _ai.OnSelectPlace(hint, player, location, filter);
 
-                if ((filter & Zones.FieldZone) != 0) resp[2] = 5;
-                if ((filter & Zones.z0) != 0) resp[2] = 6; // left pendulum zone
-                if ((filter & Zones.z1) != 0) resp[2] = 7; // right pendulum zone
+                int off = step * 3;
+                resp[off] = (byte)GetLocalPlayer(player);
+
+                if (location != CardLocation.PendulumZone && location != CardLocation.FieldZone)
+                {
+                    resp[off + 1] = (byte)location;
+                    if ((selected & filter) > 0)
+                        filter &= selected;
+
+                    if ((filter & Zones.z2) != 0) resp[off + 2] = 2;
+                    else if ((filter & Zones.z1) != 0) resp[off + 2] = 1;
+                    else if ((filter & Zones.z3) != 0) resp[off + 2] = 3;
+                    else if ((filter & Zones.z0) != 0) resp[off + 2] = 0;
+                    else if ((filter & Zones.z4) != 0) resp[off + 2] = 4;
+                    else if ((filter & Zones.z6) != 0) resp[off + 2] = 6;
+                    else if ((filter & Zones.z5) != 0) resp[off + 2] = 5;
+
+                    int shift = (player == 1 ? 16 : 0) + (location == CardLocation.SpellZone ? 8 : 0);
+                    field &= ~(1 << (shift + resp[off + 2]));
+                }
+                else
+                {
+                    resp[off + 1] = (byte)CardLocation.SpellZone;
+                    if ((selected & filter) > 0)
+                        filter &= selected;
+
+                    if ((filter & Zones.FieldZone) != 0) resp[off + 2] = 5;
+                    if ((filter & Zones.z0) != 0) resp[off + 2] = 6; // left pendulum zone
+                    if ((filter & Zones.z1) != 0) resp[off + 2] = 7; // right pendulum zone
+
+                    if (resp[off + 2] == 5)
+                        field &= ~(player == 1 ? 0x20000000 : 0x2000);
+                    else if (resp[off + 2] >= 6)
+                        field &= ~(1 << ((player == 1 ? 30 : 14) + (resp[off + 2] - 6)));
+                }
             }
 
             BinaryWriter reply = GamePacketFactory.Create(CtosMessage.Response);
@@ -1681,7 +1702,9 @@ namespace WindBot.Game
                     int cardId = packet.ReadInt32();
                     LocationInfo info = new LocationInfo(packet, _duel.IsFirst);
                     ClientCard card = _duel.GetCard(info.controler, info.location, info.sequence, info.position);
-                    if (cardId != 0 && card.Id != cardId)
+                    if (card == null)
+                        card = new ClientCard(cardId, (CardLocation)info.location, info.sequence, info.controler);
+                    else if (cardId != 0 && card.Id != cardId)
                         card.SetId(cardId);
                     card.SelectSeq = i;
                     int OpParam = packet.ReadInt32();
