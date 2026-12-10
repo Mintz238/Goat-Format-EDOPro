@@ -1,0 +1,180 @@
+{
+ "player_lp_start": 8000,
+ "player_lp_max": 16000,
+ "enemy_lp": {
+  "base": 2000,
+  "per_floor": 1000,
+  "elite_mult": 1.5,
+  "boss_mult": 2.0,
+  "max": 32000
+ },
+ "copies_per_pick": 2,
+ "reward_choices": 3,
+ "reward_slots": {
+  "top_similar": 2,
+  "random_rank_range": [
+   3,
+   6
+  ]
+ },
+ "tier_rates": {
+  "fight": {
+   "C": 60,
+   "B": 35,
+   "A": 5,
+   "S": 0
+  },
+  "elite": {
+   "C": 20,
+   "B": 50,
+   "A": 25,
+   "S": 5
+  },
+  "boss": {
+   "C": 0,
+   "B": 30,
+   "A": 50,
+   "S": 20
+  },
+  "event": {
+   "C": 40,
+   "B": 40,
+   "A": 20,
+   "S": 0
+  }
+ },
+ "gold": {
+  "start": 50,
+  "fight": [
+   50,
+   70
+  ],
+  "elite": [
+   110,
+   140
+  ],
+  "boss": [
+   0,
+   0
+  ]
+ },
+ "shop": {
+  "card_price": {
+   "C": 50,
+   "B": 75,
+   "A": 110
+  },
+  "upgrade_price": {
+   "C": 40,
+   "B": 70,
+   "A": 100,
+   "S": 150
+  },
+  "remove_card": 75,
+  "heal": {
+   "lp": 2000,
+   "price": 60
+  },
+  "cards_offered": 5,
+  "sells_tier_s": false
+ },
+ "fusion_shop": {
+  "bundles_offered": 2,
+  "fusion_price": 150,
+  "ritual_price": 170
+ },
+ "rest": {
+  "heal_lp": 3000,
+  "or_upgrade_one_step": true,
+  "unmodded_gets_random_tier": "C"
+ },
+ "map": {
+  "floors": [
+   {
+    "floor": 1,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "fight": 1
+    }
+   },
+   {
+    "floor": 2,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 3,
+     "event": 1
+    }
+   },
+   {
+    "floor": 3,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "elite": 1,
+     "shop": 1
+    }
+   },
+   {
+    "floor": 4,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "rest": 2,
+     "fusion_shop": 1,
+     "event": 1
+    }
+   },
+   {
+    "floor": 5,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "elite": 1
+    }
+   },
+   {
+    "floor": 6,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "rest": 1,
+     "shop": 1
+    }
+   },
+   {
+    "floor": 7,
+    "nodes": [
+     1,
+     1
+    ],
+    "types": {
+     "boss": 1
+    }
+   }
+  ],
+  "max_edges_per_node": 3,
+  "allow_crossing_links": true
+ },
+ "deck_limits": {
+  "ignore_banlist": true,
+  "max_copies": null,
+  "max_main": null,
+  "max_extra": null
+ }
+}

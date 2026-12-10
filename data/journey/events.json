@@ -1,0 +1,182 @@
+[
+ {
+  "id": "mirror_shrine",
+  "name_vi": "Đền Gương",
+  "name_en": "Mirror Shrine",
+  "text_vi": "Một tấm gương cổ phản chiếu bộ bài của bạn.",
+  "text_en": "An ancient mirror reflects your deck.",
+  "choices": [
+   {
+    "vi": "Chọn 1 lá trong bộ, nhận thêm 1 bản (giữ nguyên cường hóa).",
+    "en": "Choose a card in your deck and gain 1 more copy (mods included).",
+    "effect": {
+     "duplicate_card": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "blood_pact",
+  "name_vi": "Khế Ước Máu",
+  "name_en": "Blood Pact",
+  "text_vi": "Một giọng nói thì thầm: 'Trả giá bằng sinh lực, nhận lấy sức mạnh.'",
+  "text_en": "A voice whispers: 'Pay with your life, receive power.'",
+  "choices": [
+   {
+    "vi": "Mất 1500 LP: chọn 1 trong 3 lá hạng A.",
+    "en": "Lose 1500 LP: choose 1 of 3 tier-A cards.",
+    "effect": {
+     "lose_lp": 1500,
+     "reward_tier": "A"
+    }
+   },
+   {
+    "vi": "Từ chối.",
+    "en": "Refuse.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "wandering_merchant",
+  "name_vi": "Thương Nhân Lang Thang",
+  "name_en": "Wandering Merchant",
+  "text_vi": "Một thương nhân muốn mua lại một lá bài của bạn.",
+  "text_en": "A merchant offers to buy one of your cards.",
+  "choices": [
+   {
+    "vi": "Bán 1 lá trong bộ để nhận 60 vàng.",
+    "en": "Sell a card from your deck for 60 gold.",
+    "effect": {
+     "remove_card": 1,
+     "gain_gold": 60
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "healing_spring",
+  "name_vi": "Suối Hồi Sinh",
+  "name_en": "Healing Spring",
+  "text_vi": "Nước suối trong vắt tỏa ánh sáng dịu nhẹ.",
+  "text_en": "The clear spring water glows softly.",
+  "choices": [
+   {
+    "vi": "Uống: hồi 2000 LP.",
+    "en": "Drink: gain 2000 LP.",
+    "effect": {
+     "heal_lp": 2000
+    }
+   },
+   {
+    "vi": "Nhúng một lá bài: nâng cấp ngẫu nhiên 1 lá thêm 1 bậc.",
+    "en": "Dip a card: upgrade a random card by one step.",
+    "effect": {
+     "upgrade_random": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "gamblers_table",
+  "name_vi": "Bàn Cờ Bạc",
+  "name_en": "Gambler's Table",
+  "text_vi": "Tung đồng xu: ngửa thắng, sấp thua.",
+  "text_en": "Flip a coin: heads you win, tails you lose.",
+  "choices": [
+   {
+    "vi": "Cược 50 vàng (thắng nhận 120).",
+    "en": "Bet 50 gold (win 120).",
+    "effect": {
+     "coin": {
+      "cost_gold": 50,
+      "win_gold": 120
+     }
+    }
+   },
+   {
+    "vi": "Không chơi.",
+    "en": "Walk away.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "forgotten_grave",
+  "name_vi": "Mộ Phần Bị Lãng Quên",
+  "name_en": "Forgotten Grave",
+  "text_vi": "Bạn tìm thấy một lá bài bị chôn vùi.",
+  "text_en": "You find a buried card.",
+  "choices": [
+   {
+    "vi": "Đào lên: nhận 1 lá ngẫu nhiên (2 bản) theo hướng bộ bài.",
+    "en": "Dig it up: gain a random on-theme card (2 copies).",
+    "effect": {
+     "random_card": 1
+    }
+   },
+   {
+    "vi": "Để yên: hồi 1000 LP.",
+    "en": "Let it rest: gain 1000 LP.",
+    "effect": {
+     "heal_lp": 1000
+    }
+   }
+  ]
+ },
+ {
+  "id": "trial_of_purity",
+  "name_vi": "Thử Thách Thanh Tẩy",
+  "name_en": "Trial of Purity",
+  "text_vi": "Một vị pháp sư đề nghị làm gọn bộ bài của bạn.",
+  "text_en": "A sage offers to purify your deck.",
+  "choices": [
+   {
+    "vi": "Loại 2 lá bất kỳ khỏi bộ.",
+    "en": "Remove any 2 cards from your deck.",
+    "effect": {
+     "remove_card": 2
+    }
+   },
+   {
+    "vi": "Từ chối.",
+    "en": "Decline.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "duelists_spirit",
+  "name_vi": "Linh Hồn Bài Thủ",
+  "name_en": "Duelist's Spirit",
+  "text_vi": "Hồn ma một bài thủ huyền thoại muốn truyền lại kinh nghiệm.",
+  "text_en": "The ghost of a legendary duelist offers its wisdom.",
+  "choices": [
+   {
+    "vi": "Nâng cấp 1 lá tự chọn thêm 1 bậc, mất 800 LP.",
+    "en": "Upgrade a chosen card by one step, lose 800 LP.",
+    "effect": {
+     "upgrade_choose": 1,
+     "lose_lp": 800
+    }
+   },
+   {
+    "vi": "Nhận 40 vàng.",
+    "en": "Take 40 gold.",
+    "effect": {
+     "gain_gold": 40
+    }
+   }
+  ]
+ }
+]

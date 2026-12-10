@@ -1,0 +1,738 @@
+{
+ "fusion": [
+  {
+   "id": 25655502,
+   "name_en": "Bickuribox",
+   "materials": [
+    93889755,
+    13215230
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 11901678,
+   "name_en": "Black Skull Dragon",
+   "materials": [
+    70781052,
+    74677422
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 37421579,
+   "name_en": "Charubin the Fire Knight",
+   "materials": [
+    36121917,
+    96851799
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 89112729,
+   "name_en": "Cyber Saurus",
+   "materials": [
+    70138455,
+    94119974
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 80071763,
+   "name_en": "Dark Balter the Terrible",
+   "materials": [
+    52860176,
+    38742075
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 86805855,
+   "name_en": "Dark Blade the Dragon Knight",
+   "materials": [
+    11321183,
+    47415292
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 13722870,
+   "name_en": "Dark Flare Knight",
+   "materials": [
+    46986414,
+    45231177
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 98502113,
+   "name_en": "Dark Paladin",
+   "materials": [
+    46986414,
+    78193831
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 17881964,
+   "name_en": "Darkfire Dragon",
+   "materials": [
+    53293545,
+    75356564
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 28593363,
+   "name_en": "Deepsea Shark",
+   "materials": [
+    81386177,
+    69572024
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 70681994,
+   "name_en": "Dragoness the Wicked Knight",
+   "materials": [
+    53153481,
+    33064647
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 35809262,
+   "name_en": "Elemental HERO Flame Wingman",
+   "materials": [
+    21844576,
+    58932615
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 61204971,
+   "name_en": "Elemental HERO Thunder Giant",
+   "materials": [
+    20721928,
+    84327329
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 15237615,
+   "name_en": "Empress Judge",
+   "materials": [
+    5901497,
+    64501875
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 66235877,
+   "name_en": "Fiend Skull Dragon",
+   "materials": [
+    93220472,
+    16475472
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 58528964,
+   "name_en": "Flame Ghost",
+   "materials": [
+    32274490,
+    40826495
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 45231177,
+   "name_en": "Flame Swordsman",
+   "materials": [
+    34460851,
+    44287299
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 95952802,
+   "name_en": "Flower Wolf",
+   "materials": [
+    90357090,
+    43500484
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 1641882,
+   "name_en": "Fusionist",
+   "materials": [
+    38142739,
+    83464209
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 66889139,
+   "name_en": "Gaia the Dragon Champion",
+   "materials": [
+    6368038,
+    28279543
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 87751584,
+   "name_en": "Gatling Dragon",
+   "materials": [
+    81480460,
+    25551951
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 51828629,
+   "name_en": "Giltia the D. Knight",
+   "materials": [
+    89272878,
+    10071456
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 5600127,
+   "name_en": "Humanoid Worm Drake",
+   "materials": [
+    73216412,
+    46821314
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 9653271,
+   "name_en": "Kaminari Attack",
+   "materials": [
+    86088138,
+    21817254
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 54541900,
+   "name_en": "Karbonala Warrior",
+   "materials": [
+    56342351,
+    92731455
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 13756293,
+   "name_en": "King Dragun",
+   "materials": [
+    17985575,
+    62113340
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 95144193,
+   "name_en": "Kwagar Hercules",
+   "materials": [
+    60802233,
+    52584282
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 99551425,
+   "name_en": "Labyrinth Tank",
+   "materials": [
+    8471389,
+    11384280
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 27134689,
+   "name_en": "Master of Oz",
+   "materials": [
+    42129512,
+    78613627
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 9293977,
+   "name_en": "Metal Dragon",
+   "materials": [
+    29172562,
+    55444629
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 13803864,
+   "name_en": "Mokey Mokey King",
+   "materials": [
+    27288416,
+    27288416,
+    27288416
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 56907389,
+   "name_en": "Musician King",
+   "materials": [
+    78010363,
+    17358176
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 90140980,
+   "name_en": "Ojama King",
+   "materials": [
+    12482652,
+    42941100,
+    79335209
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 74703140,
+   "name_en": "Punished Eagle",
+   "materials": [
+    41396436,
+    7805359
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 94905343,
+   "name_en": "Rabid Horseman",
+   "materials": [
+    5053103,
+    68516705
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 85684223,
+   "name_en": "Reaper on the Nightmare",
+   "materials": [
+    23205979,
+    59290628
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 19066538,
+   "name_en": "Roaring Ocean Snake",
+   "materials": [
+    98049915,
+    2118022
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 49868263,
+   "name_en": "Ryu Senshi",
+   "materials": [
+    75953262,
+    67957315
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 53539634,
+   "name_en": "Sanwitch",
+   "materials": [
+    26202165,
+    78010363
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 2504891,
+   "name_en": "Skull Knight",
+   "materials": [
+    28725004,
+    42431843
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 21175632,
+   "name_en": "St. Joan",
+   "materials": [
+    84080938,
+    57579381
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 75923050,
+   "name_en": "Super Robolady",
+   "materials": [
+    92421852,
+    38916461
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 1412158,
+   "name_en": "Super Roboyarou",
+   "materials": [
+    38916461,
+    92421852
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 86099788,
+   "name_en": "The Last Warrior from Another Planet",
+   "materials": [
+    88472456,
+    71466592
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 41462083,
+   "name_en": "Thousand Dragon",
+   "materials": [
+    71625222,
+    88819587
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 63519819,
+   "name_en": "Thousand-Eyes Restrict",
+   "materials": [
+    64631466,
+    27125110
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 54752875,
+   "name_en": "Twin-Headed Thunder Dragon",
+   "materials": [
+    31786629,
+    31786629
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 56413937,
+   "name_en": "Warrior of Tradition",
+   "materials": [
+    38942059,
+    16899564
+   ],
+   "spells": [
+    24094653
+   ]
+  },
+  {
+   "id": 2111707,
+   "name_en": "XY-Dragon Cannon",
+   "materials": [
+    62651957,
+    65622692
+   ],
+   "spells": []
+  },
+  {
+   "id": 91998119,
+   "name_en": "XYZ-Dragon Cannon",
+   "materials": [
+    62651957,
+    65622692,
+    64500000
+   ],
+   "spells": []
+  },
+  {
+   "id": 99724761,
+   "name_en": "XZ-Tank Cannon",
+   "materials": [
+    62651957,
+    64500000
+   ],
+   "spells": []
+  },
+  {
+   "id": 25119460,
+   "name_en": "YZ-Tank Dragon",
+   "materials": [
+    65622692,
+    64500000
+   ],
+   "spells": []
+  }
+ ],
+ "ritual": [
+  {
+   "id": 5405694,
+   "name_en": "Black Luster Soldier",
+   "spells": [
+    55761792
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 8
+  },
+  {
+   "id": 91782219,
+   "name_en": "Crab Turtle",
+   "spells": [
+    76806714
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 8
+  },
+  {
+   "id": 97642679,
+   "name_en": "Dark Master - Zorc",
+   "spells": [
+    96420087
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 8
+  },
+  {
+   "id": 99721536,
+   "name_en": "Dokurorider",
+   "spells": [
+    31066283
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 6
+  },
+  {
+   "id": 99414168,
+   "name_en": "Elemental Mistress Doriado",
+   "spells": [
+    23965037
+   ],
+   "materials": [
+    23771716
+   ],
+   "level": 3
+  },
+  {
+   "id": 30243636,
+   "name_en": "Hungry Burger",
+   "spells": [
+    80811661
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 6
+  },
+  {
+   "id": 60258960,
+   "name_en": "Legendary Flame Lord",
+   "spells": [
+    33031674
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 7
+  },
+  {
+   "id": 73398797,
+   "name_en": "Paladin of White Dragon",
+   "spells": [
+    9786492
+   ],
+   "materials": [
+    23771716
+   ],
+   "level": 4
+  },
+  {
+   "id": 4849037,
+   "name_en": "Performance of Sword",
+   "spells": [
+    43417563
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 6
+  },
+  {
+   "id": 64631466,
+   "name_en": "Relinquished",
+   "spells": [
+    41426869
+   ],
+   "materials": [
+    23771716
+   ],
+   "level": 1
+  },
+  {
+   "id": 62420419,
+   "name_en": "Reshef the Dark Being",
+   "spells": [
+    60369732
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 8
+  },
+  {
+   "id": 86327225,
+   "name_en": "Shinato, King of a Higher Plane",
+   "spells": [
+    60365591
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 8
+  },
+  {
+   "id": 3627449,
+   "name_en": "Skull Guardian",
+   "spells": [
+    43694075
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 7
+  },
+  {
+   "id": 49064413,
+   "name_en": "The Masked Beast",
+   "spells": [
+    94377247
+   ],
+   "materials": [
+    23771716,
+    99785935
+   ],
+   "level": 8
+  }
+ ]
+}

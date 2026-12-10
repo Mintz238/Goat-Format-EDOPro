@@ -1,0 +1,505 @@
+{
+ "rules": {
+  "max_s_mods_per_card": 1,
+  "modify_prefix": "MODIFY:",
+  "bonus_requires_own_activation": true,
+  "bonus_lost_if_negated": true,
+  "you_means_controller": true,
+  "stats_change_base_values": true,
+  "show_search_warnings": false,
+  "groups": {
+   "monster": "Main/Extra deck monsters (not Trap Monsters)",
+   "spelltrap": "Any Spell/Trap",
+   "persistent": "Continuous, Equip and Field Spells/Traps",
+   "equip": "Equip Spells only"
+  }
+ },
+ "modifiers": [
+  {
+   "id": "power",
+   "group": "monster",
+   "impl": "stat_atk",
+   "name_vi": "Sức Mạnh",
+   "name_en": "Might",
+   "text_vi": "+{v} ATK.",
+   "text_en": "+{v} ATK.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 500,
+     "tier": "B"
+    },
+    {
+     "v": 800,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ]
+  },
+  {
+   "id": "armor",
+   "group": "monster",
+   "impl": "stat_def",
+   "name_vi": "Giáp Dày",
+   "name_en": "Thick Hide",
+   "text_vi": "+{v} DEF.",
+   "text_en": "+{v} DEF.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 500,
+     "tier": "C"
+    },
+    {
+     "v": 800,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "def_unknown"
+   ]
+  },
+  {
+   "id": "lighten",
+   "group": "monster",
+   "impl": "level_down",
+   "name_vi": "Nhẹ Gánh",
+   "name_en": "Lightened",
+   "text_vi": "Cấp sao −{v}.",
+   "text_en": "Level −{v}.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "C"
+    },
+    {
+     "v": 2,
+     "tier": "B"
+    }
+   ],
+   "tier_rule": "A_if_fewer_tributes",
+   "exclude": [
+    "special_summon_only",
+    "fusion",
+    "level_1"
+   ]
+  },
+  {
+   "id": "heal_on_summon",
+   "group": "monster",
+   "impl": "on_summon_recover",
+   "name_vi": "Hồi Phục",
+   "name_en": "Restoration",
+   "text_vi": "Khi lá này được triệu hồi thành công: hồi {v} LP.",
+   "text_en": "When this card is Summoned: gain {v} LP.",
+   "levels": [
+    {
+     "v": 500,
+     "tier": "C"
+    },
+    {
+     "v": 1000,
+     "tier": "B"
+    },
+    {
+     "v": 1500,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "spirit_max_tier": "C"
+  },
+  {
+   "id": "slayer",
+   "group": "monster",
+   "impl": "on_battle_destroy_draw",
+   "name_vi": "Sát Thủ",
+   "name_en": "Slayer",
+   "text_vi": "Khi lá này phá hủy quái của đối thủ trong chiến đấu: rút {v} lá.",
+   "text_en": "When this card destroys an opponent's monster by battle: draw {v} card(s).",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    },
+    {
+     "v": 2,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "exodia"
+   ]
+  },
+  {
+   "id": "pierce",
+   "group": "monster",
+   "impl": "piercing",
+   "name_vi": "Xuyên Giáp",
+   "name_en": "Piercing",
+   "text_vi": "Nếu lá này tấn công quái thế thủ có DEF thấp hơn ATK của nó, gây sát thương xuyên thủ.",
+   "text_en": "If this card attacks a Defense Position monster whose DEF is lower than this card's ATK, inflict piercing battle damage.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "C"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "unyielding",
+   "group": "monster",
+   "impl": "battle_indes_count",
+   "name_vi": "Bất Khuất",
+   "name_en": "Unyielding",
+   "text_vi": "Mỗi lượt {v} lần, lá này không bị phá hủy trong chiến đấu.",
+   "text_en": "{v} time(s) per turn, this card cannot be destroyed by battle.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    },
+    {
+     "v": 2,
+     "tier": "A"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "legacy",
+   "group": "monster",
+   "impl": "on_to_grave_draw",
+   "name_vi": "Di Sản",
+   "name_en": "Legacy",
+   "text_vi": "Khi lá này được đưa vào Mộ: rút {v} lá.",
+   "text_en": "When this card is sent to the Graveyard: draw {v} card(s).",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    },
+    {
+     "v": 2,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "exodia"
+   ]
+  },
+  {
+   "id": "impact",
+   "group": "monster",
+   "impl": "on_summon_damage",
+   "name_vi": "Xung Kích",
+   "name_en": "Impact",
+   "text_vi": "Khi lá này được triệu hồi Thường hoặc lật mặt: gây {v} sát thương cho đối thủ.",
+   "text_en": "When this card is Normal Summoned or flipped face-up: inflict {v} damage to your opponent.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 600,
+     "tier": "B"
+    },
+    {
+     "v": 900,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "special_summon_only"
+   ]
+  },
+  {
+   "id": "ambush",
+   "group": "monster",
+   "impl": "direct_attack_if_low",
+   "name_vi": "Đột Kích",
+   "name_en": "Ambush",
+   "text_vi": "Lá này có thể tấn công trực tiếp nếu ATK của nó ≤ {v}.",
+   "text_en": "This card can attack directly if its ATK is {v} or less.",
+   "levels": [
+    {
+     "v": 1000,
+     "tier": "B"
+    },
+    {
+     "v": 1500,
+     "tier": "A"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "insight",
+   "group": "spelltrap",
+   "impl": "after_resolve_draw",
+   "name_vi": "Tri Thức",
+   "name_en": "Insight",
+   "text_vi": "Sau khi lá này giải quyết xong: rút {v} lá.",
+   "text_en": "After this card resolves: draw {v} card(s).",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    },
+    {
+     "v": 2,
+     "tier": "S"
+    }
+   ],
+   "exclude": [
+    "draws",
+    "searches"
+   ]
+  },
+  {
+   "id": "blessing",
+   "group": "spelltrap",
+   "impl": "after_resolve_recover",
+   "name_vi": "Ban Phước",
+   "name_en": "Blessing",
+   "text_vi": "Sau khi lá này giải quyết xong: hồi {v} LP.",
+   "text_en": "After this card resolves: gain {v} LP.",
+   "levels": [
+    {
+     "v": 500,
+     "tier": "C"
+    },
+    {
+     "v": 1000,
+     "tier": "B"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "scorch",
+   "group": "spelltrap",
+   "impl": "after_resolve_damage",
+   "name_vi": "Thiêu Đốt",
+   "name_en": "Scorch",
+   "text_vi": "Sau khi lá này giải quyết xong: gây {v} sát thương cho đối thủ.",
+   "text_en": "After this card resolves: inflict {v} damage to your opponent.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 600,
+     "tier": "B"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "rally",
+   "group": "spelltrap",
+   "impl": "after_resolve_atk_boost",
+   "name_vi": "Cổ Vũ",
+   "name_en": "Rally",
+   "text_vi": "Sau khi lá này giải quyết xong: 1 quái mặt ngửa của bạn được +{v} ATK đến hết lượt.",
+   "text_en": "After this card resolves: 1 face-up monster you control gains {v} ATK until the end of this turn.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 600,
+     "tier": "B"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "muster",
+   "group": "spelltrap",
+   "impl": "after_resolve_search_normal",
+   "name_vi": "Triệu Tập",
+   "name_en": "Muster",
+   "text_vi": "Sau khi lá này giải quyết xong: thêm {v} quái Normal cấp 4 trở xuống từ Deck lên tay.",
+   "text_en": "After this card resolves: add {v} Level 4 or lower Normal Monster(s) from your Deck to your hand.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    },
+    {
+     "v": 2,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "draws",
+    "searches"
+   ]
+  },
+  {
+   "id": "harass",
+   "group": "spelltrap",
+   "impl": "after_resolve_random_discard",
+   "name_vi": "Quấy Rối",
+   "name_en": "Harass",
+   "text_vi": "Sau khi lá này giải quyết xong: đối thủ bỏ ngẫu nhiên {v} lá trên tay.",
+   "text_en": "After this card resolves: your opponent discards {v} random card(s).",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    },
+    {
+     "v": 2,
+     "tier": "S"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "ambush_trap",
+   "group": "spelltrap",
+   "impl": "trap_act_in_set_turn",
+   "name_vi": "Phục Kích",
+   "name_en": "Quick Set",
+   "text_vi": "Lá Bẫy này có thể kích hoạt ngay trong lượt nó được úp.",
+   "text_en": "This Trap Card can be activated the turn it was Set.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "not_trap"
+   ]
+  },
+  {
+   "id": "retaliate",
+   "group": "spelltrap",
+   "impl": "on_destroyed_by_opp_draw",
+   "name_vi": "Trả Đũa",
+   "name_en": "Retaliation",
+   "text_vi": "Nếu lá này bị phá hủy bởi hiệu ứng của đối thủ: rút {v} lá.",
+   "text_en": "If this card is destroyed by your opponent's card effect: draw {v} card(s).",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    },
+    {
+     "v": 2,
+     "tier": "A"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "recycle",
+   "group": "spelltrap",
+   "impl": "after_resolve_shuffle_self",
+   "name_vi": "Luân Hồi",
+   "name_en": "Recycle",
+   "text_vi": "Sau khi giải quyết xong, xáo lá này vào Deck thay vì đưa vào Mộ.",
+   "text_en": "After this card resolves, shuffle it into the Deck instead of sending it to the Graveyard.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "draws",
+    "searches",
+    "stays_on_field",
+    "not_trap_or_quickplay"
+   ]
+  },
+  {
+   "id": "steadfast",
+   "group": "spelltrap",
+   "impl": "cannot_negate_activation",
+   "name_vi": "Kiên Định",
+   "name_en": "Steadfast",
+   "text_vi": "Không thể vô hiệu hóa việc kích hoạt của lá này.",
+   "text_en": "The activation of this card cannot be negated.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "S"
+    }
+   ],
+   "exclude": [],
+   "implement_last": true
+  },
+  {
+   "id": "sturdy",
+   "group": "persistent",
+   "impl": "effect_indes_count",
+   "name_vi": "Bền Bỉ",
+   "name_en": "Sturdy",
+   "text_vi": "Mỗi lượt 1 lần, lá này không bị phá hủy bởi hiệu ứng.",
+   "text_en": "Once per turn, this card cannot be destroyed by card effects.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "upkeep",
+   "group": "persistent",
+   "impl": "standby_recover",
+   "name_vi": "Duy Trì",
+   "name_en": "Upkeep",
+   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: hồi {v} LP.",
+   "text_en": "During each of your Standby Phases, if this card is face-up: gain {v} LP.",
+   "levels": [
+    {
+     "v": 200,
+     "tier": "C"
+    },
+    {
+     "v": 400,
+     "tier": "B"
+    }
+   ],
+   "exclude": []
+  },
+  {
+   "id": "forge",
+   "group": "equip",
+   "impl": "equip_atk_bonus",
+   "name_vi": "Rèn Đúc",
+   "name_en": "Forged",
+   "text_vi": "Quái được trang bị lá này được thêm +{v} ATK.",
+   "text_en": "The equipped monster gains an additional {v} ATK.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 500,
+     "tier": "B"
+    }
+   ],
+   "exclude": []
+  }
+ ]
+}
