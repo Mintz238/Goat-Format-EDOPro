@@ -1,0 +1,182 @@
+# Hành Trình (Journey) — Thiết kế kỹ thuật
+
+Bước 0 của kế hoạch 9 bước. Thiết kế gameplay đã chốt ở tài liệu spec, không nhắc lại ở đây.
+File này chỉ trả lời câu hỏi "làm như thế nào" và "khi nào thì xong".
+
+## 1. Quy tắc làm việc
+
+- Mọi việc Journey nằm trên nhánh `feature/journey`, tạo từ `8ad9fe7` (v1.4.3).
+- **Không** dùng gì từ nhánh `backup/wip-before-journey` (Quest Board, Tutorial, Save Transfer,
+  Deck Share, Deck Analytics, Practice). Lần trước phải rollback chính vì Journey bị trộn với WIP.
+- Không chen việc khác vào nhánh này (phát hành, kênh Beta, sửa lỗi không liên quan).
+- Mỗi bước có ít nhất một commit riêng, tiêu đề bắt đầu bằng `Journey step N:`.
+- Chỉ làm bản APK, không đụng bản exe Windows.
+
+## 2. Hai cây mã nguồn engine
+
+| Thư mục | Git | Vai trò |
+|---|---|---|
+| `android/deps/edopro/` | bị ignore | Nguồn thật để build ra file `.so` trong APK |
+| `engine/edopro/` | có theo dõi | Bản lưu trong git |
+| `*/subprojects/ocgcore` | bị ignore ở cả hai | Lõi luật chơi. Thay đổi được lưu dạng patch trong `engine/patches/` |
+
+Tình trạng hiện tại (đã kiểm tra): hai cây chỉ khác nhau thật ở `gframe/drawing.cpp` và `gframe/game.cpp`
+(giao diện trong trận v1.4.x nằm ở `deps`). Các file khác chỉ khác ký tự xuống dòng.
+
+Quy tắc:
+1. Commit đầu tiên của bước 2: chép `drawing.cpp` và `game.cpp` từ `deps` sang `engine/edopro`
+   để hai cây giống nhau. Commit này không chứa gì của Journey.
+2. Sau đó, mỗi thay đổi C++ phải áp dụng vào **cả hai** cây.
+3. Kiểm tra trước mỗi commit C++ (phải không in ra gì):
+   `diff -rq --strip-trailing-cr engine/edopro/gframe android/deps/edopro/gframe`
+4. Thay đổi trong ocgcore: sửa trong `android/deps/edopro/subprojects/ocgcore`, rồi xuất ra
+   `engine/patches/ocgcore-*.patch`. `struct OCG_Player` trong `gframe/ocgapi_types.h` phải khớp
+   từng trường với ocgcore, nếu không sẽ lỗi bộ nhớ mà không có thông báo.
+
+## 3. Luồng dữ liệu của một trận
+
+```
+React (app/src)                Java (GoatLobbyActivity)            Native (EDOPro + ocgcore)    WindBot
+─────────────────              ────────────────────────            ─────────────────────────    ───────
+Run state trong ProfileData
+  │  launchDuel({mode:"journey",
+  │    mainIds, extraIds,        ─► ghi player .ydk + bot .ydk
+  │    variants[], botDeckIds,   ─► sinh run.cdb + c<code>.lua
+  │    playerLp, botLp,          ─► duel_launch.json
+  │    playerLpCap})                (player_lp, bot_lp, cap,
+  │                                  no_check_deck, extra_cdb,
+  │                                  extra_script_dir)            ─► nạp run.cdb sau DB gốc  ─► nạp cả run.cdb
+  │                                                                  script dir của run trước
+  │                                                                  LP riêng từng bên, trần LP
+  ◄─ __onGoatDuelComplete(result) ◄─ duel_result.json ◄──────────── ghi winner, player_lp,...
+cập nhật run, tự lưu
+```
+
+## 4. Lá bài cường hóa (kiến trúc chính)
+
+Giữ hướng cũ. Lần trước rollback vì bị trộn với WIP, không phải vì hướng này sai.
+
+### 4.1 Biến thể (variant)
+- Mỗi **bộ mod khác nhau** trên cùng một lá gốc là một biến thể, có mã riêng.
+  Các bản cùng lá gốc và cùng bộ mod dùng chung một mã. Lá không có mod dùng luôn mã gốc.
+- Mã biến thể: `1_900_000_000 + n`. `n` đếm trong phạm vi một trận, bắt đầu từ 1.
+  Phải nhỏ hơn 2^31 vì WindBot lưu mã lá bằng `int`.
+- Mã chỉ có nghĩa trong trận đó. Trạng thái run lưu `{gốc, danh sách mod}` cho từng bản, **không** lưu mã.
+- Mỗi lần vào trận, `run.cdb` được sinh lại, gồm biến thể của người chơi và của địch (Elite/Boss).
+
+### 4.2 Dòng trong `run.cdb`
+- Chép dòng của lá gốc từ `cards_vi.cdb` hoặc `cards_en.cdb` (theo ngôn ngữ đang dùng), rồi:
+  - `id` = mã biến thể, `alias` = mã gốc. Nhờ alias, engine coi lá này **cùng tên** với lá gốc,
+    nên `IsCode`, nguyên liệu Fusion và giới hạn một lần mỗi lượt theo tên đều chạy đúng.
+  - Sửa thẳng `atk`, `def` và `level` (Cách A: đổi chỉ số gốc).
+  - `desc` = mô tả gốc + dòng `MODIFY: ...` (mỗi mod một dòng, viết theo ngôn ngữ đang dùng).
+- Vì mã biến thể cách mã gốc rất xa (không thuộc khoảng ±10 dành cho lá khác hình),
+  ocgcore sẽ tìm `c<mã biến thể>.lua` trong thư mục script của run.
+
+### 4.3 Script của biến thể (do Java sinh, mỗi file vài dòng)
+```lua
+-- Journey variant (generated)
+local s,id=GetID()
+local base=Duel.LoadCardScript(<gốc>)   -- có sẵn trong utility.lua; script gốc chạy với id = mã gốc
+Duel.LoadScript("journey_mods.lua")
+function s.initial_effect(c)
+	Journey.Apply(c, base, {{"power",500},{"insight",1}})
+end
+```
+Lưu ý: `GetOriginalCode()` của biến thể trả về mã biến thể. Lá nào dựa vào `IsOriginalCode`
+có thể chạy sai. Ít gặp; xử lý từng trường hợp khi kiểm thử.
+
+### 4.4 Thư viện `journey_mods.lua` (bước 3)
+Một file tĩnh, cài vào thư mục script. `Journey.Apply(c, base, mods)` làm các việc sau:
+1. Tạm thay `Card.RegisterEffect` để ghi lại các effect mà `base.initial_effect(c)` đăng ký.
+2. Gọi `base.initial_effect(c)`.
+3. Mod **chỉ số** (power, armor, lighten): không làm gì, vì đã nằm trong `run.cdb`.
+4. Mod **"sau khi lá này giải quyết"** (Phép/Bẫy): bọc `operation` của mọi effect `EFFECT_TYPE_ACTIVATE`
+   đã ghi lại. Operation mới chạy operation gốc rồi mới chạy phần thưởng.
+   Nếu lá bị vô hiệu, operation không được gọi, nên phần thưởng tự mất. Không cần kiểm tra riêng.
+5. Mod **kích hoạt / liên tục** (heal_on_summon, slayer, legacy, sturdy, upkeep, forge...):
+   đăng ký effect mới trên `c`.
+6. "Bạn" là người đang điều khiển (`tp` / `e:GetHandlerPlayer()`).
+
+Nguyên tắc để WindBot và người chơi không phải trả lời câu hỏi mới:
+- Mod có lợi dùng **trigger bắt buộc** (`EFFECT_TYPE_TRIGGER_F`).
+- Chỉ `rally` và `muster` cần chọn lá. Hai mod này dùng `Duel.SelectMatchingCard` bình thường.
+
+### 4.5 WindBot (bước 4)
+Executor của WindBot thường so sánh `card.Id == CardId.X`, và với biến thể thì phép so sánh này sai.
+Cách xử lý: trong `engine/windbot/ExecutorBase/Game/ClientCard.cs`, khi mã ≥ 1_900_000_000 và có `Alias`,
+đặt `Id = Alias` và giữ mã thật ở trường riêng. Chỉ số (ATK...) vẫn đọc từ dữ liệu engine gửi về,
+nên bot thấy đúng chỉ số đã cường hóa. Phải xác định cách build lại `windbot_*.zip` trong
+`android/src/main/assets` **trước khi** sửa code.
+
+## 5. Thay đổi engine (bước 2)
+
+Lấy commit cũ `4572bd9` làm mẫu (vẫn còn trong reflog) nhưng **không cherry-pick**, vì commit đó trộn code WIP.
+
+| Mục | Vị trí |
+|---|---|
+| Trường mới trong `duel_launch.json`: `player_lp`, `bot_lp`, `player_lp_cap`, `no_check_deck`, `extra_cdb`, `extra_script_dir` | `campaign_mode.h/.cpp` |
+| LP riêng từng bên khi tạo trận (xác định ai là người chơi kể cả khi đổi chỗ), gửi LP từng bên trong `MSG_START` | `generic_duel.cpp` |
+| Trần LP: hồi máu không vượt `lpCap` | patch ocgcore (`operations.cpp`, `field.h`, `ocgapi_types.h`) + `gframe/ocgapi_types.h` |
+| Bỏ kiểm tra deck: banlist, số bản, kích thước (main 1-999, extra 0-999) | `duelclient.cpp` |
+| Nạp `extra_cdb` sau DB gốc và đăng ký cho WindBot | `data_handler.cpp` |
+| `extra_script_dir` được tìm trước | `game.cpp` (`PopulateResourcesDirectories`) |
+| Thanh LP chia tỉ lệ theo LP ban đầu của từng bên | `game.h`, `duelclient.cpp`, `drawing.cpp` |
+
+Trận chiến dịch thường không gửi các trường mới, nên giữ nguyên hành vi cũ.
+Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại được.
+
+## 6. Cầu nối Java (bước 5)
+
+- `launchDuel` nhận thêm `mode:"journey"`, `variants[]`, `botDeckIds`, `playerLp`, `botLp`, `playerLpCap`.
+  Khi có `mode:"journey"`:
+  - Ghi bot deck ra file `.ydk` (không dùng file có sẵn trong `bot_decks/`).
+  - Sinh `goatDir/journey/run.cdb` bằng `android.database.sqlite`, chép bảng `datas` và `texts`
+    từ DB đang dùng.
+  - Sinh `goatDir/journey/script/c<mã>.lua`. Xóa thư mục cũ trước khi ghi.
+  - Chép `journey_mods.lua` vào cùng thư mục.
+  - Đặt `no_check_deck=true` và `auto_save_replay=false`. Replay cần `run.cdb` của đúng trận đó,
+    nên sẽ không xem lại được.
+- `duel_result.json` đã có `player_lp`. React dùng giá trị này để mang LP sang trận sau.
+
+## 7. Logic run và lưu (bước 6)
+
+- Trạng thái run là một trường mới `journey` trong `ProfileData`, lưu bằng `goatAPI.saveProfile` như hiện nay.
+  Tự lưu sau mỗi bước.
+- Trước khi gọi `launchDuel`, ghi `journey.pendingDuel = true`. Nếu mở lại app mà cờ này vẫn còn,
+  tính là thua trận, tức là mất cả run (đúng spec: thoát giữa trận = thua).
+- Toàn bộ logic thuần (bản đồ, phần thưởng, kinh tế, LP địch theo tầng) đặt trong `app/src/journey/`,
+  không phụ thuộc React, để viết test được.
+- Dữ liệu tĩnh: `data/journey/*.json`. Commit cũ `a432eaf` chỉ thêm file mới, nên cherry-pick nguyên được ở bước 1.
+- Giao diện tự tính chi tiết lá (chỉ số mới + các dòng `MODIFY:`) từ `catalog.json` và danh sách mod,
+  không đọc `run.cdb`.
+
+## 8. Thứ tự làm và điểm kiểm tra
+
+Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy thật** (M1) trước khi làm phần lớn:
+
+| Bước | Xong khi |
+|---|---|
+| 1 Dữ liệu | Cherry-pick `a432eaf`. `python tools/build_journey_data.py` chạy lại ra đúng các file đó. Mọi mã lá tồn tại trong `catalog.json` |
+| 2 Engine | Commit đồng bộ hai cây + commit Journey. Lệnh `diff` ở mục 2 không in ra gì. `ndk-build` thành công |
+| 3a Lua (tối thiểu) | Có `journey_mods.lua` với `power` và `insight` |
+| 4 WindBot | Bot đánh deck có biến thể mà không treo hay bỏ lượt |
+| 5a Java (tối thiểu) | `launchDuel` journey sinh được `run.cdb` và script |
+| **M1** | Một nút tạm (chỉ có trong bản debug) mở trận: người chơi 8000 LP có 2 bản biến thể "Might" + 1 Pot of Greed "Insight", địch 3000 LP. Thấy ATK mới, rút thêm lá, LP đúng, hồi máu không quá trần |
+| 3b Lua (đủ bộ) | Đủ 23 mod, mỗi mod có một ván kiểm tra trên máy thật hoặc bằng puzzle |
+| 6 Logic run | Có unit test cho bản đồ, phần thưởng, LP địch, kinh tế |
+| 7 Giao diện | Nút dưới Chiến dịch. Chơi hết một run 4-5 trận |
+| 8 Kiểm thử | Danh sách ở mục 9 |
+| 9 Phát hành | `ship_release.py` (gọi `gradlew.bat` bằng đường dẫn tuyệt đối) sau khi build lại native |
+
+Nếu M1 hỏng vì kiến trúc ở mục 4, dừng lại và báo người dùng trước khi làm tiếp.
+
+## 9. Rủi ro đã biết và cần kiểm thử
+
+- Lá dùng `IsOriginalCode` hoặc kiểm tra mã trong script (mục 4.3).
+- Lá Phép có nhiều effect kích hoạt hoặc có chọn chế độ: phần thưởng chỉ được chạy một lần mỗi lần giải quyết.
+- Lá Bẫy liên tục / Phép liên tục không có `operation`: phần thưởng "sau khi giải quyết" vẫn phải chạy.
+- Biến thể của quái Fusion hoặc Nghi thức: thủ tục triệu hồi vẫn đúng.
+- Thứ tự cột của `run.cdb` khớp với `cards_*.cdb` (`datas`: id, ot, alias, setcode, type, atk, def, level, race, attribute, category).
+- Thoát app giữa trận, rồi mở lại.
+- Trận chiến dịch thường sau khi đã chơi Journey: không bị ảnh hưởng bởi `run.cdb` hay thư mục script của run.
