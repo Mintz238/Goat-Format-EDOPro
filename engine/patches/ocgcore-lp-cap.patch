@@ -1,0 +1,46 @@
+--- a/ocgapi_types.h
++++ b/ocgapi_types.h
+@@ -54,6 +54,7 @@
+ 	uint32_t startingLP;
+ 	uint32_t startingDrawCount;
+ 	uint32_t drawCountPerTurn;
++	uint32_t lpCap; /* Goat Pro: max LP reachable by recovery, 0 = no cap */
+ }OCG_Player;
+ 
+ typedef void (*OCG_DataReader)(void* payload, uint32_t code, OCG_CardData* data);
+--- a/field.h
++++ b/field.h
+@@ -84,6 +84,7 @@
+ 	int32_t start_lp;
+ 	int32_t start_count;
+ 	int32_t draw_count;
++	uint32_t lp_cap{ 0 }; // Goat Pro Journey: recovery cannot raise LP above this (0 = no cap)
+ 	uint32_t used_location{ 0 };
+ 	uint32_t disabled_location{ 0 };
+ 	uint32_t extra_p_count{ 0 };
+@@ -103,7 +104,7 @@
+ 	std::vector<uint32_t> extra_extra_p_count;
+ 	player_info(const OCG_Player& team) :
+ 		lp(team.startingLP), start_lp(team.startingLP),
+-		start_count(team.startingDrawCount), draw_count(team.drawCountPerTurn) {
++		start_count(team.startingDrawCount), draw_count(team.drawCountPerTurn), lp_cap(team.lpCap) {
+ 		list_mzone.resize(7, nullptr);
+ 		list_szone.resize(8, nullptr);
+ 		list_main.reserve(45);
+--- a/operations.cpp
++++ b/operations.cpp
+@@ -670,6 +670,14 @@
+ 		if(reason & REASON_RDAMAGE)
+ 			arg.step = 2;
+ 		core.hint_timing[playerid] |= TIMING_RECOVER;
++		if(player[playerid].lp_cap > 0) {
++			// Goat Pro Journey: clamp recovery so LP never exceeds the cap.
++			const int64_t room = static_cast<int64_t>(player[playerid].lp_cap) - player[playerid].lp;
++			if(static_cast<int64_t>(amount) > room) {
++				amount = room > 0 ? static_cast<uint32_t>(room) : 0;
++				arg.amount = amount;
++			}
++		}
+ 		player[playerid].lp += amount;
+ 		auto message = pduel->new_message(MSG_RECOVER);
+ 		message->write<uint8_t>(playerid);
