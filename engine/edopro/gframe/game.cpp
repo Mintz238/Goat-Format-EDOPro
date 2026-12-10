@@ -1523,35 +1523,33 @@ void Game::PopulateTabSettingsWindow() {
 	infosExpanded = 0;
 	cardInfoBg = nullptr;
 	const bool unifiedCardInfo = CampaignMode::IsActive() || CampaignMode::IsReplayOnly();
-	wInfos = AlignElementWithParent(irr::gui::CGUICustomTabControl::addCustomTabControl(env, unifiedCardInfo ? Scale(1, 44, 301, 639) : Scale(1, 275, 301, 639), 0, true));
+	wInfos = AlignElementWithParent(irr::gui::CGUICustomTabControl::addCustomTabControl(env, unifiedCardInfo ? Scale(1, 4, 301, 639) : Scale(1, 275, 301, 639), 0, true));
 	wInfos->setVisible(false);
 	//info
 	{
 		irr::gui::IGUITab* tabInfo = wInfos->addTab(gDataManager->GetSysString(1270).data());
 		defaultStrings.emplace_back(tabInfo, 1270);
 		if(unifiedCardInfo) {
-			cardInfoBg = env->addStaticText(L"", Scale(4, 4, 290, 588), false, false, tabInfo, -1, true);
-			cardInfoBg->setDrawBackground(true);
-			cardInfoBg->setDrawBorder(true);
-			cardInfoBg->setBackgroundColor(0xe0181410);
+			cardInfoBg = env->addStaticText(L"", Scale(4, 4, 294, 628), false, false, tabInfo, -1, false);
+			cardInfoBg->setDrawBackground(false);
+			cardInfoBg->setDrawBorder(false);
 
-			auto name = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(112, 10, 284, 48));
-			name->setWordWrap(true);
+			auto name = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(12, 12, 260, 44));
+			name->setWordWrap(false);
 			name->setDrawBackground(false);
-			name->setTextAlignment(irr::gui::EGUIA_UPPERLEFT, irr::gui::EGUIA_UPPERLEFT);
-			name->setOverrideColor(0xfffff0b0);
+			name->setVisible(false);
 			stName = name;
 
-			auto infoTxt = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(134, 50, 284, 90));
-			infoTxt->setWordWrap(true);
+			auto infoTxt = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(12, 48, 280, 74));
+			infoTxt->setWordWrap(false);
 			infoTxt->setDrawBackground(false);
-			infoTxt->setOverrideColor(0xffffffff);
+			infoTxt->setVisible(false);
 			stInfo = infoTxt;
 
-			auto dataTxt = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(134, 92, 284, 118));
-			dataTxt->setWordWrap(true);
+			auto dataTxt = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(12, 76, 280, 100));
+			dataTxt->setWordWrap(false);
 			dataTxt->setDrawBackground(false);
-			dataTxt->setOverrideColor(0xffffe680);
+			dataTxt->setVisible(false);
 			stDataInfo = dataTxt;
 
 			stSetName = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(10, 114, 284, 130));
@@ -1559,11 +1557,10 @@ void Game::PopulateTabSettingsWindow() {
 			stPasscodeScope = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(10, 114, 284, 130));
 			stPasscodeScope->setVisible(false);
 
-			auto text = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(10, 122, 284, 578));
-			text->setDrawBackground(true);
-			text->setDrawBorder(true);
-			text->setBackgroundColor(0xc40c0a08);
-			text->setOverrideColor(0xfff5ebd8);
+			auto text = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(14, 224, 284, 620));
+			text->setDrawBackground(false);
+			text->setDrawBorder(false);
+			text->setOverrideColor(0xfff4ebd8);
 			text->enableScrollBar();
 			stText = text;
 		} else {
@@ -3058,30 +3055,11 @@ void Game::RefreshCardInfoTextPositions() {
 			wCardImg->setVisible(false);
 		const auto psize = stText->getParent()->getAbsolutePosition().getSize();
 		cardInfoBg->setRelativePosition(irr::core::recti(Scale(4), Scale(4), psize.Width - Scale(4), psize.Height - Scale(4)));
-		const int pad = Scale(10);
-		const int artSize = Scale(94);
-		const int rightX = pad + artSize + Scale(8);
-		const int rightW = psize.Width - pad;
-		const int iconSz = Scale(18);
-		stName->setRelativePosition(irr::core::recti(rightX, pad, rightW, pad + Scale(64)));
-		const int nameH = std::clamp(static_cast<int>(stName->getTextHeight()) + Scale(4), Scale(34), Scale(62));
-		stName->setRelativePosition(irr::core::recti(rightX, pad, rightW, pad + nameH));
-		int y = pad + nameH + Scale(4);
-		if(wcscmp(stInfo->getText(), L"")) {
-			// Set target width first so getTextHeight() computes wrapped height accurately
-			stInfo->setRelativePosition(irr::core::recti(rightX + iconSz + Scale(5), y, rightW, y + Scale(60)));
-			const int h = std::max(iconSz, (int)stInfo->getTextHeight() + Scale(4));
-			stInfo->setRelativePosition(irr::core::recti(rightX + iconSz + Scale(5), y, rightW, y + h));
-			y += h + Scale(4);
-		}
-		if(wcscmp(stDataInfo->getText(), L"")) {
-			stDataInfo->setRelativePosition(irr::core::recti(rightX + iconSz + Scale(5), y, rightW, y + Scale(40)));
-			const int h = std::max(iconSz, (int)stDataInfo->getTextHeight() + Scale(4));
-			stDataInfo->setRelativePosition(irr::core::recti(rightX + iconSz + Scale(5), y, rightW, y + h));
-			y += h + Scale(4);
-		}
-		const int effectTop = std::max(pad + artSize + Scale(10), y + Scale(4));
-		stText->setRelativePosition(irr::core::recti(pad, effectTop, psize.Width - pad, psize.Height - pad));
+		// Unified lobby-style CardDetailPanel layout:
+		// Header (34) + Quick Info (26) + Artwork w/ Side ATK/DEF (130) -> Effect box fills remaining height
+		const int pad = Scale(12);
+		const int effectTop = Scale(216);
+		stText->setRelativePosition(irr::core::recti(pad + Scale(4), effectTop + Scale(4), psize.Width - pad - Scale(4), psize.Height - pad - Scale(2)));
 		return;
 	}
 	const int xLeft = Scale(15);

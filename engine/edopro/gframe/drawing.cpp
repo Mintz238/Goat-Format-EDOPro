@@ -534,11 +534,16 @@ void Game::DrawMisc() {
 	const auto p1Rect = Resize(327, 8, 630, 51 + static_cast<irr::s32>(23 * (self.size() - 1)));
 	const auto p2Rect = Resize(689, 8, 991, 51 + static_cast<irr::s32>(23 * (oppo.size() - 1)));
 	auto drawLpFrameBox = [&](const irr::core::recti& rc, bool active) {
-		driver->draw2DRectangle(irr::video::SColor(0xdc120e0a), rc);
-		const irr::video::SColor outCol = active ? irr::video::SColor(0xffffdc6e) : irr::video::SColor(0xff8c6828);
+		driver->draw2DRectangle(rc,
+			irr::video::SColor(active ? 0xeb261c12 : 0xde18120c),
+			irr::video::SColor(active ? 0xeb261c12 : 0xde18120c),
+			irr::video::SColor(0xf00c0907),
+			irr::video::SColor(0xf00c0907));
+		const irr::video::SColor outCol = active ? irr::video::SColor(0xffffe278) : irr::video::SColor(0xff8c6828);
 		driver->draw2DRectangleOutline(rc, outCol);
 		if(active) {
-			driver->draw2DRectangleOutline(irr::core::recti(rc.UpperLeftCorner.X + 1, rc.UpperLeftCorner.Y + 1, rc.LowerRightCorner.X - 1, rc.LowerRightCorner.Y - 1), outCol);
+			driver->draw2DRectangleOutline(irr::core::recti(rc.UpperLeftCorner.X + 1, rc.UpperLeftCorner.Y + 1, rc.LowerRightCorner.X - 1, rc.LowerRightCorner.Y - 1), irr::video::SColor(0xffc99838));
+			driver->draw2DRectangle(irr::video::SColor(0x50ffe688), irr::core::recti(rc.UpperLeftCorner.X + 2, rc.UpperLeftCorner.Y + 2, rc.LowerRightCorner.X - 2, rc.UpperLeftCorner.Y + 4));
 		}
 	};
 	drawLpFrameBox(p1Rect, p1Turn);
@@ -624,7 +629,17 @@ void Game::DrawMisc() {
 	}
 	/*driver->draw2DRectangle(Resize(632, 10, 688, 30), 0x00000000, 0x00000000, 0xffffffff, 0xffffffff);
 	driver->draw2DRectangle(Resize(632, 30, 688, 50), 0xffffffff, 0xffffffff, 0x00000000, 0x00000000);*/
-	DrawShadowText(lpcFont, gDataManager->GetNumString(dInfo.turn), Resize(635, 5, 685, 40), Resize(0, 0, 2, 0), skin::DUELFIELD_TURN_COUNT_VAL, 0x80000000, true);
+	{
+		const auto turnBox = Resize(634, 8, 685, 51);
+		driver->draw2DRectangle(turnBox, irr::video::SColor(0xeb2a1f12), irr::video::SColor(0xeb2a1f12), irr::video::SColor(0xf2110c08), irr::video::SColor(0xf2110c08));
+		driver->draw2DRectangleOutline(turnBox, irr::video::SColor(0xffd6ad54));
+		driver->draw2DRectangleOutline(irr::core::recti(turnBox.UpperLeftCorner.X + 1, turnBox.UpperLeftCorner.Y + 1, turnBox.LowerRightCorner.X - 1, turnBox.LowerRightCorner.Y - 1), irr::video::SColor(0x88ffe278));
+		if(adFont) {
+			const auto lblRc = Resize(635, 10, 684, 22);
+			adFont->drawustring(L"TURN", lblRc, irr::video::SColor(0xffd6b978), true, true, &lblRc);
+		}
+		DrawShadowText(numFont, gDataManager->GetNumString(dInfo.turn), Resize(635, 22, 684, 48), Resize(0, 1, 2, 0), irr::video::SColor(0xffffe680), 0xff000000, true, true);
+	}
 #undef DRAWRECT
 #undef LPCOLOR
 #undef SKCOLOR
@@ -877,102 +892,246 @@ void Game::DrawGUI() {
 		}
 	}
 	env->drawAll();
-	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel && wInfos && wInfos->isVisible() && wInfos->getActiveTab() == 0 && cardInfoBg && showingcard != 0) {
+	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel && wInfos && wInfos->isVisible() && wInfos->getActiveTab() == 0 && cardInfoBg) {
 		const auto cardRect = cardInfoBg->getAbsolutePosition();
-		auto cd = gDataManager->GetCardData(showingcard);
-		irr::video::SColor cardBgCol(0xe68a6420); // Normal Monster amber
-		irr::video::SColor cardBorderCol(0xffd6ad54);
-		if(cd) {
-			if(cd->type & TYPE_SPELL) { cardBgCol = 0xe6146e54; cardBorderCol = 0xff4ae0b4; }
-			else if(cd->type & TYPE_TRAP) { cardBgCol = 0xe67a1e52; cardBorderCol = 0xffea6bb2; }
-			else if(cd->type & TYPE_FUSION) { cardBgCol = 0xe65a2a82; cardBorderCol = 0xffb87aff; }
-			else if(cd->type & TYPE_RITUAL) { cardBgCol = 0xe6224e88; cardBorderCol = 0xff6cb4ff; }
-			else if(cd->type & TYPE_EFFECT) { cardBgCol = 0xe694441a; cardBorderCol = 0xfff0924a; }
-		}
-		driver->draw2DRectangle(cardBgCol, cardRect);
-		driver->draw2DRectangleOutline(cardRect, cardBorderCol);
-		driver->draw2DRectangle(0xc80e0b08, stText->getAbsolutePosition());
-		driver->draw2DRectangleOutline(stText->getAbsolutePosition(), irr::video::SColor(180, 214, 173, 84));
-
-		stName->draw();
-		if(stInfo && stInfo->isVisible()) stInfo->draw();
-		if(stDataInfo && stDataInfo->isVisible()) stDataInfo->draw();
-		stText->draw();
-
-		const auto tabRect = cardInfoBg->getParent()->getAbsolutePosition();
-		const int pad = Scale(10);
-		const int artSize = Scale(94);
-		const int rightX = tabRect.UpperLeftCorner.X + pad + artSize + Scale(8);
-		const irr::core::recti artRect(tabRect.UpperLeftCorner.X + pad, tabRect.UpperLeftCorner.Y + pad,
-									   tabRect.UpperLeftCorner.X + pad + artSize, tabRect.UpperLeftCorner.Y + pad + artSize);
-		auto* artTex = imageManager.GetTextureCard(showingcard, imgType::ART);
-		if(artTex) {
-			const auto tsz = artTex->getOriginalSize();
-			const irr::core::recti srcCrop(static_cast<irr::s32>(tsz.Width * 0.125f), static_cast<irr::s32>(tsz.Height * 0.185f),
-										   static_cast<irr::s32>(tsz.Width * 0.875f), static_cast<irr::s32>(tsz.Height * 0.695f));
-			driver->draw2DImage(artTex, artRect, srcCrop, 0, 0, true);
-		}
-		const uint8_t tier = CampaignMode::GetCardTier(showingcard);
-		irr::video::SColor tierCol(255, 128, 120, 108);
-		const wchar_t* tierLbl = L"C";
-		switch(tier) {
-		case 1: tierCol.set(255, 78, 168, 255); tierLbl = L"B"; break;
-		case 2: tierCol.set(255, 196, 108, 255); tierLbl = L"A"; break;
-		case 3: tierCol.set(255, 255, 218, 84); tierLbl = L"S"; break;
-		case 4: tierCol.set(255, 255, 68, 126); tierLbl = L"SS"; break;
-		case 5: {
-			const float a = static_cast<float>(device->getTimer()->getTime() % 2400) / 2400.0f * 6.28318f;
-			tierCol.set(255, static_cast<irr::u32>(175 + 80 * std::sin(a)), static_cast<irr::u32>(175 + 80 * std::sin(a + 2.094f)), static_cast<irr::u32>(175 + 80 * std::sin(a + 4.188f)));
-			tierLbl = L"SSS";
-			break;
-		}
-		default: break;
-		}
-		driver->draw2DRectangleOutline(artRect, tierCol);
-		driver->draw2DRectangleOutline(irr::core::recti(artRect.UpperLeftCorner.X + 1, artRect.UpperLeftCorner.Y + 1, artRect.LowerRightCorner.X - 1, artRect.LowerRightCorner.Y - 1), tierCol);
-		const int bw = Scale(tier >= 5 ? 30 : (tier == 4 ? 24 : 18));
-		const int bh = Scale(16);
-		const irr::core::recti bRect(artRect.LowerRightCorner.X - bw, artRect.UpperLeftCorner.Y, artRect.LowerRightCorner.X, artRect.UpperLeftCorner.Y + bh);
-		driver->draw2DRectangle(irr::video::SColor(230, 14, 11, 8), bRect);
-		driver->draw2DRectangleOutline(bRect, tierCol);
-		if(adFont)
-			adFont->drawustring(tierLbl, bRect, tierCol, true, true);
-
-		if(cd && stInfo && stInfo->isVisible() && wcscmp(stInfo->getText(), L"")) {
-			const int iconSz = Scale(18);
-			const auto sPos = stInfo->getAbsolutePosition();
-			const irr::core::recti iRect(rightX, sPos.UpperLeftCorner.Y, rightX + iconSz, sPos.UpperLeftCorner.Y + iconSz);
-			irr::video::ITexture* attrTex = nullptr;
-			if(cd->type & TYPE_SPELL) attrTex = tIconSpell;
-			else if(cd->type & TYPE_TRAP) attrTex = tIconTrap;
-			else if(cd->attribute & ATTRIBUTE_EARTH) attrTex = tIconAttr[0];
-			else if(cd->attribute & ATTRIBUTE_WATER) attrTex = tIconAttr[1];
-			else if(cd->attribute & ATTRIBUTE_FIRE) attrTex = tIconAttr[2];
-			else if(cd->attribute & ATTRIBUTE_WIND) attrTex = tIconAttr[3];
-			else if(cd->attribute & ATTRIBUTE_LIGHT) attrTex = tIconAttr[4];
-			else if(cd->attribute & ATTRIBUTE_DARK) attrTex = tIconAttr[5];
-			else if(cd->attribute & ATTRIBUTE_DIVINE) attrTex = tIconAttr[6];
-			if(attrTex) {
-				const auto isz = attrTex->getOriginalSize();
-				driver->draw2DImage(attrTex, iRect, irr::core::recti(0, 0, isz.Width, isz.Height), 0, 0, true);
+		const bool isVi = CampaignMode::GetLanguage() == "vi";
+		if(showingcard == 0) {
+			// Idle Stone Tablet when no card is selected (replaces plain black void)
+			driver->draw2DRectangle(cardRect, irr::video::SColor(0xec1d1711), irr::video::SColor(0xec1d1711), irr::video::SColor(0xf40c0907), irr::video::SColor(0xf40c0907));
+			driver->draw2DRectangleOutline(cardRect, irr::video::SColor(0xffa67e30));
+			driver->draw2DRectangleOutline(irr::core::recti(cardRect.UpperLeftCorner.X + 2, cardRect.UpperLeftCorner.Y + 2, cardRect.LowerRightCorner.X - 2, cardRect.LowerRightCorner.Y - 2), irr::video::SColor(0x66e6bd64));
+			const int cy = (cardRect.UpperLeftCorner.Y + cardRect.LowerRightCorner.Y) / 2;
+			if(guiFont) {
+				const irr::core::recti tRc(cardRect.UpperLeftCorner.X + Scale(10), cy - Scale(28), cardRect.LowerRightCorner.X - Scale(10), cy);
+				guiFont->drawustring(L"CLASSIC GOAT PRO", tRc, irr::video::SColor(0xffe6c068), true, true, &tRc);
 			}
-			if((cd->type & TYPE_MONSTER) && tIconStar && stDataInfo && wcscmp(stDataInfo->getText(), L"")) {
-				const auto dPos = stDataInfo->getAbsolutePosition();
-				const irr::core::recti stRect(rightX, dPos.UpperLeftCorner.Y, rightX + iconSz, dPos.UpperLeftCorner.Y + iconSz);
-				const auto ssz = tIconStar->getOriginalSize();
-				driver->draw2DImage(tIconStar, stRect, irr::core::recti(0, 0, ssz.Width, ssz.Height), 0, 0, true);
+			if(textFont) {
+				const irr::core::recti hRc(cardRect.UpperLeftCorner.X + Scale(14), cy + Scale(4), cardRect.LowerRightCorner.X - Scale(14), cy + Scale(44));
+				textFont->drawustring(isVi ? L"Chạm 1 lá bài để xem chi tiết" : L"Tap a card to inspect details", hRc, irr::video::SColor(0xb8d4c4a8), true, true, &hRc);
 			}
+		} else {
+			// Full Lobby-Style Framed CardDetailPanel
+			auto cd = gDataManager->GetCardData(showingcard);
+			irr::video::SColor bgTop(0xf29c7b38), bgBot(0xf5382a0e), borderCol(0xfff2d388), headerBg(0xc4261c08), innerBorder(0x99f2d388), titleCol(0xfffff2cc), effectBg(0xdc181206);
+			if(showingcard == 10000000) {
+				bgTop = 0xf2254f91; bgBot = 0xf50c1933; borderCol = 0xff7bb5ff; headerBg = 0xc40a162e; innerBorder = 0x9982b9ff; titleCol = 0xffe0f0ff; effectBg = 0xdc081022;
+			} else if(showingcard == 10000010) {
+				bgTop = 0xf29e741c; bgBot = 0xf5362405; borderCol = 0xffffe078; headerBg = 0xc4261a04; innerBorder = 0x99ffe078; titleCol = 0xfffff4c2; effectBg = 0xdc181004;
+			} else if(showingcard == 10000020) {
+				bgTop = 0xf28f2222; bgBot = 0xf52e0808; borderCol = 0xffff8a8a; headerBg = 0xc4260808; innerBorder = 0x99ff8a8a; titleCol = 0xffffe0e0; effectBg = 0xdc180606;
+			} else if(cd) {
+				if(cd->type & TYPE_SPELL) {
+					bgTop = 0xf2166e5b; bgBot = 0xf5082922; borderCol = 0xff4fd9b8; headerBg = 0xc406221c; innerBorder = 0x9956e0be; titleCol = 0xffcafff2; effectBg = 0xdc061814;
+				} else if(cd->type & TYPE_TRAP) {
+					bgTop = 0xf287265c; bgBot = 0xf5330b22; borderCol = 0xffee7cbd; headerBg = 0xc428081b; innerBorder = 0x99ee7cbd; titleCol = 0xffffd6ee; effectBg = 0xdc1c0612;
+				} else if(cd->type & TYPE_FUSION) {
+					bgTop = 0xf2683b87; bgBot = 0xf5241133; borderCol = 0xffc792f2; headerBg = 0xc41c0c2a; innerBorder = 0x99c792f2; titleCol = 0xfff0dcff; effectBg = 0xdc140a1e;
+				} else if(cd->type & TYPE_RITUAL) {
+					bgTop = 0xf2325b99; bgBot = 0xf510213b; borderCol = 0xff84baff; headerBg = 0xc40c182e; innerBorder = 0x9984baff; titleCol = 0xffdbeeff; effectBg = 0xdc0a1222;
+				} else if(cd->type & TYPE_EFFECT) {
+					bgTop = 0xf28f4e22; bgBot = 0xf5331908; borderCol = 0xffeba66a; headerBg = 0xc4261206; innerBorder = 0x99eba66a; titleCol = 0xffffe7cc; effectBg = 0xdc180c05;
+				}
+			}
+
+			// Outer gradient card frame
+			driver->draw2DRectangle(cardRect, bgTop, bgTop, bgBot, bgBot);
+
+			// Rarity-based animated foil shimmer on frame background (B/A/S/SS/SSS)
+			const uint8_t tier = CampaignMode::GetCardTier(showingcard);
+			const irr::u32 nowMs = device->getTimer()->getTime();
+			irr::video::SColor tierCol(255, 138, 130, 118);
+			const wchar_t* tierLbl = L"C";
+			switch(tier) {
+			case 1: tierCol.set(255, 92, 184, 255); tierLbl = L"B"; break;
+			case 2: tierCol.set(255, 208, 130, 255); tierLbl = L"A"; break;
+			case 3: tierCol.set(255, 255, 224, 102); tierLbl = L"S"; break;
+			case 4: tierCol.set(255, 255, 107, 152); tierLbl = L"SS"; break;
+			case 5: {
+				const float a = static_cast<float>(nowMs % 2400) / 2400.0f * 6.28318f;
+				tierCol.set(255, static_cast<irr::u32>(175 + 80 * std::sin(a)), static_cast<irr::u32>(175 + 80 * std::sin(a + 2.094f)), static_cast<irr::u32>(175 + 80 * std::sin(a + 4.188f)));
+				tierLbl = L"SSS";
+				break;
+			}
+			default: break;
+			}
+			if(tier >= 1) {
+				const float phase = static_cast<float>(nowMs % 2800) / 2800.0f;
+				const int bandH = std::max(Scale(28), cardRect.getHeight() / 4);
+				const int sweepY = cardRect.UpperLeftCorner.Y - bandH + static_cast<int>((cardRect.getHeight() + bandH * 2) * phase);
+				const irr::core::recti sweepRc(
+					cardRect.UpperLeftCorner.X + 2,
+					std::max(cardRect.UpperLeftCorner.Y + 2, sweepY),
+					cardRect.LowerRightCorner.X - 2,
+					std::min(cardRect.LowerRightCorner.Y - 2, sweepY + bandH)
+				);
+				if(sweepRc.LowerRightCorner.Y > sweepRc.UpperLeftCorner.Y) {
+					const irr::u32 alpha = (tier >= 5) ? 54 : (tier == 4 ? 46 : (tier == 3 ? 38 : (tier == 2 ? 26 : 16)));
+					const irr::video::SColor sCol(alpha, tierCol.getRed(), tierCol.getGreen(), tierCol.getBlue());
+					driver->draw2DRectangle(sweepRc, irr::video::SColor(0, sCol.getRed(), sCol.getGreen(), sCol.getBlue()), irr::video::SColor(0, sCol.getRed(), sCol.getGreen(), sCol.getBlue()), sCol, sCol);
+				}
+			}
+
+			// 2px Outer Card Border (rainbow/tier pulse for S/SS/SSS)
+			const irr::video::SColor frameOutCol = (tier >= 4) ? tierCol : borderCol;
+			driver->draw2DRectangleOutline(cardRect, frameOutCol);
+			driver->draw2DRectangleOutline(irr::core::recti(cardRect.UpperLeftCorner.X + 1, cardRect.UpperLeftCorner.Y + 1, cardRect.LowerRightCorner.X - 1, cardRect.LowerRightCorner.Y - 1), frameOutCol);
+
+			const int pad = Scale(8);
+			const int innerL = cardRect.UpperLeftCorner.X + pad;
+			const int innerR = cardRect.LowerRightCorner.X - pad;
+			int curY = cardRect.UpperLeftCorner.Y + pad;
+
+			// 1. Framed Card Name Header
+			const int hdrH = Scale(32);
+			const irr::core::recti hdrRect(innerL, curY, innerR, curY + hdrH);
+			driver->draw2DRectangle(headerBg, hdrRect);
+			driver->draw2DRectangleOutline(hdrRect, innerBorder);
+
+			const int attrSz = Scale(22);
+			const irr::core::recti attrRect(hdrRect.LowerRightCorner.X - attrSz - Scale(5), curY + (hdrH - attrSz) / 2, hdrRect.LowerRightCorner.X - Scale(5), curY + (hdrH + attrSz) / 2);
+			if(cd) {
+				irr::video::ITexture* attrTex = nullptr;
+				if(cd->type & TYPE_SPELL) attrTex = tIconSpell;
+				else if(cd->type & TYPE_TRAP) attrTex = tIconTrap;
+				else if(cd->attribute & ATTRIBUTE_EARTH) attrTex = tIconAttr[0];
+				else if(cd->attribute & ATTRIBUTE_WATER) attrTex = tIconAttr[1];
+				else if(cd->attribute & ATTRIBUTE_FIRE) attrTex = tIconAttr[2];
+				else if(cd->attribute & ATTRIBUTE_WIND) attrTex = tIconAttr[3];
+				else if(cd->attribute & ATTRIBUTE_LIGHT) attrTex = tIconAttr[4];
+				else if(cd->attribute & ATTRIBUTE_DARK) attrTex = tIconAttr[5];
+				else if(cd->attribute & ATTRIBUTE_DIVINE) attrTex = tIconAttr[6];
+				if(attrTex) {
+					const auto isz = attrTex->getOriginalSize();
+					driver->draw2DImage(attrTex, attrRect, irr::core::recti(0, 0, isz.Width, isz.Height), 0, 0, true);
+				}
+			}
+			if(guiFont && stName && wcscmp(stName->getText(), L"")) {
+				const irr::core::recti nameRc(hdrRect.UpperLeftCorner.X + Scale(7), hdrRect.UpperLeftCorner.Y + Scale(2), attrRect.UpperLeftCorner.X - Scale(5), hdrRect.LowerRightCorner.Y - Scale(2));
+				guiFont->drawustring(stName->getText(), nameRc, titleCol, false, true, &nameRc);
+			}
+			curY += hdrH + Scale(5);
+
+			// 2. Quick Info Strip (Kind Tag on left | Level Star + Tier Badge on right)
+			const int stripH = Scale(24);
+			const irr::core::recti stripRect(innerL, curY, innerR, curY + stripH);
+			driver->draw2DRectangle(irr::video::SColor(0x78080706), stripRect);
+			driver->draw2DRectangleOutline(stripRect, innerBorder);
+
+			const int bw = Scale(tier >= 5 ? 32 : (tier == 4 ? 26 : 20));
+			const int bh = Scale(16);
+			const irr::core::recti bRect(stripRect.LowerRightCorner.X - bw - Scale(4), curY + (stripH - bh) / 2, stripRect.LowerRightCorner.X - Scale(4), curY + (stripH + bh) / 2);
+			driver->draw2DRectangle(irr::video::SColor(235, 18, 14, 10), bRect);
+			driver->draw2DRectangleOutline(bRect, tierCol);
+			if(adFont)
+				adFont->drawustring(tierLbl, bRect, tierCol, true, true, &bRect);
+
+			int rightEdge = bRect.UpperLeftCorner.X - Scale(6);
+			const bool isMonster = cd && ((cd->type & TYPE_MONSTER) != 0);
+			if(isMonster) {
+				const std::wstring lvStr = epro::format(L"{}", cd->level);
+				const int lvTextW = Scale(16);
+				const int starSz = Scale(14);
+				const irr::core::recti lvTxtRc(rightEdge - lvTextW, curY, rightEdge, curY + stripH);
+				if(adFont)
+					adFont->drawustring(lvStr.c_str(), lvTxtRc, irr::video::SColor(0xffffe47a), false, true, &lvTxtRc);
+				const irr::core::recti starRc(lvTxtRc.UpperLeftCorner.X - starSz - Scale(2), curY + (stripH - starSz) / 2, lvTxtRc.UpperLeftCorner.X - Scale(2), curY + (stripH + starSz) / 2);
+				if(tIconStar) {
+					const auto ssz = tIconStar->getOriginalSize();
+					driver->draw2DImage(tIconStar, starRc, irr::core::recti(0, 0, ssz.Width, ssz.Height), 0, 0, true);
+				}
+				rightEdge = starRc.UpperLeftCorner.X - Scale(6);
+			}
+			if(cd && textFont) {
+				std::wstring kindStr;
+				if(isMonster) {
+					kindStr = gDataManager->FormatRace(cd->race);
+					if(cd->type & TYPE_FUSION) kindStr += isVi ? L" • Dung Hợp" : L" • Fusion";
+					else if(cd->type & TYPE_RITUAL) kindStr += isVi ? L" • Nghi Lễ" : L" • Ritual";
+					else if(cd->type & TYPE_EFFECT) kindStr += isVi ? L" • Hiệu Ứng" : L" • Effect";
+					else kindStr += isVi ? L" • Thường" : L" • Normal";
+				} else {
+					kindStr = gDataManager->FormatType(cd->type);
+				}
+				const irr::core::recti kindRc(stripRect.UpperLeftCorner.X + Scale(6), curY, rightEdge, curY + stripH);
+				textFont->drawustring(kindStr.c_str(), kindRc, irr::video::SColor(0xfff5ecd8), false, true, &kindRc);
+			}
+			curY += stripH + Scale(6);
+
+			// 3. Framed Artwork Box with Side ATK (Left) and Side DEF (Right) for Monsters
+			const int artBoxH = Scale(126);
+			const irr::core::recti artBoxRc(innerL, curY, innerR, curY + artBoxH);
+			driver->draw2DRectangle(irr::video::SColor(0x960a0806), artBoxRc);
+			driver->draw2DRectangleOutline(artBoxRc, innerBorder);
+
+			const int artSize = Scale(112);
+			const int artCX = (artBoxRc.UpperLeftCorner.X + artBoxRc.LowerRightCorner.X) / 2;
+			const int artCY = (artBoxRc.UpperLeftCorner.Y + artBoxRc.LowerRightCorner.Y) / 2;
+			const irr::core::recti artRect(artCX - artSize / 2, artCY - artSize / 2, artCX + artSize / 2, artCY + artSize / 2);
+
+			auto* artTex = imageManager.GetTextureCard(showingcard, imgType::ART);
+			if(artTex) {
+				const auto tsz = artTex->getOriginalSize();
+				const irr::core::recti srcCrop(static_cast<irr::s32>(tsz.Width * 0.125f), static_cast<irr::s32>(tsz.Height * 0.185f),
+											   static_cast<irr::s32>(tsz.Width * 0.875f), static_cast<irr::s32>(tsz.Height * 0.695f));
+				driver->draw2DImage(artTex, artRect, srcCrop, 0, 0, true);
+			}
+			driver->draw2DRectangleOutline(artRect, tierCol);
+			driver->draw2DRectangleOutline(irr::core::recti(artRect.UpperLeftCorner.X + 1, artRect.UpperLeftCorner.Y + 1, artRect.LowerRightCorner.X - 1, artRect.LowerRightCorner.Y - 1), tierCol);
+
+			if(isMonster) {
+				const int statPad = Scale(5);
+				const int statH = Scale(54);
+				const int statTop = artCY - statH / 2;
+				const irr::core::recti atkBox(artBoxRc.UpperLeftCorner.X + statPad, statTop, artRect.UpperLeftCorner.X - statPad, statTop + statH);
+				const irr::core::recti defBox(artRect.LowerRightCorner.X + statPad, statTop, artBoxRc.LowerRightCorner.X - statPad, statTop + statH);
+
+				// Left: ATK Box
+				driver->draw2DRectangle(irr::video::SColor(0x28ffd25f), atkBox);
+				driver->draw2DRectangleOutline(atkBox, irr::video::SColor(0x66ffd76e));
+				if(adFont) {
+					const irr::core::recti aLbl(atkBox.UpperLeftCorner.X, atkBox.UpperLeftCorner.Y + Scale(6), atkBox.LowerRightCorner.X, atkBox.UpperLeftCorner.Y + Scale(22));
+					adFont->drawustring(L"ATK", aLbl, irr::video::SColor(0xffe6c57a), true, true, &aLbl);
+				}
+				if(guiFont) {
+					const std::wstring atkStr = (cd->attack < 0) ? L"?" : epro::format(L"{}", cd->attack);
+					const irr::core::recti aVal(atkBox.UpperLeftCorner.X, atkBox.UpperLeftCorner.Y + Scale(22), atkBox.LowerRightCorner.X, atkBox.LowerRightCorner.Y - Scale(4));
+					guiFont->drawustring(atkStr.c_str(), aVal, irr::video::SColor(0xffffe47a), true, true, &aVal);
+				}
+
+				// Right: DEF Box
+				driver->draw2DRectangle(irr::video::SColor(0x2873c3ff), defBox);
+				driver->draw2DRectangleOutline(defBox, irr::video::SColor(0x6687cdff));
+				if(adFont) {
+					const irr::core::recti dLbl(defBox.UpperLeftCorner.X, defBox.UpperLeftCorner.Y + Scale(6), defBox.LowerRightCorner.X, defBox.UpperLeftCorner.Y + Scale(22));
+					adFont->drawustring(L"DEF", dLbl, irr::video::SColor(0xff9ed2f7), true, true, &dLbl);
+				}
+				if(guiFont) {
+					const std::wstring defStr = (cd->defense < 0) ? L"?" : epro::format(L"{}", cd->defense);
+					const irr::core::recti dVal(defBox.UpperLeftCorner.X, defBox.UpperLeftCorner.Y + Scale(22), defBox.LowerRightCorner.X, defBox.LowerRightCorner.Y - Scale(4));
+					guiFont->drawustring(defStr.c_str(), dVal, irr::video::SColor(0xffbde4ff), true, true, &dVal);
+				}
+			}
+			curY += artBoxH + Scale(6);
+
+			// 4. Effect Description Box (Maximum vertical room)
+			const irr::core::recti effBox(innerL, curY, innerR, cardRect.LowerRightCorner.Y - pad);
+			driver->draw2DRectangle(effectBg, effBox);
+			driver->draw2DRectangleOutline(effBox, innerBorder);
+			stText->draw();
 		}
 	}
 	if(CampaignMode::IsActive() && dInfo.isInDuel && btnPause && btnPause->isVisible()) {
 		const auto pr = btnPause->getAbsolutePosition();
+		driver->draw2DRectangle(pr, irr::video::SColor(0xee2e2214), irr::video::SColor(0xee2e2214), irr::video::SColor(0xf4130e09), irr::video::SColor(0xf4130e09));
+		driver->draw2DRectangleOutline(pr, irr::video::SColor(0xffe0b858));
+		driver->draw2DRectangleOutline(irr::core::recti(pr.UpperLeftCorner.X + 1, pr.UpperLeftCorner.Y + 1, pr.LowerRightCorner.X - 1, pr.LowerRightCorner.Y - 1), irr::video::SColor(0x66ffe89a));
 		const int cx = (pr.UpperLeftCorner.X + pr.LowerRightCorner.X) / 2;
 		const int cy = (pr.UpperLeftCorner.Y + pr.LowerRightCorner.Y) / 2;
 		const int bw = std::max(2, Scale(4));
 		const int bh = std::max(6, Scale(9));
 		const int gap = std::max(2, Scale(3));
-		driver->draw2DRectangle(irr::video::SColor(0xffffdc6e), irr::core::recti(cx - gap - bw, cy - bh, cx - gap, cy + bh));
-		driver->draw2DRectangle(irr::video::SColor(0xffffdc6e), irr::core::recti(cx + gap, cy - bh, cx + gap + bw, cy + bh));
+		driver->draw2DRectangle(irr::video::SColor(0xffffe278), irr::core::recti(cx - gap - bw, cy - bh, cx - gap, cy + bh));
+		driver->draw2DRectangle(irr::video::SColor(0xffffe278), irr::core::recti(cx + gap, cy - bh, cx + gap + bw, cy + bh));
 	}
 	const bool inCustomDuel = (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel;
 	if(inCustomDuel && wPhase && wPhase->isVisible()) {
@@ -990,49 +1149,54 @@ void Game::DrawGUI() {
 			const bool isActivePhase = isVis && !isShuffle && !pb->isEnabled();
 			const bool isClickable = isVis && (isShuffle || pb->isEnabled());
 
-			irr::video::SColor fillCol, outerBorder, innerBorder, textCol;
+			irr::video::SColor fillTop, fillBot, outerBorder, innerBorder, textCol;
 			if(isMyTurn || isShuffle) {
-				// Ocean Blue theme (Player turn + Shuffle)
+				// Pharaoh Gold & Obsidian Stone theme (matches Lobby & Mat!)
 				if(isActivePhase) {
-					fillCol = 0xf5134b8e;
-					outerBorder = 0xff70d0ff;
-					innerBorder = 0xff2b87cc;
-					textCol = 0xffffffff;
+					fillTop = 0xfae8bc4e;
+					fillBot = 0xfa9c6e18;
+					outerBorder = 0xfffff2a8;
+					innerBorder = 0xffd4a030;
+					textCol = 0xff160f04;
 				} else if(isClickable) {
-					fillCol = 0xeb0d2c54;
-					outerBorder = 0xff49a3ea;
-					innerBorder = 0xff1f5a8c;
-					textCol = 0xffdff2ff;
+					fillTop = 0xf0302418;
+					fillBot = 0xf216110b;
+					outerBorder = 0xffd6ad54;
+					innerBorder = 0x77ffe28a;
+					textCol = 0xfff5e8cc;
 				} else {
-					// Always visible, dimmed when inactive/unavailable
-					fillCol = 0x620c1828;
-					outerBorder = 0x5c427aa8;
-					innerBorder = 0x42204060;
-					textCol = 0x6ac0d4e8;
+					fillTop = 0x7016110c;
+					fillBot = 0x700c0907;
+					outerBorder = 0x667a5c28;
+					innerBorder = 0x403c2c14;
+					textCol = 0x7ac4b496;
 				}
 			} else {
-				// Crimson Red theme (Opponent turn)
+				// Crimson Ruby theme (Opponent turn)
 				if(isActivePhase) {
-					fillCol = 0xf58e1824;
-					outerBorder = 0xffff7a7a;
-					innerBorder = 0xffc93434;
+					fillTop = 0xfac42b3c;
+					fillBot = 0xfa6e121c;
+					outerBorder = 0xffff96a0;
+					innerBorder = 0xffd94452;
 					textCol = 0xffffffff;
 				} else if(isClickable) {
-					fillCol = 0xeb4a1018;
-					outerBorder = 0xffde5454;
+					fillTop = 0xeb4a141c;
+					fillBot = 0xeb24090d;
+					outerBorder = 0xffde5c64;
 					innerBorder = 0xff7a2228;
-					textCol = 0xffffdede;
+					textCol = 0xffffe0e0;
 				} else {
-					fillCol = 0x62260c10;
+					fillTop = 0x62260c10;
+					fillBot = 0x62140608;
 					outerBorder = 0x5ca84248;
 					innerBorder = 0x425c1c20;
 					textCol = 0x6ae8c0c0;
 				}
 			}
 
-			driver->draw2DRectangle(fillCol, brc);
+			driver->draw2DRectangle(brc, fillTop, fillTop, fillBot, fillBot);
 			if(isActivePhase) {
-				driver->draw2DRectangle(irr::video::SColor(0x3affffff), irr::core::recti(brc.UpperLeftCorner.X + 2, brc.UpperLeftCorner.Y + 2, brc.LowerRightCorner.X - 2, brc.UpperLeftCorner.Y + std::max(3, brc.getHeight() / 3)));
+				driver->draw2DRectangle(irr::video::SColor(0x38ffffff), irr::core::recti(brc.UpperLeftCorner.X + 2, brc.UpperLeftCorner.Y + 2, brc.LowerRightCorner.X - 2, brc.UpperLeftCorner.Y + std::max(3, brc.getHeight() / 3)));
 			}
 			driver->draw2DRectangleOutline(brc, outerBorder);
 			driver->draw2DRectangleOutline(irr::core::recti(brc.UpperLeftCorner.X + 1, brc.UpperLeftCorner.Y + 1, brc.LowerRightCorner.X - 1, brc.LowerRightCorner.Y - 1), innerBorder);
@@ -1057,25 +1221,95 @@ void Game::DrawGUI() {
 		}
 	}
 	const bool cmdVisible = CampaignMode::IsActive() && dInfo.isInDuel && wCmdMenu && wCmdMenu->isVisible() && showingcard != 0;
+	if(CampaignMode::IsActive() && !dInfo.isInDuel && guiFont) {
+		const bool isVi = CampaignMode::GetLanguage() == "vi";
+		const auto scrSz = driver->getScreenSize();
+		const int w = static_cast<int>(scrSz.Width);
+		const int h = static_cast<int>(scrSz.Height);
+		const int boxW = std::min(w - Scale(40), Scale(420));
+		const int boxH = Scale(78);
+		const int bx = (w - boxW) / 2;
+		const int by = h - boxH - Scale(34);
+		const irr::core::recti loadBox(bx, by, bx + boxW, by + boxH);
+		driver->draw2DRectangle(loadBox, irr::video::SColor(0xe61c150e), irr::video::SColor(0xe61c150e), irr::video::SColor(0xf20e0a07), irr::video::SColor(0xf20e0a07));
+		driver->draw2DRectangleOutline(loadBox, irr::video::SColor(0xffe0b858));
+		driver->draw2DRectangleOutline(irr::core::recti(bx + 1, by + 1, bx + boxW - 1, by + boxH - 1), irr::video::SColor(0x66ffe89a));
+		const irr::core::recti titleRc(bx + Scale(12), by + Scale(10), bx + boxW - Scale(12), by + Scale(38));
+		guiFont->drawustring(isVi ? L"ĐANG TRIỆU HỒI ĐẤU TRƯỜNG..." : L"SUMMONING DUEL ARENA...", titleRc, irr::video::SColor(0xffffe47a), true, true, &titleRc);
+
+		// Animated sliding gold progress bar
+		const int barPad = Scale(24);
+		const int barH = Scale(10);
+		const int barY = by + Scale(48);
+		const irr::core::recti trackRc(bx + barPad, barY, bx + boxW - barPad, barY + barH);
+		driver->draw2DRectangle(irr::video::SColor(0xff0b0806), trackRc);
+		driver->draw2DRectangleOutline(trackRc, irr::video::SColor(0xff9c7830));
+		const int trackW = trackRc.getWidth() - 4;
+		const int segW = std::max(Scale(44), trackW / 3);
+		const float t = static_cast<float>(device->getTimer()->getTime() % 1400) / 1400.0f;
+		const int segX = trackRc.UpperLeftCorner.X + 2 + static_cast<int>((trackW + segW) * t) - segW;
+		const irr::core::recti fillRc(
+			std::max(trackRc.UpperLeftCorner.X + 2, segX),
+			trackRc.UpperLeftCorner.Y + 2,
+			std::min(trackRc.LowerRightCorner.X - 2, segX + segW),
+			trackRc.LowerRightCorner.Y - 2
+		);
+		if(fillRc.LowerRightCorner.X > fillRc.UpperLeftCorner.X) {
+			driver->draw2DRectangle(fillRc, irr::video::SColor(0xffffe680), irr::video::SColor(0xfff0b838), irr::video::SColor(0xffb87e1c), irr::video::SColor(0xff9c6812));
+		}
+	}
 	if(inCustomDuel && (anyModalVisible || cmdVisible)) {
 		driver->draw2DRectangle(irr::video::SColor(0x66000000), Resize(302, 0, 1024, 640));
 	}
+	auto drawStyledActionBtn = [&](irr::gui::IGUIButton* b, int styleKind) {
+		// styleKind: 0 = stone, 1 = primary gold, 2 = danger red
+		if(!b || !b->isVisible())
+			return;
+		const auto brc = b->getAbsolutePosition();
+		irr::video::SColor topC(0xf234281b), botC(0xf518120c), outB(0xffc99e44), inB(0x66ffe28a), txtC(0xfff5e8cc);
+		if(styleKind == 1) {
+			topC = 0xfae6b94c; botC = 0xfa966916; outB = 0xfffff0a6; inB = 0x99ffffff; txtC = 0xff160f04;
+		} else if(styleKind == 2) {
+			topC = 0xf27a202c; botC = 0xf53d0d14; outB = 0xffe86474; inB = 0x66ffb0b8; txtC = 0xffffe6e8;
+		}
+		driver->draw2DRectangle(brc, topC, topC, botC, botC);
+		driver->draw2DRectangleOutline(brc, outB);
+		driver->draw2DRectangleOutline(irr::core::recti(brc.UpperLeftCorner.X + 1, brc.UpperLeftCorner.Y + 1, brc.LowerRightCorner.X - 1, brc.LowerRightCorner.Y - 1), inB);
+		if(guiFont && b->getText() && wcscmp(b->getText(), L"")) {
+			guiFont->drawustring(b->getText(), brc, txtC, true, true, &brc);
+		}
+	};
 	if(inCustomDuel && anyModalVisible) {
 		for(auto* mw : modalWins) {
 			if(!mw || !mw->isVisible())
 				continue;
 			const auto mrc = mw->getAbsolutePosition();
-			driver->draw2DRectangle(irr::video::SColor(0xf2100c09), mrc);
-			const int hdrH = std::min(mrc.getHeight(), Scale(mw == wHand ? 34 : 26));
-			driver->draw2DRectangle(irr::video::SColor(0xf0281c10), irr::core::recti(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH));
-			driver->draw2DRectangle(irr::video::SColor(0xff9c7830), irr::core::recti(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y + hdrH - 1, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH));
-			driver->draw2DRectangleOutline(mrc, irr::video::SColor(0xffd6ad54));
+			driver->draw2DRectangle(mrc, irr::video::SColor(0xf41e1710), irr::video::SColor(0xf41e1710), irr::video::SColor(0xf80e0b08), irr::video::SColor(0xf80e0b08));
+			const int hdrH = std::min(mrc.getHeight(), Scale(mw == wHand || mw == wPauseMenu ? 34 : 26));
+			const irr::core::recti hdrRect(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH);
+			driver->draw2DRectangle(hdrRect, irr::video::SColor(0xf5422e14), irr::video::SColor(0xf5422e14), irr::video::SColor(0xf5261a0c), irr::video::SColor(0xf5261a0c));
+			driver->draw2DRectangle(irr::video::SColor(0xffd6ad54), irr::core::recti(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y + hdrH - 1, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH));
+			driver->draw2DRectangleOutline(mrc, irr::video::SColor(0xffe6bd64));
 			driver->draw2DRectangleOutline(irr::core::recti(mrc.UpperLeftCorner.X + 1, mrc.UpperLeftCorner.Y + 1, mrc.LowerRightCorner.X - 1, mrc.LowerRightCorner.Y - 1), irr::video::SColor(0xff7a5c24));
+			if(mw == wPauseMenu) {
+				if(guiFont) {
+					const bool isVi = CampaignMode::GetLanguage() == "vi";
+					guiFont->drawustring(isVi ? L"TẠM DỪNG TRẬN ĐẤU" : L"DUEL PAUSED", hdrRect, irr::video::SColor(0xffffe68a), true, true, &hdrRect);
+				}
+				drawStyledActionBtn(btnPauseResume, 1);
+				drawStyledActionBtn(btnPauseSettings, 0);
+				drawStyledActionBtn(btnPauseSurrender, 2);
+				continue;
+			}
 			mw->draw();
+			if(mw == wQuery) {
+				drawStyledActionBtn(btnYes, 1);
+				drawStyledActionBtn(btnNo, 0);
+			}
 			if(mw == wHand && guiFont) {
 				const bool isVi = CampaignMode::GetLanguage() == "vi";
-				const irr::core::recti hdrRect(mrc.UpperLeftCorner.X + Scale(8), mrc.UpperLeftCorner.Y + Scale(2), mrc.LowerRightCorner.X - Scale(8), mrc.UpperLeftCorner.Y + hdrH - Scale(2));
-				guiFont->drawustring(isVi ? L"OẲN TÙ TÌ — CHỌN NƯỚC ĐI" : L"ROCK PAPER SCISSORS", hdrRect, irr::video::SColor(0xffffe07a), true, true, &hdrRect);
+				const irr::core::recti handHdr(mrc.UpperLeftCorner.X + Scale(8), mrc.UpperLeftCorner.Y + Scale(2), mrc.LowerRightCorner.X - Scale(8), mrc.UpperLeftCorner.Y + hdrH - Scale(2));
+				guiFont->drawustring(isVi ? L"OẲN TÙ TÌ — CHỌN NƯỚC ĐI" : L"ROCK PAPER SCISSORS", handHdr, irr::video::SColor(0xffffe07a), true, true, &handHdr);
 				const wchar_t* rpsLabels[3] = {
 					isVi ? L"Kéo" : L"Scissors",
 					isVi ? L"Búa" : L"Rock",
@@ -1107,20 +1341,20 @@ void Game::DrawGUI() {
 	if(cmdVisible) {
 		const auto popRect = wCmdMenu->getAbsolutePosition();
 		auto cd = gDataManager->GetCardData(showingcard);
-		irr::video::SColor hdrTint(0xf0483312);
+		irr::video::SColor hdrTint(0xf5483312);
 		irr::video::SColor cardBorderCol(0xffd6ad54);
 		if(cd) {
-			if(cd->type & TYPE_SPELL) { hdrTint = 0xf00f4636; cardBorderCol = 0xff4ae0b4; }
-			else if(cd->type & TYPE_TRAP) { hdrTint = 0xf04e1435; cardBorderCol = 0xffea6bb2; }
-			else if(cd->type & TYPE_FUSION) { hdrTint = 0xf03a1c56; cardBorderCol = 0xffb87aff; }
-			else if(cd->type & TYPE_RITUAL) { hdrTint = 0xf016355c; cardBorderCol = 0xff6cb4ff; }
-			else if(cd->type & TYPE_EFFECT) { hdrTint = 0xf0542710; cardBorderCol = 0xfff0924a; }
+			if(cd->type & TYPE_SPELL) { hdrTint = 0xf50f4636; cardBorderCol = 0xff4ae0b4; }
+			else if(cd->type & TYPE_TRAP) { hdrTint = 0xf54e1435; cardBorderCol = 0xffea6bb2; }
+			else if(cd->type & TYPE_FUSION) { hdrTint = 0xf53a1c56; cardBorderCol = 0xffb87aff; }
+			else if(cd->type & TYPE_RITUAL) { hdrTint = 0xf516355c; cardBorderCol = 0xff6cb4ff; }
+			else if(cd->type & TYPE_EFFECT) { hdrTint = 0xf5542710; cardBorderCol = 0xfff0924a; }
 		}
-		driver->draw2DRectangle(irr::video::SColor(0xf4100c09), popRect);
+		driver->draw2DRectangle(popRect, irr::video::SColor(0xf41e1710), irr::video::SColor(0xf41e1710), irr::video::SColor(0xf80e0b08), irr::video::SColor(0xf80e0b08));
 		const int hdrH = std::max(Scale(32), popRect.getHeight() - Scale(68));
 		const irr::core::recti hdrRect(popRect.UpperLeftCorner.X, popRect.UpperLeftCorner.Y, popRect.LowerRightCorner.X, popRect.UpperLeftCorner.Y + hdrH);
 		driver->draw2DRectangle(hdrTint, hdrRect);
-		driver->draw2DRectangle(irr::video::SColor(0xff9c7830), irr::core::recti(popRect.UpperLeftCorner.X, hdrRect.LowerRightCorner.Y - 1, popRect.LowerRightCorner.X, hdrRect.LowerRightCorner.Y));
+		driver->draw2DRectangle(irr::video::SColor(0xffd6ad54), irr::core::recti(popRect.UpperLeftCorner.X, hdrRect.LowerRightCorner.Y - 1, popRect.LowerRightCorner.X, hdrRect.LowerRightCorner.Y));
 		driver->draw2DRectangleOutline(popRect, cardBorderCol);
 		driver->draw2DRectangleOutline(irr::core::recti(popRect.UpperLeftCorner.X + 1, popRect.UpperLeftCorner.Y + 1, popRect.LowerRightCorner.X - 1, popRect.LowerRightCorner.Y - 1), irr::video::SColor(0xffd6ad54));
 
@@ -1135,8 +1369,10 @@ void Game::DrawGUI() {
 			btnReset, btnCmdClose
 		};
 		for(auto* b : btns) {
-			if(b && b->isVisible())
-				b->draw();
+			if(!b || !b->isVisible())
+				continue;
+			const int stKind = (b == btnSummon || b == btnSPSummon || b == btnActivate || b == btnAttack || b == btnOperation) ? 1 : (b == btnCmdClose ? 2 : 0);
+			drawStyledActionBtn(b, stKind);
 		}
 	}
 }
@@ -1254,20 +1490,67 @@ void Game::DrawSpec() {
 			if(1 <= showcardcode && showcardcode <= 14) {
 				lstr = gDataManager->GetSysString(1700 + showcardcode);
 			}
-			auto pos = lpcFont->getDimensionustring(lstr);
+			// Smooth feathered ribbon centered vertically & horizontally over the duel field
+			const int fieldL = ResizeX(302);
+			const int fieldR = ResizeX(1024);
+			const int fieldW = fieldR - fieldL;
+			const int centerY = ResizeY(318);
+			const int ribH = std::max(Scale(48), static_cast<int>(lpcFont->getDimensionustring(lstr).Height) + Scale(18));
+			const int ribTop = centerY - ribH / 2;
+			const int ribBot = centerY + ribH / 2;
+
+			float aNorm = 1.0f;
+			int slideX = 0;
 			if(showcardp < 10.0f) {
-				int alpha = ((int)std::round(showcardp) * 25) << 24;
-				DrawShadowText(lpcFont, lstr, ResizePhaseHint(661 - (9 - showcardp) * 40, 291, 960, 370, pos.Width), Resize(-1, -1, 0, 0), alpha | 0xffffff, alpha);
+				aNorm = std::clamp(showcardp / 10.0f, 0.0f, 1.0f);
+				slideX = static_cast<int>(-(1.0f - aNorm) * Scale(60));
 			} else if(showcardp < showcarddif) {
-				DrawShadowText(lpcFont, lstr, ResizePhaseHint(661, 291, 960, 370, pos.Width), Resize(-1, -1, 0, 0), 0xffffffff);
-				if(dInfo.vic_string.size() && (showcardcode == 1 || showcardcode == 2)) {
-					auto a = (291 + pos.Height + 2);
-					driver->draw2DRectangle(0xa0000000, Resize(540, a, 790, a + 20));
-					DrawShadowText(guiFont, dInfo.vic_string, Resize(492, a + 1, 840, a + 20), Resize(-2, -1, 0, 0), 0xffffffff, 0xff000000, true, true);
-				}
+				aNorm = 1.0f;
+				slideX = 0;
 			} else if(showcardp < showcarddif + 10.0f) {
-				int alpha = (int)std::round((((showcarddif + 10.0f - showcardp) * 25.0f) / 1000.0f) * (float)delta_time) << 24;
-				DrawShadowText(lpcFont, lstr, ResizePhaseHint(661 + (showcardp - showcarddif) * 40, 291, 960, 370, pos.Width), Resize(-1, -1, 0, 0), alpha | 0xffffff, alpha);
+				aNorm = std::clamp((showcarddif + 10.0f - showcardp) / 10.0f, 0.0f, 1.0f);
+				slideX = static_cast<int>((1.0f - aNorm) * Scale(60));
+			} else {
+				aNorm = 0.0f;
+			}
+
+			if(aNorm > 0.01f) {
+				const irr::u32 bgA = static_cast<irr::u32>(aNorm * 215.0f);
+				const irr::u32 bdA = static_cast<irr::u32>(aNorm * 235.0f);
+				const irr::u32 txtA = static_cast<irr::u32>(aNorm * 255.0f);
+				const int fadeW = fieldW / 5;
+				const int midL = fieldL + fadeW;
+				const int midR = fieldR - fadeW;
+				const irr::video::SColor cTrans(0, 14, 10, 7);
+				const irr::video::SColor cDark(bgA, 18, 13, 9);
+				const irr::video::SColor gTrans(0, 236, 194, 96);
+				const irr::video::SColor gLine(bdA, 240, 198, 98);
+
+				// Feathered dark backdrop (left fade -> solid center -> right fade)
+				driver->draw2DRectangle(irr::core::recti(fieldL, ribTop, midL, ribBot), cTrans, cDark, cTrans, cDark);
+				driver->draw2DRectangle(cDark, irr::core::recti(midL, ribTop, midR, ribBot));
+				driver->draw2DRectangle(irr::core::recti(midR, ribTop, fieldR, ribBot), cDark, cTrans, cDark, cTrans);
+
+				// Top & bottom feathered gold trim lines
+				driver->draw2DRectangle(irr::core::recti(fieldL, ribTop, midL, ribTop + 2), gTrans, gLine, gTrans, gLine);
+				driver->draw2DRectangle(gLine, irr::core::recti(midL, ribTop, midR, ribTop + 2));
+				driver->draw2DRectangle(irr::core::recti(midR, ribTop, fieldR, ribTop + 2), gLine, gTrans, gLine, gTrans);
+
+				driver->draw2DRectangle(irr::core::recti(fieldL, ribBot - 2, midL, ribBot), gTrans, gLine, gTrans, gLine);
+				driver->draw2DRectangle(gLine, irr::core::recti(midL, ribBot - 2, midR, ribBot));
+				driver->draw2DRectangle(irr::core::recti(midR, ribBot - 2, fieldR, ribBot), gLine, gTrans, gLine, gTrans);
+
+				// Centered Phase Text with deep shadow
+				const irr::core::recti txtRc(fieldL + slideX, ribTop, fieldR + slideX, ribBot);
+				const irr::core::recti shdRc(txtRc.UpperLeftCorner.X + 2, txtRc.UpperLeftCorner.Y + 2, txtRc.LowerRightCorner.X + 2, txtRc.LowerRightCorner.Y + 2);
+				lpcFont->drawustring(lstr, shdRc, irr::video::SColor(txtA, 0, 0, 0), true, true, &txtRc);
+				lpcFont->drawustring(lstr, txtRc, irr::video::SColor(txtA, 255, 234, 148), true, true, &txtRc);
+
+				if(showcardp >= 10.0f && showcardp < showcarddif && dInfo.vic_string.size() && (showcardcode == 1 || showcardcode == 2)) {
+					const irr::core::recti vicRc(fieldL + fadeW, ribBot + Scale(4), fieldR - fadeW, ribBot + Scale(26));
+					driver->draw2DRectangle(0xb0000000, vicRc);
+					DrawShadowText(guiFont, dInfo.vic_string, vicRc, Resize(-1, -1, 0, 0), 0xffffffff, 0xff000000, true, true);
+				}
 			}
 			showcardp += std::min(((float)delta_time * 60.0f / 1000.0f), showcarddif - showcardp);
 			break;
