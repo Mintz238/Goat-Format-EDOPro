@@ -144,15 +144,29 @@ Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại đ
 
 ## 6. Cầu nối Java (bước 5)
 
-- `launchDuel` nhận thêm `mode:"journey"`, `variants[]`, `botDeckIds`, `playerLp`, `botLp`, `playerLpCap`.
-  Khi có `mode:"journey"`:
-  - Ghi bot deck ra file `.ydk` (không dùng file có sẵn trong `bot_decks/`).
-  - Sinh `goatDir/journey/run.cdb` bằng `android.database.sqlite`, chép bảng `datas` và `texts`
-    từ DB đang dùng.
-  - Sinh `goatDir/journey/script/c<mã>.lua`. Xóa thư mục cũ trước khi ghi.
-  - Đặt `no_check_deck=true` và `auto_save_replay=false`. Replay cần `run.cdb` của đúng trận đó,
-    nên sẽ không xem lại được.
+`launchDuel` với `mode:"journey"` (đã làm ở 5a, `GoatLobbyActivity.prepareJourneyDuel`):
+
+```json
+{ "mode": "journey", "mainIds": [1900000001, 1900000001, 55144522, ...], "extraIds": [],
+  "variants": [ { "code": 1900000001, "base": 5053103,
+                  "mods": [["power", 500]], "lines": ["MODIFY: Might — +500 ATK."] } ],
+  "botDeckIds": { "main": [...], "extra": [...] },
+  "playerLp": 8000, "botLp": 3000, "playerLpCap": 8000 }
+```
+- **Trang web gán mã biến thể** (1900000001, 1900000002...) vì nó dựng danh sách deck của cả hai bên.
+  Java kiểm tra mã > 1_900_000_000 và mã gốc tồn tại, sai thì báo trận lỗi (`winner: surrender`).
+- **Trang web viết sẵn các dòng `MODIFY:`** (theo ngôn ngữ đang dùng, từ `modifiers.json`).
+  Java không đọc `data/journey/` (thư mục này không có trên máy).
+- Java xóa rồi ghi lại `goatDir/journey/`:
+  - `bot.ydk` từ `botDeckIds` (không dùng file trong `bot_decks/`).
+  - `run.cdb`: `ATTACH` `cards_{lang}.cdb`, tạo bảng `datas`/`texts` bằng đúng câu `CREATE` của DB gốc,
+    chép dòng gốc rồi đổi `id`/`alias`. `power`/`armor` cộng vào ATK/DEF (bỏ qua ATK/DEF `?`),
+    `lighten` trừ byte thấp của `level` (tối thiểu 1). Các dòng `lines` nối vào cuối `desc`.
+  - `script/c<mã>.lua` như mục 4.3.
+- Đặt `no_check_deck=true`, `auto_save_replay=false`, `extra_cdb`, `extra_script_dir`.
+  Replay cần `run.cdb` của đúng trận đó, nên sẽ không xem lại được.
 - `duel_result.json` đã có `player_lp`. React dùng giá trị này để mang LP sang trận sau.
+- Thử từ máy tính: `python tools/goat_debug.py journeyduel <payload.json>` (xem `docs/debug/DEBUG_BRIDGE.md`).
 
 ## 7. Logic run và lưu (bước 6)
 

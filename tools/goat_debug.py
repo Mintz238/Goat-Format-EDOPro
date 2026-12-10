@@ -364,6 +364,22 @@ def cmd_testduel(a):
         payload["extraCdb"] = a.extra_cdb
     if a.extra_script_dir:
         payload["extraScriptDir"] = a.extra_script_dir
+    launch_and_wait(payload)
+
+
+def cmd_journeyduel(a):
+    """Starts a Journey duel: the lobby builds run.cdb, variant scripts and the bot deck itself."""
+    with open(a.payload, encoding="utf-8") as f:
+        payload = json.load(f)
+    payload.setdefault("playerName", "Debug")
+    payload.setdefault("botName", "Debug Bot")
+    payload.setdefault("botAi", "GoatControl")
+    payload.setdefault("language", a.lang)
+    payload["mode"] = "journey"
+    launch_and_wait(payload)
+
+
+def launch_and_wait(payload):
     print(lobby("launch " + json.dumps(payload)))
     for _ in range(60):
         time.sleep(1)
@@ -674,6 +690,9 @@ def main():
     p.add_argument("--lp", type=int); p.add_argument("--bot-lp", type=int); p.add_argument("--lp-cap", type=int)
     p.add_argument("--no-check", action="store_true", default=True)
     p.add_argument("--extra-cdb"); p.add_argument("--extra-script-dir")
+    p.add_argument("--lang", default="en")
+    p = add("journeyduel", cmd_journeyduel, "start a Journey duel from a launchDuel payload JSON file")
+    p.add_argument("payload", help="JSON: mainIds, variants, botDeckIds, playerLp, botLp, playerLpCap...")
     p.add_argument("--lang", default="en")
     add("ping", cmd_ping, "duel status")
     p = add("state", cmd_state, "whole board"); p.add_argument("--json", action="store_true")

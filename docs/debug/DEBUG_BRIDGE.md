@@ -32,8 +32,14 @@ python tools/goat_debug.py wait          # chờ tới lúc mình phải thao t�
 python tools/goat_debug.py rps rock      # oẳn tù tì;  go first | go second
 ```
 
-**Lá biến thể Journey (trước khi có bước 5)**: `tools/journey_test_cdb.py` dựng `run.cdb` và script biến thể bằng tay,
-đẩy lên máy, có thể kèm deck bot `bot_decks/journey_test.ydk`:
+**Trận Journey thật**: `journeyduel` gửi một payload `launchDuel` (định dạng ở `docs/journey/DESIGN.md` §6);
+app tự sinh `run.cdb`, script biến thể và deck bot như khi trang web gọi:
+```
+python tools/goat_debug.py journeyduel payload.json
+```
+
+**Lá biến thể bằng tay**: `tools/journey_test_cdb.py` dựng `run.cdb` và script biến thể trên máy tính,
+đẩy lên máy, có thể kèm deck bot `bot_decks/journey_test.ydk` (tiện khi chỉ đổi mod để thử 3b):
 ```
 python tools/journey_test_cdb.py 5053103:power=500 55144522:insight=1 --bot-deck "1900000001x20,1900000002x3"
 MSYS_NO_PATHCONV=1 python tools/goat_debug.py testduel --main 1900000001x20 --bot-deck bot_decks/journey_test.ydk \

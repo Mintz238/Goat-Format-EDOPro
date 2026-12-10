@@ -3,6 +3,8 @@ package io.github.edo9300.edopro;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.hardware.Sensor;
@@ -579,6 +581,99 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         return new File(new File(goatDir, "WindBot/Decks"), new File(rel).getName());
     }
 
+    static final int JOURNEY_VARIANT_BASE = 1900000000;
+
+    /**
+     * Journey duel files (docs/journey/DESIGN.md §4, §6), rebuilt for every duel:
+     * journey/bot.ydk, journey/run.cdb (one row per variant, copied from cards_{lang}.cdb with
+     * id = variant code, alias = original code, stat mods applied, MODIFY lines appended to the text)
+     * and journey/script/c{code}.lua calling Journey.Variant.
+     *
+     * Payload: variants [{code, base, mods: [[id, value], ...], lines: ["MODIFY: ...", ...]}],
+     * botDeckIds {main: [...], extra: [...]}. The page assigns the codes (1900000001, ...) and
+     * uses them in mainIds/extraIds and botDeckIds.
+     */
+    private void prepareJourneyDuel(JSONObject p, String lang, File dir, File botYdk) throws Exception {
+        deleteRecursive(dir);
+        File scriptDir = new File(dir, "script");
+        if (!scriptDir.mkdirs()) throw new IOException("cannot create " + scriptDir);
+
+        JSONObject bot = p.optJSONObject("botDeckIds");
+        StringBuilder ydk = new StringBuilder("#created by Goat Pro Journey\r\n#main\r\n");
+        JSONArray botMain = bot != null ? bot.optJSONArray("main") : null;
+        if (botMain != null) for (int i = 0; i < botMain.length(); i++) ydk.append(botMain.getInt(i)).append("\r\n");
+        ydk.append("#extra\r\n");
+        JSONArray botExtra = bot != null ? bot.optJSONArray("extra") : null;
+        if (botExtra != null) for (int i = 0; i < botExtra.length(); i++) ydk.append(botExtra.getInt(i)).append("\r\n");
+        ydk.append("!side\r\n");
+        writeFileUtf8(botYdk, ydk.toString());
+
+        File srcDb = new File(goatDir, "cards_" + lang + ".cdb");
+        File runDb = new File(dir, "run.cdb");
+        JSONArray variants = p.optJSONArray("variants");
+        SQLiteDatabase db = SQLiteDatabase.openDatabase(runDb.getAbsolutePath(), null,
+                SQLiteDatabase.CREATE_IF_NECESSARY | SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+        try {
+            db.execSQL("ATTACH DATABASE ? AS src", new Object[]{srcDb.getAbsolutePath()});
+            try (Cursor c = db.rawQuery("SELECT sql FROM src.sqlite_master WHERE type='table' AND name IN ('datas','texts')", null)) {
+                while (c.moveToNext()) db.execSQL(c.getString(0));
+            }
+            db.beginTransaction();
+            try {
+                for (int i = 0; variants != null && i < variants.length(); i++) {
+                    JSONObject v = variants.getJSONObject(i);
+                    int code = v.getInt("code");
+                    int base = v.getInt("base");
+                    if (code <= JOURNEY_VARIANT_BASE || base <= 0 || base >= JOURNEY_VARIANT_BASE)
+                        throw new IllegalArgumentException("bad variant " + v);
+                    String[] codeArgs = {String.valueOf(code)};
+                    Object[] move = {code, base, base};
+                    db.execSQL("INSERT INTO main.datas SELECT * FROM src.datas WHERE id=?", new Object[]{base});
+                    db.execSQL("UPDATE main.datas SET id=?, alias=? WHERE id=?", move);
+                    db.execSQL("INSERT INTO main.texts SELECT * FROM src.texts WHERE id=?", new Object[]{base});
+                    db.execSQL("UPDATE main.texts SET id=? WHERE id=?", new Object[]{code, base});
+                    try (Cursor c = db.rawQuery("SELECT 1 FROM main.datas d JOIN main.texts t ON t.id=d.id WHERE d.id=?", codeArgs)) {
+                        if (!c.moveToFirst()) throw new IllegalArgumentException("card " + base + " not in " + srcDb.getName());
+                    }
+
+                    JSONArray mods = v.optJSONArray("mods");
+                    StringBuilder lua = new StringBuilder();
+                    for (int m = 0; mods != null && m < mods.length(); m++) {
+                        JSONArray mod = mods.getJSONArray(m);
+                        String id = mod.getString(0);
+                        int value = mod.optInt(1, 1);
+                        // Stat mods change the base values (DESIGN §4.2); '?' ATK/DEF (-2) stays.
+                        if ("power".equals(id))
+                            db.execSQL("UPDATE main.datas SET atk=max(0, atk+?) WHERE id=? AND atk>=0", new Object[]{value, code});
+                        else if ("armor".equals(id))
+                            db.execSQL("UPDATE main.datas SET def=max(0, def+?) WHERE id=? AND def>=0", new Object[]{value, code});
+                        else if ("lighten".equals(id)) // level's low byte; higher bytes hold Pendulum scales
+                            db.execSQL("UPDATE main.datas SET level=(level & ~255) | max(1, (level & 255)-?) WHERE id=?", new Object[]{value, code});
+                        if (m > 0) lua.append(',');
+                        lua.append("{").append(JSONObject.quote(id)).append(',').append(value).append('}');
+                    }
+
+                    JSONArray lines = v.optJSONArray("lines");
+                    StringBuilder text = new StringBuilder();
+                    for (int l = 0; lines != null && l < lines.length(); l++) text.append('\n').append(lines.getString(l));
+                    if (text.length() > 0)
+                        db.execSQL("UPDATE main.texts SET \"desc\"=rtrim(\"desc\")||? WHERE id=?", new Object[]{text.toString(), code});
+
+                    writeFileUtf8(new File(scriptDir, "c" + code + ".lua"),
+                            "-- Journey variant (generated)\nlocal s,id=GetID()\nDuel.LoadScript(\"journey_mods.lua\")\n"
+                                    + "Journey.Variant(s," + base + ",{" + lua + "})\n");
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+            db.execSQL("DETACH DATABASE src");
+        } finally {
+            db.close();
+        }
+        new File(dir, "run.cdb-journal").delete();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -840,9 +935,16 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 int port = findFreePort(17911);
                 File matFile = new File(goatDir, "assets/mats/" + p.optString("duelMat", "classic_stone") + ".png");
                 File botDeck = resolveBotDeckFile(p.optString("botDeck", "bot_decks/anzu_strict.ydk"));
+                String lang = "en".equals(p.optString("language")) ? "en" : "vi";
+                boolean journey = "journey".equals(p.optString("mode"));
+                File journeyDir = new File(goatDir, "journey");
+                if (journey) {
+                    botDeck = new File(journeyDir, "bot.ydk");
+                    prepareJourneyDuel(p, lang, journeyDir, botDeck);
+                }
 
                 JSONObject launchCfg = new JSONObject();
-                launchCfg.put("language", "en".equals(p.optString("language")) ? "en" : "vi");
+                launchCfg.put("language", lang);
                 launchCfg.put("player_name", p.optString("playerName", "Duelist"));
                 launchCfg.put("player_deck", playerYdk.getAbsolutePath());
                 launchCfg.put("bot_name", p.optString("botName", "Opponent"));
@@ -863,6 +965,13 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 if (p.optBoolean("noCheckDeck", false)) launchCfg.put("no_check_deck", true);
                 if (p.has("extraCdb")) launchCfg.put("extra_cdb", p.optString("extraCdb", ""));
                 if (p.has("extraScriptDir")) launchCfg.put("extra_script_dir", p.optString("extraScriptDir", ""));
+                if (journey) {
+                    // Variants live only in this duel's run.cdb, so a replay could not be watched later.
+                    launchCfg.put("no_check_deck", true);
+                    launchCfg.put("auto_save_replay", false);
+                    launchCfg.put("extra_cdb", new File(journeyDir, "run.cdb").getAbsolutePath());
+                    launchCfg.put("extra_script_dir", new File(journeyDir, "script").getAbsolutePath() + "/");
+                }
                 if (BuildConfig.DEBUG) {
                     // Debug APK: adb debug bridge inside the duel (gframe/goat_debug.h).
                     File debugDir = new File(goatDir, "debug");
