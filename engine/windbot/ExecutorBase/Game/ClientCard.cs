@@ -74,9 +74,44 @@ namespace WindBot.Game
             Location = loc;
         }
 
+        /// <summary>
+        /// Goat Pro Journey: codes from here up are per-duel variants (an original card with
+        /// modifiers) that exist only in the run database, whose alias is the original code.
+        /// </summary>
+        public const int JourneyVariantBase = 1900000000;
+
+        /// <summary>
+        /// Real code of a Journey variant, 0 for ordinary cards. For a variant, Id is the
+        /// original code so executors comparing against CardId constants still match, while
+        /// Data is the variant's row (modified ATK/DEF/level).
+        /// </summary>
+        public int VariantId { get; private set; }
+
+        /// <summary>Original code of a Journey variant; any other code unchanged.</summary>
+        public static int BaseCode(int code)
+        {
+            if (code < JourneyVariantBase) return code;
+            NamedCard data = NamedCard.Get(code);
+            return data != null && data.Alias != 0 ? data.Alias : code;
+        }
+
         public void SetId(int id)
         {
-            if (Id == id) return;
+            if (id >= JourneyVariantBase)
+            {
+                if (VariantId == id) return;
+                VariantId = id;
+                Data = NamedCard.Get(id);
+                Id = BaseCode(id);
+                if (Data != null)
+                {
+                    Name = Data.Name;
+                    Alias = Data.Alias;
+                }
+                return;
+            }
+            if (Id == id && VariantId == 0) return;
+            VariantId = 0;
             Id = id;
             Data = NamedCard.Get(Id);
             if (Data != null)
@@ -111,6 +146,10 @@ namespace WindBot.Game
                     case (uint)Query.Alias:
                         {
                             Alias = packet.ReadInt32();
+                            // Journey variant missing from the bot's databases: the engine's
+                            // current code (the alias) still names the original card.
+                            if (VariantId != 0 && Id == VariantId && Alias != 0 && Alias < JourneyVariantBase)
+                                Id = Alias;
                             break;
                         }
                     case (uint)Query.Type:

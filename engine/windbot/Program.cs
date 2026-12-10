@@ -77,10 +77,16 @@ namespace WindBot
             {
                 if (databasePath == null)
                     databasePath = "cards.cdb";
+                // Goat Pro: several absolute paths separated by '|', loaded in order
+                // (the base DB, then the Journey run DB with its card variants).
+                // Only String.Split(char[]) here: the Android runtime is trimmed to what the
+                // bot already used, and newer overloads are missing there (crash at startup).
+                if (databasePath.Split(new char[1] { '|' }).Length > 1)
+                    dbPaths = databasePath.Split(new char[1] { '|' });
                 //If databasePath is an absolute path like "C:/ProjectIgnis/expansions/cards.cdb",
                 //then Path.GetFullPath("../C:/ProjectIgnis/expansions/cards.cdb" would give an error,
                 //due to containing a colon that's not part of a volume identifier.
-                if (Path.IsPathRooted(databasePath)) dbPaths = new string[] { databasePath };
+                else if (Path.IsPathRooted(databasePath)) dbPaths = new string[] { databasePath };
                 else dbPaths = new string[]{
                 Path.GetFullPath(databasePath),
                 Path.GetFullPath("../" + databasePath),

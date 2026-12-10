@@ -289,7 +289,9 @@ public final class GoatWindBotRunner {
                 String dbPath = new File(goatDir, "cards_en.cdb").getAbsolutePath();
                 synchronized (databases) {
                     if (!databases.isEmpty()) {
-                        dbPath = databases.get(0);
+                        // All registered DBs in load order (base DB, then the Journey run.cdb);
+                        // WindBot's Program.InitDatas splits DbPath on '|'.
+                        dbPath = String.join("|", databases);
                     }
                 }
 

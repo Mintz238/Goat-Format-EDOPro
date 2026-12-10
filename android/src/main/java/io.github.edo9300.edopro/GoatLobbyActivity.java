@@ -385,14 +385,19 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 File wbVerFile = new File(wbRt, "wb_version.txt");
                 File wbDll = new File(wbRt, "WindBotAndroid.dll");
                 String curWbVer = wbVerFile.exists() ? readFileUtf8(wbVerFile).trim() : "";
-                if (!wbDll.exists() || !EXPECTED_WINDBOT_VERSION.equals(curWbVer)) {
+                String expectedWbVer = EXPECTED_WINDBOT_VERSION;
+                if (BuildConfig.DEBUG) {
+                    // Debug APK: every reinstall re-extracts the WindBot runtime (bot code changes often).
+                    expectedWbVer += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+                }
+                if (!wbDll.exists() || !expectedWbVer.equals(curWbVer)) {
                     runOnUiThread(() -> loadingText.setText("Preparing Duel AI Runtime..."));
                     deleteRecursive(wbRt);
                     String abi = detectTargetAbi();
                     Log.i(TAG, "Extracting windbot_" + abi + ".zip");
                     extractAssetZip("windbot_" + abi + ".zip", wbRt);
                     GoatWindBotRunner.ensureNativeLinks(GoatLobbyActivity.this, wbRt);
-                    writeFileUtf8(wbVerFile, EXPECTED_WINDBOT_VERSION + "\n");
+                    writeFileUtf8(wbVerFile, expectedWbVer + "\n");
                 } else {
                     GoatWindBotRunner.ensureNativeLinks(GoatLobbyActivity.this, wbRt);
                 }

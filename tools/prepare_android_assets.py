@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import subprocess
 import zipfile
 from PIL import Image
 
@@ -129,7 +130,25 @@ WINDBOT_NATIVE_LIBS = [
 ]
 
 
+def build_windbot_dll():
+    """Rebuilds WindBotAndroid.dll from engine/windbot and puts it in both staged runtimes.
+
+    The dll is managed IL, the same for every ABI; the trimmed .NET runtime around it
+    in android_stage/wb_trim_* is not rebuilt here.
+    """
+    proj_dir = os.path.join(ROOT, "engine", "windbot", "net8")
+    r = subprocess.run(["dotnet", "build", "WindBotAndroid.csproj", "-c", "Release", "-r", "win-x64",
+                        "--self-contained", "-nologo", "-v", "q"], cwd=proj_dir)
+    if r.returncode != 0:
+        raise SystemExit("WindBotAndroid build failed")
+    dll = os.path.join(proj_dir, "bin", "Release", "net10.0", "win-x64", "WindBotAndroid.dll")
+    for src_sub in ("wb_trim_x64", "wb_trim_arm64"):
+        shutil.copy2(dll, os.path.join(STAGE, src_sub, "WindBotAndroid.dll"))
+    print(f"Built WindBotAndroid.dll ({os.path.getsize(dll) // 1024} KB)")
+
+
 def pack_windbot_zips():
+    build_windbot_dll()
     for abi, src_sub in [("x86_64", "wb_trim_x64"), ("arm64-v8a", "wb_trim_arm64")]:
         src_dir = os.path.join(STAGE, src_sub)
         abi_lib_dir = os.path.join(ROOT, "android", "libs", abi)

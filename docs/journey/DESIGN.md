@@ -108,10 +108,21 @@ Nguyên tắc để WindBot và người chơi không phải trả lời câu h�
 
 ### 4.5 WindBot (bước 4)
 Executor của WindBot thường so sánh `card.Id == CardId.X`, và với biến thể thì phép so sánh này sai.
-Cách xử lý: trong `engine/windbot/ExecutorBase/Game/ClientCard.cs`, khi mã ≥ 1_900_000_000 và có `Alias`,
-đặt `Id = Alias` và giữ mã thật ở trường riêng. Chỉ số (ATK...) vẫn đọc từ dữ liệu engine gửi về,
-nên bot thấy đúng chỉ số đã cường hóa. Phải xác định cách build lại `windbot_*.zip` trong
-`android/src/main/assets` **trước khi** sửa code.
+Cách xử lý (đã làm): trong `engine/windbot/ExecutorBase/Game/ClientCard.cs`, `SetId` với mã ≥ 1_900_000_000
+đặt `Id` = mã gốc (alias trong `run.cdb`) và giữ mã thật ở `VariantId`. `Data` là dòng của biến thể,
+còn chỉ số trên sân (ATK...) đọc từ engine, nên bot thấy đúng chỉ số đã cường hóa. Mọi mã lá engine gửi
+cho bot đều đi qua `SetId` hoặc constructor của `ClientCard`. Nếu bot thiếu dòng biến thể, `Id` lấy
+từ `QUERY_ALIAS` (engine trả mã gốc). Nguyên liệu Xyz (`Overlays`) cũng lưu mã gốc.
+
+Bot phải đọc được `run.cdb`: `GoatWindBotRunner` truyền mọi DB đã đăng ký trong `DbPath`, ngăn bởi `|`,
+và `Program.InitDatas` tách ra. Trước bước 4 bot chỉ nhận DB đầu tiên.
+
+Build: `WindBotAndroid.dll` là `dotnet build engine/windbot/net8/WindBotAndroid.csproj -c Release -r win-x64`.
+DLL này giống nhau cho mọi ABI. `tools/prepare_android_assets.py` tự build rồi chép vào
+`android_stage/wb_trim_*` trước khi đóng gói `windbot_*.zip`. Phần runtime .NET quanh nó đã bị **trim**
+theo đúng các hàm bot đang dùng, nên code C# mới chỉ được dùng API mà dll đã dùng sẵn. Ví dụ
+`String.Contains(char)` làm bot thoát mã 1 lúc khởi động mà không in lỗi.
+Bản debug giải nén lại runtime WindBot mỗi lần cài lại (giống `goat_data.zip`).
 
 ## 5. Thay đổi engine (bước 2)
 

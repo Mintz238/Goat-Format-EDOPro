@@ -727,7 +727,7 @@ namespace WindBot.Game
                 {
                     if (_debug)
                         Logger.WriteLine("(" + previous.controler.ToString() + " 's " + (card.Name ?? "UnKnowCard") + " deattach " + (NamedCard.Get(cardId)?.Name) + ")");
-                    card.Overlays.Remove(cardId);
+                    card.Overlays.Remove(ClientCard.BaseCode(cardId));
                 }
                 previous.location = 0; // the card is removed when it go to overlay, so here we treat it as a new card
             }
@@ -742,7 +742,7 @@ namespace WindBot.Game
                 {
                     if (_debug)
                         Logger.WriteLine("(" + previous.controler.ToString() + " 's " + (card.Name ?? "UnKnowCard") + " overlay " + (NamedCard.Get(cardId)?.Name) + ")");
-                    card.Overlays.Add(cardId);
+                    card.Overlays.Add(ClientCard.BaseCode(cardId));
                 }
             }
             else

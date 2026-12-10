@@ -32,6 +32,17 @@ python tools/goat_debug.py wait          # chờ tới lúc mình phải thao t�
 python tools/goat_debug.py rps rock      # oẳn tù tì;  go first | go second
 ```
 
+**Lá biến thể Journey (trước khi có bước 5)**: `tools/journey_test_cdb.py` dựng `run.cdb` và script biến thể bằng tay,
+đẩy lên máy, có thể kèm deck bot `bot_decks/journey_test.ydk`:
+```
+python tools/journey_test_cdb.py 5053103:power=500 55144522:insight=1 --bot-deck "1900000001x20,1900000002x3"
+MSYS_NO_PATHCONV=1 python tools/goat_debug.py testduel --main 1900000001x20 --bot-deck bot_decks/journey_test.ydk \
+        --extra-cdb /data/data/com.goatpro.classic.debug/files/GoatPro/journey/run.cdb \
+        --extra-script-dir /data/data/com.goatpro.classic.debug/files/GoatPro/journey/script/
+```
+Trong Git Bash phải có `MSYS_NO_PATHCONV=1`, nếu không `/data/...` bị đổi thành `C:/Program Files/Git/data/...`
+và trận mở ra không có biến thể.
+
 **Đọc**
 | Lệnh | Cho biết |
 |---|---|
