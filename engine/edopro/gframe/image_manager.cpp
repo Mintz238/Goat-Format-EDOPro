@@ -8,6 +8,7 @@
 #include "logging.h"
 #include "image_manager.h"
 #include "image_downloader.h"
+#include "data_manager.h"
 #include "game.h"
 #include "config.h"
 #include "fmt.h"
@@ -684,6 +685,11 @@ irr::video::ITexture* ImageManager::GetTextureCard(uint32_t code, imgType type, 
 	}();
 	if(code == 0)
 		return ret_unk;
+	// Goat Pro Journey: enhanced variants (run-local codes) use their original card's picture.
+	if(code >= 1900000000u) {
+		if(const auto* data = gDataManager->GetCardData(code); data && data->alias)
+			code = data->alias;
+	}
 	auto& elem = map[code];
 	if(elem.preload_status != preloadStatus::LOADED) {
 		auto status = gImageDownloader->GetDownloadStatus(code, type);

@@ -99,6 +99,9 @@ def pack_goat_data_zip():
         ]:
             add_dir_to_zip(zf, folder, arc)
 
+        # Goat Pro Journey modifier library (tracked outside the gitignored runtime/).
+        zf.write(os.path.join(ROOT, "engine", "journey", "journey_mods.lua"), "script/journey_mods.lua")
+
         for df in ["catalog.json", "packs.json", "campaign.json"]:
             zf.write(os.path.join(DATA, df), f"data/{df}")
 

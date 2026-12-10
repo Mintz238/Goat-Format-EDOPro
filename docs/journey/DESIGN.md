@@ -77,17 +77,19 @@ Giữ hướng cũ. Lần trước rollback vì bị trộn với WIP, không ph
 ```lua
 -- Journey variant (generated)
 local s,id=GetID()
-local base=Duel.LoadCardScript(<gốc>)   -- có sẵn trong utility.lua; script gốc chạy với id = mã gốc
 Duel.LoadScript("journey_mods.lua")
-function s.initial_effect(c)
-	Journey.Apply(c, base, {{"power",500},{"insight",1}})
-end
+Journey.Variant(s,<gốc>,{{"power",500},{"insight",1}})
 ```
+`Journey.Variant` nạp script lá gốc bằng `Duel.LoadCardScript` (script gốc chạy với `id` = mã gốc),
+chép các trường tĩnh của lá gốc (`listed_names`, `material`...) sang bảng của biến thể,
+rồi đặt `initial_effect` gọi `Journey.Apply`. Lá Normal không có script gốc, nên chỉ có mod.
 Lưu ý: `GetOriginalCode()` của biến thể trả về mã biến thể. Lá nào dựa vào `IsOriginalCode`
 có thể chạy sai. Ít gặp; xử lý từng trường hợp khi kiểm thử.
 
 ### 4.4 Thư viện `journey_mods.lua` (bước 3)
-Một file tĩnh, cài vào thư mục script. `Journey.Apply(c, base, mods)` làm các việc sau:
+Mã nguồn ở `engine/journey/journey_mods.lua` (vì `engine/runtime/` bị ignore).
+`tools/prepare_android_assets.py` đóng gói nó thành `script/journey_mods.lua` trong `goat_data.zip`.
+`Journey.Apply(c, base, mods)` làm các việc sau:
 1. Tạm thay `Card.RegisterEffect` để ghi lại các effect mà `base.initial_effect(c)` đăng ký.
 2. Gọi `base.initial_effect(c)`.
 3. Mod **chỉ số** (power, armor, lighten): không làm gì, vì đã nằm trong `run.cdb`.
@@ -122,6 +124,7 @@ Lấy commit cũ `4572bd9` làm mẫu (vẫn còn trong reflog) nhưng **không 
 | Nạp `extra_cdb` sau DB gốc và đăng ký cho WindBot | `data_handler.cpp` |
 | `extra_script_dir` được tìm trước | `game.cpp` (`PopulateResourcesDirectories`) |
 | Thanh LP chia tỉ lệ theo LP ban đầu của từng bên | `game.h`, `duelclient.cpp`, `drawing.cpp` |
+| Lá biến thể (mã ≥ 1_900_000_000) dùng ảnh của lá gốc | `image_manager.cpp` (`GetTextureCard`) |
 
 Trận chiến dịch thường không gửi các trường mới, nên giữ nguyên hành vi cũ.
 Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại được.
@@ -134,7 +137,6 @@ Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại đ
   - Sinh `goatDir/journey/run.cdb` bằng `android.database.sqlite`, chép bảng `datas` và `texts`
     từ DB đang dùng.
   - Sinh `goatDir/journey/script/c<mã>.lua`. Xóa thư mục cũ trước khi ghi.
-  - Chép `journey_mods.lua` vào cùng thư mục.
   - Đặt `no_check_deck=true` và `auto_save_replay=false`. Replay cần `run.cdb` của đúng trận đó,
     nên sẽ không xem lại được.
 - `duel_result.json` đã có `player_lp`. React dùng giá trị này để mang LP sang trận sau.
