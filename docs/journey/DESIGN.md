@@ -11,6 +11,8 @@ File này chỉ trả lời câu hỏi "làm như thế nào" và "khi nào thì
 - Không chen việc khác vào nhánh này (phát hành, kênh Beta, sửa lỗi không liên quan).
 - Mỗi bước có ít nhất một commit riêng, tiêu đề bắt đầu bằng `Journey step N:`.
 - Chỉ làm bản APK, không đụng bản exe Windows.
+- Build và kiểm thử trên **bản debug** (cài song song bản release, có debug bridge qua adb, xem
+  `docs/debug/DEBUG_BRIDGE.md`). Bản release gọn hơn chỉ làm sau khi xong và ổn định cả 9 bước.
 
 ## 2. Hai cây mã nguồn engine
 
@@ -172,6 +174,9 @@ Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy th
 | 9 Phát hành | `ship_release.py` (gọi `gradlew.bat` bằng đường dẫn tuyệt đối) sau khi build lại native |
 
 Nếu M1 hỏng vì kiến trúc ở mục 4, dừng lại và báo người dùng trước khi làm tiếp.
+
+Kiểm thử từng mod (3b) dùng debug bridge: `testduel` mở trận với `run.cdb` thử, `give` tạo đúng lá
+biến thể vào tay/sân hai bên, `state`/`log`/`peek` đọc kết quả (ATK, LP, rút bài, bị vô hiệu...).
 
 ## 9. Rủi ro đã biết và cần kiểm thử
 

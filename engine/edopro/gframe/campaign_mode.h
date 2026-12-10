@@ -33,6 +33,10 @@ struct CampaignLaunchConfig {
 	bool no_check_deck{ false };      // skip banlist, copy limit and deck size checks
 	epro::path_string extra_cdb;      // per-run card database (enhanced cards)
 	epro::path_string extra_script_dir; // per-run generated scripts, searched first
+	// Goat Pro debug APK only: adb debug bridge (see goat_debug.h).
+	bool debug_bridge{ false };
+	uint16_t debug_bridge_port{ 17990 };
+	std::string debug_dir;            // cheat queue for goat_debug.lua
 };
 
 struct CampaignTelemetry {

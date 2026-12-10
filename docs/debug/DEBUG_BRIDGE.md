@@ -1,0 +1,71 @@
+# Bản debug và debug bridge
+
+Bản debug cài **song song** với bản release: package `com.goatpro.classic.debug`, tên app "Goat Pro DEBUG",
+dữ liệu riêng. Bản này mở hai cổng chỉ nghe trên máy (127.0.0.1), nhờ vậy điều khiển và đọc game qua adb
+mà không cần chụp màn hình.
+
+| Cổng | Nằm ở | Dùng để |
+|---|---|---|
+| 17990 | tiến trình trận đấu (native, `gframe/goat_debug.cpp`) | đọc sân, UI, log; bấm, chọn; chạy Lua trong engine |
+| 17991 | lobby (Java, `GoatDebugBridge.java`) | chạy JavaScript trong trang React; mở trận thử |
+
+Bản release không bật cổng nào: Java chỉ ghi `debug_bridge: true` vào `duel_launch.json` khi `BuildConfig.DEBUG`.
+
+## Build và cài
+
+```
+python tools/build_debug_apk.py              # ndk-build + khôi phục .so WindBot + assets + Gradle + cài
+python tools/build_debug_apk.py --no-native  # chỉ đổi Java / assets
+```
+Mỗi lần cài lại, bản debug giải nén lại `goat_data.zip` (script Lua đổi thường xuyên).
+
+## Công cụ `tools/goat_debug.py`
+
+Biến môi trường: `GOAT_SERIAL` (mặc định `emulator-5554`), `GOAT_PKG`, `GOAT_ADB`.
+
+**Mở trận thử**
+```
+python tools/goat_debug.py start
+python tools/goat_debug.py testduel --main 5053103x8,55144522x6 --lp 8000 --bot-lp 3000 \
+        [--bot-deck bot_decks/x.ydk] [--extra-cdb ... --extra-script-dir ...]
+python tools/goat_debug.py wait          # chờ tới lúc mình phải thao tác
+python tools/goat_debug.py rps rock      # oẳn tù tì;  go first | go second
+```
+
+**Đọc**
+| Lệnh | Cho biết |
+|---|---|
+| `state` | LP, lượt, phase, mọi lá nhìn thấy (ATK/DEF hiện tại và gốc, cấp, tư thế, lệnh khả dụng, biến thể Journey) |
+| `ui` | Cửa sổ đang mở, gợi ý, hộp chọn lá, lá chọn được trên sân, ô chọn được, lựa chọn hiệu ứng, mọi nút |
+| `log [-n N] [-f]` | Diễn biến: rút bài, di chuyển, triệu hồi, kích hoạt, chuỗi, sát thương, hồi LP, tấn công, thắng thua, lỗi Lua |
+| `peek [hand deck ...]` | Bài úp: tay của bot, thứ tự deck hai bên |
+| `card <code>` | Dữ liệu và chữ trên lá (kể cả dòng `MODIFY:` của biến thể) |
+| `ping` | Trạng thái ngắn: có đang chờ mình không, cửa sổ nào đang mở |
+
+**Thao tác** (lá bài chỉ định bằng tên, mã, hoặc `hand:2` / `mzone:0`)
+```
+summon | mset | sset | activate | spsummon | repos <lá> [--zone N]
+attack <lá tấn công> [mục tiêu]       phase bp|m2|ep
+pick <lá...> [--ok]                    zone you|opp mzone|szone <seq>
+yes | no | option <số hoặc chữ>        press <tên nút hoặc chữ>
+click <lá> | pile grave | tap x y      respond <int>   (gửi thẳng phản hồi, dùng khi kẹt)
+```
+
+**Cheat** (chạy Lua trong engine, nên client và WindBot vẫn đồng bộ)
+```
+give <code> [--to hand|grave|banished|deck|field|summon|set|faceup] [--opp] [-n N]
+lp you|opp <số>        win | lose
+lua "GoatDebug.place(OPP,5053103); GoatDebug.setatk(GoatDebug.card(OPP,'mzone',0),100)"
+```
+Trong Main Phase của mình, cheat chạy ngay (phản hồi debug số 9, xem `engine/patches/ocgcore-debug-refresh.patch`).
+Lúc khác, cheat chạy ở lần adjust kế tiếp của engine (tức là sau thao tác kế tiếp).
+Các hàm có sẵn nằm trong `engine/debug/goat_debug.lua`. `ME` là mình, `OPP` là bot.
+
+**Lobby**
+```
+lobby [--text]        # các phần tử bấm được và chữ trên trang
+lclick "<chữ>"        # bấm theo chữ
+js "<biểu thức>"      # chạy JS, trả kết quả JSON
+```
+
+**Dự phòng:** `shot [file]` (chụp màn hình), `logcat [-f]`.

@@ -20,7 +20,7 @@
 		android:extractNativeLibs="true"
 		android:icon="@mipmap/ic_launcher"
 		android:isGame="true"
-		android:label="Classic Goat Pro"
+		android:label="${appLabel}"
 		android:preserveLegacyExternalStorage="true"
 		android:hasFragileUserData="@bool/enable_fragile_userdata"
 		android:requestLegacyExternalStorage="true"

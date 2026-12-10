@@ -303,7 +303,13 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 return super.shouldInterceptRequest(view, request);
             }
         });
-        webView.addJavascriptInterface(new AndroidGoatBridge(), "AndroidGoatBridge");
+        AndroidGoatBridge bridge = new AndroidGoatBridge();
+        webView.addJavascriptInterface(bridge, "AndroidGoatBridge");
+        if (BuildConfig.DEBUG) {
+            // Debug APK: chrome://inspect + adb bridge (tools/goat_debug.py).
+            WebView.setWebContentsDebuggingEnabled(true);
+            new GoatDebugBridge(this, webView, bridge::launchDuel).start();
+        }
     }
 
     private WebResourceResponse serveGoatScheme(Uri uri) {
@@ -362,6 +368,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 String curVer = verFile.exists() ? readFileUtf8(verFile).trim() : "";
                 String curApkCode = apkCodeFile.exists() ? readFileUtf8(apkCodeFile).trim() : "";
                 String expectedApkCode = String.valueOf(BuildConfig.VERSION_CODE);
+                if (BuildConfig.DEBUG) {
+                    // Debug APK: every reinstall re-extracts goat_data.zip (scripts change often).
+                    expectedApkCode += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+                }
                 if (!EXPECTED_DATA_VERSION.equals(curVer) || !expectedApkCode.equals(curApkCode)) {
                     runOnUiThread(() -> loadingText.setText("Extracting Classic Goat Assets..."));
                     extractAssetZip("goat_data.zip", goatDir);
@@ -846,6 +856,16 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 if (p.has("botLp")) launchCfg.put("bot_lp", p.optInt("botLp", 0));
                 if (p.has("playerLpCap")) launchCfg.put("player_lp_cap", p.optInt("playerLpCap", 0));
                 if (p.optBoolean("noCheckDeck", false)) launchCfg.put("no_check_deck", true);
+                if (p.has("extraCdb")) launchCfg.put("extra_cdb", p.optString("extraCdb", ""));
+                if (p.has("extraScriptDir")) launchCfg.put("extra_script_dir", p.optString("extraScriptDir", ""));
+                if (BuildConfig.DEBUG) {
+                    // Debug APK: adb debug bridge inside the duel (gframe/goat_debug.h).
+                    File debugDir = new File(goatDir, "debug");
+                    debugDir.mkdirs();
+                    launchCfg.put("debug_bridge", true);
+                    launchCfg.put("debug_dir", debugDir.getAbsolutePath());
+                    if (p.has("botDeckPath")) launchCfg.put("bot_deck", p.optString("botDeckPath"));
+                }
 
                 File launchJson = new File(savesDir, "duel_launch.json");
                 writeFileUtf8(launchJson, launchCfg.toString(2));

@@ -41,6 +41,7 @@
 #include "porting.h"
 #include "fmt.h"
 #include "campaign_mode.h"
+#include "goat_debug.h"
 
 #if EDOPRO_ANDROID || EDOPRO_IOS
 #include "CGUICustomComboBox/CGUICustomComboBox.h"
@@ -2144,6 +2145,7 @@ bool Game::MainLoop() {
 	}
 	while(!restart && device->run()) {
 		DispatchQueue();
+		GoatDebug::Tick();
 		if(suspend) {
 			epro::this_thread::sleep_for(std::chrono::milliseconds(1));
 			continue;
@@ -4133,6 +4135,7 @@ void Game::MessageHandler(void* payload, const char* string, int type) {
 		if(str.size() && pos != std::string::npos)
 			str.erase(pos);
 		game->AddDebugMsg(str);
+		GoatDebug::CoreMessage(str);
 		if(type > 1)
 			epro::print("{}\n", str);
 	}

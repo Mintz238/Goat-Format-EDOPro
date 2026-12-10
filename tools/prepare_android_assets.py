@@ -101,6 +101,8 @@ def pack_goat_data_zip():
 
         # Goat Pro Journey modifier library (tracked outside the gitignored runtime/).
         zf.write(os.path.join(ROOT, "engine", "journey", "journey_mods.lua"), "script/journey_mods.lua")
+        # Debug bridge script; only loaded when duel_launch.json enables the bridge (debug APK).
+        zf.write(os.path.join(ROOT, "engine", "debug", "goat_debug.lua"), "script/goat_debug.lua")
 
         for df in ["catalog.json", "packs.json", "campaign.json"]:
             zf.write(os.path.join(DATA, df), f"data/{df}")

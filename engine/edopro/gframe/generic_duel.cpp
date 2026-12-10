@@ -4,6 +4,7 @@
 #include "game.h"
 #include "core_utils.h"
 #include "campaign_mode.h"
+#include "goat_debug.h"
 
 namespace ygo {
 
@@ -738,6 +739,7 @@ void GenericDuel::TPResult(DuelPlayer* dp, uint8_t tp) {
 	RefreshExtra(0);
 	RefreshExtra(1);
 	new_replay.WriteStream(replay_stream);
+	GoatDebug::SetupDuel(pduel.get());
 	pduel->StartDuel();
 	Process();
 }

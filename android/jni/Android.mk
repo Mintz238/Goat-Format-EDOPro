@@ -111,6 +111,7 @@ LOCAL_SRC_FILES := $(GFRAME_PATH)/Android/COSAndroidOperator.cpp \
 				   $(GFRAME_PATH)/game_config.cpp \
 				   $(GFRAME_PATH)/generic_duel.cpp \
 				   $(GFRAME_PATH)/gframe.cpp \
+				   $(GFRAME_PATH)/goat_debug.cpp \
 				   $(GFRAME_PATH)/image_downloader.cpp \
 				   $(GFRAME_PATH)/image_manager.cpp \
 				   $(GFRAME_PATH)/ireadfile_sqlite.cpp \

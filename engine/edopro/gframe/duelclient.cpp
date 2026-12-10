@@ -33,6 +33,7 @@
 #include "fmt.h"
 #include "localtime.h"
 #include "campaign_mode.h"
+#include "goat_debug.h"
 #include "netserver.h"
 
 #define DEFAULT_DUEL_RULE 5
@@ -1429,6 +1430,8 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			replay_stream.emplace_back(curMsg, pbuf, len);
 		}
 	}
+	if(GoatDebug::Enabled() && !mainGame->dInfo.isReplay)
+		GoatDebug::OnMessage(curMsg, pbuf, len);
 	mainGame->wCmdMenu->setVisible(false);
 	if(curMsg != MSG_HINT && curMsg != MSG_SELECT_CARD && curMsg != MSG_SELECT_UNSELECT_CARD && curMsg != MSG_SELECT_SUM)
 		PerformQueuedPanelConfirm();

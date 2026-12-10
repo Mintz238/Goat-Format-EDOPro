@@ -1,4 +1,5 @@
 #include "campaign_mode.h"
+#include "goat_debug.h"
 #include <fstream>
 #include <ctime>
 #include <chrono>
@@ -80,6 +81,11 @@ bool CampaignMode::InitFromCli(const args_t& args) {
 		g_cfg.extra_script_dir = Utils::ToPathString(j.value("extra_script_dir", ""));
 		if(!g_cfg.extra_script_dir.empty() && g_cfg.extra_script_dir.back() != EPRO_TEXT('/'))
 			g_cfg.extra_script_dir.push_back(EPRO_TEXT('/'));
+		g_cfg.debug_bridge = j.value("debug_bridge", false);
+		g_cfg.debug_bridge_port = static_cast<uint16_t>(j.value("debug_bridge_port", 17990));
+		g_cfg.debug_dir = j.value("debug_dir", "");
+		if(g_cfg.debug_bridge)
+			GoatDebug::Start(g_cfg.debug_bridge_port, g_cfg.debug_dir);
 		return true;
 	} catch(const std::exception& e) {
 		ErrorLog("Failed parsing campaign launch config: {}", e.what());

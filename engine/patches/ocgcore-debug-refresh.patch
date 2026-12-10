@@ -1,0 +1,28 @@
+--- a/playerop.cpp
++++ b/playerop.cpp
+@@ -141,6 +141,9 @@
+ 	} else {
+ 		uint32_t t = returns.at<int32_t>(0) & 0xffff;
+ 		uint32_t s = returns.at<int32_t>(0) >> 16;
++		// Goat Pro debug: 9 = re-run the idle step (lets a debug script act now).
++		if(t == 9)
++			return TRUE;
+ 		if(t > 8
+ 		   || (t == 0 && s >= core.summonable_cards.size())
+ 		   || (t == 1 && s >= core.spsummonable_cards.size())
+--- a/processor.cpp
++++ b/processor.cpp
+@@ -1633,6 +1633,13 @@
+ 		} else if(ctype == 4) {
+ 			arg.step = 8;
+ 			return FALSE;
++		} else if (ctype == 9) {
++			// Goat Pro debug refresh: adjust (raises EVENT_ADJUST, which runs the debug script),
++			// adjust again (win check sees what the script did), then offer the idle commands again.
++			arg.step = Processors::restart;
++			adjust_all();
++			adjust_all();
++			return FALSE;
+ 		} else if (ctype == 8) {
+ 			arg.step = Processors::restart;
+ 			shuffle(infos.turn_player, LOCATION_HAND);
