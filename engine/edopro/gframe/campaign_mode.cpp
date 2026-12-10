@@ -72,6 +72,14 @@ bool CampaignMode::InitFromCli(const args_t& args) {
 		g_cfg.result_out = Utils::ToPathString(j.value("result_out", ""));
 		g_cfg.auto_save_replay = j.value("auto_save_replay", true);
 		g_cfg.port = static_cast<uint16_t>(j.value("port", 17911));
+		g_cfg.player_lp = j.value("player_lp", 0);
+		g_cfg.bot_lp = j.value("bot_lp", 0);
+		g_cfg.player_lp_cap = j.value("player_lp_cap", 0u);
+		g_cfg.no_check_deck = j.value("no_check_deck", false);
+		g_cfg.extra_cdb = Utils::ToPathString(j.value("extra_cdb", ""));
+		g_cfg.extra_script_dir = Utils::ToPathString(j.value("extra_script_dir", ""));
+		if(!g_cfg.extra_script_dir.empty() && g_cfg.extra_script_dir.back() != EPRO_TEXT('/'))
+			g_cfg.extra_script_dir.push_back(EPRO_TEXT('/'));
 		return true;
 	} catch(const std::exception& e) {
 		ErrorLog("Failed parsing campaign launch config: {}", e.what());

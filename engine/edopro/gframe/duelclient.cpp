@@ -254,14 +254,14 @@ void DuelClient::ClientEvent([[maybe_unused]] bufferevent *bev, short events, vo
 				uint64_t goat_param = DUEL_MODE_GOAT;
 				cscg.info.duel_flag_low = goat_param & 0xffffffff;
 				cscg.info.duel_flag_high = (goat_param >> 32) & 0xffffffff;
-				cscg.info.no_check_deck_content = false;
+				cscg.info.no_check_deck_content = cfg.no_check_deck;
 				cscg.info.no_shuffle_deck = false;
 				cscg.info.handshake = SERVER_HANDSHAKE;
 				cscg.info.version = { EXPAND_VERSION(CLIENT_VERSION) };
 				cscg.info.team1 = 1;
 				cscg.info.team2 = 1;
 				cscg.info.best_of = cfg.match_mode ? 3 : 1;
-				cscg.info.sizes = DeckSizes{ {40,60}, {0,999}, {0,15} };
+				cscg.info.sizes = cfg.no_check_deck ? DeckSizes{ {1,999}, {0,999}, {0,999} } : DeckSizes{ {40,60}, {0,999}, {0,15} };
 				cscg.info.forbiddentypes = DUEL_MODE_MR1_FORB;
 				cscg.info.extra_rules = 0;
 				SendPacketToServer(CTOS_CREATE_GAME, cscg);
@@ -1786,6 +1786,8 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->dInfo.startlp = mainGame->dInfo.lp[mainGame->LocalPlayer(0)];
 		else
 			mainGame->dInfo.startlp = 8000;
+		for(int i = 0; i < 2; ++i)
+			mainGame->dInfo.startlp_p[i] = mainGame->dInfo.lp[i] > 0 ? mainGame->dInfo.lp[i] : mainGame->dInfo.startlp;
 		mainGame->dInfo.strLP[0] = epro::to_wstring(mainGame->dInfo.lp[0]);
 		mainGame->dInfo.strLP[1] = epro::to_wstring(mainGame->dInfo.lp[1]);
 		uint16_t deckc = BufferIO::Read<uint16_t>(pbuf);
@@ -4351,6 +4353,9 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->dField.extra_p_count[p] = CompatRead<uint8_t, uint32_t>(pbuf);
 		}
 		mainGame->dInfo.startlp = std::max(mainGame->dInfo.lp[0], mainGame->dInfo.lp[1]);
+		for(int i = 0; i < 2; ++i)
+			if(mainGame->dInfo.startlp_p[i] <= 0)
+				mainGame->dInfo.startlp_p[i] = mainGame->dInfo.startlp;
 		mainGame->dField.RefreshAllCards();
 		const auto solving_chains = CompatRead<uint8_t, uint32_t>(pbuf);
 		if(solving_chains > 0) {

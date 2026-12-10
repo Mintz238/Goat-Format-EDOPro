@@ -84,6 +84,7 @@ struct DuelInfo {
 	int current_player[2];
 	int lp[2];
 	int startlp;
+	int startlp_p[2]{}; // Goat Pro: per-player bar scale (sides may start with different LP)
 	int duel_field;
 	uint64_t duel_params;
 	int turn;

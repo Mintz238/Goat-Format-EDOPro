@@ -554,10 +554,13 @@ void Game::DrawMisc() {
 #define SKCOLOR(what) skin::LPBAR_##what##_VAL
 #define RECTCOLOR(what) SKCOLOR(what##_TOP_LEFT), SKCOLOR(what##_TOP_RIGHT), SKCOLOR(what##_BOTTOM_LEFT), SKCOLOR(what##_BOTTOM_RIGHT)
 #define	DRAWRECT(rect_pos,what,clip) do { driver->draw2DRectangleClip(rect_pos, RECTCOLOR(what),nullptr,clip); } while(0)
+	// Goat Pro Journey: each side's bar is scaled by its own starting LP.
+	const int lpBase0 = dInfo.startlp_p[0] > 0 ? dInfo.startlp_p[0] : dInfo.startlp;
+	const int lpBase1 = dInfo.startlp_p[1] > 0 ? dInfo.startlp_p[1] : dInfo.startlp;
 	if(dInfo.lp[0]) {
 		const auto lpbar_pos = Resize(335, 12, 625, 28);
-		if(dInfo.lp[0] < dInfo.startlp) {
-			auto cliprect = Resize(335, 12, 335 + 290 * (dInfo.lp[0] / static_cast<double>(dInfo.startlp)), 28);
+		if(dInfo.lp[0] < lpBase0) {
+			auto cliprect = Resize(335, 12, 335 + 290 * (dInfo.lp[0] / static_cast<double>(lpBase0)), 28);
 			DRAWRECT(lpbar_pos, 1, &cliprect);
 		} else {
 			DRAWRECT(lpbar_pos, 1, nullptr);
@@ -565,8 +568,8 @@ void Game::DrawMisc() {
 	}
 	if(dInfo.lp[1] > 0) {
 		const auto lpbar_pos = Resize(696, 12, 986, 28);
-		if(dInfo.lp[1] < dInfo.startlp) {
-			auto cliprect = Resize(986 - 290 * (dInfo.lp[1] / static_cast<double>(dInfo.startlp)), 12, 986, 28);
+		if(dInfo.lp[1] < lpBase1) {
+			auto cliprect = Resize(986 - 290 * (dInfo.lp[1] / static_cast<double>(lpBase1)), 12, 986, 28);
 			DRAWRECT(lpbar_pos, 2, &cliprect);
 		} else {
 			DRAWRECT(lpbar_pos, 2, nullptr);

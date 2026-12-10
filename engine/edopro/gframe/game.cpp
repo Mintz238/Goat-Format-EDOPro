@@ -4167,6 +4167,9 @@ void Game::UpdateUnzipBar(unzip_payload* payload) {
 void Game::PopulateResourcesDirectories() {
 	if(Utils::FileExists(EPRO_TEXT("./init.lua")))
 		init_scripts.push_back(EPRO_TEXT("./init.lua"));
+	// Goat Pro Journey: generated per-run scripts take priority over everything else.
+	if(!CampaignMode::Config().extra_script_dir.empty())
+		script_dirs.push_back(CampaignMode::Config().extra_script_dir);
 	script_dirs.push_back(EPRO_TEXT("./expansions/script/"));
 	auto expansions_subdirs = Utils::FindSubfolders(EPRO_TEXT("./expansions/script/"));
 	script_dirs.insert(script_dirs.end(), std::make_move_iterator(expansions_subdirs.begin()), std::make_move_iterator(expansions_subdirs.end()));

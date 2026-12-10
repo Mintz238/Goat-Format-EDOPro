@@ -36,6 +36,12 @@ void DataHandler::LoadDatabases() {
 		if(dataManager->LoadDB(cdb_path))
 			WindBot::AddDatabase(cdb_path);
 	}
+	// Goat Pro Journey: per-run database with enhanced card variants (loaded after the base DB).
+	const auto& extra_cdb = CampaignMode::Config().extra_cdb;
+	if(!extra_cdb.empty() && Utils::FileExists(extra_cdb)) {
+		if(dataManager->LoadDB(extra_cdb))
+			WindBot::AddDatabase(extra_cdb);
+	}
 	LoadArchivesDB();
 }
 void DataHandler::LoadArchivesDB() {

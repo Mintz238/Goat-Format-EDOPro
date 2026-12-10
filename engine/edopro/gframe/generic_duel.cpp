@@ -3,6 +3,7 @@
 #include "netserver.h"
 #include "game.h"
 #include "core_utils.h"
+#include "campaign_mode.h"
 
 namespace ygo {
 
@@ -599,7 +600,20 @@ void GenericDuel::TPResult(DuelPlayer* dp, uint8_t tp) {
 	if(host_info.no_shuffle_deck)
 		opt |= ((uint64_t)DUEL_PSEUDO_SHUFFLE);
 	OCG_Player team = { host_info.start_lp, host_info.start_hand, host_info.draw_count };
-	pduel = mainGame->SetupDuel({ { seed[0], seed[1], seed[2], seed[3] }, opt, team, team });
+	OCG_Player team_home = team, team_opp = team;
+	if(CampaignMode::IsActive()) {
+		// Goat Pro Journey: each side may start with its own LP; only the human gets an LP cap.
+		const auto& cfg = CampaignMode::Config();
+		const bool human_home = !players.home.empty() && players.home.front().player == host_player;
+		OCG_Player& human = human_home ? team_home : team_opp;
+		OCG_Player& bot = human_home ? team_opp : team_home;
+		if(cfg.player_lp > 0)
+			human.startingLP = static_cast<uint32_t>(cfg.player_lp);
+		if(cfg.bot_lp > 0)
+			bot.startingLP = static_cast<uint32_t>(cfg.bot_lp);
+		human.lpCap = cfg.player_lp_cap;
+	}
+	pduel = mainGame->SetupDuel({ { seed[0], seed[1], seed[2], seed[3] }, opt, team_home, team_opp });
 	if(!host_info.no_shuffle_deck) {
 		auto rnd = Utils::GetRandomNumberGenerator();
 		IteratePlayers([&rnd](duelist& dueler) {
@@ -697,8 +711,8 @@ void GenericDuel::TPResult(DuelPlayer* dp, uint8_t tp) {
 	auto* pbuf = startbuf;
 	BufferIO::Write<uint8_t>(pbuf, MSG_START);
 	BufferIO::Write<uint8_t>(pbuf, 0);
-	BufferIO::Write<uint32_t>(pbuf, host_info.start_lp);
-	BufferIO::Write<uint32_t>(pbuf, host_info.start_lp);
+	BufferIO::Write<uint32_t>(pbuf, team_home.startingLP);
+	BufferIO::Write<uint32_t>(pbuf, team_opp.startingLP);
 	BufferIO::Write<uint16_t>(pbuf, pduel->DuelQueryCount(0, LOCATION_DECK));
 	BufferIO::Write<uint16_t>(pbuf, pduel->DuelQueryCount(0, LOCATION_EXTRA));
 	BufferIO::Write<uint16_t>(pbuf, pduel->DuelQueryCount(1, LOCATION_DECK));

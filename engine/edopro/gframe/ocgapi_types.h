@@ -52,6 +52,7 @@ typedef struct OCG_Player {
 	uint32_t startingLP;
 	uint32_t startingDrawCount;
 	uint32_t drawCountPerTurn;
+	uint32_t lpCap; /* Goat Pro: max LP reachable by recovery, 0 = no cap */
 }OCG_Player;
 
 typedef void (*OCG_DataReader)(void* payload, uint32_t code, OCG_CardData* data);

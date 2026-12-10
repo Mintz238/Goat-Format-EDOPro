@@ -26,6 +26,13 @@ struct CampaignLaunchConfig {
 	epro::path_string result_out;
 	bool auto_save_replay{ true };
 	uint16_t port{ 17911 };
+	// Goat Pro Journey (roguelike) options; all optional, defaults keep campaign behaviour.
+	int player_lp{ 0 };               // > 0: human starts with this LP
+	int bot_lp{ 0 };                  // > 0: bot starts with this LP
+	uint32_t player_lp_cap{ 0 };      // > 0: recovery cannot raise the human's LP above this
+	bool no_check_deck{ false };      // skip banlist, copy limit and deck size checks
+	epro::path_string extra_cdb;      // per-run card database (enhanced cards)
+	epro::path_string extra_script_dir; // per-run generated scripts, searched first
 };
 
 struct CampaignTelemetry {
