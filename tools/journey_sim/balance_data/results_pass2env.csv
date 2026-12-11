@@ -1,0 +1,57 @@
+key,label,class,group,tier,value,n,delta,se,margin,copies
+env:B03:0,"War Plate (B03) 25",Sát thương,pool,0,25,1200,0.0271,0.0144,0.047,0.0
+env:B03:1,"War Plate (B03) 40",Sát thương,pool,1,40,1200,0.0596,0.0143,0.097,0.0
+env:B03:2,"War Plate (B03) 55",Sát thương,pool,2,55,1200,0.0908,0.0142,0.155,0.0
+env:B03:3,"War Plate (B03) 75",Sát thương,pool,3,75,1200,0.1654,0.0136,0.267,0.0
+env:B08:0,"Spoils of War (B08) 500",LP/Sát thương,pool,0,500,1200,0.0346,0.0144,0.073,0.0
+env:B08:1,"Spoils of War (B08) 900",LP/Sát thương,pool,1,900,1200,0.0521,0.0144,0.157,0.0
+env:B08:2,"Spoils of War (B08) 1300",LP/Sát thương,pool,2,1300,1200,0.0646,0.0143,0.243,0.0
+env:B08:3,"Spoils of War (B08) 1900",LP/Sát thương,pool,3,1900,1200,0.0796,0.0142,0.359,0.0
+env:B09:0,"Aftershock (B09) 500",Sát thương,pool,0,500,1200,0.0288,0.0144,0.040,0.0
+env:B09:1,"Aftershock (B09) 800",Sát thương,pool,1,800,1200,0.0521,0.0144,0.077,0.0
+env:B09:2,"Aftershock (B09) 1200",Sát thương,pool,2,1200,1200,0.0763,0.0143,0.124,0.0
+env:B09:3,"Aftershock (B09) 1700",Sát thương,pool,3,1700,1200,0.1004,0.0141,0.175,0.0
+env:B25:0,"Restless Dead (B25) 60",ATK/DEF,pool,0,60,1200,0.0312,0.0144,0.049,0.0
+env:B25:1,"Restless Dead (B25) 100",ATK/DEF,pool,1,100,1200,0.0554,0.0143,0.075,0.0
+env:B25:2,"Restless Dead (B25) 160",ATK/DEF,pool,2,160,1200,0.0875,0.0142,0.131,0.0
+env:B25:3,"Restless Dead (B25) 240",ATK/DEF,pool,3,240,1200,0.1129,0.0141,0.194,0.0
+env:B28:0,"Overwhelm (B28) 400",ATK/DEF,pool,0,400,1200,0.0425,0.0144,0.066,0.0
+env:B28:1,"Overwhelm (B28) 600",ATK/DEF,pool,1,600,1200,0.0521,0.0144,0.082,0.0
+env:B28:2,"Overwhelm (B28) 900",ATK/DEF,pool,2,900,1200,0.0629,0.0143,0.108,0.0
+env:B28:3,"Overwhelm (B28) 1300",ATK/DEF,pool,3,1300,1200,0.0696,0.0143,0.117,0.0
+env:B29:0,"Erosion (B29) 2",Khác,pool,0,2,1200,0.0312,0.0144,-0.037,0.0
+env:B29:1,"Erosion (B29) 4",Khác,pool,1,4,1200,0.0988,0.0141,-0.014,0.0
+env:B29:2,"Erosion (B29) 5",Khác,pool,2,5,1200,0.1000,0.0141,-0.033,0.0
+env:B29:3,"Erosion (B29) 7",Khác,pool,3,7,1200,0.1521,0.0137,-0.019,0.0
+env:B37:0,"Great Wave (B37) 50",ATK/DEF,pool,0,50,1200,0.1317,0.0139,0.229,0.0
+env:B37:1,"Great Wave (B37) 100",ATK/DEF,pool,1,100,1200,0.1421,0.0138,0.251,0.0
+env:B37:2,"Great Wave (B37) 200",ATK/DEF,pool,2,200,1200,0.1958,0.0133,0.335,0.0
+env:B37:3,"Great Wave (B37) 400",ATK/DEF,pool,3,400,1200,0.2446,0.0126,0.455,0.0
+env:B41:0,"Conclave (B41) 300",ATK/DEF,pool,0,300,1200,0.0525,0.0144,0.100,0.0
+env:B41:1,"Conclave (B41) 500",ATK/DEF,pool,1,500,1200,0.0721,0.0143,0.140,0.0
+env:B41:2,"Conclave (B41) 800",ATK/DEF,pool,2,800,1200,0.1112,0.0141,0.212,0.0
+env:B41:3,"Conclave (B41) 1400",ATK/DEF,pool,3,1400,1200,0.1529,0.0137,0.320,0.0
+env:B43:0,"Netherworld (B43) 500",ATK/DEF,pool,0,500,1200,0.0550,0.0143,0.121,0.0
+env:B43:1,"Netherworld (B43) 700",ATK/DEF,pool,1,700,1200,0.0858,0.0142,0.167,0.0
+env:B43:2,"Netherworld (B43) 1000",ATK/DEF,pool,2,1000,1200,0.1146,0.0140,0.243,0.0
+env:B43:3,"Netherworld (B43) 1600",ATK/DEF,pool,3,1600,1200,0.1425,0.0138,0.330,0.0
+env:B45:0,"Wild Heart (B45) 50",ATK/DEF,pool,0,50,1200,0.1004,0.0141,0.171,0.0
+env:B45:1,"Wild Heart (B45) 100",ATK/DEF,pool,1,100,1200,0.1296,0.0139,0.216,0.0
+env:B45:2,"Wild Heart (B45) 200",ATK/DEF,pool,2,200,1200,0.1704,0.0136,0.285,0.0
+env:B45:3,"Wild Heart (B45) 400",ATK/DEF,pool,3,400,1200,0.2325,0.0128,0.425,0.0
+env:H03:0,"Rotten Armor (H03) 25",Sát thương,harm,0,25,1200,-0.0463,0.0144,-0.094,0.0
+env:H03:1,"Rotten Armor (H03) 40",Sát thương,harm,1,40,1200,-0.0617,0.0143,-0.134,0.0
+env:H03:2,"Rotten Armor (H03) 55",Sát thương,harm,2,55,1200,-0.0742,0.0143,-0.172,0.0
+env:H03:3,"Rotten Armor (H03) 100",Sát thương,harm,3,100,1200,-0.1000,0.0141,-0.248,0.0
+env:H09:0,"Hesitation (H09) 3",Khác,harm,0,3,1200,-0.0533,0.0144,-0.106,0.0
+env:H09:1,"Hesitation (H09) 4",Khác,harm,1,4,1200,-0.0767,0.0143,-0.145,0.0
+env:H09:2,"Hesitation (H09) 5",Khác,harm,2,5,1200,-0.0950,0.0142,-0.175,0.0
+env:H09:3,"Hesitation (H09) 7",Khác,harm,3,7,1200,-0.1337,0.0139,-0.244,0.0
+env:S10:0,"Scrap (S10) 300",Sát thương,signature,0,300,1200,0.0425,0.0144,0.079,0.0
+env:S10:1,"Scrap (S10) 450",Sát thương,signature,1,450,1200,0.0563,0.0143,0.113,0.0
+env:S10:2,"Scrap (S10) 650",Sát thương,signature,2,650,1200,0.0767,0.0143,0.163,0.0
+env:S10:3,"Scrap (S10) 1100",Sát thương,signature,3,1100,1200,0.1379,0.0139,0.272,0.0
+env:S18:0,"Sanctuary (S18) 25",Sát thương,signature,0,25,1200,0.0504,0.0144,0.099,0.0
+env:S18:1,"Sanctuary (S18) 40",Sát thương,signature,1,40,1200,0.0717,0.0143,0.151,0.0
+env:S18:2,"Sanctuary (S18) 55",Sát thương,signature,2,55,1200,0.1050,0.0141,0.203,0.0
+env:S18:3,"Sanctuary (S18) 75",Sát thương,signature,3,75,1200,0.1512,0.0138,0.296,0.0

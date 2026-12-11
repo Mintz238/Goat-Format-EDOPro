@@ -42,16 +42,18 @@ local function on(c,p,code,op,con,limit)
 	return e
 end
 
---Once per turn at the Standby/End Phase of player `turn`. All such rules of a phase run from
---one shared effect: with one effect per rule the duel would ask the turn player to order them
---every turn. E.dealer tells who owns the rule that is resolving.
+--Once per turn at the start of the Standby/End Phase of player `turn`. All such rules of a
+--phase run from one shared effect. It listens to EVENT_PHASE_START, not EVENT_PHASE: an
+--EVENT_PHASE effect is listed among the effects the player has to pick from (with any set
+--Spell/Trap beside it), while this one simply happens. E.dealer tells who owns the rule
+--that is resolving.
 E.PHASE={}
 local function each_turn(c,p,phase,turn,op)
 	local list=E.PHASE[phase]
 	if not list then
 		list={}
 		E.PHASE[phase]=list
-		on(c,p,EVENT_PHASE+phase,function()
+		on(c,p,EVENT_PHASE_START+phase,function()
 			for _,rule in ipairs(list) do
 				if rule.turn==Duel.GetTurnPlayer() then
 					E.dealer=rule.owner
@@ -185,9 +187,10 @@ RULES.B10=function(c,p,v)
 	on(c,p,EVENT_DESTROYED,function(e,tp,eg) damage(1-p,v*monsters_destroyed(eg,p)) end)
 end
 RULES.B11=function(c,p,v)
-	on(c,p,EVENT_DAMAGE,function(e,tp,eg,ep,ev,re,r)
-		if ep==1-p and battle(r) then heal(p,percent(ev,v)) end
-	end)
+	--checked in the condition (as B16 does), not in the operation: running the operation for
+	--every damage event made the engine report "recursive event trigger"
+	on(c,p,EVENT_DAMAGE,function(e,tp,eg,ep,ev) heal(p,percent(ev,v)) end,
+		function(e,tp,eg,ep,ev,re,r) return ep==1-p and battle(r) end)
 end
 RULES.B12=function() end --opening hand: set by the engine
 RULES.B13=function(c,p,v)
@@ -372,6 +375,190 @@ RULES.S23=function(c,p,v)
 end
 --Marik
 RULES.S24=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() damage(1-p,v) end) end
+
+---------------------------------------------------------------- more of the pool
+
+--Once, as soon as the duel is under way (the rule cards start before LP can move).
+local function at_start(c,p,fn)
+	on(c,p,EVENT_ADJUST,function(e)
+		e:Reset()
+		fn()
+	end)
+end
+--At the start of every turn (either player's); fn(turn player).
+local function every_turn(c,p,fn)
+	each_turn(c,p,PHASE_STANDBY,p,function() fn(p) end)
+	each_turn(c,p,PHASE_STANDBY,1-p,function() fn(1-p) end)
+end
+local function monsters(p) return Duel.GetFieldGroupCount(p,LOCATION_MZONE,0) end
+local function hand(p) return Duel.GetFieldGroupCount(p,LOCATION_HAND,0) end
+local function draw(p,v)
+	local n=math.min(v,Duel.GetFieldGroupCount(p,LOCATION_DECK,0))
+	if n>0 and Duel.IsPlayerCanDraw(p,n) then Duel.Draw(p,n,REASON_EFFECT) end
+end
+local function mill(p,v)
+	local n=math.min(v,Duel.GetFieldGroupCount(p,LOCATION_DECK,0))
+	if n>0 then Duel.DiscardDeck(p,n,REASON_EFFECT) end
+end
+--Damage or recovery a rule caused is not passed on again by the reflecting rules.
+local function from_rule(re)
+	return re~=nil and re:GetHandler():GetOriginalCode()>=1950000000
+end
+--v(e,tc) for every monster of the given side(s) that passes target.
+local function stats(c,p,v,mine,theirs,target,con,def_too)
+	aura(c,p,EFFECT_UPDATE_ATTACK,v,mine,theirs,target,con)
+	if def_too then aura(c,p,EFFECT_UPDATE_DEFENSE,v,mine,theirs,target,con) end
+end
+local function level_up_to(v) return function(e,tc) return tc:IsLevelBelow(v) end end
+local function level_from(v) return function(e,tc) return tc:IsLevelAbove(v) end end
+local function of_attribute(a) return function(e,tc) return tc:IsAttribute(a) end end
+local function of_race(r) return function(e,tc) return tc:IsRace(r) end end
+--Called whenever player `who` Normal or Flip Summons.
+local function on_normal_summon(c,p,who,fn)
+	for _,code in ipairs({EVENT_SUMMON_SUCCESS,EVENT_FLIP_SUMMON_SUCCESS}) do
+		on(c,p,code,function(e,tp,eg)
+			if eg:IsExists(Card.IsSummonPlayer,1,nil,who) then fn() end
+		end)
+	end
+end
+local function on_spell(c,p,who,fn)
+	on(c,p,EVENT_CHAIN_SOLVED,function(e,tp,eg,ep,ev,re,r,rp)
+		if rp==who and activation(re,TYPE_SPELL) then fn() end
+	end)
+end
+--The first `limit` times each turn a card of p that passes target would be destroyed for
+--`reason`, it is not.
+local function protect(c,p,loc,limit,target,reason)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD)
+	e:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
+	e:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
+	e:SetTargetRange(loc,0)
+	e:SetTarget(target)
+	e:SetCountLimit(limit)
+	e:SetValue(function(e,re,r,rp) return (r&reason)~=0 end)
+	Duel.RegisterEffect(e,p)
+end
+
+RULES.B14=function(c,p,v) at_start(c,p,function() heal(p,v) end) end
+RULES.B15=function(c,p,v) at_start(c,p,function() damage(1-p,v) end) end
+--The reflected damage must not start the rule again: it is filtered out by the condition,
+--the engine reports a rule that is run from inside itself.
+RULES.B16=function(c,p,v)
+	on(c,p,EVENT_DAMAGE,function(e,tp,eg,ep,ev) damage(1-p,percent(ev,v)) end,
+		function(e,tp,eg,ep,ev,re,r) return ep==p and battle(r) end)
+end
+RULES.B17=function(c,p,v)
+	on(c,p,EVENT_DAMAGE,function(e,tp,eg,ep,ev) damage(1-p,percent(ev,v)) end,
+		function(e,tp,eg,ep,ev,re,r) return ep==p and by_effect(r) and not from_rule(re) end)
+end
+RULES.B18=function(c,p,v) on_spell(c,p,p,function() heal(p,v) end) end
+RULES.B19=function(c,p,v) on_normal_summon(c,p,1-p,function() damage(1-p,v) end) end
+RULES.B20=function(c,p,v) protect(c,p,LOCATION_MZONE,1,function(e,tc) return tc:IsLevelBelow(v) end,REASON_BATTLE) end
+RULES.B21=function(c,p,v)
+	aura(c,p,EFFECT_PIERCE,nil,true,false)
+	on_damage(c,p,false,true,function(val,r)
+		local a,d=Duel.GetAttacker(),Duel.GetAttackTarget()
+		if battle(r) and a and d and a:IsControler(p) and d:IsDefensePos() then return val+v end
+		return val
+	end)
+end
+RULES.B22=function(c,p,v)
+	on_damage(c,p,true,false,function(val,r)
+		if battle(r) and Duel.GetTurnCount()<=v then return 0 end
+		return val
+	end)
+end
+RULES.B23=function(c,p,v)
+	each_turn(c,p,PHASE_STANDBY,p,function()
+		if monsters(p)>0 then return end
+		local g=Duel.GetMatchingGroup(function(x) return x:IsMonster() and x:IsLevelBelow(4) and x:IsAbleToHand() end,p,LOCATION_DECK,0,nil)
+		if #g==0 then return end
+		local sg=g:RandomSelect(p,math.min(v,#g))
+		Duel.SendtoHand(sg,nil,REASON_EFFECT)
+		Duel.ConfirmCards(1-p,sg)
+	end)
+end
+RULES.B24=function(c,p,v) each_turn(c,p,PHASE_END,p,function() if hand(p)<=v then draw(p,1) end end) end
+RULES.B25=function(c,p,v)
+	stats(c,p,function() return v*Duel.GetMatchingGroupCount(Card.IsMonster,p,LOCATION_GRAVE,0,nil) end,true,false)
+end
+RULES.B26=function(c,p,v) stats(c,p,function() return v*monsters(p) end,true,false) end
+RULES.B27=function(c,p,v) stats(c,p,v,true,false,nil,function() return Duel.GetLP(p)<Duel.GetLP(1-p) end) end
+RULES.B28=function(c,p,v) stats(c,p,-v,false,true,nil,function() return monsters(p)>monsters(1-p) end) end
+RULES.B29=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() mill(1-p,v) end) end
+RULES.B30=function(c,p,v) on_spell(c,p,1-p,function() damage(1-p,v) end) end
+RULES.B31=function(c,p,v)
+	protect(c,p,LOCATION_ONFIELD,v,function(e,tc) return tc:IsSpellTrap() end,REASON_EFFECT)
+end
+RULES.B32=function(c,p,v) stats(c,p,v,true,false,level_up_to(4)) end
+RULES.B33=function(c,p,v) stats(c,p,v,true,false,level_from(5)) end
+RULES.B34=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_DARK),nil,true) end
+RULES.B35=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_LIGHT),nil,true) end
+RULES.B36=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_FIRE),nil,true) end
+RULES.B37=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_WATER),nil,true) end
+RULES.B38=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_EARTH),nil,true) end
+RULES.B39=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_WIND),nil,true) end
+RULES.B40=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_WARRIOR)) end
+RULES.B41=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_SPELLCASTER)) end
+RULES.B42=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_DRAGON)) end
+RULES.B43=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_FIEND)) end
+RULES.B44=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_MACHINE)) end
+RULES.B45=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_BEAST|RACE_BEASTWARRIOR)) end
+RULES.B46=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_ZOMBIE)) end
+RULES.B47=function(c,p,v)
+	on(c,p,EVENT_SPSUMMON_SUCCESS,function(e,tp,eg)
+		if eg:IsExists(Card.IsSummonPlayer,1,nil,p) then heal(p,v) end
+	end)
+end
+RULES.B48=function(c,p,v)
+	each_turn(c,p,PHASE_STANDBY,p,function() if Duel.GetTurnCount(p)<=v then draw(p,1) end end)
+end
+
+RULES.F05=function(c,p,v)
+	on_damage(c,p,true,true,function(val,r) if battle(r) then return percent(val,100+v) end return val end)
+end
+RULES.F06=function(c,p,v)
+	on_damage(c,p,true,true,function(val,r) if battle(r) then return percent(val,100-v) end return val end)
+end
+RULES.F07=function(c,p,v) every_turn(c,p,function(who) heal(who,v) end) end
+RULES.F08=function(c,p,v)
+	aura(c,p,EFFECT_UPDATE_DEFENSE,-v,true,true,function(e,tc) return tc:IsDefensePos() end)
+end
+RULES.F09=function(c,p,v) every_turn(c,p,function(who) damage(who,v) end) end
+RULES.F10=function(c,p,v)
+	local function hit()
+		local g=Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil)
+		if #g==0 then return end
+		local tc=g:RandomSelect(p,1):GetFirst()
+		Duel.HintSelection(Group.FromCards(tc))
+		atk_on(c,tc,-v)
+	end
+	each_turn(c,p,PHASE_END,p,hit)
+	each_turn(c,p,PHASE_END,1-p,hit)
+end
+RULES.F11=function(c,p,v) stats(c,p,v,true,true,level_from(5)) end
+RULES.F12=function(c,p,v) stats(c,p,v,true,true) end
+
+---------------------------------------------------------------- more harm
+
+RULES.H08=function(c,p,v) at_start(c,p,function() damage(p,v) end) end
+RULES.H09=function(c,p,v)
+	aura(c,p,EFFECT_CANNOT_ATTACK,nil,true,false,nil,function() return Duel.GetTurnCount()<=v end)
+end
+RULES.H10=function(c,p,v) on_normal_summon(c,p,p,function() damage(p,v) end) end
+RULES.H11=function(c,p,v) aura(c,p,EFFECT_UPDATE_DEFENSE,-v,true,false) end
+RULES.H12=function(c,p,v) attack_bonus(c,p,-v,true,false) end
+RULES.H13=function(c,p,v) each_turn(c,p,PHASE_END,p,function() mill(p,v) end) end
+RULES.H14=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() heal(1-p,v) end) end
+RULES.H15=function(c,p,v) stats(c,p,-v,true,false,level_from(5)) end
+RULES.H16=function(c,p,v)
+	on_damage(c,p,true,false,function(val,r) if by_effect(r) then return percent(val,100+v) end return val end)
+end
+RULES.H17=function(c,p,v) stats(c,p,v,false,true) end
+RULES.H18=function(c,p,v)
+	each_turn(c,p,PHASE_STANDBY,p,function() if monsters(p)==0 then damage(p,v) end end)
+end
 
 ---------------------------------------------------------------- rule card
 

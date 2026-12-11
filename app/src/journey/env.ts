@@ -13,8 +13,10 @@ export function envDef(data: JourneyData, id: string): EnvDef {
   return d;
 }
 
-export const poolIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'pool').map((d) => d.id);
-export const harmIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'harm').map((d) => d.id);
+export const poolIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'pool' && !d.retired).map((d) => d.id);
+export const harmIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'harm' && !d.retired).map((d) => d.id);
+/** Pool buffs that help any deck: what enemies and random gifts roll from. */
+export const broadPoolIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'pool' && !d.narrow && !d.retired).map((d) => d.id);
 
 export function signatureOf(data: JourneyData, enemyId: string): EnvDef {
   const d = data.env.defs.find((x) => x.kind === 'signature' && x.enemy === enemyId);
@@ -50,7 +52,7 @@ export function rollEnvs(ids: string[], count: number, rates: number[], rng: Rng
 export function enemyEnv(data: JourneyData, enemyId: string, kind: FightKind, floor: number, rng: Rng, extra = data.env.enemy_extra[kind]): EnvInst[] {
   const rates = ratesOn(data.env.rates.enemy, floor);
   const sig = { id: signatureOf(data, enemyId).id, tier: rollEnvTier(rates, rng) };
-  return [sig, ...rollEnvs(poolIds(data), extra, rates, rng)];
+  return [sig, ...rollEnvs(broadPoolIds(data), extra, rates, rng)];
 }
 
 export interface CombinedEnv {

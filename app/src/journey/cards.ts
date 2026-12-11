@@ -56,6 +56,10 @@ export function modFits(data: JourneyData, mod: ModDef, id: number): boolean {
     case 'spelltrap':
       groupOk = isSpellTrap(c);
       break;
+    case 'tribute_monster':
+      // Tributed for: Level 5+ and not a monster that can only be Special Summoned
+      groupOk = isMonster(c) && c.level >= 5 && !tags.includes('special_summon_only') && !has(TYPE_RITUAL);
+      break;
     case 'persistent':
       groupOk = isSpellTrap(c) && tags.includes('persistent');
       break;

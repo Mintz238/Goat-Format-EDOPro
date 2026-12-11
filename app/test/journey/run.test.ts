@@ -94,7 +94,7 @@ test('a duel that failed to launch can be retried', () => {
 
 test('duel payload: variant codes per (base, mods), shared by copies, bot variants included', () => {
   let run = start(7);
-  run = { ...run, deck: [...run.deck, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }] }, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }] }, { base: ID.battleOx, mods: [{ id: 'armor', lv: 0 }] }] };
+  run = { ...run, deck: [...run.deck, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }] }, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }] }, { base: ID.battleOx, mods: [{ id: 'frail', lv: 0 }] }] };
   // an elite enemy has modded cards
   run.map[0][0].kind = 'elite';
   delete run.map[0][0].foe;
@@ -115,8 +115,8 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
   const might = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'power')!;
   assert.deepEqual(might.mods, [['power', 500]]);
   assert.deepEqual(might.stats, { atk: 500, def: 0, level: 0 });
-  const hide = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'armor')!;
-  assert.deepEqual(hide.stats, { atk: 0, def: 300, level: 0 });
+  const frail = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'frail')!;
+  assert.deepEqual(frail.stats, { atk: 0, def: -300, level: 0 });
   assert.equal(p.mainIds.filter((id) => id === might.code).length, 2);
   assert.equal(p.mainIds.length + p.extraIds.length, run.deck.length);
   assert.equal(p.variants.filter((v) => v.base === ID.battleOx).length, 2);
@@ -174,7 +174,7 @@ test('shop: buy, add a mod once, remove once, heal; gold is checked', () => {
       cards: [{ card: { base: ID.battleOx, mods: [{ id: 'power', lv: 0 }] }, tier: 'C', price: 50, sold: false }],
       modUsed: false,
       modOffers: [
-        { index: 5, key: variantKey(base.deck[5]), mod: { id: 'armor', lv: 2 }, result: { base: base.deck[5].base, mods: [{ id: 'armor', lv: 2 }] }, tier: 'B' },
+        { index: 5, key: variantKey(base.deck[5]), mod: { id: 'rampage', lv: 1 }, result: { base: base.deck[5].base, mods: [{ id: 'rampage', lv: 1 }] }, tier: 'B' },
       ],
     },
   };
@@ -195,7 +195,7 @@ test('shop: buy, add a mod once, remove once, heal; gold is checked', () => {
   assert.throws(() => R.shopRemoveCard(run, d, 0), /already/);
   run = R.shopAddMod(run, d, 0);
   assert.equal(run.gold, 815 - d.economy.shop.add_mod_price.B);
-  assert.deepEqual(run.deck[4], { base: target.base, mods: [{ id: 'armor', lv: 2 }] });
+  assert.deepEqual(run.deck[4], { base: target.base, mods: [{ id: 'rampage', lv: 1 }] });
   assert.throws(() => R.shopAddMod(run, d, 0), /already/);
   const poor = { ...run, gold: 10 };
   assert.throws(() => R.shopHeal(poor, d), /gold/);
@@ -268,6 +268,179 @@ test('events: duplicate, remove for gold, heal, coin, blood pact reward, add a m
   assert.equal(run.deck.length, 23);
 });
 
+test('events data: every event has a way out, chance branches need no choice, ids and texts are unique', () => {
+  const effectKeys = new Set<string>();
+  const instant = (e: Record<string, unknown>) => !['duplicate_card', 'remove_card', 'transform_card', 'cleanse_card', 'add_mod_choose', 'reward_tier', 'env_choose', 'chance'].some((k) => k in e);
+  assert.equal(new Set(d.events.map((e) => e.id)).size, d.events.length);
+  assert.ok(d.events.length >= 40, `${d.events.length} events`);
+  for (const ev of d.events) {
+    assert.ok(ev.choices.length >= 2, ev.id);
+    // a run with no gold, almost no LP, no sigils and a tiny deck can still leave
+    const base = start(1);
+    const bad = { base: base.deck[0].base, mods: [{ id: d.modifiers.modifiers.find((m) => m.kind === 'debuff' && m.group === 'monster')!.id, lv: 0 }] };
+    const poor = { ...base, gold: 0, lp: 1, maxLp: 4000, env: [{ id: 'B01', tier: 0 }, { id: 'H01', tier: 0 }], deck: [bad, ...base.deck.slice(1, 2)] };
+    assert.ok(
+      ev.choices.some((c) => !R.eventChoiceBlocked(poor, d, c.effect)),
+      `${ev.id}: no choice for a run with nothing`,
+    );
+    for (const c of ev.choices) {
+      assert.ok(c.vi && c.en, ev.id);
+      for (const k of Object.keys(c.effect)) effectKeys.add(k);
+      const ch = (c.effect as { chance?: { pct: number; win: Record<string, unknown>; lose: Record<string, unknown> } }).chance;
+      if (ch) {
+        assert.ok(ch.pct > 0 && ch.pct < 100, ev.id);
+        assert.ok(instant(ch.win) && instant(ch.lose), `${ev.id}: a gamble cannot ask for a choice`);
+      }
+      const eff = c.effect as { env_choose?: number; reward_tier?: string; max_lp?: number };
+      assert.ok(!(eff.env_choose !== undefined && eff.reward_tier), `${ev.id}: two "choose one" screens`);
+    }
+  }
+});
+
+test('events: gold, max LP, sigils, gambles and the new card choices', () => {
+  const sig = (id: string, tier: number) => ({ id, tier });
+  // paying gold
+  let run = R.eventChoose(atEvent(20, 'black_market', { gold: 500 }), d, 0);
+  assert.equal(run.gold, 380);
+  assert.equal(run.deck.filter((c) => c.mods.length).length, 2);
+  assert.throws(() => R.eventChoose(atEvent(20, 'black_market', { gold: 50 }), d, 0), /not available/);
+  // a mod of a named tier
+  run = R.eventChoose(atEvent(20, 'master_smith', { gold: 500 }), d, 0);
+  assert.ok(run.screen.type === 'event' && run.screen.pick?.action === 'add_mod');
+  assert.ok(run.screen.pick.offers!.every((o) => o.tier === 'S'), 'tier S offers');
+  // max LP up and down, never below the floor
+  run = R.eventChoose(atEvent(20, 'life_fountain'), d, 0);
+  assert.deepEqual([run.maxLp, run.lp], [8500, 8500]);
+  assert.ok(run.screen.type === 'event' && run.screen.outcome?.maxLpDelta === 500);
+  run = R.eventChoose(atEvent(20, 'blood_sigil', { lp: 8000 }), d, 0);
+  assert.equal(run.maxLp, 7500);
+  assert.equal(run.screen.type, 'env_pick');
+  assert.ok(run.screen.type === 'env_pick' && run.screen.source === 'event' && run.screen.offers.every((o) => o.tier >= 1));
+  assert.equal(R.pickEnv(run, 0).env.length, 1);
+  assert.throws(() => R.eventChoose(atEvent(20, 'blood_sigil', { maxLp: 1200, lp: 1200 }), d, 0), /not available/);
+  // sigils: random gift, curse, upgrade, loss, cleanse
+  run = R.eventChoose(atEvent(21, 'fortune_shrine'), d, 0);
+  assert.equal(run.env.length, 1);
+  assert.ok(!d.envDefs.get(run.env[0].id)!.narrow && d.envDefs.get(run.env[0].id)!.kind === 'pool');
+  run = R.eventChoose(atEvent(21, 'fortune_shrine'), d, 1);
+  assert.ok(run.env.length === 1 && d.envDefs.get(run.env[0].id)!.kind === 'harm');
+  run = R.eventChoose(atEvent(21, 'rusty_chains', { env: [sig('B01', 1)] }), d, 1);
+  assert.equal(run.env[0].tier, 2);
+  assert.throws(() => R.eventChoose(atEvent(21, 'rusty_chains', { env: [sig('B01', 3)] }), d, 1), /not available/);
+  run = R.eventChoose(atEvent(21, 'sigil_thief', { env: [sig('B01', 1), sig('B02', 0)] }), d, 2);
+  assert.equal(run.env.length, 1);
+  assert.equal(run.gold, d.economy.gold.start + 110);
+  run = R.eventChoose(atEvent(21, 'purifying_light', { env: [sig('B01', 1), sig('H01', 0)] }), d, 0);
+  assert.deepEqual(run.env.map((e) => e.id), ['B01']);
+  assert.throws(() => R.eventChoose(atEvent(21, 'purifying_light', { env: [sig('B01', 1)] }), d, 0), /not available/);
+  // a gamble gives one of its two results
+  const wins = new Set<string>();
+  for (let seed = 1; seed <= 30; seed++) {
+    const r = R.eventChoose(atEvent(seed, 'dice_demon'), d, 0);
+    const o = r.screen.type === 'event' ? r.screen.outcome! : null;
+    assert.ok(o && (o.chance === 'win' ? r.gold === d.economy.gold.start + 150 : r.lp === 8000 - 1600));
+    wins.add(o.chance!);
+  }
+  assert.equal(wins.size, 2, 'both results happen');
+  // free bundle, random losses, debuffs
+  run = R.eventChoose(atEvent(22, 'fusion_alchemist'), d, 1);
+  assert.ok(run.deck.length > 26 && run.deck.slice(25).some((c) => c.mods.length === 1));
+  run = R.eventChoose(atEvent(22, 'soul_forge'), d, 1);
+  assert.equal(run.deck.length, 24);
+  assert.ok(run.screen.type === 'event' && run.screen.pick?.offers!.every((o) => o.tier === 'A'));
+  run = R.eventChoose(atEvent(22, 'plague_village'), d, 0);
+  assert.equal(run.deck.filter((c) => c.mods.length).length, 1);
+  assert.ok(run.deck.every((c) => c.mods.every((m) => d.mods.get(m.id)!.kind === 'debuff')));
+  // transform: same size, the chosen card is replaced by a modded one
+  run = R.eventChoose(atEvent(23, 'chaos_vortex'), d, 0);
+  assert.ok(run.screen.type === 'event' && run.screen.pick?.action === 'transform');
+  run = R.eventPick(run, d, [4]);
+  assert.equal(run.deck.length, 25);
+  assert.ok(run.deck[4].mods.length >= 1);
+  // cleanse: only debuffed cards, all debuffs go
+  const cursed = { ...start(24) };
+  cursed.deck = cursed.deck.map((c, i) => (i === 2 ? { base: c.base, mods: [{ id: d.modifiers.modifiers.find((m) => m.kind === 'debuff' && m.group === 'monster')!.id, lv: 0 }] } : c));
+  assert.ok(R.eventFits(atEvent(24, 'old_exorcist', { deck: cursed.deck }), d, d.events.find((e) => e.id === 'old_exorcist')!, 5));
+  assert.ok(!R.eventFits(atEvent(24, 'old_exorcist'), d, d.events.find((e) => e.id === 'old_exorcist')!, 5), 'needs a debuffed card');
+  run = R.eventChoose(atEvent(24, 'old_exorcist', { deck: cursed.deck }), d, 0);
+  assert.ok(run.screen.type === 'event' && run.screen.pick?.action === 'cleanse' && run.screen.pick.count === 1);
+  assert.throws(() => R.eventPick(run, d, [0]), /no debuff/);
+  run = R.eventPick(run, d, [2]);
+  assert.deepEqual(run.deck[2].mods, []);
+});
+
+test('every choice of every event can be played to the end', () => {
+  const base = start(40);
+  const bad = { base: base.deck[0].base, mods: [{ id: d.modifiers.modifiers.find((m) => m.kind === 'debuff' && m.group === 'monster')!.id, lv: 0 }] };
+  const rich = { ...base, gold: 1000, lp: 3000, maxLp: 8000, deck: [bad, ...base.deck.slice(1)], env: [{ id: 'B01', tier: 1 }, { id: 'B02', tier: 0 }, { id: 'H01', tier: 0 }] };
+  for (const ev of d.events) {
+    ev.choices.forEach((c, i) => {
+      const where = `${ev.id}#${i}`;
+      let run = R.eventChoose(atEvent(41 + i, ev.id, rich), d, i);
+      for (let guard = 0; guard < 4 && run.screen.type === 'event' && run.screen.pick; guard++) {
+        run = run.screen.pick!.action === 'add_mod' ? R.eventAddMod(run, 0) : R.eventPick(run, d, eventCards(run, run.screen.pick!));
+      }
+      if (run.screen.type === 'reward') run = R.takeReward(run, d, 0);
+      else if (run.screen.type === 'env_pick') run = R.pickEnv(run, 0);
+      else run = R.leaveNode(run);
+      assert.equal(run.screen.type, 'map', where);
+      assert.ok(run.lp >= 1 && run.lp <= run.maxLp, `${where}: LP ${run.lp}/${run.maxLp}`);
+      assert.ok(run.gold >= 0 && run.maxLp >= 1000, where);
+      assert.ok(run.deck.filter((x) => d.cards.get(x.base)).length === run.deck.length, where);
+      assert.deepEqual(JSON.parse(JSON.stringify(run)), run, where);
+    });
+  }
+});
+
+test('events only appear when they fit the run', () => {
+  const byId = (id: string) => d.events.find((e) => e.id === id)!;
+  const run = start(30);
+  assert.ok(!R.eventFits(run, d, byId('purifying_light'), 10), 'needs a curse');
+  assert.ok(!R.eventFits(run, d, byId('sigil_smith'), 10), 'needs a buff');
+  assert.ok(R.eventFits({ ...run, env: [{ id: 'H01', tier: 0 }] }, d, byId('purifying_light'), 10));
+  assert.ok(!R.eventFits(run, d, byId('hermit'), 10), 'needs hurt LP');
+  assert.ok(R.eventFits({ ...run, lp: 1000 }, d, byId('hermit'), 10));
+  assert.ok(!R.eventFits(run, d, byId('champion_tomb'), 4) && R.eventFits(run, d, byId('champion_tomb'), 9), 'late events');
+  // a map walk never meets an event that does not fit
+  for (const seed of SEEDS) {
+    let r = start(seed);
+    for (let guard = 0; guard < 80 && r.screen.type !== 'over'; guard++) {
+      if (r.screen.type === 'map') {
+        const next = R.availableNodes(r);
+        const ev = next.find((n) => n.kind === 'event');
+        r = R.enterNode(r, d, (ev ?? next[0]).id);
+        if (r.screen.type === 'event') {
+          const def = d.events.find((e) => e.id === (r.screen as { eventId: string }).eventId)!;
+          assert.ok(R.eventFits(r, d, def, R.currentFloor(r)), `${seed}: ${def.id}`);
+        }
+      } else if (r.screen.type === 'duel') r = R.applyDuelResult(R.markDuelStarted(r), d, win(Math.max(1, r.lp - 300)), NOW);
+      else if (r.screen.type === 'reward') r = R.skipReward(r);
+      else if (r.screen.type === 'env_pick') r = R.pickEnv(r, 0);
+      else if (r.screen.type === 'event') {
+        const ev = d.events.find((e) => e.id === (r.screen as { eventId: string }).eventId)!;
+        if (r.screen.choice === null) r = R.eventChoose(r, d, ev.choices.findIndex((c) => !R.eventChoiceBlocked(r, d, c.effect)));
+        else if (r.screen.pick?.action === 'add_mod') r = R.eventAddMod(r, 0);
+        else if (r.screen.pick) r = R.eventPick(r, d, eventCards(r, r.screen.pick));
+        else r = R.leaveNode(r);
+      } else if (r.screen.type === 'altar') r = R.altarCurse(r);
+      else r = R.leaveNode(r);
+    }
+  }
+});
+
+test('enemies and random gifts never roll the narrow (attribute or type) sigils', () => {
+  const narrow = d.env.defs.filter((x) => x.narrow).map((x) => x.id);
+  assert.ok(narrow.length >= 10);
+  assert.ok(narrow.every((id) => d.envDefs.get(id)!.kind === 'pool'));
+  for (let seed = 1; seed <= 60; seed++) {
+    const run = R.eventChoose(atEvent(seed, 'fortune_shrine'), d, 0);
+    assert.ok(!narrow.includes(run.env[0].id));
+  }
+  for (const seed of SEEDS) {
+    for (const row of R.newRun(d, seed, NOW).map) for (const n of row) for (const e of n.foe?.env ?? []) assert.ok(!narrow.includes(e.id), `${seed} ${n.id}`);
+  }
+});
+
 test('records are counted once per run; giving up a run is a loss', () => {
   let prof = R.emptyJourneyProfile();
   const run = start(13);
@@ -285,12 +458,21 @@ test('records are counted once per run; giving up a run is a loss', () => {
   assert.deepEqual([prof.records.runs, prof.records.losses], [2, 2]);
 });
 
+/** The cards a simple player gives to an event's card choice: the first ones (the debuffed ones for a cleanse). */
+function eventCards(run: JourneyRun, pick: { action: string; count: number }): number[] {
+  const all = run.deck.map((_, i) => i);
+  const ok = pick.action === 'cleanse' ? all.filter((i) => run.deck[i].mods.some((m) => d.mods.get(m.id)!.kind === 'debuff')) : all;
+  return ok.slice(0, pick.count);
+}
+
 /** Plays a whole run with a simple policy, winning every duel. */
-function playThrough(seed: number): { run: JourneyRun; duels: number } {
+function playThrough(seed: number): { run: JourneyRun; duels: number; maxLpLost: number } {
   let run = R.newRun(d, seed, NOW);
   let duels = 0;
+  let maxLpLost = 0;
   for (let guard = 0; guard < 200 && run.screen.type !== 'over'; guard++) {
     const s = run.screen;
+    const maxBefore = run.maxLp;
     switch (s.type) {
       case 'start_env':
         run = guard % 2 && !s.slots[0].rerolled ? R.startReroll(run, d, 0) : R.startPick(run, guard % 3);
@@ -346,18 +528,20 @@ function playThrough(seed: number): { run: JourneyRun; duels: number } {
         } else if (s.pick?.action === 'add_mod') {
           run = R.eventAddMod(run, guard % s.pick.offers!.length);
         } else if (s.pick) {
-          run = R.eventPick(run, d, Array.from({ length: s.pick.count }, (_, k) => k));
+          run = R.eventPick(run, d, eventCards(run, s.pick));
         } else run = R.leaveNode(run);
         break;
       }
     }
+    // events can take max LP (max_lp < 0); the forced elites' bonus is checked net of that
+    if (run.maxLp < maxBefore) maxLpLost += maxBefore - run.maxLp;
   }
-  return { run, duels };
+  return { run, duels, maxLpLost };
 }
 
 test('whole runs can be played to the end on many maps', () => {
   for (const seed of SEEDS) {
-    const { run, duels } = playThrough(seed);
+    const { run, duels, maxLpLost } = playThrough(seed);
     assert.deepEqual(run.screen, { type: 'over', won: true }, `seed ${seed}`);
     assert.equal(R.currentFloor(run), d.economy.map.floors.length);
     assert.equal(run.path.length, d.economy.map.floors.length);
@@ -365,7 +549,7 @@ test('whole runs can be played to the end on many maps', () => {
     assert.ok(duels >= 8 && duels <= d.economy.map.floors.length, `seed ${seed}: ${duels} duels`);
     assert.equal(run.stats.bossesWon, 1);
     assert.ok(run.lp >= 1 && run.lp <= run.maxLp);
-    assert.ok(run.maxLp >= 8000, 'both forced elites raise the max LP');
+    assert.ok(run.maxLp + maxLpLost >= 8000, `seed ${seed}: both forced elites raise the max LP (${run.maxLp}, events took ${maxLpLost})`);
     // saved runs survive JSON round trips
     assert.deepEqual(JSON.parse(JSON.stringify(run)), run);
     // every variant key fits one code
@@ -408,7 +592,7 @@ test('botDifficulty scales from early fights up to 10 on the final boss', () => 
         const idx = ev.choices.findIndex((ch) => Object.keys(ch.effect).length === 0);
         run = R.eventChoose(run, d, idx >= 0 ? idx : 0);
       } else if (run.screen.pick) {
-        run = run.screen.pick.action === 'add_mod' ? R.eventAddMod(run, 0) : R.eventPick(run, d, Array.from({ length: run.screen.pick.count }, (_, k) => k));
+        run = run.screen.pick.action === 'add_mod' ? R.eventAddMod(run, 0) : R.eventPick(run, d, eventCards(run, run.screen.pick));
       } else {
         run = R.leaveNode(run);
       }
@@ -441,4 +625,30 @@ test('shop: removing the last copy of a card drops its "add a mod" offers', () =
   const left = after.screen.type === 'shop' ? after.screen.modOffers : [];
   assert.ok(left.every((o) => o.key !== offers[0].key));
   for (let i = 0; i < left.length; i++) assert.doesNotThrow(() => R.shopAddMod(after, d, i));
+});
+
+test('sanitizeRun drops removed mods and clamps levels, and keeps a clean run as the same object', () => {
+  const run = start(5);
+  assert.equal(R.sanitizeRun(run, d), run, 'nothing to fix: same object');
+  const known = [...d.mods.values()].find((m) => m.kind === 'buff' && m.levels.length >= 2)!;
+  const dirty: JourneyRun = {
+    ...run,
+    deck: [
+      { base: run.deck[0].base, mods: [{ id: 'no_such_mod', lv: 0 }, { id: known.id, lv: 99 }] },
+      ...run.deck.slice(1),
+    ],
+    screen: {
+      type: 'rest',
+      nodeId: 'x',
+      offers: [
+        { index: 0, key: 'k', mod: { id: 'no_such_mod', lv: 0 }, result: run.deck[0], tier: 'C' },
+        { index: 1, key: 'k', mod: { id: known.id, lv: 0 }, result: run.deck[1], tier: 'C' },
+      ],
+    },
+  };
+  const clean = R.sanitizeRun(dirty, d);
+  assert.deepEqual(clean.deck[0].mods, [{ id: known.id, lv: known.levels.length - 1 }]);
+  assert.equal(clean.deck[1], dirty.deck[1], 'untouched cards are shared');
+  assert.ok(clean.screen.type === 'rest' && clean.screen.offers.length === 1 && clean.screen.offers[0].mod.id === known.id);
+  assert.equal(dirty.deck[0].mods.length, 2, 'the input is not changed');
 });

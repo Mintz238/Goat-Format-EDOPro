@@ -1,0 +1,755 @@
+key,label,class,group,tier,value,n,delta,se,margin,copies
+refatk:100,"+100 ATK (chuẩn)",ref,,0,100,1200,0.0292,0.0144,0.049,10.0
+refatk:200,"+200 ATK (chuẩn)",ref,,0,200,1200,0.0542,0.0143,0.104,10.0
+refatk:300,"+300 ATK (chuẩn)",ref,,0,300,1200,0.0929,0.0142,0.164,10.0
+refatk:500,"+500 ATK (chuẩn)",ref,,0,500,1200,0.1158,0.0140,0.227,10.0
+refatk:800,"+800 ATK (chuẩn)",ref,,0,800,1200,0.1600,0.0137,0.310,10.0
+refatk:1200,"+1200 ATK (chuẩn)",ref,,0,1200,1200,0.1871,0.0134,0.395,10.0
+refatk:1800,"+1800 ATK (chuẩn)",ref,,0,1800,1200,0.1729,0.0135,0.391,10.0
+reffervor:100,"Fervor 100 (chuẩn)",ref,,0,100,1200,0.0608,0.0143,0.134,0.0
+reffervor:200,"Fervor 200 (chuẩn)",ref,,0,200,1200,0.1117,0.0141,0.243,0.0
+reffervor:300,"Fervor 300 (chuẩn)",ref,,0,300,1200,0.1579,0.0137,0.329,0.0
+reffervor:500,"Fervor 500 (chuẩn)",ref,,0,500,1200,0.2029,0.0132,0.428,0.0
+reffervor:800,"Fervor 800 (chuẩn)",ref,,0,800,1200,0.2446,0.0126,0.518,0.0
+reffervor:1200,"Fervor 1200 (chuẩn)",ref,,0,1200,1200,0.2750,0.0121,0.619,0.0
+mod:power:0,"Might (power) 300",ATK,monster,0,300,1200,0.0433,0.0144,0.087,10.0
+mod:power:1,"Might (power) 500",ATK,monster,1,500,1200,0.0600,0.0143,0.130,10.0
+mod:power:2,"Might (power) 800",ATK,monster,2,800,1200,0.0996,0.0141,0.195,10.0
+mod:armor:0,"Thick Hide (armor) 300",DEF,monster,0,300,1200,-0.0067,0.0144,0.007,10.0
+mod:armor:1,"Thick Hide (armor) 500",DEF,monster,0,500,1200,-0.0083,0.0144,-0.003,10.0
+mod:armor:2,"Thick Hide (armor) 800",DEF,monster,1,800,1200,-0.0046,0.0144,0.001,10.0
+mod:lighten:0,"Lightened (lighten) 1",Khác,monster,0,1,1200,0.0129,0.0144,0.047,9.8
+mod:lighten:1,"Lightened (lighten) 2",Khác,monster,1,2,1200,0.0296,0.0144,0.083,9.8
+mod:heal_on_summon:0,"Restoration (heal_on_summon) 500",Hồi LP,monster,0,500,1200,0.0879,0.0142,0.152,10.0
+mod:heal_on_summon:1,"Restoration (heal_on_summon) 1000",Hồi LP,monster,1,1000,1200,0.1367,0.0139,0.311,10.0
+mod:heal_on_summon:2,"Restoration (heal_on_summon) 1500",Hồi LP,monster,2,1500,1200,0.1646,0.0136,0.465,10.0
+mod:slayer:0,"Slayer (slayer) 1",Rút/Tìm bài,monster,1,1,1200,-0.0021,0.0144,0.002,9.6
+mod:slayer:1,"Slayer (slayer) 2",Rút/Tìm bài,monster,2,2,1200,-0.0075,0.0144,0.000,9.6
+mod:pierce:0,"Piercing (pierce) 1",Năng lực tấn công,monster,0,1,1200,0.0067,0.0144,0.033,10.0
+mod:unyielding:0,"Unyielding (unyielding) 1",Bảo vệ,monster,2,1,1200,0.0179,0.0144,0.044,10.0
+mod:unyielding:1,"Unyielding (unyielding) 2",Bảo vệ,monster,3,2,1200,0.0104,0.0144,0.034,10.0
+mod:legacy:0,"Legacy (legacy) 1",Rút/Tìm bài,monster,1,1,1200,0.0288,0.0144,0.063,9.6
+mod:legacy:1,"Legacy (legacy) 2",Rút/Tìm bài,monster,2,2,1200,0.0246,0.0144,0.072,9.6
+mod:impact:0,"Impact (impact) 300",Sát thương,monster,0,300,1200,0.0692,0.0143,0.085,10.0
+mod:impact:1,"Impact (impact) 600",Sát thương,monster,1,600,1200,0.1225,0.0140,0.170,10.0
+mod:impact:2,"Impact (impact) 900",Sát thương,monster,2,900,1200,0.1696,0.0136,0.266,10.0
+mod:ambush:0,"Ambush (ambush) 1000",Năng lực tấn công,monster,1,1000,1200,0.0258,0.0144,0.058,10.0
+mod:ambush:1,"Ambush (ambush) 1500",Năng lực tấn công,monster,2,1500,1200,0.0642,0.0143,0.108,10.0
+mod:insight:0,"Insight (insight) 1",Rút/Tìm bài,spelltrap,2,1,1200,0.0262,0.0144,0.056,10.0
+mod:insight:1,"Insight (insight) 2",Rút/Tìm bài,spelltrap,3,2,1200,0.0487,0.0144,0.110,10.0
+mod:blessing:0,"Blessing (blessing) 500",Hồi LP,spelltrap,0,500,1200,0.1171,0.0140,0.236,10.0
+mod:blessing:1,"Blessing (blessing) 1000",Hồi LP,spelltrap,1,1000,1200,0.1904,0.0133,0.480,10.0
+mod:scorch:0,"Scorch (scorch) 300",Sát thương,spelltrap,0,300,1200,0.0925,0.0142,0.132,10.0
+mod:scorch:1,"Scorch (scorch) 600",Sát thương,spelltrap,1,600,1200,0.1663,0.0136,0.251,10.0
+mod:rally:0,"Rally (rally) 300",ATK,spelltrap,0,300,1200,0.0004,0.0144,0.000,10.0
+mod:rally:1,"Rally (rally) 600",ATK,spelltrap,1,600,1200,0.0092,0.0144,0.022,10.0
+mod:muster:0,"Muster (muster) 1",Rút/Tìm bài,spelltrap,1,1,1200,0.0067,0.0144,0.014,10.0
+mod:muster:1,"Muster (muster) 2",Rút/Tìm bài,spelltrap,2,2,1200,0.0108,0.0144,0.027,10.0
+mod:harass:0,"Harass (harass) 1",Phá hoại/Gây rối,spelltrap,2,1,1200,0.0404,0.0144,0.069,10.0
+mod:harass:1,"Harass (harass) 2",Phá hoại/Gây rối,spelltrap,3,2,1200,0.0800,0.0142,0.145,10.0
+mod:ambush_trap:0,"Quick Set (ambush_trap) 1",Khác,spelltrap,1,1,1200,-0.0021,0.0144,0.004,7.4
+mod:retaliate:0,"Retaliation (retaliate) 1",Rút/Tìm bài,spelltrap,1,1,1200,0.0000,0.0144,0.001,10.0
+mod:retaliate:1,"Retaliation (retaliate) 2",Rút/Tìm bài,spelltrap,2,2,1200,0.0075,0.0144,0.012,10.0
+mod:recycle:0,"Recycle (recycle) 1",Phá hoại/Gây rối,spelltrap,2,1,1200,-0.0054,0.0144,0.012,7.9
+mod:steadfast:0,"Steadfast (steadfast) 1",Bảo vệ,spelltrap,3,1,1200,-0.0050,0.0144,-0.003,10.0
+mod:sturdy:0,"Sturdy (sturdy) 1",Bảo vệ,persistent,2,1,1200,-0.0117,0.0144,0.005,5.4
+mod:upkeep:0,"Upkeep (upkeep) 200",Hồi LP,persistent,0,200,1200,0.0833,0.0142,0.256,5.4
+mod:upkeep:1,"Upkeep (upkeep) 400",Hồi LP,persistent,1,400,1200,0.1162,0.0140,0.487,5.4
+mod:forge:0,"Forged (forge) 300",ATK,equip,0,300,1200,-0.0200,0.0144,-0.045,5.0
+mod:forge:1,"Forged (forge) 500",ATK,equip,1,500,1200,-0.0183,0.0144,-0.038,5.0
+mod:vampire:0,"Vampiric (vampire) 500",Hồi LP,monster,0,500,1200,0.0025,0.0144,0.037,10.0
+mod:vampire:1,"Vampiric (vampire) 1000",Hồi LP,monster,1,1000,1200,0.0092,0.0144,0.068,10.0
+mod:bounty:0,"Bounty (bounty) 300",Sát thương,monster,0,300,1200,0.0042,0.0144,0.015,10.0
+mod:bounty:1,"Bounty (bounty) 600",Sát thương,monster,1,600,1200,0.0192,0.0144,0.036,10.0
+mod:bounty:2,"Bounty (bounty) 900",Sát thương,monster,2,900,1200,0.0258,0.0144,0.054,10.0
+mod:spoils:0,"Spoils (spoils) 500",Hồi LP,monster,0,500,1200,0.0142,0.0144,0.041,10.0
+mod:spoils:1,"Spoils (spoils) 1000",Hồi LP,monster,1,1000,1200,0.0142,0.0144,0.084,10.0
+mod:double_attack:0,"Double Strike (double_attack) 1",Năng lực tấn công,monster,2,1,1200,-0.0117,0.0144,-0.001,10.0
+mod:rampage:0,"Rampage (rampage) 300",ATK,monster,0,300,1200,0.0008,0.0144,0.020,10.0
+mod:rampage:1,"Rampage (rampage) 500",ATK,monster,1,500,1200,0.0096,0.0144,0.039,10.0
+mod:rampage:2,"Rampage (rampage) 800",ATK,monster,2,800,1200,0.0208,0.0144,0.061,10.0
+mod:bulwark:0,"Bulwark (bulwark) 400",DEF,monster,0,400,1200,-0.0042,0.0144,0.006,10.0
+mod:bulwark:1,"Bulwark (bulwark) 800",DEF,monster,1,800,1200,-0.0050,0.0144,0.005,10.0
+mod:intimidate:0,"Intimidate (intimidate) 500",Giảm ATK địch,monster,0,500,1200,0.0371,0.0144,0.067,10.0
+mod:intimidate:1,"Intimidate (intimidate) 1000",Giảm ATK địch,monster,1,1000,1200,0.0542,0.0143,0.095,10.0
+mod:shatter:0,"Shatter (shatter) 1",Phá hoại/Gây rối,monster,2,1,1200,0.0079,0.0144,0.032,10.0
+mod:scavenger:0,"Scavenger (scavenger) 1",Rút/Tìm bài,monster,2,1,1200,0.0062,0.0144,0.012,10.0
+mod:thorns:0,"Thorns (thorns) 300",Sát thương,monster,0,300,1200,-0.0021,0.0144,0.011,10.0
+mod:thorns:1,"Thorns (thorns) 600",Sát thương,monster,1,600,1200,0.0079,0.0144,0.026,10.0
+mod:revenge:0,"Vengeance (revenge) 1",Phá hoại/Gây rối,monster,2,1,1200,0.0312,0.0144,0.060,10.0
+mod:stalwart:0,"Stalwart (stalwart) 1",Bảo vệ,monster,2,1,1200,0.0583,0.0143,0.111,10.0
+mod:shield_bearer:0,"Shield Bearer (shield_bearer) 1",Sát thương,monster,1,1,1200,0.0108,0.0144,0.026,10.0
+mod:lifeline:0,"Lifeline (lifeline) 200",Hồi LP,monster,0,200,1200,0.0567,0.0143,0.097,10.0
+mod:lifeline:1,"Lifeline (lifeline) 400",Hồi LP,monster,1,400,1200,0.0779,0.0143,0.193,10.0
+mod:offering:0,"Offering (offering) 1",Rút/Tìm bài,monster,1,1,1200,-0.0117,0.0144,-0.003,9.6
+mod:exile_gift:0,"Exile's Gift (exile_gift) 1",Rút/Tìm bài,monster,1,1,1200,-0.0054,0.0144,0.005,9.6
+mod:homecoming:0,"Homecoming (homecoming) 500",Hồi LP,monster,0,500,1200,-0.0096,0.0144,0.002,10.0
+mod:homecoming:1,"Homecoming (homecoming) 1000",Hồi LP,monster,1,1000,1200,-0.0092,0.0144,0.007,10.0
+mod:dusk:0,"Dusk (dusk) 200",Sát thương,monster,0,200,1200,0.0663,0.0143,0.086,10.0
+mod:dusk:1,"Dusk (dusk) 400",Sát thương,monster,1,400,1200,0.1017,0.0141,0.144,10.0
+mod:testament:0,"Testament (testament) 1",Rút/Tìm bài,monster,1,1,1200,-0.0108,0.0144,-0.001,9.6
+mod:banner:0,"Banner (banner) 200",ATK,monster,1,200,1200,0.0058,0.0144,0.026,10.0
+mod:banner:1,"Banner (banner) 400",ATK,monster,2,400,1200,0.0104,0.0144,0.036,10.0
+mod:kinship:0,"Kinship (kinship) 200",ATK,monster,1,200,1200,0.0058,0.0144,0.035,10.0
+mod:kinship:1,"Kinship (kinship) 400",ATK,monster,2,400,1200,0.0142,0.0144,0.051,10.0
+mod:command:0,"Commander (command) 100",ATK,monster,1,100,1200,0.0212,0.0144,0.054,10.0
+mod:command:1,"Commander (command) 200",ATK,monster,2,200,1200,0.0429,0.0144,0.088,10.0
+mod:command:2,"Commander (command) 300",ATK,monster,3,300,1200,0.0700,0.0143,0.133,10.0
+mod:drain:0,"Draining Aura (drain) 200",Giảm ATK địch,monster,1,200,1200,0.0342,0.0144,0.065,10.0
+mod:drain:1,"Draining Aura (drain) 400",Giảm ATK địch,monster,2,400,1200,0.0596,0.0143,0.117,10.0
+mod:veteran:0,"Veteran (veteran) 300",ATK,normal_monster,0,300,1200,0.0308,0.0144,0.046,4.6
+mod:veteran:1,"Veteran (veteran) 500",ATK,normal_monster,1,500,1200,0.0304,0.0144,0.072,4.6
+mod:veteran:2,"Veteran (veteran) 700",ATK,normal_monster,2,700,1200,0.0587,0.0143,0.131,4.6
+mod:stoic:0,"Stoic (stoic) 1",Bảo vệ,normal_monster,2,1,1200,0.0317,0.0144,0.083,4.6
+mod:comrades:0,"Comrades (comrades) 300",ATK,normal_monster,1,300,1200,0.0146,0.0144,0.025,4.6
+mod:comrades:1,"Comrades (comrades) 500",ATK,normal_monster,2,500,1200,0.0154,0.0144,0.030,4.6
+mod:flip_draw:0,"Flip Insight (flip_draw) 1",Rút/Tìm bài,flip_monster,2,1,1200,-0.0179,0.0144,-0.025,5.1
+mod:flip_heal:0,"Flip Renewal (flip_heal) 800",Hồi LP,flip_monster,0,800,1200,0.0125,0.0144,0.073,5.1
+mod:flip_heal:1,"Flip Renewal (flip_heal) 1500",Hồi LP,flip_monster,1,1500,1200,0.0271,0.0144,0.158,5.1
+mod:flip_destroy:0,"Flip Ambush (flip_destroy) 1",Phá hoại/Gây rối,flip_monster,2,1,1200,-0.0029,0.0144,-0.006,5.1
+mod:revelation:0,"Revelation (revelation) 1",Rút/Tìm bài,ritual_monster,1,1,1200,0.0121,0.0144,0.007,3.0
+mod:revelation:1,"Revelation (revelation) 2",Rút/Tìm bài,ritual_monster,2,2,1200,0.0171,0.0144,0.023,3.0
+mod:holy_ward:0,"Holy Ward (holy_ward) 1",Bảo vệ,ritual_monster,2,1,1200,0.0175,0.0144,0.023,3.0
+mod:fusion_burst:0,"Fusion Burst (fusion_burst) 500",Sát thương,fusion_monster,0,500,1200,0.0079,0.0144,0.002,7.0
+mod:fusion_burst:1,"Fusion Burst (fusion_burst) 1000",Sát thương,fusion_monster,1,1000,1200,0.0121,0.0144,0.015,7.0
+mod:fusion_insight:0,"Fusion Insight (fusion_insight) 1",Rút/Tìm bài,fusion_monster,2,1,1200,0.0042,0.0144,-0.003,7.0
+mod:farewell:0,"Farewell (farewell) 1",Rút/Tìm bài,spirit_monster,1,1,1200,-0.0033,0.0144,-0.020,3.0
+mod:enfeeble:0,"Enfeeble (enfeeble) 500",Giảm ATK địch,spelltrap,0,500,1200,0.0142,0.0144,0.025,10.0
+mod:enfeeble:1,"Enfeeble (enfeeble) 1000",Giảm ATK địch,spelltrap,1,1000,1200,0.0262,0.0144,0.045,10.0
+mod:morale:0,"Morale (morale) 200",ATK,spelltrap,1,200,1200,0.0125,0.0144,0.023,10.0
+mod:morale:1,"Morale (morale) 400",ATK,spelltrap,2,400,1200,0.0112,0.0144,0.032,10.0
+mod:trapbreaker:0,"Trapbreaker (trapbreaker) 1",Phá hoại/Gây rối,spelltrap,2,1,1200,0.0108,0.0144,0.030,10.0
+mod:purge:0,"Purge (purge) 1",Phá hoại/Gây rối,spelltrap,3,1,1200,0.0604,0.0143,0.118,10.0
+mod:sweep:0,"Sweep Away (sweep) 1",Phá hoại/Gây rối,spelltrap,2,1,1200,0.0275,0.0144,0.062,10.0
+mod:exile:0,"Exile (exile) 1",Phá hoại/Gây rối,spelltrap,0,1,1200,-0.0054,0.0144,-0.011,10.0
+mod:exile:1,"Exile (exile) 3",Phá hoại/Gây rối,spelltrap,1,3,1200,-0.0012,0.0144,-0.003,10.0
+mod:salvage:0,"Salvage (salvage) 1",Rút/Tìm bài,spelltrap,2,1,1200,0.0288,0.0144,0.039,10.0
+mod:erosion:0,"Erosion (erosion) 1",Phá hoại/Gây rối,spelltrap,0,1,1200,-0.0029,0.0144,-0.002,10.0
+mod:erosion:1,"Erosion (erosion) 3",Phá hoại/Gây rối,spelltrap,1,3,1200,-0.0079,0.0144,-0.022,10.0
+mod:chain_insight:0,"Counter Insight (chain_insight) 1",Rút/Tìm bài,quick,2,1,1200,0.0042,0.0144,0.035,8.0
+mod:chain_renewal:0,"Chain Renewal (chain_renewal) 800",Hồi LP,quick,0,800,1200,0.0458,0.0144,0.109,8.4
+mod:chain_renewal:1,"Chain Renewal (chain_renewal) 1500",Hồi LP,quick,1,1500,1200,0.0704,0.0143,0.209,8.4
+mod:chain_burn:0,"Chain Burn (chain_burn) 500",Sát thương,quick,0,500,1200,0.0363,0.0144,0.072,8.4
+mod:chain_burn:1,"Chain Burn (chain_burn) 1000",Sát thương,quick,1,1000,1200,0.0654,0.0143,0.134,8.4
+mod:chain_break:0,"Chain Break (chain_break) 1",Phá hoại/Gây rối,quick,2,1,1200,0.0208,0.0144,0.032,8.4
+mod:chain_harass:0,"Chain Harass (chain_harass) 1",Phá hoại/Gây rối,quick,2,1,1200,0.0133,0.0144,0.024,8.4
+mod:aura:0,"Aura (aura) 300",ATK,continuous,1,300,1200,0.0804,0.0142,0.135,6.1
+mod:aura:1,"Aura (aura) 500",ATK,continuous,2,500,1200,0.1042,0.0141,0.188,6.1
+mod:aegis:0,"Aegis (aegis) 300",DEF,continuous,0,300,1200,0.0146,0.0144,0.014,6.1
+mod:aegis:1,"Aegis (aegis) 500",DEF,continuous,1,500,1200,0.0208,0.0144,0.019,6.1
+mod:sentinel:0,"Sentinel (sentinel) 200",Giảm ATK địch,continuous,1,200,1200,0.0529,0.0144,0.090,6.1
+mod:sentinel:1,"Sentinel (sentinel) 400",Giảm ATK địch,continuous,2,400,1200,0.0883,0.0142,0.148,6.1
+mod:tithe:0,"Tithe (tithe) 200",Sát thương,continuous,0,200,1200,0.1521,0.0137,0.236,6.1
+mod:tithe:1,"Tithe (tithe) 400",Sát thương,continuous,1,400,1200,0.1900,0.0134,0.316,6.1
+mod:library:0,"Library (library) 1",Rút/Tìm bài,continuous,2,1,1200,0.0004,0.0144,0.028,6.1
+mod:homeland:0,"Homeland (homeland) 200",ATK,field,1,200,1200,0.0642,0.0143,0.141,3.0
+mod:homeland:1,"Homeland (homeland) 400",ATK,field,2,400,1200,0.1000,0.0141,0.224,3.0
+mod:keen_edge:0,"Keen Edge (keen_edge) 1",Năng lực tấn công,equip,1,1,1200,-0.0096,0.0144,-0.028,5.0
+mod:guard_plate:0,"Guard Plate (guard_plate) 300",DEF,equip,0,300,1200,-0.0154,0.0144,-0.043,5.0
+mod:guard_plate:1,"Guard Plate (guard_plate) 500",DEF,equip,1,500,1200,-0.0162,0.0144,-0.045,5.0
+mod:blood_blade:0,"Blood Blade (blood_blade) 500",Hồi LP,equip,0,500,1200,-0.0096,0.0144,-0.012,5.0
+mod:blood_blade:1,"Blood Blade (blood_blade) 1000",Hồi LP,equip,1,1000,1200,-0.0092,0.0144,0.016,5.0
+mod:twin_blades:0,"Twin Blades (twin_blades) 1",Năng lực tấn công,equip,3,1,1200,-0.0154,0.0144,-0.044,5.0
+mod:lone_wolf:0,"Lone Wolf (lone_wolf) 400",ATK,monster,0,400,1200,0.0196,0.0144,0.051,10.0
+mod:lone_wolf:1,"Lone Wolf (lone_wolf) 700",ATK,monster,1,700,1200,0.0312,0.0144,0.074,10.0
+mod:lone_wolf:2,"Lone Wolf (lone_wolf) 1000",ATK,monster,2,1000,1200,0.0371,0.0144,0.092,10.0
+mod:pack:0,"Pack Hunter (pack) 100",ATK,monster,0,100,1200,0.0092,0.0144,0.032,10.0
+mod:pack:1,"Pack Hunter (pack) 200",ATK,monster,1,200,1200,0.0304,0.0144,0.063,10.0
+mod:pack:2,"Pack Hunter (pack) 300",ATK,monster,2,300,1200,0.0425,0.0144,0.086,10.0
+mod:grave_power:0,"Grave Strength (grave_power) 50",ATK,monster,0,50,1200,0.0129,0.0144,0.029,10.0
+mod:grave_power:1,"Grave Strength (grave_power) 100",ATK,monster,1,100,1200,0.0329,0.0144,0.059,10.0
+mod:grave_power:2,"Grave Strength (grave_power) 150",ATK,monster,2,150,1200,0.0475,0.0144,0.091,10.0
+mod:hand_power:0,"Tactician (hand_power) 100",ATK,monster,0,100,1200,0.0108,0.0144,0.043,10.0
+mod:hand_power:1,"Tactician (hand_power) 150",ATK,monster,1,150,1200,0.0296,0.0144,0.075,10.0
+mod:hand_power:2,"Tactician (hand_power) 200",ATK,monster,2,200,1200,0.0421,0.0144,0.090,10.0
+mod:desperate:0,"Cornered (desperate) 500",ATK,monster,0,500,1200,0.0337,0.0144,0.055,10.0
+mod:desperate:1,"Cornered (desperate) 800",ATK,monster,1,800,1200,0.0467,0.0144,0.071,10.0
+mod:desperate:2,"Cornered (desperate) 1200",ATK,monster,2,1200,1200,0.0471,0.0144,0.076,10.0
+mod:dominance:0,"Momentum (dominance) 300",ATK,monster,0,300,1200,0.0083,0.0144,0.032,10.0
+mod:dominance:1,"Momentum (dominance) 500",ATK,monster,1,500,1200,0.0204,0.0144,0.055,10.0
+mod:dominance:2,"Momentum (dominance) 800",ATK,monster,2,800,1200,0.0192,0.0144,0.061,10.0
+mod:giant_slayer:0,"Giant Slayer (giant_slayer) 800",ATK,monster,0,800,1200,0.0425,0.0144,0.088,10.0
+mod:giant_slayer:1,"Giant Slayer (giant_slayer) 1200",ATK,monster,1,1200,1200,0.0533,0.0144,0.111,10.0
+mod:giant_slayer:2,"Giant Slayer (giant_slayer) 1800",ATK,monster,2,1800,1200,0.0729,0.0143,0.142,10.0
+mod:hunter:0,"Prey Hunter (hunter) 500",ATK,monster,0,500,1200,-0.0079,0.0144,0.004,10.0
+mod:hunter:1,"Prey Hunter (hunter) 1000",ATK,monster,1,1000,1200,-0.0033,0.0144,0.011,10.0
+mod:counter_stance:0,"Counter Stance (counter_stance) 500",ATK,monster,0,500,1200,0.0283,0.0144,0.074,10.0
+mod:counter_stance:1,"Counter Stance (counter_stance) 800",ATK,monster,1,800,1200,0.0521,0.0144,0.108,10.0
+mod:frost:0,"Frostbite (frost) 400",Giảm ATK địch,monster,0,400,1200,0.0308,0.0144,0.069,10.0
+mod:frost:1,"Frostbite (frost) 700",Giảm ATK địch,monster,1,700,1200,0.0604,0.0143,0.109,10.0
+mod:frost:2,"Frostbite (frost) 1000",Giảm ATK địch,monster,2,1000,1200,0.0758,0.0143,0.145,10.0
+mod:venom:0,"Venom (venom) 500",Giảm ATK địch,monster,0,500,1200,0.0058,0.0144,0.016,10.0
+mod:venom:1,"Venom (venom) 1000",Giảm ATK địch,monster,1,1000,1200,0.0167,0.0144,0.036,10.0
+mod:tempered:0,"Tempered (tempered) 300",DEF,monster,0,300,1200,-0.0083,0.0144,0.001,10.0
+mod:tempered:1,"Tempered (tempered) 500",DEF,monster,1,500,1200,-0.0104,0.0144,-0.004,10.0
+mod:battle_hardened:0,"Veteran Blade (battle_hardened) 300",ATK,monster,0,300,1200,0.0075,0.0144,0.031,10.0
+mod:battle_hardened:1,"Veteran Blade (battle_hardened) 500",ATK,monster,1,500,1200,0.0062,0.0144,0.027,10.0
+mod:growth:0,"Growth (growth) 200",ATK,monster,1,200,1200,0.0300,0.0144,0.063,10.0
+mod:growth:1,"Growth (growth) 300",ATK,monster,2,300,1200,0.0300,0.0144,0.070,10.0
+mod:flame_charge:0,"Flame Charge (flame_charge) 200",Sát thương,monster,0,200,1200,0.0079,0.0144,0.015,10.0
+mod:flame_charge:1,"Flame Charge (flame_charge) 400",Sát thương,monster,1,400,1200,0.0246,0.0144,0.044,10.0
+mod:flame_charge:2,"Flame Charge (flame_charge) 600",Sát thương,monster,2,600,1200,0.0304,0.0144,0.057,10.0
+mod:zeal:0,"Zeal (zeal) 300",Hồi LP,monster,0,300,1200,0.0083,0.0144,0.045,10.0
+mod:zeal:1,"Zeal (zeal) 600",Hồi LP,monster,1,600,1200,0.0204,0.0144,0.092,10.0
+mod:gnaw:0,"Gnawing (gnaw) 2",Sát thương,monster,0,2,1200,-0.0062,0.0144,0.001,10.0
+mod:gnaw:1,"Gnawing (gnaw) 4",Sát thương,monster,1,4,1200,-0.0071,0.0144,-0.003,10.0
+mod:pickpocket:0,"Pickpocket (pickpocket) 1",Sát thương,monster,2,1,1200,0.0017,0.0144,0.018,10.0
+mod:plunder:0,"Plunder (plunder) 1",Sát thương,monster,3,1,1200,-0.0029,0.0144,0.007,9.6
+mod:sunder:0,"Sunder (sunder) 1",Sát thương,monster,2,1,1200,-0.0042,0.0144,0.012,10.0
+mod:flank:0,"Flanking (flank) 1",Năng lực tấn công,monster,1,1,1200,0.0663,0.0143,0.125,10.0
+mod:overrun:0,"Overrun (overrun) 1",Năng lực tấn công,monster,3,1,1200,-0.0117,0.0144,-0.001,10.0
+mod:bodyguard:0,"In the Shadows (bodyguard) 1",Bảo vệ,monster,1,1,1200,0.0096,0.0144,0.021,10.0
+mod:veil:0,"Veil (veil) 1",Bảo vệ,monster,2,1,1200,-0.0025,0.0144,0.017,10.0
+mod:spell_ward:0,"Spell Ward (spell_ward) 1",Bảo vệ,monster,3,1,1200,-0.0062,0.0144,0.020,10.0
+mod:returner:0,"Returner (returner) 1",Phá hoại/Gây rối,monster,2,1,1200,-0.0117,0.0144,-0.004,9.6
+mod:last_gasp:0,"Last Gasp (last_gasp) 400",Sát thương,monster,0,400,1200,0.0483,0.0144,0.062,10.0
+mod:last_gasp:1,"Last Gasp (last_gasp) 800",Sát thương,monster,1,800,1200,0.0867,0.0142,0.126,10.0
+mod:last_gasp:2,"Last Gasp (last_gasp) 1200",Sát thương,monster,2,1200,1200,0.1321,0.0139,0.196,10.0
+mod:last_prayer:0,"Last Prayer (last_prayer) 600",Hồi LP,monster,0,600,1200,0.0537,0.0144,0.099,10.0
+mod:last_prayer:1,"Last Prayer (last_prayer) 1200",Hồi LP,monster,1,1200,1200,0.1004,0.0141,0.195,10.0
+mod:avenger:0,"Avenger (avenger) 1",Phá hoại/Gây rối,monster,2,1,1200,0.0542,0.0143,0.098,10.0
+mod:torch:0,"Passing the Torch (torch) 300",ATK,monster,0,300,1200,0.0075,0.0144,0.027,10.0
+mod:torch:1,"Passing the Torch (torch) 600",ATK,monster,1,600,1200,0.0150,0.0144,0.038,10.0
+mod:rally_cry:0,"Rallying Cry (rally_cry) 1",Rút/Tìm bài,monster,1,1,1200,-0.0004,0.0144,0.016,9.6
+mod:scout:0,"Scout (scout) 1",Rút/Tìm bài,monster,3,1,1200,0.0188,0.0144,0.044,9.6
+mod:regal:0,"Regal Entrance (regal) 600",Sát thương,tribute_monster,0,600,1200,0.0146,0.0144,0.038,5.1
+mod:regal:1,"Regal Entrance (regal) 1200",Sát thương,tribute_monster,1,1200,1200,0.0300,0.0144,0.070,5.1
+mod:descent:0,"Descent (descent) 1",Phá hoại/Gây rối,tribute_monster,2,1,1200,0.0196,0.0144,0.054,5.1
+mod:enthrone:0,"Coronation (enthrone) 1",Rút/Tìm bài,tribute_monster,1,1,1200,0.0046,0.0144,0.034,5.1
+mod:enthrone:1,"Coronation (enthrone) 2",Rút/Tìm bài,tribute_monster,2,2,1200,0.0071,0.0144,0.035,5.1
+mod:flip_burn:0,"Flip Inferno (flip_burn) 800",Sát thương,flip_monster,0,800,1200,0.0246,0.0144,0.073,5.1
+mod:flip_burn:1,"Flip Inferno (flip_burn) 1500",Sát thương,flip_monster,1,1500,1200,0.0542,0.0143,0.133,5.1
+mod:flip_bounce:0,"Flip Gale (flip_bounce) 1",Phá hoại/Gây rối,flip_monster,1,1,1200,-0.0046,0.0144,-0.029,5.1
+mod:flip_salvage:0,"Flip Memory (flip_salvage) 1",Rút/Tìm bài,flip_monster,1,1,1200,-0.0229,0.0144,-0.038,5.1
+mod:recruit:0,"Recruiter (recruit) 1",Rút/Tìm bài,normal_monster,1,1,1200,0.0467,0.0144,0.108,5.1
+mod:purity:0,"Purity (purity) 400",ATK,normal_monster,0,400,1200,0.0292,0.0144,0.059,4.6
+mod:purity:1,"Purity (purity) 700",ATK,normal_monster,1,700,1200,0.0308,0.0144,0.073,4.6
+mod:purity:2,"Purity (purity) 1000",ATK,normal_monster,2,1000,1200,0.0433,0.0144,0.096,4.6
+mod:fusion_heal:0,"Fusion Renewal (fusion_heal) 1000",Hồi LP,fusion_monster,0,1000,1200,0.0058,0.0144,0.011,7.0
+mod:fusion_heal:1,"Fusion Renewal (fusion_heal) 2000",Hồi LP,fusion_monster,1,2000,1200,0.0108,0.0144,0.031,7.0
+mod:fusion_ruin:0,"Fusion Ruin (fusion_ruin) 1",Phá hoại/Gây rối,fusion_monster,2,1,1200,0.0104,0.0144,0.009,7.0
+mod:ritual_burst:0,"Sacred Fire (ritual_burst) 800",Sát thương,ritual_monster,0,800,1200,0.0883,0.0142,0.138,3.0
+mod:ritual_burst:1,"Sacred Fire (ritual_burst) 1500",Sát thương,ritual_monster,1,1500,1200,0.1575,0.0137,0.258,3.0
+mod:ritual_ruin:0,"Divine Punishment (ritual_ruin) 1",Phá hoại/Gây rối,ritual_monster,2,1,1200,0.0054,0.0144,0.016,3.0
+mod:spirit_flame:0,"Lingering Spirit (spirit_flame) 500",Sát thương,spirit_monster,0,500,1200,0.0579,0.0143,0.070,3.0
+mod:spirit_flame:1,"Lingering Spirit (spirit_flame) 1000",Sát thương,spirit_monster,1,1000,1200,0.0908,0.0142,0.124,3.0
+mod:host_heal:0,"Regroup (host_heal) 300",Hồi LP,spelltrap,0,300,1200,0.1142,0.0141,0.240,10.0
+mod:host_heal:1,"Regroup (host_heal) 600",Hồi LP,spelltrap,1,600,1200,0.1771,0.0135,0.525,10.0
+mod:host_burn:0,"Fire Formation (host_burn) 300",Sát thương,spelltrap,0,300,1200,0.1317,0.0139,0.195,10.0
+mod:host_burn:1,"Fire Formation (host_burn) 500",Sát thương,spelltrap,1,500,1200,0.1725,0.0135,0.295,10.0
+mod:hand_burn:0,"Hand Scorch (hand_burn) 100",Sát thương,spelltrap,0,100,1200,0.0658,0.0143,0.107,10.0
+mod:hand_burn:1,"Hand Scorch (hand_burn) 200",Sát thương,spelltrap,1,200,1200,0.1283,0.0140,0.216,10.0
+mod:hand_burn:2,"Hand Scorch (hand_burn) 300",Sát thương,spelltrap,2,300,1200,0.1733,0.0135,0.302,10.0
+mod:fortify:0,"Fortify (fortify) 500",DEF,spelltrap,0,500,1200,0.0004,0.0144,0.005,10.0
+mod:fortify:1,"Fortify (fortify) 1000",DEF,spelltrap,1,1000,1200,0.0025,0.0144,0.007,10.0
+mod:blade_gift:0,"Gift of Steel (blade_gift) 300",ATK,spelltrap,0,300,1200,0.0321,0.0144,0.052,10.0
+mod:blade_gift:1,"Gift of Steel (blade_gift) 500",ATK,spelltrap,1,500,1200,0.0446,0.0144,0.070,10.0
+mod:blade_gift:2,"Gift of Steel (blade_gift) 800",ATK,spelltrap,2,800,1200,0.0563,0.0143,0.113,10.0
+mod:hex:0,"Hex (hex) 300",Giảm ATK địch,spelltrap,0,300,1200,0.0308,0.0144,0.041,10.0
+mod:hex:1,"Hex (hex) 500",Giảm ATK địch,spelltrap,1,500,1200,0.0221,0.0144,0.040,10.0
+mod:hex:2,"Hex (hex) 800",Giảm ATK địch,spelltrap,2,800,1200,0.0300,0.0144,0.062,10.0
+mod:dread:0,"Dread (dread) 300",Giảm ATK địch,spelltrap,1,300,1200,0.0096,0.0144,0.025,10.0
+mod:dread:1,"Dread (dread) 600",Giảm ATK địch,spelltrap,2,600,1200,0.0125,0.0144,0.036,10.0
+mod:stagger:0,"Stagger (stagger) 1",DEF,spelltrap,0,1,1200,0.0100,0.0144,0.017,10.0
+mod:recollect:0,"Recollection (recollect) 1",Rút/Tìm bài,spelltrap,2,1,1200,0.0058,0.0144,0.024,10.0
+mod:summons_call:0,"Summons (summons_call) 1",Rút/Tìm bài,spelltrap,2,1,1200,0.0508,0.0144,0.078,10.0
+mod:vanguard:0,"Vanguard (vanguard) 1",Năng lực tấn công,spelltrap,1,1,1200,0.0162,0.0144,0.043,10.0
+mod:necro:0,"Soul Call (necro) 1",Rút/Tìm bài,spelltrap,2,1,1200,0.0300,0.0144,0.042,10.0
+mod:siphon:0,"Siphon (siphon) 300",Sát thương,spelltrap,1,300,1200,0.1508,0.0138,0.270,10.0
+mod:siphon:1,"Siphon (siphon) 500",Sát thương,spelltrap,2,500,1200,0.2108,0.0131,0.457,10.0
+mod:fortune:0,"Fortune (fortune) 1",Rút/Tìm bài,spelltrap,1,1,1200,0.0079,0.0144,0.018,10.0
+mod:fortune:1,"Fortune (fortune) 2",Rút/Tìm bài,spelltrap,2,2,1200,0.0262,0.0144,0.059,10.0
+mod:dice_burn:0,"Fire Dice (dice_burn) 100",Sát thương,spelltrap,0,100,1200,0.1179,0.0140,0.186,10.0
+mod:dice_burn:1,"Fire Dice (dice_burn) 200",Sát thương,spelltrap,1,200,1200,0.2421,0.0126,0.398,10.0
+mod:disrupt:0,"Disrupt (disrupt) 1",Phá hoại/Gây rối,spelltrap,1,1,1200,0.0475,0.0144,0.090,10.0
+mod:void:0,"Void (void) 2",Phá hoại/Gây rối,spelltrap,0,2,1200,-0.0008,0.0144,0.001,10.0
+mod:void:1,"Void (void) 4",Phá hoại/Gây rối,spelltrap,1,4,1200,0.0004,0.0144,0.002,10.0
+mod:reclaim:0,"Reclaim (reclaim) 2",Phá hoại/Gây rối,spelltrap,0,2,1200,-0.0233,0.0144,-0.036,10.0
+mod:reclaim:1,"Reclaim (reclaim) 4",Phá hoại/Gây rối,spelltrap,1,4,1200,0.0058,0.0144,-0.013,10.0
+mod:comeback:0,"Comeback (comeback) 1",Rút/Tìm bài,spelltrap,1,1,1200,0.0038,0.0144,0.011,10.0
+mod:comeback:1,"Comeback (comeback) 2",Rút/Tìm bài,spelltrap,2,2,1200,0.0154,0.0144,0.033,10.0
+mod:clamp:0,"Clamp Down (clamp) 1",Phá hoại/Gây rối,spelltrap,1,1,1200,0.0250,0.0144,0.047,10.0
+mod:empty_hand:0,"Empty Hand (empty_hand) 1",Rút/Tìm bài,spelltrap,1,1,1200,0.0004,0.0144,-0.004,10.0
+mod:empty_hand:1,"Empty Hand (empty_hand) 2",Rút/Tìm bài,spelltrap,2,2,1200,0.0167,0.0144,0.019,10.0
+mod:chain_enfeeble:0,"Chain Enfeeble (chain_enfeeble) 500",Giảm ATK địch,quick,0,500,1200,0.0033,0.0144,0.006,8.4
+mod:chain_enfeeble:1,"Chain Enfeeble (chain_enfeeble) 1000",Giảm ATK địch,quick,1,1000,1200,0.0088,0.0144,0.015,8.4
+mod:chain_salvage:0,"Chain Salvage (chain_salvage) 1",Rút/Tìm bài,quick,1,1,1200,0.0092,0.0144,0.021,8.4
+mod:watchtower:0,"Watchtower (watchtower) 300",Sát thương,continuous,0,300,1200,0.1100,0.0141,0.166,6.1
+mod:watchtower:1,"Watchtower (watchtower) 600",Sát thương,continuous,1,600,1200,0.1504,0.0138,0.269,6.1
+mod:toll_gate:0,"Toll Gate (toll_gate) 500",Sát thương,continuous,1,500,1200,0.0350,0.0144,0.079,6.1
+mod:toll_gate:1,"Toll Gate (toll_gate) 800",Sát thương,continuous,2,800,1200,0.0496,0.0144,0.115,6.1
+mod:thorn_field:0,"Thorn Field (thorn_field) 300",Sát thương,continuous,0,300,1200,0.0542,0.0143,0.096,6.1
+mod:thorn_field:1,"Thorn Field (thorn_field) 500",Sát thương,continuous,1,500,1200,0.0821,0.0142,0.138,6.1
+mod:war_drum:0,"War Drums (war_drum) 400",ATK,continuous,0,400,1200,0.0258,0.0144,0.063,6.1
+mod:war_drum:1,"War Drums (war_drum) 700",ATK,continuous,1,700,1200,0.0392,0.0144,0.103,6.1
+mod:grave_tax:0,"Grave Tax (grave_tax) 200",Sát thương,continuous,1,200,1200,0.0954,0.0142,0.132,6.1
+mod:grave_tax:1,"Grave Tax (grave_tax) 400",Sát thương,continuous,2,400,1200,0.1283,0.0140,0.223,6.1
+mod:mana_well:0,"Mana Well (mana_well) 300",Hồi LP,persistent,0,300,1200,0.0529,0.0144,0.138,5.4
+mod:mana_well:1,"Mana Well (mana_well) 500",Hồi LP,persistent,1,500,1200,0.0713,0.0143,0.228,5.4
+mod:veiled:0,"Hidden Ward (veiled) 1",Bảo vệ,persistent,1,1,1200,-0.0183,0.0144,0.000,5.4
+mod:parting_gift:0,"Parting Gift (parting_gift) 1",Rút/Tìm bài,persistent,1,1,1200,0.0242,0.0144,0.057,5.4
+mod:wasteland:0,"Wasteland (wasteland) 200",Giảm ATK địch,field,1,200,1200,0.0637,0.0143,0.141,3.0
+mod:wasteland:1,"Wasteland (wasteland) 300",Giảm ATK địch,field,2,300,1200,0.0829,0.0142,0.179,3.0
+mod:fertile_land:0,"Fertile Land (fertile_land) 300",Hồi LP,field,0,300,1200,0.0337,0.0144,0.070,3.0
+mod:fertile_land:1,"Fertile Land (fertile_land) 600",Hồi LP,field,1,600,1200,0.0633,0.0143,0.167,3.0
+mod:wind_wings:0,"Wind Wings (wind_wings) 1500",Năng lực tấn công,equip,1,1500,1200,-0.0175,0.0144,-0.048,5.0
+mod:wind_wings:1,"Wind Wings (wind_wings) 2200",Năng lực tấn công,equip,2,2200,1200,-0.0117,0.0144,-0.029,5.0
+mod:charm:0,"Charm (charm) 1",Bảo vệ,equip,2,1,1200,-0.0187,0.0144,-0.040,5.0
+mod:war_trophy:0,"War Trophy (war_trophy) 500",Sát thương,equip,0,500,1200,0.0021,0.0144,0.016,5.0
+mod:war_trophy:1,"War Trophy (war_trophy) 1000",Sát thương,equip,1,1000,1200,0.0179,0.0144,0.067,5.0
+mod:harvest:0,"Harvest (harvest) 1",Sát thương,equip,3,1,1200,-0.0108,0.0144,-0.024,5.0
+mod:weak:0,"Weakened (weak) 300",Giảm ATK địch,monster,0,300,1200,-0.0417,0.0144,-0.071,10.0
+mod:weak:1,"Weakened (weak) 600",Giảm ATK địch,monster,1,600,1200,-0.0438,0.0144,-0.091,10.0
+mod:frail:0,"Frail (frail) 300",DEF,monster,0,300,1200,-0.0329,0.0144,-0.034,10.0
+mod:frail:1,"Frail (frail) 600",DEF,monster,1,600,1200,-0.0342,0.0144,-0.042,10.0
+mod:heavy:0,"Burdened (heavy) 1",Khác,monster,0,1,1200,-0.0829,0.0142,-0.168,10.0
+mod:sluggish:0,"Sluggish (sluggish) 1",Khác,monster,0,1,1200,-0.0529,0.0144,-0.078,10.0
+mod:timid:0,"Timid (timid) 1",Năng lực tấn công,monster,0,1,1200,-0.0438,0.0144,-0.063,10.0
+mod:brittle:0,"Brittle (brittle) 300",Sát thương,monster,0,300,1200,-0.0408,0.0144,-0.041,10.0
+mod:brittle:1,"Brittle (brittle) 600",Sát thương,monster,1,600,1200,-0.0633,0.0143,-0.079,10.0
+mod:backlash:0,"Backlash (backlash) 300",Sát thương,spelltrap,0,300,1200,-0.0896,0.0142,-0.126,10.0
+mod:backlash:1,"Backlash (backlash) 600",Sát thương,spelltrap,1,600,1200,-0.1613,0.0137,-0.256,10.0
+mod:mercy:0,"Misplaced Mercy (mercy) 500",Hồi LP,spelltrap,0,500,1200,-0.1167,0.0140,-0.234,10.0
+mod:mercy:1,"Misplaced Mercy (mercy) 1000",Hồi LP,spelltrap,1,1000,1200,-0.1854,0.0134,-0.458,10.0
+mod:fumble:0,"Fumble (fumble) 1",Phá hoại/Gây rối,spelltrap,1,1,1200,-0.0492,0.0144,-0.073,10.0
+mod:cowardly:0,"Cowardly (cowardly) 1",Khác,monster,0,1,1200,-0.0083,0.0144,-0.002,10.0
+mod:reckless:0,"Reckless (reckless) 1",Sát thương,monster,1,1,1200,-0.0196,0.0144,-0.022,10.0
+mod:toll:0,"Toll (toll) 300",Sát thương,monster,0,300,1200,-0.0696,0.0143,-0.084,10.0
+mod:toll:1,"Toll (toll) 600",Sát thương,monster,1,600,1200,-0.1129,0.0141,-0.180,10.0
+mod:turncoat:0,"Turncoat (turncoat) 1",Rút/Tìm bài,monster,1,1,1200,-0.0217,0.0144,-0.015,10.0
+mod:decay:0,"Decay (decay) 200",Giảm ATK địch,monster,0,200,1200,-0.0296,0.0144,-0.042,10.0
+mod:decay:1,"Decay (decay) 300",Giảm ATK địch,monster,1,300,1200,-0.0250,0.0144,-0.030,10.0
+mod:frozen:0,"Frozen (frozen) 1",Khác,monster,0,1,1200,-0.0167,0.0144,-0.009,10.0
+mod:leak:0,"Leak (leak) 1",Rút/Tìm bài,spelltrap,1,1,1200,-0.0312,0.0144,-0.050,10.0
+mod:tremor:0,"Tremor (tremor) 500",Giảm ATK địch,spelltrap,0,500,1200,-0.0154,0.0144,-0.030,10.0
+mod:tremor:1,"Tremor (tremor) 1000",Giảm ATK địch,spelltrap,1,1000,1200,-0.0254,0.0144,-0.038,10.0
+mod:attrition:0,"Attrition (attrition) 1",Phá hoại/Gây rối,spelltrap,0,1,1200,0.0079,0.0144,0.014,10.0
+mod:attrition:1,"Attrition (attrition) 2",Phá hoại/Gây rối,spelltrap,1,2,1200,-0.0092,0.0144,-0.004,10.0
+mod:unstable:0,"Unstable (unstable) 200",Sát thương,persistent,0,200,1200,-0.1167,0.0140,-0.182,5.4
+mod:unstable:1,"Unstable (unstable) 400",Sát thương,persistent,1,400,1200,-0.1512,0.0138,-0.269,5.4
+mod:windfall:0,"Windfall (windfall) 1",Rút/Tìm bài,spelltrap,1,1,1200,-0.0071,0.0144,-0.011,10.0
+mod:lonely:0,"Lonely (lonely) 400",Giảm ATK địch,monster,0,400,1200,-0.0338,0.0144,-0.055,10.0
+mod:lonely:1,"Lonely (lonely) 700",Giảm ATK địch,monster,1,700,1200,-0.0525,0.0144,-0.087,10.0
+mod:bleeder:0,"Bleeder (bleeder) 200",Sát thương,monster,0,200,1200,-0.0642,0.0143,-0.087,10.0
+mod:bleeder:1,"Bleeder (bleeder) 400",Sát thương,monster,1,400,1200,-0.0958,0.0142,-0.144,10.0
+mod:hesitant:0,"Hesitant (hesitant) 300",Giảm ATK địch,monster,0,300,1200,-0.0408,0.0144,-0.064,10.0
+mod:hesitant:1,"Hesitant (hesitant) 600",Giảm ATK địch,monster,1,600,1200,-0.0571,0.0143,-0.100,10.0
+mod:herald:0,"Herald (herald) 500",Hồi LP,monster,0,500,1200,-0.0979,0.0142,-0.161,10.0
+mod:herald:1,"Herald (herald) 1000",Hồi LP,monster,1,1000,1200,-0.1600,0.0137,-0.322,10.0
+mod:glass:0,"Glass (glass) 1",Phá hoại/Gây rối,monster,1,1,1200,-0.0750,0.0143,-0.117,10.0
+mod:burden:0,"Burden (burden) 1",Phá hoại/Gây rối,monster,1,1,1200,-0.0217,0.0144,-0.032,10.0
+mod:sap:0,"Sap (sap) 300",Giảm ATK địch,spelltrap,0,300,1200,-0.0129,0.0144,-0.009,10.0
+mod:sap:1,"Sap (sap) 600",Giảm ATK địch,spelltrap,1,600,1200,-0.0262,0.0144,-0.033,10.0
+mod:tribute_foe:0,"Aid the Enemy (tribute_foe) 500",Giảm ATK địch,spelltrap,0,500,1200,-0.0112,0.0144,-0.016,10.0
+mod:tribute_foe:1,"Aid the Enemy (tribute_foe) 1000",Giảm ATK địch,spelltrap,1,1000,1200,-0.0083,0.0144,-0.010,10.0
+mod:fade:0,"Fade Away (fade) 1",Phá hoại/Gây rối,spelltrap,0,1,1200,-0.0008,0.0144,0.005,9.6
+mod:rust:0,"Rust (rust) 200",Giảm ATK địch,persistent,0,200,1200,-0.0667,0.0143,-0.101,5.4
+mod:rust:1,"Rust (rust) 300",Giảm ATK địch,persistent,1,300,1200,-0.0804,0.0142,-0.128,5.4
+env:B01:0,"Wellspring (B01) 200",LP/Sát thương,pool,0,200,1200,0.0871,0.0142,0.196,0.0
+env:B01:1,"Wellspring (B01) 300",LP/Sát thương,pool,1,300,1200,0.1283,0.0140,0.320,0.0
+env:B01:2,"Wellspring (B01) 500",LP/Sát thương,pool,2,500,1200,0.1967,0.0133,0.574,0.0
+env:B01:3,"Wellspring (B01) 800",LP/Sát thương,pool,3,800,1200,0.2721,0.0121,0.965,0.0
+env:B02:0,"Embers (B02) 150",Sát thương,pool,0,150,1200,0.0663,0.0143,0.105,0.0
+env:B02:1,"Embers (B02) 250",Sát thương,pool,1,250,1200,0.1146,0.0140,0.187,0.0
+env:B02:2,"Embers (B02) 400",Sát thương,pool,2,400,1200,0.1867,0.0134,0.298,0.0
+env:B02:3,"Embers (B02) 600",Sát thương,pool,3,600,1200,0.2512,0.0125,0.417,0.0
+env:B03:0,"War Plate (B03) 10",Sát thương,pool,0,10,1200,0.0017,0.0144,-0.001,0.0
+env:B03:1,"War Plate (B03) 15",Sát thương,pool,1,15,1200,0.0133,0.0144,0.016,0.0
+env:B03:2,"War Plate (B03) 20",Sát thương,pool,2,20,1200,0.0200,0.0144,0.032,0.0
+env:B03:3,"War Plate (B03) 30",Sát thương,pool,3,30,1200,0.0325,0.0144,0.062,0.0
+env:B04:0,"Spell Screen (B04) 40",Sát thương,pool,0,40,1200,-0.0054,0.0144,-0.017,0.0
+env:B04:1,"Spell Screen (B04) 55",Sát thương,pool,1,55,1200,-0.0029,0.0144,-0.012,0.0
+env:B04:2,"Spell Screen (B04) 70",Sát thương,pool,2,70,1200,-0.0004,0.0144,-0.010,0.0
+env:B04:3,"Spell Screen (B04) 85",Sát thương,pool,3,85,1200,0.0017,0.0144,-0.007,0.0
+env:B05:0,"Fervor (B05) 200",ATK/DEF,pool,0,200,1200,0.0863,0.0142,0.164,0.0
+env:B05:1,"Fervor (B05) 300",ATK/DEF,pool,1,300,1200,0.1179,0.0140,0.220,0.0
+env:B05:2,"Fervor (B05) 400",ATK/DEF,pool,2,400,1200,0.1512,0.0138,0.272,0.0
+env:B05:3,"Fervor (B05) 500",ATK/DEF,pool,3,500,1200,0.1721,0.0136,0.314,0.0
+env:B06:0,"Rampart (B06) 300",ATK/DEF,pool,0,300,1200,-0.0154,0.0144,-0.035,0.0
+env:B06:1,"Rampart (B06) 500",ATK/DEF,pool,1,500,1200,-0.0129,0.0144,-0.030,0.0
+env:B06:2,"Rampart (B06) 700",ATK/DEF,pool,2,700,1200,-0.0100,0.0144,-0.022,0.0
+env:B06:3,"Rampart (B06) 1000",ATK/DEF,pool,3,1000,1200,-0.0075,0.0144,-0.023,0.0
+env:B07:0,"Charge (B07) 300",ATK/DEF,pool,0,300,1200,0.0217,0.0144,0.040,0.0
+env:B07:1,"Charge (B07) 400",ATK/DEF,pool,1,400,1200,0.0312,0.0144,0.067,0.0
+env:B07:2,"Charge (B07) 600",ATK/DEF,pool,2,600,1200,0.0558,0.0143,0.107,0.0
+env:B07:3,"Charge (B07) 800",ATK/DEF,pool,3,800,1200,0.0813,0.0142,0.159,0.0
+env:B08:0,"Spoils of War (B08) 300",LP/Sát thương,pool,0,300,1200,0.0212,0.0144,0.033,0.0
+env:B08:1,"Spoils of War (B08) 500",LP/Sát thương,pool,1,500,1200,0.0346,0.0144,0.073,0.0
+env:B08:2,"Spoils of War (B08) 800",LP/Sát thương,pool,2,800,1200,0.0513,0.0144,0.137,0.0
+env:B08:3,"Spoils of War (B08) 1200",LP/Sát thương,pool,3,1200,1200,0.0608,0.0143,0.220,0.0
+env:B09:0,"Aftershock (B09) 300",Sát thương,pool,0,300,1200,0.0121,0.0144,0.011,0.0
+env:B09:1,"Aftershock (B09) 400",Sát thương,pool,1,400,1200,0.0212,0.0144,0.025,0.0
+env:B09:2,"Aftershock (B09) 600",Sát thương,pool,2,600,1200,0.0358,0.0144,0.051,0.0
+env:B09:3,"Aftershock (B09) 900",Sát thương,pool,3,900,1200,0.0554,0.0143,0.087,0.0
+env:B10:0,"Vengeance (B10) 200",Sát thương,pool,0,200,1200,0.0392,0.0144,0.058,0.0
+env:B10:1,"Vengeance (B10) 300",Sát thương,pool,1,300,1200,0.0737,0.0143,0.101,0.0
+env:B10:2,"Vengeance (B10) 500",Sát thương,pool,2,500,1200,0.1262,0.0140,0.183,0.0
+env:B10:3,"Vengeance (B10) 800",Sát thương,pool,3,800,1200,0.1846,0.0134,0.297,0.0
+env:B11:0,"Lifesteal (B11) 25",Sát thương,pool,0,25,1200,0.0100,0.0144,0.060,0.0
+env:B11:1,"Lifesteal (B11) 35",Sát thương,pool,1,35,1200,0.0150,0.0144,0.094,0.0
+env:B11:2,"Lifesteal (B11) 50",Sát thương,pool,2,50,1200,0.0250,0.0144,0.149,0.0
+env:B11:3,"Lifesteal (B11) 70",Sát thương,pool,3,70,1200,0.0329,0.0144,0.220,0.0
+env:B12:0,"Supplies (B12) 1",Khác,pool,0,1,1200,0.0233,0.0144,0.041,0.0
+env:B12:1,"Supplies (B12) 2",Khác,pool,1,2,1200,0.0650,0.0143,0.112,0.0
+env:B12:2,"Supplies (B12) 3",Khác,pool,2,3,1200,0.1042,0.0141,0.171,0.0
+env:B12:3,"Supplies (B12) 4",Khác,pool,3,4,1200,0.1275,0.0140,0.221,0.0
+env:B13:0,"Reinforcements (B13) 2",Khác,pool,0,2,1200,0.0446,0.0144,0.093,0.0
+env:B13:1,"Reinforcements (B13) 3",Khác,pool,1,3,1200,0.0546,0.0143,0.108,0.0
+env:B13:2,"Reinforcements (B13) 5",Khác,pool,2,5,1200,0.0563,0.0143,0.110,0.0
+env:B13:3,"Reinforcements (B13) 99",Khác,pool,3,99,1200,0.0529,0.0144,0.104,0.0
+env:F01:0,"Furnace (F01) 30",Sát thương,pool,0,30,1200,-0.0079,0.0144,-0.024,0.0
+env:F01:1,"Furnace (F01) 50",Sát thương,pool,1,50,1200,-0.0054,0.0144,-0.021,0.0
+env:F01:2,"Furnace (F01) 75",Sát thương,pool,2,75,1200,-0.0021,0.0144,-0.016,0.0
+env:F01:3,"Furnace (F01) 100",Sát thương,pool,3,100,1200,0.0071,0.0144,-0.009,0.0
+env:F02:0,"Frenzy (F02) 300",ATK/DEF,pool,0,300,1200,-0.0183,0.0144,-0.037,0.0
+env:F02:1,"Frenzy (F02) 500",ATK/DEF,pool,1,500,1200,-0.0250,0.0144,-0.036,0.0
+env:F02:2,"Frenzy (F02) 700",ATK/DEF,pool,2,700,1200,-0.0204,0.0144,-0.035,0.0
+env:F02:3,"Frenzy (F02) 1000",ATK/DEF,pool,3,1000,1200,-0.0167,0.0144,-0.024,0.0
+env:F03:0,"Gravity (F03) 300",ATK/DEF,pool,0,300,1200,-0.0125,0.0144,-0.028,0.0
+env:F03:1,"Gravity (F03) 500",ATK/DEF,pool,1,500,1200,-0.0129,0.0144,-0.022,0.0
+env:F03:2,"Gravity (F03) 700",ATK/DEF,pool,2,700,1200,-0.0100,0.0144,-0.023,0.0
+env:F03:3,"Gravity (F03) 1000",ATK/DEF,pool,3,1000,1200,-0.0087,0.0144,-0.024,0.0
+env:F04:0,"Sealed Gate (F04) 200",LP/Sát thương,pool,0,200,1200,-0.0054,0.0144,-0.018,0.0
+env:F04:1,"Sealed Gate (F04) 300",LP/Sát thương,pool,1,300,1200,-0.0096,0.0144,-0.021,0.0
+env:F04:2,"Sealed Gate (F04) 450",LP/Sát thương,pool,2,450,1200,-0.0142,0.0144,-0.025,0.0
+env:F04:3,"Sealed Gate (F04) 600",LP/Sát thương,pool,3,600,1200,-0.0175,0.0144,-0.023,0.0
+env:B14:0,"Vitality (B14) 500",LP/Sát thương,pool,0,500,1200,0.0325,0.0144,0.075,0.0
+env:B14:1,"Vitality (B14) 800",LP/Sát thương,pool,1,800,1200,0.0617,0.0143,0.132,0.0
+env:B14:2,"Vitality (B14) 1200",LP/Sát thương,pool,2,1200,1200,0.0867,0.0142,0.212,0.0
+env:B14:3,"Vitality (B14) 2000",LP/Sát thương,pool,3,2000,1200,0.1408,0.0138,0.378,0.0
+env:B15:0,"First Strike (B15) 300",Sát thương,pool,0,300,1200,0.0071,0.0144,0.027,0.0
+env:B15:1,"First Strike (B15) 500",Sát thương,pool,1,500,1200,0.0250,0.0144,0.067,0.0
+env:B15:2,"First Strike (B15) 800",Sát thương,pool,2,800,1200,0.0625,0.0143,0.138,0.0
+env:B15:3,"First Strike (B15) 1200",Sát thương,pool,3,1200,1200,0.1188,0.0140,0.222,0.0
+env:B16:0,"Retribution (B16) 20",Sát thương,pool,0,20,1200,0.0133,0.0144,0.040,0.0
+env:B16:1,"Retribution (B16) 30",Sát thương,pool,1,30,1200,0.0329,0.0144,0.075,0.0
+env:B16:2,"Retribution (B16) 45",Sát thương,pool,2,45,1200,0.0737,0.0143,0.124,0.0
+env:B16:3,"Retribution (B16) 60",Sát thương,pool,3,60,1200,0.1100,0.0141,0.175,0.0
+env:B17:0,"Mirror Ward (B17) 25",Sát thương,pool,0,25,1200,0.0275,0.0144,0.049,0.0
+env:B17:1,"Mirror Ward (B17) 40",Sát thương,pool,1,40,1200,0.0579,0.0143,0.103,0.0
+env:B17:2,"Mirror Ward (B17) 55",Sát thương,pool,2,55,1200,0.0875,0.0142,0.153,0.0
+env:B17:3,"Mirror Ward (B17) 70",Sát thương,pool,3,70,1200,0.1150,0.0140,0.194,0.0
+env:B18:0,"Logistics (B18) 150",LP/Sát thương,pool,0,150,1200,0.0450,0.0144,0.081,0.0
+env:B18:1,"Logistics (B18) 250",LP/Sát thương,pool,1,250,1200,0.0696,0.0143,0.149,0.0
+env:B18:2,"Logistics (B18) 350",LP/Sát thương,pool,2,350,1200,0.0921,0.0142,0.218,0.0
+env:B18:3,"Logistics (B18) 500",LP/Sát thương,pool,3,500,1200,0.1225,0.0140,0.333,0.0
+env:B19:0,"Checkpoint (B19) 150",Sát thương,pool,0,150,1200,0.0292,0.0144,0.058,0.0
+env:B19:1,"Checkpoint (B19) 250",Sát thương,pool,1,250,1200,0.0729,0.0143,0.124,0.0
+env:B19:2,"Checkpoint (B19) 350",Sát thương,pool,2,350,1200,0.1142,0.0141,0.188,0.0
+env:B19:3,"Checkpoint (B19) 500",Sát thương,pool,3,500,1200,0.1629,0.0136,0.273,0.0
+env:B20:0,"Shield Line (B20) 2",Khác,pool,0,2,1200,-0.0075,0.0144,-0.032,0.0
+env:B20:1,"Shield Line (B20) 3",Khác,pool,1,3,1200,-0.0117,0.0144,-0.035,0.0
+env:B20:2,"Shield Line (B20) 4",Khác,pool,2,4,1200,0.0225,0.0144,0.027,0.0
+env:B20:3,"Shield Line (B20) 6",Khác,pool,3,6,1200,0.0238,0.0144,0.028,0.0
+env:B21:0,"Spearhead (B21) 100",Sát thương,pool,0,100,1200,0.0167,0.0144,0.027,0.0
+env:B21:1,"Spearhead (B21) 200",Sát thương,pool,1,200,1200,0.0188,0.0144,0.031,0.0
+env:B21:2,"Spearhead (B21) 300",Sát thương,pool,2,300,1200,0.0204,0.0144,0.036,0.0
+env:B21:3,"Spearhead (B21) 500",Sát thương,pool,3,500,1200,0.0258,0.0144,0.045,0.0
+env:B22:0,"Opening Guard (B22) 2",Sát thương,pool,0,2,1200,0.0088,0.0144,0.006,0.0
+env:B22:1,"Opening Guard (B22) 3",Sát thương,pool,1,3,1200,0.0279,0.0144,0.040,0.0
+env:B22:2,"Opening Guard (B22) 4",Sát thương,pool,2,4,1200,0.0450,0.0144,0.075,0.0
+env:B22:3,"Opening Guard (B22) 6",Sát thương,pool,3,6,1200,0.0858,0.0142,0.145,0.0
+env:B23:0,"Rescue (B23) 1",Rút/Tìm bài,pool,0,1,1200,0.0796,0.0142,0.137,0.0
+env:B23:1,"Rescue (B23) 1",Rút/Tìm bài,pool,1,1,1200,0.0796,0.0142,0.137,0.0
+env:B23:2,"Rescue (B23) 2",Rút/Tìm bài,pool,2,2,1200,0.1138,0.0141,0.181,0.0
+env:B23:3,"Rescue (B23) 2",Rút/Tìm bài,pool,3,2,1200,0.1138,0.0141,0.181,0.0
+env:B24:0,"Last Card (B24) 0",Rút/Tìm bài,pool,0,0,1200,0.0400,0.0144,0.064,0.0
+env:B24:1,"Last Card (B24) 1",Rút/Tìm bài,pool,1,1,1200,0.0504,0.0144,0.096,0.0
+env:B24:2,"Last Card (B24) 2",Rút/Tìm bài,pool,2,2,1200,0.0733,0.0143,0.161,0.0
+env:B24:3,"Last Card (B24) 3",Rút/Tìm bài,pool,3,3,1200,0.0979,0.0142,0.199,0.0
+env:B25:0,"Restless Dead (B25) 30",ATK/DEF,pool,0,30,1200,0.0117,0.0144,0.016,0.0
+env:B25:1,"Restless Dead (B25) 50",ATK/DEF,pool,1,50,1200,0.0242,0.0144,0.035,0.0
+env:B25:2,"Restless Dead (B25) 80",ATK/DEF,pool,2,80,1200,0.0429,0.0144,0.064,0.0
+env:B25:3,"Restless Dead (B25) 120",ATK/DEF,pool,3,120,1200,0.0675,0.0143,0.103,0.0
+env:B26:0,"Unity (B26) 50",ATK/DEF,pool,0,50,1200,0.0463,0.0144,0.086,0.0
+env:B26:1,"Unity (B26) 100",ATK/DEF,pool,1,100,1200,0.0917,0.0142,0.170,0.0
+env:B26:2,"Unity (B26) 150",ATK/DEF,pool,2,150,1200,0.1092,0.0141,0.209,0.0
+env:B26:3,"Unity (B26) 200",ATK/DEF,pool,3,200,1200,0.1329,0.0139,0.260,0.0
+env:B27:0,"Underdog (B27) 300",ATK/DEF,pool,0,300,1200,0.0421,0.0144,0.070,0.0
+env:B27:1,"Underdog (B27) 500",ATK/DEF,pool,1,500,1200,0.0667,0.0143,0.103,0.0
+env:B27:2,"Underdog (B27) 700",ATK/DEF,pool,2,700,1200,0.1021,0.0141,0.147,0.0
+env:B27:3,"Underdog (B27) 1000",ATK/DEF,pool,3,1000,1200,0.1067,0.0141,0.157,0.0
+env:B28:0,"Overwhelm (B28) 200",ATK/DEF,pool,0,200,1200,0.0200,0.0144,0.032,0.0
+env:B28:1,"Overwhelm (B28) 300",ATK/DEF,pool,1,300,1200,0.0296,0.0144,0.048,0.0
+env:B28:2,"Overwhelm (B28) 500",ATK/DEF,pool,2,500,1200,0.0433,0.0144,0.070,0.0
+env:B28:3,"Overwhelm (B28) 700",ATK/DEF,pool,3,700,1200,0.0529,0.0144,0.088,0.0
+env:B29:0,"Erosion (B29) 1",Khác,pool,0,1,1200,-0.0150,0.0144,-0.044,0.0
+env:B29:1,"Erosion (B29) 2",Khác,pool,1,2,1200,0.0312,0.0144,-0.037,0.0
+env:B29:2,"Erosion (B29) 3",Khác,pool,2,3,1200,0.0400,0.0144,-0.042,0.0
+env:B29:3,"Erosion (B29) 5",Khác,pool,3,5,1200,0.1000,0.0141,-0.033,0.0
+env:B30:0,"Spell Tax (B30) 100",Sát thương,pool,0,100,1200,0.0233,0.0144,0.041,0.0
+env:B30:1,"Spell Tax (B30) 200",Sát thương,pool,1,200,1200,0.0587,0.0143,0.102,0.0
+env:B30:2,"Spell Tax (B30) 300",Sát thương,pool,2,300,1200,0.0900,0.0142,0.165,0.0
+env:B30:3,"Spell Tax (B30) 450",Sát thương,pool,3,450,1200,0.1408,0.0138,0.262,0.0
+env:B31:0,"Barrier (B31) 1",Khác,pool,0,1,1200,0.0100,0.0144,0.012,0.0
+env:B31:1,"Barrier (B31) 1",Khác,pool,1,1,1200,0.0100,0.0144,0.012,0.0
+env:B31:2,"Barrier (B31) 2",Khác,pool,2,2,1200,0.0171,0.0144,0.020,0.0
+env:B31:3,"Barrier (B31) 3",Khác,pool,3,3,1200,0.0167,0.0144,0.020,0.0
+env:B32:0,"Light Infantry (B32) 200",ATK/DEF,pool,0,200,1200,0.0842,0.0142,0.159,0.0
+env:B32:1,"Light Infantry (B32) 300",ATK/DEF,pool,1,300,1200,0.1208,0.0140,0.217,0.0
+env:B32:2,"Light Infantry (B32) 400",ATK/DEF,pool,2,400,1200,0.1467,0.0138,0.263,0.0
+env:B32:3,"Light Infantry (B32) 600",ATK/DEF,pool,3,600,1200,0.1683,0.0136,0.326,0.0
+env:B33:0,"Titans (B33) 300",ATK/DEF,pool,0,300,1200,-0.0117,0.0144,-0.021,0.0
+env:B33:1,"Titans (B33) 500",ATK/DEF,pool,1,500,1200,-0.0092,0.0144,-0.016,0.0
+env:B33:2,"Titans (B33) 700",ATK/DEF,pool,2,700,1200,-0.0075,0.0144,-0.012,0.0
+env:B33:3,"Titans (B33) 900",ATK/DEF,pool,3,900,1200,-0.0075,0.0144,-0.007,0.0
+env:B34:0,"Nightfall (B34) 200",ATK/DEF,pool,0,200,1200,0.1308,0.0139,0.196,0.0
+env:B34:1,"Nightfall (B34) 300",ATK/DEF,pool,1,300,1200,0.1533,0.0137,0.256,0.0
+env:B34:2,"Nightfall (B34) 500",ATK/DEF,pool,2,500,1200,0.1863,0.0134,0.343,0.0
+env:B34:3,"Nightfall (B34) 700",ATK/DEF,pool,3,700,1200,0.2117,0.0131,0.405,0.0
+env:B35:0,"Radiance (B35) 200",ATK/DEF,pool,0,200,1200,0.0525,0.0144,0.096,0.0
+env:B35:1,"Radiance (B35) 300",ATK/DEF,pool,1,300,1200,0.0808,0.0142,0.158,0.0
+env:B35:2,"Radiance (B35) 500",ATK/DEF,pool,2,500,1200,0.1138,0.0141,0.230,0.0
+env:B35:3,"Radiance (B35) 700",ATK/DEF,pool,3,700,1200,0.1292,0.0139,0.291,0.0
+env:B36:0,"Wildfire (B36) 200",ATK/DEF,pool,0,200,1200,0.0333,0.0144,0.066,0.0
+env:B36:1,"Wildfire (B36) 300",ATK/DEF,pool,1,300,1200,0.0342,0.0144,0.070,0.0
+env:B36:2,"Wildfire (B36) 500",ATK/DEF,pool,2,500,1200,0.0421,0.0144,0.095,0.0
+env:B36:3,"Wildfire (B36) 700",ATK/DEF,pool,3,700,1200,0.0487,0.0144,0.113,0.0
+env:B37:0,"Great Wave (B37) 200",ATK/DEF,pool,0,200,1200,0.1958,0.0133,0.335,0.0
+env:B37:1,"Great Wave (B37) 300",ATK/DEF,pool,1,300,1200,0.2350,0.0127,0.415,0.0
+env:B37:2,"Great Wave (B37) 500",ATK/DEF,pool,2,500,1200,0.2496,0.0125,0.490,0.0
+env:B37:3,"Great Wave (B37) 700",ATK/DEF,pool,3,700,1200,0.2733,0.0121,0.567,0.0
+env:B38:0,"Bedrock (B38) 200",ATK/DEF,pool,0,200,1200,0.1354,0.0139,0.248,0.0
+env:B38:1,"Bedrock (B38) 300",ATK/DEF,pool,1,300,1200,0.1913,0.0133,0.344,0.0
+env:B38:2,"Bedrock (B38) 500",ATK/DEF,pool,2,500,1200,0.2383,0.0127,0.445,0.0
+env:B38:3,"Bedrock (B38) 700",ATK/DEF,pool,3,700,1200,0.2646,0.0122,0.511,0.0
+env:B39:0,"Gale (B39) 200",ATK/DEF,pool,0,200,1200,0.0913,0.0142,0.184,0.0
+env:B39:1,"Gale (B39) 300",ATK/DEF,pool,1,300,1200,0.1371,0.0139,0.267,0.0
+env:B39:2,"Gale (B39) 500",ATK/DEF,pool,2,500,1200,0.1958,0.0133,0.387,0.0
+env:B39:3,"Gale (B39) 700",ATK/DEF,pool,3,700,1200,0.2317,0.0128,0.468,0.0
+env:B40:0,"Legion (B40) 300",ATK/DEF,pool,0,300,1200,0.1429,0.0138,0.261,0.0
+env:B40:1,"Legion (B40) 400",ATK/DEF,pool,1,400,1200,0.1733,0.0135,0.322,0.0
+env:B40:2,"Legion (B40) 600",ATK/DEF,pool,2,600,1200,0.2100,0.0131,0.413,0.0
+env:B40:3,"Legion (B40) 800",ATK/DEF,pool,3,800,1200,0.2217,0.0129,0.452,0.0
+env:B41:0,"Conclave (B41) 300",ATK/DEF,pool,0,300,1200,0.0525,0.0144,0.100,0.0
+env:B41:1,"Conclave (B41) 400",ATK/DEF,pool,1,400,1200,0.0713,0.0143,0.126,0.0
+env:B41:2,"Conclave (B41) 600",ATK/DEF,pool,2,600,1200,0.0854,0.0142,0.164,0.0
+env:B41:3,"Conclave (B41) 800",ATK/DEF,pool,3,800,1200,0.1112,0.0141,0.212,0.0
+env:B42:0,"Dragon Pride (B42) 300",ATK/DEF,pool,0,300,1200,0.1362,0.0139,0.274,0.0
+env:B42:1,"Dragon Pride (B42) 400",ATK/DEF,pool,1,400,1200,0.1600,0.0137,0.308,0.0
+env:B42:2,"Dragon Pride (B42) 600",ATK/DEF,pool,2,600,1200,0.1792,0.0135,0.354,0.0
+env:B42:3,"Dragon Pride (B42) 800",ATK/DEF,pool,3,800,1200,0.1933,0.0133,0.393,0.0
+env:B43:0,"Netherworld (B43) 300",ATK/DEF,pool,0,300,1200,0.0379,0.0144,0.081,0.0
+env:B43:1,"Netherworld (B43) 400",ATK/DEF,pool,1,400,1200,0.0554,0.0143,0.113,0.0
+env:B43:2,"Netherworld (B43) 600",ATK/DEF,pool,2,600,1200,0.0717,0.0143,0.145,0.0
+env:B43:3,"Netherworld (B43) 800",ATK/DEF,pool,3,800,1200,0.0908,0.0142,0.178,0.0
+env:B44:0,"Ironworks (B44) 300",ATK/DEF,pool,0,300,1200,0.1338,0.0139,0.252,0.0
+env:B44:1,"Ironworks (B44) 400",ATK/DEF,pool,1,400,1200,0.1488,0.0138,0.292,0.0
+env:B44:2,"Ironworks (B44) 600",ATK/DEF,pool,2,600,1200,0.1704,0.0136,0.364,0.0
+env:B44:3,"Ironworks (B44) 800",ATK/DEF,pool,3,800,1200,0.1783,0.0135,0.411,0.0
+env:B45:0,"Wild Heart (B45) 300",ATK/DEF,pool,0,300,1200,0.2037,0.0132,0.356,0.0
+env:B45:1,"Wild Heart (B45) 400",ATK/DEF,pool,1,400,1200,0.2325,0.0128,0.425,0.0
+env:B45:2,"Wild Heart (B45) 600",ATK/DEF,pool,2,600,1200,0.2579,0.0124,0.493,0.0
+env:B45:3,"Wild Heart (B45) 800",ATK/DEF,pool,3,800,1200,0.2625,0.0123,0.525,0.0
+env:B46:0,"Undead Army (B46) 300",ATK/DEF,pool,0,300,1200,0.0992,0.0141,0.192,0.0
+env:B46:1,"Undead Army (B46) 400",ATK/DEF,pool,1,400,1200,0.1338,0.0139,0.261,0.0
+env:B46:2,"Undead Army (B46) 600",ATK/DEF,pool,2,600,1200,0.1679,0.0136,0.345,0.0
+env:B46:3,"Undead Army (B46) 800",ATK/DEF,pool,3,800,1200,0.1921,0.0133,0.413,0.0
+env:B47:0,"Prosperity (B47) 200",LP/Sát thương,pool,0,200,1200,0.0150,0.0144,0.022,0.0
+env:B47:1,"Prosperity (B47) 300",LP/Sát thương,pool,1,300,1200,0.0304,0.0144,0.047,0.0
+env:B47:2,"Prosperity (B47) 450",LP/Sát thương,pool,2,450,1200,0.0479,0.0144,0.088,0.0
+env:B47:3,"Prosperity (B47) 600",LP/Sát thương,pool,3,600,1200,0.0613,0.0143,0.130,0.0
+env:B48:0,"Foresight (B48) 1",Rút/Tìm bài,pool,0,1,1200,0.0279,0.0144,0.053,0.0
+env:B48:1,"Foresight (B48) 2",Rút/Tìm bài,pool,1,2,1200,0.0667,0.0143,0.126,0.0
+env:B48:2,"Foresight (B48) 3",Rút/Tìm bài,pool,2,3,1200,0.1017,0.0141,0.180,0.0
+env:B48:3,"Foresight (B48) 5",Rút/Tìm bài,pool,3,5,1200,0.1142,0.0141,0.228,0.0
+env:F05:0,"Colosseum (F05) 25",Sát thương,pool,0,25,1200,-0.0200,0.0144,-0.030,0.0
+env:F05:1,"Colosseum (F05) 40",Sát thương,pool,1,40,1200,-0.0192,0.0144,-0.035,0.0
+env:F05:2,"Colosseum (F05) 60",Sát thương,pool,2,60,1200,-0.0208,0.0144,-0.044,0.0
+env:F05:3,"Colosseum (F05) 100",Sát thương,pool,3,100,1200,-0.0129,0.0144,-0.033,0.0
+env:F06:0,"Truce (F06) 20",Sát thương,pool,0,20,1200,-0.0108,0.0144,-0.019,0.0
+env:F06:1,"Truce (F06) 30",Sát thương,pool,1,30,1200,-0.0167,0.0144,-0.023,0.0
+env:F06:2,"Truce (F06) 45",Sát thương,pool,2,45,1200,-0.0029,0.0144,-0.019,0.0
+env:F06:3,"Truce (F06) 60",Sát thương,pool,3,60,1200,-0.0100,0.0144,-0.024,0.0
+env:F07:0,"Shared Spring (F07) 200",LP/Sát thương,pool,0,200,1200,-0.0071,0.0144,-0.028,0.0
+env:F07:1,"Shared Spring (F07) 300",LP/Sát thương,pool,1,300,1200,-0.0029,0.0144,-0.024,0.0
+env:F07:2,"Shared Spring (F07) 500",LP/Sát thương,pool,2,500,1200,0.0133,0.0144,-0.004,0.0
+env:F07:3,"Shared Spring (F07) 800",LP/Sát thương,pool,3,800,1200,0.0108,0.0144,-0.019,0.0
+env:F08:0,"Quicksand (F08) 300",ATK/DEF,pool,0,300,1200,-0.0133,0.0144,-0.035,0.0
+env:F08:1,"Quicksand (F08) 500",ATK/DEF,pool,1,500,1200,-0.0117,0.0144,-0.034,0.0
+env:F08:2,"Quicksand (F08) 700",ATK/DEF,pool,2,700,1200,-0.0133,0.0144,-0.036,0.0
+env:F08:3,"Quicksand (F08) 1000",ATK/DEF,pool,3,1000,1200,-0.0125,0.0144,-0.034,0.0
+env:F09:0,"Thunderstorm (F09) 100",Sát thương,pool,0,100,1200,-0.0133,0.0144,-0.021,0.0
+env:F09:1,"Thunderstorm (F09) 200",Sát thương,pool,1,200,1200,-0.0021,0.0144,-0.009,0.0
+env:F09:2,"Thunderstorm (F09) 300",Sát thương,pool,2,300,1200,-0.0037,0.0144,-0.004,0.0
+env:F09:3,"Thunderstorm (F09) 400",Sát thương,pool,3,400,1200,0.0021,0.0144,-0.004,0.0
+env:F10:0,"Chaos (F10) 200",ATK/DEF,pool,0,200,1200,0.0029,0.0144,0.006,0.0
+env:F10:1,"Chaos (F10) 300",ATK/DEF,pool,1,300,1200,-0.0025,0.0144,0.007,0.0
+env:F10:2,"Chaos (F10) 500",ATK/DEF,pool,2,500,1200,0.0058,0.0144,-0.005,0.0
+env:F10:3,"Chaos (F10) 700",ATK/DEF,pool,3,700,1200,0.0096,0.0144,0.010,0.0
+env:F11:0,"Giant Land (F11) 300",ATK/DEF,pool,0,300,1200,-0.0146,0.0144,-0.032,0.0
+env:F11:1,"Giant Land (F11) 500",ATK/DEF,pool,1,500,1200,-0.0150,0.0144,-0.031,0.0
+env:F11:2,"Giant Land (F11) 700",ATK/DEF,pool,2,700,1200,-0.0125,0.0144,-0.030,0.0
+env:F11:3,"Giant Land (F11) 1000",ATK/DEF,pool,3,1000,1200,-0.0121,0.0144,-0.031,0.0
+env:F12:0,"Blood Moon (F12) 300",ATK/DEF,pool,0,300,1200,-0.0075,0.0144,-0.014,0.0
+env:F12:1,"Blood Moon (F12) 500",ATK/DEF,pool,1,500,1200,0.0054,0.0144,0.004,0.0
+env:F12:2,"Blood Moon (F12) 700",ATK/DEF,pool,2,700,1200,0.0121,0.0144,0.003,0.0
+env:F12:3,"Blood Moon (F12) 1000",ATK/DEF,pool,3,1000,1200,0.0033,0.0144,0.009,0.0
+env:H01:0,"Bleeding (H01) 100",Sát thương,harm,0,100,1200,-0.0675,0.0143,-0.122,0.0
+env:H01:1,"Bleeding (H01) 200",Sát thương,harm,1,200,1200,-0.1267,0.0140,-0.208,0.0
+env:H01:2,"Bleeding (H01) 300",Sát thương,harm,2,300,1200,-0.1588,0.0137,-0.282,0.0
+env:H01:3,"Bleeding (H01) 500",Sát thương,harm,3,500,1200,-0.2413,0.0126,-0.412,0.0
+env:H02:0,"Dull Blades (H02) 200",ATK/DEF,harm,0,200,1200,-0.1058,0.0141,-0.178,0.0
+env:H02:1,"Dull Blades (H02) 300",ATK/DEF,harm,1,300,1200,-0.1404,0.0139,-0.238,0.0
+env:H02:2,"Dull Blades (H02) 400",ATK/DEF,harm,2,400,1200,-0.1596,0.0137,-0.286,0.0
+env:H02:3,"Dull Blades (H02) 500",ATK/DEF,harm,3,500,1200,-0.1813,0.0135,-0.327,0.0
+env:H03:0,"Rotten Armor (H03) 15",Sát thương,harm,0,15,1200,-0.0317,0.0144,-0.066,0.0
+env:H03:1,"Rotten Armor (H03) 25",Sát thương,harm,1,25,1200,-0.0463,0.0144,-0.094,0.0
+env:H03:2,"Rotten Armor (H03) 35",Sát thương,harm,2,35,1200,-0.0617,0.0143,-0.126,0.0
+env:H03:3,"Rotten Armor (H03) 50",Sát thương,harm,3,50,1200,-0.0712,0.0143,-0.159,0.0
+env:H04:0,"Exhaustion (H04) 1",Khác,harm,0,1,1200,-0.0513,0.0144,-0.115,0.0
+env:H04:1,"Exhaustion (H04) 2",Khác,harm,1,2,1200,-0.1021,0.0141,-0.189,0.0
+env:H04:2,"Exhaustion (H04) 3",Khác,harm,2,3,1200,-0.1404,0.0139,-0.279,0.0
+env:H04:3,"Exhaustion (H04) 4",Khác,harm,3,4,1200,-0.2062,0.0131,-0.418,0.0
+env:H05:0,"Drought (H05) 30",LP/Sát thương,harm,0,30,1200,-0.0267,0.0144,-0.074,0.0
+env:H05:1,"Drought (H05) 50",LP/Sát thương,harm,1,50,1200,-0.0342,0.0144,-0.093,0.0
+env:H05:2,"Drought (H05) 70",LP/Sát thương,harm,2,70,1200,-0.0392,0.0144,-0.110,0.0
+env:H05:3,"Drought (H05) 90",LP/Sát thương,harm,3,90,1200,-0.0483,0.0144,-0.126,0.0
+env:H06:0,"Backfire (H06) 100",Sát thương,harm,0,100,1200,-0.0588,0.0143,-0.113,0.0
+env:H06:1,"Backfire (H06) 150",Sát thương,harm,1,150,1200,-0.0729,0.0143,-0.154,0.0
+env:H06:2,"Backfire (H06) 250",Sát thương,harm,2,250,1200,-0.1271,0.0140,-0.244,0.0
+env:H06:3,"Backfire (H06) 350",Sát thương,harm,3,350,1200,-0.1746,0.0135,-0.322,0.0
+env:H07:0,"Mourning (H07) 100",Sát thương,harm,0,100,1200,-0.0363,0.0144,-0.062,0.0
+env:H07:1,"Mourning (H07) 200",Sát thương,harm,1,200,1200,-0.0662,0.0143,-0.100,0.0
+env:H07:2,"Mourning (H07) 300",Sát thương,harm,2,300,1200,-0.0804,0.0142,-0.129,0.0
+env:H07:3,"Mourning (H07) 450",Sát thương,harm,3,450,1200,-0.1063,0.0141,-0.174,0.0
+env:H08:0,"Blood Debt (H08) 300",Sát thương,harm,0,300,1200,-0.0346,0.0144,-0.082,0.0
+env:H08:1,"Blood Debt (H08) 500",Sát thương,harm,1,500,1200,-0.0563,0.0143,-0.121,0.0
+env:H08:2,"Blood Debt (H08) 800",Sát thương,harm,2,800,1200,-0.0892,0.0142,-0.184,0.0
+env:H08:3,"Blood Debt (H08) 1200",Sát thương,harm,3,1200,1200,-0.1312,0.0139,-0.270,0.0
+env:H09:0,"Hesitation (H09) 2",Khác,harm,0,2,1200,-0.0354,0.0144,-0.073,0.0
+env:H09:1,"Hesitation (H09) 3",Khác,harm,1,3,1200,-0.0533,0.0144,-0.106,0.0
+env:H09:2,"Hesitation (H09) 4",Khác,harm,2,4,1200,-0.0767,0.0143,-0.145,0.0
+env:H09:3,"Hesitation (H09) 5",Khác,harm,3,5,1200,-0.0950,0.0142,-0.175,0.0
+env:H10:0,"Summoning Fee (H10) 100",Sát thương,harm,0,100,1200,-0.0475,0.0144,-0.093,0.0
+env:H10:1,"Summoning Fee (H10) 200",Sát thương,harm,1,200,1200,-0.0825,0.0142,-0.150,0.0
+env:H10:2,"Summoning Fee (H10) 300",Sát thương,harm,2,300,1200,-0.1100,0.0141,-0.201,0.0
+env:H10:3,"Summoning Fee (H10) 400",Sát thương,harm,3,400,1200,-0.1458,0.0138,-0.249,0.0
+env:H11:0,"Thin Armor (H11) 200",ATK/DEF,harm,0,200,1200,-0.0171,0.0144,-0.039,0.0
+env:H11:1,"Thin Armor (H11) 300",ATK/DEF,harm,1,300,1200,-0.0179,0.0144,-0.038,0.0
+env:H11:2,"Thin Armor (H11) 500",ATK/DEF,harm,2,500,1200,-0.0187,0.0144,-0.041,0.0
+env:H11:3,"Thin Armor (H11) 700",ATK/DEF,harm,3,700,1200,-0.0250,0.0144,-0.054,0.0
+env:H12:0,"Shaky Hands (H12) 300",ATK/DEF,harm,0,300,1200,-0.1075,0.0141,-0.192,0.0
+env:H12:1,"Shaky Hands (H12) 400",ATK/DEF,harm,1,400,1200,-0.1292,0.0139,-0.234,0.0
+env:H12:2,"Shaky Hands (H12) 600",ATK/DEF,harm,2,600,1200,-0.1750,0.0135,-0.307,0.0
+env:H12:3,"Shaky Hands (H12) 800",ATK/DEF,harm,3,800,1200,-0.2154,0.0130,-0.363,0.0
+env:H13:0,"Slipping Away (H13) 1",Khác,harm,0,1,1200,0.0100,0.0144,0.026,0.0
+env:H13:1,"Slipping Away (H13) 2",Khác,harm,1,2,1200,-0.0275,0.0144,0.049,0.0
+env:H13:2,"Slipping Away (H13) 3",Khác,harm,2,3,1200,-0.0596,0.0143,0.017,0.0
+env:H13:3,"Slipping Away (H13) 4",Khác,harm,3,4,1200,-0.0833,0.0142,0.032,0.0
+env:H14:0,"Enemy Fortune (H14) 200",LP/Sát thương,harm,0,200,1200,-0.1008,0.0141,-0.258,0.0
+env:H14:1,"Enemy Fortune (H14) 300",LP/Sát thương,harm,1,300,1200,-0.1417,0.0138,-0.377,0.0
+env:H14:2,"Enemy Fortune (H14) 500",LP/Sát thương,harm,2,500,1200,-0.2058,0.0132,-0.619,0.0
+env:H14:3,"Enemy Fortune (H14) 700",LP/Sát thương,harm,3,700,1200,-0.2625,0.0123,-0.888,0.0
+env:H15:0,"Heavy Burden (H15) 300",ATK/DEF,harm,0,300,1200,-0.0192,0.0144,-0.036,0.0
+env:H15:1,"Heavy Burden (H15) 500",ATK/DEF,harm,1,500,1200,-0.0233,0.0144,-0.041,0.0
+env:H15:2,"Heavy Burden (H15) 700",ATK/DEF,harm,2,700,1200,-0.0262,0.0144,-0.048,0.0
+env:H15:3,"Heavy Burden (H15) 900",ATK/DEF,harm,3,900,1200,-0.0279,0.0144,-0.054,0.0
+env:H16:0,"Frail Spirit (H16) 20",Sát thương,harm,0,20,1200,-0.0400,0.0144,-0.091,0.0
+env:H16:1,"Frail Spirit (H16) 35",Sát thương,harm,1,35,1200,-0.0662,0.0143,-0.137,0.0
+env:H16:2,"Frail Spirit (H16) 50",Sát thương,harm,2,50,1200,-0.0875,0.0142,-0.180,0.0
+env:H16:3,"Frail Spirit (H16) 75",Sát thương,harm,3,75,1200,-0.1142,0.0141,-0.235,0.0
+env:H17:0,"Fired-up Foe (H17) 200",ATK/DEF,harm,0,200,1200,-0.0950,0.0142,-0.165,0.0
+env:H17:1,"Fired-up Foe (H17) 300",ATK/DEF,harm,1,300,1200,-0.1158,0.0140,-0.223,0.0
+env:H17:2,"Fired-up Foe (H17) 400",ATK/DEF,harm,2,400,1200,-0.1500,0.0138,-0.280,0.0
+env:H17:3,"Fired-up Foe (H17) 500",ATK/DEF,harm,3,500,1200,-0.1754,0.0135,-0.322,0.0
+env:H18:0,"Exposed (H18) 200",Sát thương,harm,0,200,1200,-0.0517,0.0144,-0.096,0.0
+env:H18:1,"Exposed (H18) 300",Sát thương,harm,1,300,1200,-0.0679,0.0143,-0.129,0.0
+env:H18:2,"Exposed (H18) 500",Sát thương,harm,2,500,1200,-0.1046,0.0141,-0.190,0.0
+env:H18:3,"Exposed (H18) 700",Sát thương,harm,3,700,1200,-0.1412,0.0138,-0.259,0.0
+env:S01:0,"Hymn (S01) 300",LP/Sát thương,signature,0,300,1200,0.0300,0.0144,0.119,0.0
+env:S01:1,"Hymn (S01) 500",LP/Sát thương,signature,1,500,1200,0.0500,0.0144,0.187,0.0
+env:S01:2,"Hymn (S01) 700",LP/Sát thương,signature,2,700,1200,0.0658,0.0143,0.257,0.0
+env:S01:3,"Hymn (S01) 1000",LP/Sát thương,signature,3,1000,1200,0.0900,0.0142,0.356,0.0
+env:S02:0,"Stampede (S02) 200",Sát thương,signature,0,200,1200,0.0075,0.0144,0.006,0.0
+env:S02:1,"Stampede (S02) 300",Sát thương,signature,1,300,1200,0.0075,0.0144,0.006,0.0
+env:S02:2,"Stampede (S02) 400",Sát thương,signature,2,400,1200,0.0075,0.0144,0.006,0.0
+env:S02:3,"Stampede (S02) 600",Sát thương,signature,3,600,1200,0.0075,0.0144,0.005,0.0
+env:S03:0,"Side by Side (S03) 200",ATK/DEF,signature,0,200,1200,0.0229,0.0144,0.051,0.0
+env:S03:1,"Side by Side (S03) 300",ATK/DEF,signature,1,300,1200,0.0317,0.0144,0.065,0.0
+env:S03:2,"Side by Side (S03) 500",ATK/DEF,signature,2,500,1200,0.0396,0.0144,0.084,0.0
+env:S03:3,"Side by Side (S03) 700",ATK/DEF,signature,3,700,1200,0.0475,0.0144,0.109,0.0
+env:S04:0,"Dragon Scales (S04) 400",ATK/DEF,signature,0,400,1200,0.0233,0.0144,0.048,0.0
+env:S04:1,"Dragon Scales (S04) 600",ATK/DEF,signature,1,600,1200,0.0279,0.0144,0.060,0.0
+env:S04:2,"Dragon Scales (S04) 800",ATK/DEF,signature,2,800,1200,0.0371,0.0144,0.070,0.0
+env:S04:3,"Dragon Scales (S04) 1100",ATK/DEF,signature,3,1100,1200,0.0408,0.0144,0.077,0.0
+env:S05:0,"Venom Web (S05) 200",ATK/DEF,signature,0,200,1200,0.0750,0.0143,0.082,0.0
+env:S05:1,"Venom Web (S05) 300",ATK/DEF,signature,1,300,1200,0.0954,0.0142,0.123,0.0
+env:S05:2,"Venom Web (S05) 500",ATK/DEF,signature,2,500,1200,0.1288,0.0139,0.185,0.0
+env:S05:3,"Venom Web (S05) 700",ATK/DEF,signature,3,700,1200,0.1754,0.0135,0.239,0.0
+env:S06:0,"High Tide (S06) 200",ATK/DEF,signature,0,200,1200,-0.0133,0.0144,-0.030,0.0
+env:S06:1,"High Tide (S06) 300",ATK/DEF,signature,1,300,1200,-0.0133,0.0144,-0.030,0.0
+env:S06:2,"High Tide (S06) 500",ATK/DEF,signature,2,500,1200,-0.0117,0.0144,-0.030,0.0
+env:S06:3,"High Tide (S06) 700",ATK/DEF,signature,3,700,1200,-0.0112,0.0144,-0.030,0.0
+env:S07:0,"Grave Miasma (S07) 200",Sát thương,signature,0,200,1200,0.0125,0.0144,0.034,0.0
+env:S07:1,"Grave Miasma (S07) 300",Sát thương,signature,1,300,1200,0.0196,0.0144,0.044,0.0
+env:S07:2,"Grave Miasma (S07) 450",Sát thương,signature,2,450,1200,0.0267,0.0144,0.059,0.0
+env:S07:3,"Grave Miasma (S07) 600",Sát thương,signature,3,600,1200,0.0329,0.0144,0.067,0.0
+env:S08:0,"Darkness (S08) 500",ATK/DEF,signature,0,500,1200,0.0162,0.0144,0.027,0.0
+env:S08:1,"Darkness (S08) 700",ATK/DEF,signature,1,700,1200,0.0262,0.0144,0.043,0.0
+env:S08:2,"Darkness (S08) 1000",ATK/DEF,signature,2,1000,1200,0.0317,0.0144,0.053,0.0
+env:S08:3,"Darkness (S08) 1400",ATK/DEF,signature,3,1400,1200,0.0425,0.0144,0.067,0.0
+env:S09:0,"Cyclone (S09) 200",Sát thương,signature,0,200,1200,0.0058,0.0144,0.013,0.0
+env:S09:1,"Cyclone (S09) 300",Sát thương,signature,1,300,1200,0.0138,0.0144,0.028,0.0
+env:S09:2,"Cyclone (S09) 450",Sát thương,signature,2,450,1200,0.0296,0.0144,0.057,0.0
+env:S09:3,"Cyclone (S09) 600",Sát thương,signature,3,600,1200,0.0408,0.0144,0.076,0.0
+env:S10:0,"Scrap (S10) 200",Sát thương,signature,0,200,1200,0.0279,0.0144,0.056,0.0
+env:S10:1,"Scrap (S10) 300",Sát thương,signature,1,300,1200,0.0425,0.0144,0.079,0.0
+env:S10:2,"Scrap (S10) 450",Sát thương,signature,2,450,1200,0.0563,0.0143,0.113,0.0
+env:S10:3,"Scrap (S10) 600",Sát thương,signature,3,600,1200,0.0742,0.0143,0.150,0.0
+env:S11:0,"Amplify (S11) 30",Sát thương,signature,0,30,1200,0.0800,0.0142,0.164,0.0
+env:S11:1,"Amplify (S11) 45",Sát thương,signature,1,45,1200,0.1158,0.0140,0.244,0.0
+env:S11:2,"Amplify (S11) 60",Sát thương,signature,2,60,1200,0.1471,0.0138,0.311,0.0
+env:S11:3,"Amplify (S11) 80",Sát thương,signature,3,80,1200,0.1725,0.0135,0.393,0.0
+env:S12:0,"Devil's Dice (S12) 300",Sát thương,signature,0,300,1200,0.0446,0.0144,0.057,0.0
+env:S12:1,"Devil's Dice (S12) 450",Sát thương,signature,1,450,1200,0.0658,0.0143,0.090,0.0
+env:S12:2,"Devil's Dice (S12) 650",Sát thương,signature,2,650,1200,0.0908,0.0142,0.125,0.0
+env:S12:3,"Devil's Dice (S12) 900",Sát thương,signature,3,900,1200,0.1212,0.0140,0.169,0.0
+env:S13:0,"Lucky Streak (S13) 300",ATK/DEF,signature,0,300,1200,0.0433,0.0144,0.090,0.0
+env:S13:1,"Lucky Streak (S13) 500",ATK/DEF,signature,1,500,1200,0.0746,0.0143,0.158,0.0
+env:S13:2,"Lucky Streak (S13) 700",ATK/DEF,signature,2,700,1200,0.1083,0.0141,0.207,0.0
+env:S13:3,"Lucky Streak (S13) 1000",ATK/DEF,signature,3,1000,1200,0.1296,0.0139,0.260,0.0
+env:S14:0,"Mind Reading (S14) 200",Sát thương,signature,0,200,1200,0.0246,0.0144,0.060,0.0
+env:S14:1,"Mind Reading (S14) 300",Sát thương,signature,1,300,1200,0.0404,0.0144,0.084,0.0
+env:S14:2,"Mind Reading (S14) 450",Sát thương,signature,2,450,1200,0.0637,0.0143,0.130,0.0
+env:S14:3,"Mind Reading (S14) 600",Sát thương,signature,3,600,1200,0.0808,0.0142,0.170,0.0
+env:S15:0,"Vengeful Spirits (S15) 100",Sát thương,signature,0,100,1200,0.0546,0.0143,0.089,0.0
+env:S15:1,"Vengeful Spirits (S15) 200",Sát thương,signature,1,200,1200,0.0917,0.0142,0.152,0.0
+env:S15:2,"Vengeful Spirits (S15) 250",Sát thương,signature,2,250,1200,0.1096,0.0141,0.186,0.0
+env:S15:3,"Vengeful Spirits (S15) 350",Sát thương,signature,3,350,1200,0.1446,0.0138,0.244,0.0
+env:S16:0,"Slime (S16) 300",ATK/DEF,signature,0,300,1200,0.0192,0.0144,0.042,0.0
+env:S16:1,"Slime (S16) 500",ATK/DEF,signature,1,500,1200,0.0367,0.0144,0.070,0.0
+env:S16:2,"Slime (S16) 700",ATK/DEF,signature,2,700,1200,0.0417,0.0144,0.078,0.0
+env:S16:3,"Slime (S16) 900",ATK/DEF,signature,3,900,1200,0.0496,0.0144,0.092,0.0
+env:S17:0,"Mausoleum (S17) 200",Sát thương,signature,0,200,1200,0.1204,0.0140,0.147,0.0
+env:S17:1,"Mausoleum (S17) 300",Sát thương,signature,1,300,1200,0.1767,0.0135,0.210,0.0
+env:S17:2,"Mausoleum (S17) 450",Sát thương,signature,2,450,1200,0.2283,0.0128,0.294,0.0
+env:S17:3,"Mausoleum (S17) 600",Sát thương,signature,3,600,1200,0.2733,0.0121,0.366,0.0
+env:S18:0,"Sanctuary (S18) 10",Sát thương,signature,0,10,1200,0.0379,0.0144,0.059,0.0
+env:S18:1,"Sanctuary (S18) 15",Sát thương,signature,1,15,1200,0.0400,0.0144,0.072,0.0
+env:S18:2,"Sanctuary (S18) 20",Sát thương,signature,2,20,1200,0.0450,0.0144,0.088,0.0
+env:S18:3,"Sanctuary (S18) 30",Sát thương,signature,3,30,1200,0.0592,0.0143,0.117,0.0
+env:S19:0,"Black Arts (S19) 100",Sát thương,signature,0,100,1200,0.0646,0.0143,0.107,0.0
+env:S19:1,"Black Arts (S19) 200",Sát thương,signature,1,200,1200,0.0967,0.0142,0.173,0.0
+env:S19:2,"Black Arts (S19) 300",Sát thương,signature,2,300,1200,0.1425,0.0138,0.233,0.0
+env:S19:3,"Black Arts (S19) 450",Sát thương,signature,3,450,1200,0.1871,0.0134,0.334,0.0
+env:S20:0,"Labyrinth (S20) 1",Khác,signature,0,1,1200,0.0837,0.0142,0.169,0.0
+env:S20:1,"Labyrinth (S20) 2",Khác,signature,1,2,1200,0.0837,0.0142,0.169,0.0
+env:S20:2,"Labyrinth (S20) 2",Khác,signature,2,2,1200,0.0837,0.0142,0.169,0.0
+env:S20:3,"Labyrinth (S20) 3",Khác,signature,3,3,1200,0.1062,0.0141,0.202,0.0
+env:S21:0,"Dragon's Majesty (S21) 300",Sát thương,signature,0,300,1200,0.0125,0.0144,0.017,0.0
+env:S21:1,"Dragon's Majesty (S21) 500",Sát thương,signature,1,500,1200,0.0188,0.0144,0.023,0.0
+env:S21:2,"Dragon's Majesty (S21) 700",Sát thương,signature,2,700,1200,0.0221,0.0144,0.033,0.0
+env:S21:3,"Dragon's Majesty (S21) 900",Sát thương,signature,3,900,1200,0.0258,0.0144,0.041,0.0
+env:S22:0,"Heart of the Cards (S22) 1",LP/Sát thương,signature,0,1,1200,0.0229,0.0144,0.030,0.0
+env:S22:1,"Heart of the Cards (S22) 2",LP/Sát thương,signature,1,2,1200,0.0483,0.0144,0.074,0.0
+env:S22:2,"Heart of the Cards (S22) 3",LP/Sát thương,signature,2,3,1200,0.0587,0.0143,0.089,0.0
+env:S22:3,"Heart of the Cards (S22) 4",LP/Sát thương,signature,3,4,1200,0.0675,0.0143,0.106,0.0
+env:S23:0,"Millennium Eye (S23) 500",ATK/DEF,signature,0,500,1200,0.0475,0.0144,0.066,0.0
+env:S23:1,"Millennium Eye (S23) 700",ATK/DEF,signature,1,700,1200,0.0504,0.0144,0.080,0.0
+env:S23:2,"Millennium Eye (S23) 1000",ATK/DEF,signature,2,1000,1200,0.0492,0.0144,0.076,0.0
+env:S23:3,"Millennium Eye (S23) 1500",ATK/DEF,signature,3,1500,1200,0.0613,0.0143,0.096,0.0
+env:S24:0,"Shadow Game (S24) 100",Sát thương,signature,0,100,1200,0.0742,0.0143,0.128,0.0
+env:S24:1,"Shadow Game (S24) 200",Sát thương,signature,1,200,1200,0.1442,0.0138,0.210,0.0
+env:S24:2,"Shadow Game (S24) 300",Sát thương,signature,2,300,1200,0.1875,0.0134,0.285,0.0
+env:S24:3,"Shadow Game (S24) 500",Sát thương,signature,3,500,1200,0.2733,0.0121,0.420,0.0

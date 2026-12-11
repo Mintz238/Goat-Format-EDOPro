@@ -1,0 +1,19 @@
+key,label,class,group,tier,value,n,delta,se,margin,copies
+mod:morale:0,"Morale (morale) 400",ATK,spelltrap,1,400,1200,0.0183,0.0144,0.035,10.0
+mod:morale:1,"Morale (morale) 800",ATK,spelltrap,2,800,1200,0.0254,0.0144,0.059,10.0
+mod:lone_wolf:0,"Lone Wolf (lone_wolf) 700",ATK,monster,0,700,1200,0.0283,0.0144,0.065,10.0
+mod:lone_wolf:1,"Lone Wolf (lone_wolf) 1200",ATK,monster,1,1200,1200,0.0387,0.0144,0.096,10.0
+mod:lone_wolf:2,"Lone Wolf (lone_wolf) 1800",ATK,monster,2,1800,1200,0.0596,0.0143,0.134,10.0
+mod:pack:0,"Pack Hunter (pack) 250",ATK,monster,0,250,1200,0.0317,0.0144,0.077,10.0
+mod:pack:1,"Pack Hunter (pack) 400",ATK,monster,1,400,1200,0.0483,0.0144,0.102,10.0
+mod:pack:2,"Pack Hunter (pack) 750",ATK,monster,2,750,1200,0.0663,0.0143,0.147,10.0
+mod:hand_power:0,"Tactician (hand_power) 200",ATK,monster,0,200,1200,0.0292,0.0144,0.071,10.0
+mod:hand_power:1,"Tactician (hand_power) 300",ATK,monster,1,300,1200,0.0483,0.0144,0.108,10.0
+mod:hand_power:2,"Tactician (hand_power) 400",ATK,monster,2,400,1200,0.0654,0.0143,0.126,10.0
+mod:growth:0,"Growth (growth) 400",ATK,monster,1,400,1200,0.0433,0.0144,0.092,10.0
+mod:growth:1,"Growth (growth) 700",ATK,monster,2,700,1200,0.0450,0.0144,0.105,10.0
+mod:hex:0,"Hex (hex) 400",Giảm ATK địch,spelltrap,0,400,1200,0.0325,0.0144,0.046,10.0
+mod:hex:1,"Hex (hex) 900",Giảm ATK địch,spelltrap,1,900,1200,0.0283,0.0144,0.059,10.0
+mod:hex:2,"Hex (hex) 1400",Giảm ATK địch,spelltrap,2,1400,1200,0.0421,0.0144,0.080,10.0
+mod:dread:0,"Dread (dread) 700",Giảm ATK địch,spelltrap,1,700,1200,0.0208,0.0144,0.040,10.0
+mod:dread:1,"Dread (dread) 1200",Giảm ATK địch,spelltrap,2,1200,1200,0.0300,0.0144,0.062,10.0

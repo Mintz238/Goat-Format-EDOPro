@@ -1652,6 +1652,9 @@ void Game::PopulateTabSettingsWindow() {
 		tabSettings.chkHideChainButtons = env->addCheckBox(gGameConfig->chkHideHintButton, GetNextRect(), tabPanel, CHECKBOX_CHAIN_BUTTONS, gDataManager->GetSysString(1355).data());
 		menuHandler.MakeElementSynchronized(tabSettings.chkHideChainButtons);
 		defaultStrings.emplace_back(tabSettings.chkHideChainButtons, 1355);
+		tabSettings.chkAutoStandby = env->addCheckBox(gGameConfig->auto_standby, GetNextRect(), tabPanel, CHECKBOX_AUTO_STANDBY,
+			CampaignMode::GetLanguage() == "en" ? L"Auto-resolve Standby Phase" : L"Tự xử lý Standby Phase");
+		menuHandler.MakeElementSynchronized(tabSettings.chkAutoStandby);
 		tabSettings.chkAutoChainOrder = env->addCheckBox(gGameConfig->chkAutoChain, GetNextRect(), tabPanel, CHECKBOX_AUTO_CHAIN_ORDER, gDataManager->GetSysString(1276).data());
 		menuHandler.MakeElementSynchronized(tabSettings.chkAutoChainOrder);
 		defaultStrings.emplace_back(tabSettings.chkAutoChainOrder, 1276);
@@ -1825,6 +1828,9 @@ void Game::PopulateSettingsWindow() {
 
 		ResetXandY();
 		auto* sPanel = gSettings.system.panel->getSubpanel();
+		gSettings.chkAutoStandby = env->addCheckBox(gGameConfig->auto_standby, GetNextRect(), sPanel, CHECKBOX_AUTO_STANDBY,
+			CampaignMode::GetLanguage() == "en" ? L"Auto-resolve Standby Phase" : L"Tự xử lý Standby Phase");
+		menuHandler.MakeElementSynchronized(gSettings.chkAutoStandby);
 		gSettings.chkIgnoreOpponents = env->addCheckBox(gGameConfig->chkIgnore1, GetNextRect(), sPanel, CHECKBOX_IGNORE_OPPONENTS, gDataManager->GetSysString(1290).data());
 		menuHandler.MakeElementSynchronized(gSettings.chkIgnoreOpponents);
 		defaultStrings.emplace_back(gSettings.chkIgnoreOpponents, 1290);
@@ -2713,6 +2719,7 @@ void Game::SaveConfig() {
 	gGameConfig->chkSTAutoPos = gSettings.chkSTAutoPos->isChecked();
 	gGameConfig->chkRandomPos = gSettings.chkRandomPos->isChecked();
 	gGameConfig->chkAutoChain = gSettings.chkAutoChainOrder->isChecked();
+	gGameConfig->auto_standby = gSettings.chkAutoStandby->isChecked();
 	gGameConfig->chkWaitChain = gSettings.chkNoChainDelay->isChecked();
 	gGameConfig->chkAutoRPS = gSettings.chkAutoRPS->isChecked();
 	gGameConfig->chkIgnore1 = gSettings.chkIgnoreOpponents->isChecked();

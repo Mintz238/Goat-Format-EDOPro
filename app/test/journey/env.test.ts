@@ -30,10 +30,10 @@ test('every enemy has its own buff and every buff has a rule in journey_env.lua'
 
 test('duplicates: numbers add, percentages multiply, card counts are capped', () => {
   const one = (list: { id: string; tier: number }[]) => E.combineEnv(d, list)[0];
-  assert.deepEqual(one([inst('B05', 0), inst('B05', 2)]), { id: 'B05', value: 600, tier: 2, count: 2 });
-  assert.equal(one([inst('B03', 3), inst('B03', 3)]).value, 51, 'two 30% reductions leave 49%');
+  assert.deepEqual(one([inst('B05', 0), inst('B05', 2)]), { id: 'B05', value: 400, tier: 2, count: 2 });
+  assert.equal(one([inst('B03', 3), inst('B03', 3)]).value, 94, 'two 75% reductions leave 6%');
   assert.equal(one([inst('F01', 3), inst('F01', 3)]).value, 300, 'two +100% make x4');
-  assert.equal(one([inst('B11', 3), inst('B11', 3)]).value, 91);
+  assert.equal(one([inst('B11', 3), inst('B11', 3)]).value, 99);
   assert.equal(one([inst('B12', 3), inst('B12', 3)]).value, 6);
   assert.equal(one([inst('H04', 3), inst('H04', 3)]).value, 4);
   assert.equal(one([inst('B13', 3), inst('B13', 0)]).value, 99);
@@ -42,8 +42,8 @@ test('duplicates: numbers add, percentages multiply, card counts are capped', ()
 });
 
 test('texts are worded for the owner of the buff', () => {
-  assert.equal(E.instText(d, inst('B02', 0), 'player', 'vi').text, 'Cuối lượt của bạn: địch mất 150 LP.');
-  assert.equal(E.instText(d, inst('B02', 0), 'enemy', 'vi').text, 'Cuối lượt của địch: bạn mất 150 LP.');
+  assert.equal(E.instText(d, inst('B02', 0), 'player', 'vi').text, 'Cuối lượt của bạn: địch mất 100 LP.');
+  assert.equal(E.instText(d, inst('B02', 0), 'enemy', 'vi').text, 'Cuối lượt của địch: bạn mất 100 LP.');
   assert.equal(E.instText(d, inst('B05', 3), 'enemy', 'en').text, "The enemy's monsters gain 500 ATK.");
   assert.equal(E.instText(d, inst('B13', 3), 'player', 'vi').text, 'Mỗi lượt bạn được Triệu hồi Thường thêm 1 lần.');
   for (const def of d.env.defs)
@@ -119,7 +119,7 @@ test('duel payload: rule cards for both sides with their own codes, hand changes
   const p = R.buildDuelPayload(run, d, { slot: 1, language: 'vi', playerName: 'P' });
   assert.equal(p.playerLp, 7000);
   assert.equal(p.playerLpCap, 9000);
-  assert.deepEqual(p.playerRules.map((r) => [r.env, r.value]), [['B05', 400], ['B12', 2]]);
+  assert.deepEqual(p.playerRules.map((r) => [r.env, r.value]), [['B05', 200], ['B12', 2]]);
   assert.deepEqual(p.botRules.map((r) => r.env), ['S24', 'H04']);
   const codes = [...p.playerRules, ...p.botRules].map((r) => r.code);
   assert.deepEqual(codes, [1, 2, 3, 4].map((n) => E.RULE_BASE + n));

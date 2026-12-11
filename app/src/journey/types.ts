@@ -10,6 +10,7 @@ export type Lang = 'vi' | 'en';
 
 export type ModGroup =
   | 'monster'
+  | 'tribute_monster'
   | 'spelltrap'
   | 'persistent'
   | 'equip'
@@ -79,6 +80,10 @@ export interface EnvDef {
   values: number[]; // per tier 0..3
   /** a value this high means "for the whole duel" */
   forever?: number;
+  /** only helps decks of one attribute or type: enemies and random gifts never get it */
+  narrow?: boolean;
+  /** never rolled any more (balance pass); kept so saved runs that have it still work */
+  retired?: boolean;
   name_vi: string;
   name_en: string;
   text_vi: string;
@@ -159,6 +164,35 @@ export interface EventEffect {
   /** cards with one debuff each join the deck (1 copy each) */
   cursed_card?: number;
   coin?: { cost_gold: number; win_gold: number };
+  cost_gold?: number;
+  /** flat change of max LP (current LP follows a rise, and is capped by a drop) */
+  max_lp?: number;
+  /** cards lost at random */
+  lose_cards?: number;
+  /** debuffs put on random cards of the deck */
+  debuff_random?: number;
+  /** choose cards: their debuffs are removed */
+  cleanse_card?: number;
+  /** choose cards: each becomes a random on-theme modded card */
+  transform_card?: number;
+  /** tier of the mods of add_mod_random / add_mod_choose */
+  mod_tier?: Tier;
+  /** random buffs from the shared pool (never the narrow ones) */
+  env_random?: number;
+  /** random curses */
+  harm_random?: number;
+  /** "choose 1 of 3" buffs of at least this tier */
+  env_choose?: number;
+  /** curses removed, at random */
+  env_cleanse?: number;
+  /** random buffs go up one tier */
+  env_upgrade?: number;
+  /** random buffs are lost */
+  env_lose?: number;
+  /** a free Fusion or Ritual bundle */
+  bundle?: 'fusion' | 'ritual';
+  /** one of two results (`win` with `pct` percent); both hold only effects that need no choice */
+  chance?: { pct: number; win: EventEffect; lose: EventEffect };
 }
 
 export interface EventDef {
@@ -167,6 +201,10 @@ export interface EventDef {
   name_en: string;
   text_vi: string;
   text_en: string;
+  /** only met when the run has: a curse / a debuffed card / a pool buff / less than 60% LP */
+  requires?: 'harm' | 'debuff' | 'env' | 'hurt';
+  /** only met from this floor on */
+  from_floor?: number;
   choices: { vi: string; en: string; effect: EventEffect }[];
 }
 
@@ -299,7 +337,7 @@ export interface ModOffer {
 
 /** Card choice an event asks for before it can finish. */
 export interface EventPick {
-  action: 'duplicate' | 'remove' | 'add_mod';
+  action: 'duplicate' | 'remove' | 'add_mod' | 'cleanse' | 'transform';
   count: number;
   /** add_mod: the offers to choose from */
   offers?: ModOffer[];
@@ -313,13 +351,19 @@ export interface EventOutcome {
   /** cards that gained a mod (as they are now) */
   modded: RunCard[];
   coin?: 'win' | 'lose';
+  chance?: 'win' | 'lose';
+  maxLpDelta?: number;
+  envAdded?: EnvInst[];
+  envRemoved?: EnvInst[];
+  /** buffs that went up a tier (as they are now) */
+  envUpgraded?: EnvInst[];
 }
 
 export type RunScreen =
   | { type: 'map' }
   | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[] }
   | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean }
-  | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar'; offers: EnvInst[] }
+  | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar' | 'event'; offers: EnvInst[] }
   | { type: 'altar'; nodeId: string; curse: { buff: EnvInst; harm: EnvInst } }
   | { type: 'reward'; nodeId: string; source: RewardSource; offers: Offer[] }
   | { type: 'rest'; nodeId: string; offers: ModOffer[] }

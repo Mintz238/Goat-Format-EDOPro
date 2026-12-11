@@ -17,7 +17,7 @@ const TX = {
   vi: {
     title: 'HÀNH TRÌNH',
     intro:
-      'Chế độ roguelike: bắt đầu với bộ bài 25 lá riêng và một buff môi trường, đi qua bản đồ nhiều nhánh, thắng trận để nhận lá bài cường hóa. Mỗi đối thủ có môi trường riêng. Thua một trận là mất cả hành trình. LP mang qua các trận.',
+      'Chế độ roguelike: bắt đầu với bộ bài 25 lá riêng và một ấn ký, đi qua bản đồ nhiều nhánh, thắng trận để nhận lá bài cường hóa. Mỗi đối thủ có ấn ký riêng. Thua một trận là mất cả hành trình. LP mang qua các trận.',
     start: 'Bắt đầu hành trình',
     records: 'Kỷ lục',
     runs: 'Số lần đi',
@@ -67,14 +67,29 @@ const TX = {
     bundleFusion: 'Gói Fusion',
     bundleRitual: 'Gói Nghi thức',
     eventContinue: 'Tiếp tục',
-    blocked: { lp: 'Không đủ LP', gold: 'Không đủ vàng', deck: 'Bộ bài quá ít lá', mod: 'Không lá nào nhận thêm modify được' } as Record<string, string>,
+    blocked: {
+      lp: 'Không đủ LP',
+      gold: 'Không đủ vàng',
+      deck: 'Bộ bài quá ít lá',
+      mod: 'Không lá nào nhận thêm modify được',
+      maxlp: 'LP tối đa quá thấp',
+      harm: 'Bạn không có lời nguyền nào',
+      env: 'Bạn không có ấn ký phù hợp',
+      debuff: 'Không lá nào mang debuff',
+    } as Record<string, string>,
     coinWin: 'Đồng xu ngửa: bạn thắng!',
     coinLose: 'Đồng xu sấp: bạn thua.',
+    chanceWin: 'May mắn mỉm cười!',
+    chanceLose: 'Vận xui đã đến...',
+    maxLp: 'LP tối đa',
+    envGained: 'Nhận ấn ký',
+    envLost: 'Mất ấn ký',
+    envUp: 'Ấn ký lên bậc',
     added: 'Nhận',
     removed: 'Loại bỏ',
     modded: 'Nhận modify',
     pickCards: (n: number, what: string) => `Chọn ${n} lá để ${what}`,
-    pickVerb: { duplicate: 'nhân bản', remove: 'loại bỏ' } as Record<string, string>,
+    pickVerb: { duplicate: 'nhân bản', remove: 'loại bỏ', cleanse: 'thanh tẩy debuff', transform: 'biến đổi' } as Record<string, string>,
     confirm: 'Xác nhận',
     cancel: 'Hủy',
     chooseOffer: 'Chọn 1 lá nhận thêm modify',
@@ -97,24 +112,24 @@ const TX = {
     main: 'Bộ chính',
     extra: 'Bộ phụ',
     noMods: 'Chưa cường hóa',
-    startEnvTitle: 'Chọn buff môi trường khởi đầu',
-    startEnvHint: 'Mỗi ô được đổi một lần. Buff giữ suốt hành trình.',
+    startEnvTitle: 'Chọn ấn ký khởi đầu',
+    startEnvHint: 'Mỗi ô được đổi một lần. Ấn ký theo bạn suốt hành trình.',
     reroll: '⟳ Đổi',
-    envPickTitle: 'Chọn 1 buff môi trường',
+    envPickTitle: 'Chọn 1 ấn ký',
     skip: 'Bỏ qua',
-    yourEnv: 'Môi trường của bạn',
-    foeEnv: 'Môi trường của đối thủ',
-    noEnv: 'Chưa có buff nào.',
-    envButton: 'Buff',
+    yourEnv: 'Ấn ký của bạn',
+    foeEnv: 'Ấn ký của đối thủ',
+    noEnv: 'Chưa có ấn ký nào.',
+    envButton: 'Ấn ký',
     go: 'Đi tới',
     maxLpUp: (n: number) => `+${n} LP tối đa`,
-    envForSale: 'Buff đang bán',
+    envForSale: 'Ấn ký đang bán',
     altarTitle: 'Bàn thờ',
     altarText: 'Một bàn thờ cổ ban sức mạnh cho ai chịu trả giá.',
     altarLp: (n: number) => `Hiến ${n} LP`,
     altarCards: (n: number) => `Hiến ${n} lá, hoặc 1 lá có modify`,
     altarPickCards: (n: number) => `Chọn ${n} lá, hoặc 1 lá có modify, để hiến`,
-    altarPickFrom: (tier: string) => `Chọn 1 trong 3 buff, từ bậc ${tier}`,
+    altarPickFrom: (tier: string) => `Chọn 1 trong 3 ấn ký, từ bậc ${tier}`,
     altarChallenge: 'Thử thách: đấu một Tinh anh mạnh hơn',
     altarChallengeNote: 'thua là hết hành trình',
     altarCurse: 'Nhận lời nguyền (cả hai)',
@@ -123,7 +138,7 @@ const TX = {
   en: {
     title: 'JOURNEY',
     intro:
-      'Roguelike mode: start with your own 25-card deck and one environment buff, travel a branching map and win duels to earn enhanced cards. Every opponent has an environment of their own. Lose one duel and the whole journey ends. LP carries over between duels.',
+      'Roguelike mode: start with your own 25-card deck and one sigil, travel a branching map and win duels to earn enhanced cards. Every opponent has sigils of their own. Lose one duel and the whole journey ends. LP carries over between duels.',
     start: 'Start a journey',
     records: 'Records',
     runs: 'Runs',
@@ -173,14 +188,29 @@ const TX = {
     bundleFusion: 'Fusion bundle',
     bundleRitual: 'Ritual bundle',
     eventContinue: 'Continue',
-    blocked: { lp: 'Not enough LP', gold: 'Not enough gold', deck: 'Deck too small', mod: 'No card can take another modifier' } as Record<string, string>,
+    blocked: {
+      lp: 'Not enough LP',
+      gold: 'Not enough gold',
+      deck: 'Deck too small',
+      mod: 'No card can take another modifier',
+      maxlp: 'Max LP too low',
+      harm: 'You have no curse',
+      env: 'You have no fitting sigil',
+      debuff: 'No card has a debuff',
+    } as Record<string, string>,
     coinWin: 'Heads: you win!',
     coinLose: 'Tails: you lose.',
+    chanceWin: 'Luck is with you!',
+    chanceLose: 'Bad luck...',
+    maxLp: 'Max LP',
+    envGained: 'Gained sigil',
+    envLost: 'Lost sigil',
+    envUp: 'Sigil raised',
     added: 'Gained',
     removed: 'Removed',
     modded: 'Gained a modifier',
     pickCards: (n: number, what: string) => `Choose ${n} card(s) to ${what}`,
-    pickVerb: { duplicate: 'copy', remove: 'remove' } as Record<string, string>,
+    pickVerb: { duplicate: 'copy', remove: 'remove', cleanse: 'cleanse', transform: 'transform' } as Record<string, string>,
     confirm: 'Confirm',
     cancel: 'Cancel',
     chooseOffer: 'Choose a card to gain a modifier',
@@ -203,24 +233,24 @@ const TX = {
     main: 'Main Deck',
     extra: 'Extra Deck',
     noMods: 'Not enhanced',
-    startEnvTitle: 'Choose a starting environment buff',
-    startEnvHint: 'Each slot can be rolled again once. The buff stays for the whole journey.',
+    startEnvTitle: 'Choose a starting sigil',
+    startEnvHint: 'Each slot can be rolled again once. The sigil stays for the whole journey.',
     reroll: '⟳ Reroll',
-    envPickTitle: 'Choose 1 environment buff',
+    envPickTitle: 'Choose 1 sigil',
     skip: 'Skip',
-    yourEnv: 'Your environment',
-    foeEnv: "Opponent's environment",
-    noEnv: 'No buffs yet.',
-    envButton: 'Buffs',
+    yourEnv: 'Your sigils',
+    foeEnv: "Opponent's sigils",
+    noEnv: 'No sigils yet.',
+    envButton: 'Sigils',
     go: 'Go there',
     maxLpUp: (n: number) => `+${n} max LP`,
-    envForSale: 'Buff for sale',
+    envForSale: 'Sigil for sale',
     altarTitle: 'Altar',
     altarText: 'An old altar grants power to whoever pays its price.',
     altarLp: (n: number) => `Offer ${n} LP`,
     altarCards: (n: number) => `Offer ${n} cards, or 1 modified card`,
     altarPickCards: (n: number) => `Choose ${n} cards, or 1 modified card, to offer`,
-    altarPickFrom: (tier: string) => `Choose 1 of 3 buffs, ${tier} or better`,
+    altarPickFrom: (tier: string) => `Choose 1 of 3 sigils, ${tier} or better`,
     altarChallenge: 'Challenge: duel a stronger Elite',
     altarChallengeNote: 'losing ends the journey',
     altarCurse: 'Accept the curse (both)',
@@ -461,6 +491,8 @@ interface PickRequest {
   title: string;
   /** when the selection may be confirmed (default: exactly `count` cards) */
   ready?: (indices: number[]) => boolean;
+  /** only these cards can be chosen (default: all) */
+  only?: (card: RunCard) => boolean;
   onConfirm: (indices: number[]) => void;
 }
 
@@ -471,9 +503,10 @@ const DeckGrid: React.FC<{
   t: Text;
   selected: number[];
   footer?: React.ReactNode;
+  only?: (card: RunCard) => boolean;
   onTap: (group: { card: RunCard; indices: number[] }) => void;
-}> = ({ data, idx, deck, t, selected, footer, onTap }) => {
-  const groups = groupDeck(deck);
+}> = ({ data, idx, deck, t, selected, footer, only, onTap }) => {
+  const groups = groupDeck(deck).filter((g) => !only || only(g.card));
   const isExtra = (id: number) => {
     const e = idx.byId.get(id);
     return !!e && (e.type & 0x1) !== 0 && (e.type & 0x40) !== 0;
@@ -785,7 +818,8 @@ interface Props {
 export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, duelBusy, onCommit, onStartDuel }) => {
   const lang = profile.settings.language;
   const t = TX[lang];
-  const run = R.loadRun(profile.journey?.run);
+  const loaded = R.loadRun(profile.journey?.run);
+  const run = useMemo(() => (loaded ? R.sanitizeRun(loaded, data) : null), [loaded, data]);
   const records = profile.journey?.records ?? R.emptyRecords();
   const [focus, setFocus] = useState<RunCard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1328,6 +1362,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 openPicker({
                   count: p.count,
                   title: t.pickCards(p.count, t.pickVerb[p.action]),
+                  only: p.action === 'cleanse' ? (c) => hasDebuff(data, c) : undefined,
                   onConfirm: (ids) => act(() => R.eventPick(run, data, ids)),
                 });
               }
@@ -1340,6 +1375,32 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             {out && (
               <div className="stone-panel" style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 300 }}>
                 {out.coin && <div style={{ fontWeight: 800, color: out.coin === 'win' ? '#9effb5' : '#ff9a9a' }}>{out.coin === 'win' ? t.coinWin : t.coinLose}</div>}
+                {out.chance && <div style={{ fontWeight: 800, color: out.chance === 'win' ? '#9effb5' : '#ff9a9a' }}>{out.chance === 'win' ? t.chanceWin : t.chanceLose}</div>}
+                {!!out.maxLpDelta && (
+                  <div style={{ color: out.maxLpDelta > 0 ? '#9effb5' : '#ff9a9a' }}>
+                    {t.maxLp} {out.maxLpDelta > 0 ? '+' : ''}
+                    {out.maxLpDelta}
+                  </div>
+                )}
+                {(
+                  [
+                    [t.envGained, out.envAdded],
+                    [t.envLost, out.envRemoved],
+                    [t.envUp, out.envUpgraded],
+                  ] as [string, EnvInst[] | undefined][]
+                ).map(
+                  ([label, list]) =>
+                    !!list?.length && (
+                      <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ fontSize: 11.5, color: '#d8c2a8' }}>{label}:</div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 6 }}>
+                          {list.map((e, i) => (
+                            <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />
+                          ))}
+                        </div>
+                      </div>
+                    ),
+                )}
                 {out.lpDelta !== 0 && (
                   <div style={{ color: out.lpDelta > 0 ? '#9effb5' : '#ff9a9a' }}>
                     LP {out.lpDelta > 0 ? '+' : ''}
@@ -1509,6 +1570,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
               deck={run.deck}
               t={t}
               selected={picked}
+              only={pick.only}
               footer={
                 pick.count > 1 &&
                 picked.length > 0 && (

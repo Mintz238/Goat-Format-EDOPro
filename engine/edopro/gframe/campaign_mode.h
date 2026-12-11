@@ -26,6 +26,7 @@ struct CampaignLaunchConfig {
 	epro::path_string replay_dir;
 	epro::path_string result_out;
 	bool auto_save_replay{ true };
+	bool auto_standby{ false };
 	uint16_t port{ 17911 };
 	// Goat Pro Journey (roguelike) options; all optional, defaults keep campaign behaviour.
 	int player_lp{ 0 };               // > 0: human starts with this LP

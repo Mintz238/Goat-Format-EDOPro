@@ -58,7 +58,7 @@ STARTER = [
 ]
 
 # =====================================================================
-# 2. Modifiers + tierlist (80 buffs, 20 debuffs)
+# 2. Modifiers + tierlist (buffs and debuffs)
 #    levels[] = possible values; one is rolled (by tier) when the mod is added and never changes.
 #    A mod never asks the player to choose: an effect on one card picks it at random.
 # =====================================================================
@@ -475,6 +475,322 @@ DEBUFFS_MORE = [
       "If this card is destroyed by your opponent's card effect: your opponent draws 1 card.", [(1, "B")]),
 ]
 
+# ---------------- third wave ----------------
+C_B_A = lambda c, b, a: [(c, "C"), (b, "B"), (a, "A")]
+
+MODIFIERS_EXTRA = [
+    # monsters: attack that depends on the board
+    M("lone_wolf", "monster", "atk_if_alone", "Độc Hành", "Lone Wolf",
+      "Khi đây là quái duy nhất của bạn: +{v} ATK.", "While this is your only monster: +{v} ATK.",
+      C_B_A(400, 700, 1000), ["atk_unknown"]),
+    M("pack", "monster", "atk_per_other_monster", "Bầy Đàn", "Pack Hunter",
+      "+{v} ATK cho mỗi quái khác bạn điều khiển.", "+{v} ATK for each other monster you control.",
+      C_B_A(100, 200, 300), ["atk_unknown"]),
+    M("grave_power", "monster", "atk_per_grave_monster", "Oán Khí", "Grave Strength",
+      "+{v} ATK cho mỗi quái trong Mộ của bạn.", "+{v} ATK for each monster in your Graveyard.",
+      C_B_A(50, 100, 150), ["atk_unknown"]),
+    M("hand_power", "monster", "atk_per_hand_card", "Mưu Lược", "Tactician",
+      "+{v} ATK cho mỗi lá bạn đang cầm.", "+{v} ATK for each card in your hand.",
+      C_B_A(100, 150, 200), ["atk_unknown"]),
+    M("desperate", "monster", "atk_when_lp_behind", "Tuyệt Cảnh", "Cornered",
+      "Khi LP của bạn thấp hơn đối thủ: +{v} ATK.", "While your LP are lower than your opponent's: +{v} ATK.",
+      C_B_A(500, 800, 1200), ["atk_unknown"]),
+    M("dominance", "monster", "atk_when_lp_ahead", "Thừa Thắng", "Momentum",
+      "Khi LP của bạn cao hơn đối thủ: +{v} ATK.", "While your LP are higher than your opponent's: +{v} ATK.",
+      C_B_A(300, 500, 800), ["atk_unknown"]),
+    # monsters: battle
+    M("giant_slayer", "monster", "atk_vs_stronger", "Diệt Khổng Lồ", "Giant Slayer",
+      "Khi giao chiến với quái có ATK cao hơn ATK gốc của lá này: +{v} ATK trong Damage Step.",
+      "While battling a monster whose ATK is higher than this card's original ATK: +{v} ATK in the Damage Step.",
+      C_B_A(800, 1200, 1800), ["atk_unknown"]),
+    M("hunter", "monster", "atk_vs_defense", "Săn Mồi", "Prey Hunter",
+      "Khi tấn công quái thế thủ: +{v} ATK trong Damage Step.",
+      "When it attacks a Defense Position monster: +{v} ATK in the Damage Step.", [(500, "C"), (1000, "B")], ["atk_unknown"]),
+    M("counter_stance", "monster", "atk_when_attacked", "Phản Công", "Counter Stance",
+      "Khi bị tấn công: +{v} ATK trong Damage Step.", "When it is attacked: +{v} ATK in the Damage Step.",
+      [(500, "C"), (800, "B")], ["atk_unknown"]),
+    M("frost", "monster", "battling_monster_atk_down", "Giá Băng", "Frostbite",
+      "Quái giao chiến với lá này mất {v} ATK trong Damage Step.",
+      "A monster battling this card loses {v} ATK in the Damage Step.", C_B_A(400, 700, 1000)),
+    M("venom", "monster", "atk_down_after_battle", "Nọc Độc", "Venom",
+      "Quái giao chiến với lá này mà còn sống mất {v} ATK.",
+      "A monster that survives a battle with this card loses {v} ATK.", [(500, "C"), (1000, "B")]),
+    M("tempered", "monster", "def_up_after_battle", "Tôi Luyện", "Tempered",
+      "Sau mỗi trận mà lá này còn sống: +{v} DEF.", "After each battle it survives: +{v} DEF.",
+      [(300, "C"), (500, "B")], ["def_unknown"]),
+    M("battle_hardened", "monster", "atk_up_on_battle_destroy", "Luyện Chiến", "Veteran Blade",
+      "Mỗi lần phá hủy quái trong chiến đấu: +{v} ATK.", "Each time it destroys a monster by battle: +{v} ATK.",
+      [(300, "C"), (500, "B")], ["atk_unknown"]),
+    M("growth", "monster", "standby_self_atk_up", "Trưởng Thành", "Growth",
+      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: +{v} ATK.",
+      "During each of your Standby Phases, if this card is face-up: +{v} ATK.", [(200, "B"), (300, "A")], ["atk_unknown"]),
+    M("flame_charge", "monster", "on_attack_damage", "Hỏa Công", "Flame Charge",
+      "Khi lá này tuyên bố tấn công: gây {v} sát thương cho đối thủ.",
+      "When this card declares an attack: inflict {v} damage to your opponent.", C_B_A(200, 400, 600)),
+    M("zeal", "monster", "on_attack_recover", "Hào Hứng", "Zeal",
+      "Khi lá này tuyên bố tấn công: hồi {v} LP.", "When this card declares an attack: gain {v} LP.",
+      [(300, "C"), (600, "B")]),
+    M("gnaw", "monster", "on_battle_damage_mill", "Gặm Nhấm", "Gnawing",
+      "Khi gây sát thương chiến đấu: đưa {v} lá trên cùng Deck của đối thủ vào Mộ.",
+      "When it inflicts battle damage: send the top {v} cards of your opponent's Deck to the Graveyard.",
+      [(2, "C"), (4, "B")]),
+    M("pickpocket", "monster", "on_battle_damage_discard", "Móc Túi", "Pickpocket",
+      "Khi gây sát thương chiến đấu: đối thủ bỏ ngẫu nhiên 1 lá trên tay.",
+      "When it inflicts battle damage: your opponent discards 1 random card.", [(1, "A")]),
+    M("plunder", "monster", "on_battle_damage_draw", "Cướp Bóc", "Plunder",
+      "Khi gây sát thương chiến đấu: rút 1 lá.", "When it inflicts battle damage: draw 1 card.", [(1, "S")], ["exodia"]),
+    M("sunder", "monster", "on_battle_damage_destroy_st", "Phá Ấn", "Sunder",
+      "Khi gây sát thương chiến đấu: phá hủy ngẫu nhiên 1 lá Phép/Bẫy của đối thủ.",
+      "When it inflicts battle damage: destroy a random Spell/Trap your opponent controls.", [(1, "A")]),
+    M("flank", "monster", "direct_attack_if_crowded", "Vòng Sau", "Flanking",
+      "Khi đối thủ có từ 2 quái: lá này có thể tấn công trực tiếp.",
+      "While your opponent controls 2 or more monsters, this card can attack directly.", [(1, "B")]),
+    M("overrun", "monster", "attack_all", "Càn Quét", "Overrun",
+      "Lá này có thể tấn công mỗi quái của đối thủ 1 lần.", "This card can attack each of your opponent's monsters once.",
+      [(1, "S")]),
+    # monsters: protection
+    M("bodyguard", "monster", "cannot_be_attacked_if_not_alone", "Ẩn Nấp", "In the Shadows",
+      "Khi bạn có quái khác: đối thủ không thể tấn công lá này.",
+      "While you control another monster, your opponent cannot attack this card.", [(1, "B")]),
+    M("veil", "monster", "cannot_be_targeted", "Ẩn Thân", "Veil",
+      "Đối thủ không thể chọn lá này làm mục tiêu của hiệu ứng.",
+      "Your opponent cannot target this card with card effects.", [(1, "A")]),
+    M("spell_ward", "monster", "immune_opp_spells", "Kháng Phép", "Spell Ward",
+      "Lá này không chịu ảnh hưởng bởi Phép của đối thủ.", "This card is unaffected by your opponent's Spell effects.",
+      [(1, "S")]),
+    # monsters: leaving the field
+    M("returner", "monster", "on_battle_destroyed_return", "Trở Về", "Returner",
+      "Khi lá này bị phá hủy trong chiến đấu: lấy lại nó từ Mộ lên tay (mỗi lượt 1 lần).",
+      "When this card is destroyed by battle: return it from the Graveyard to your hand (once per turn).",
+      [(1, "A")], ["exodia", "special_summon_only"]),
+    M("last_gasp", "monster", "on_destroyed_damage", "Trăn Trối", "Last Gasp",
+      "Khi lá này bị phá hủy trên sân: gây {v} sát thương cho đối thủ.",
+      "When this card is destroyed on the field: inflict {v} damage to your opponent.", C_B_A(400, 800, 1200)),
+    M("last_prayer", "monster", "on_destroyed_recover", "Di Nguyện", "Last Prayer",
+      "Khi lá này bị phá hủy trên sân: hồi {v} LP.", "When this card is destroyed on the field: gain {v} LP.",
+      [(600, "C"), (1200, "B")]),
+    M("avenger", "monster", "on_destroyed_destroy_random", "Phục Hận", "Avenger",
+      "Khi lá này bị phá hủy trên sân: phá hủy ngẫu nhiên 1 quái của đối thủ.",
+      "When this card is destroyed on the field: destroy a random monster your opponent controls.", [(1, "A")]),
+    M("torch", "monster", "on_destroyed_buff_ally", "Truyền Lửa", "Passing the Torch",
+      "Khi lá này bị phá hủy trên sân: 1 quái mặt ngửa ngẫu nhiên của bạn được +{v} ATK.",
+      "When this card is destroyed on the field: a random face-up monster you control gains {v} ATK.",
+      [(300, "C"), (600, "B")]),
+    M("rally_cry", "monster", "on_battle_destroyed_search", "Gọi Đàn", "Rallying Cry",
+      "Khi lá này bị phá hủy trong chiến đấu: thêm ngẫu nhiên 1 quái cấp 4 trở xuống từ Deck lên tay.",
+      "When this card is destroyed by battle: add a random Level 4 or lower monster from your Deck to your hand.",
+      [(1, "B")], ["exodia"]),
+    M("scout", "monster", "on_summon_draw", "Trinh Sát", "Scout",
+      "Khi lá này được triệu hồi thành công: rút 1 lá.", "When this card is Summoned: draw 1 card.", [(1, "S")], ["exodia"]),
+    # Level 5+ monsters that are Tributed for
+    M("regal", "tribute_monster", "on_tribute_summon_damage", "Vương Giả", "Regal Entrance",
+      "Khi lá này được triệu hồi bằng hiến tế: gây {v} sát thương cho đối thủ.",
+      "When this card is Tribute Summoned: inflict {v} damage to your opponent.", [(600, "C"), (1200, "B")]),
+    M("descent", "tribute_monster", "on_tribute_summon_destroy", "Giáng Thế", "Descent",
+      "Khi lá này được triệu hồi bằng hiến tế: phá hủy ngẫu nhiên 1 lá trên sân của đối thủ.",
+      "When this card is Tribute Summoned: destroy a random card your opponent controls.", [(1, "A")]),
+    M("enthrone", "tribute_monster", "on_tribute_summon_draw", "Đăng Cơ", "Coronation",
+      "Khi lá này được triệu hồi bằng hiến tế: rút {v} lá.", "When this card is Tribute Summoned: draw {v} card(s).",
+      [(1, "B"), (2, "A")], ["exodia"]),
+    # Flip / Normal / Fusion / Ritual / Spirit
+    M("flip_burn", "flip_monster", "on_flip_damage", "Lật Hỏa Ngục", "Flip Inferno",
+      "Khi lá này được lật mặt ngửa: gây {v} sát thương cho đối thủ.",
+      "When this card is flipped face-up: inflict {v} damage to your opponent.", [(800, "C"), (1500, "B")]),
+    M("flip_bounce", "flip_monster", "on_flip_bounce", "Lật Cuốn Gió", "Flip Gale",
+      "Khi lá này được lật mặt ngửa: trả ngẫu nhiên 1 quái khác của đối thủ về tay.",
+      "When this card is flipped face-up: return a random monster your opponent controls to the hand.", [(1, "B")]),
+    M("flip_salvage", "flip_monster", "on_flip_salvage_spell", "Lật Ký Ức", "Flip Memory",
+      "Khi lá này được lật mặt ngửa: thêm ngẫu nhiên 1 lá Phép từ Mộ của bạn lên tay.",
+      "When this card is flipped face-up: add a random Spell from your Graveyard to your hand.", [(1, "B")]),
+    M("recruit", "normal_monster", "on_summon_search_normal", "Chiêu Mộ", "Recruiter",
+      "Khi lá này được triệu hồi thành công: thêm ngẫu nhiên 1 quái Normal cấp 4 trở xuống từ Deck lên tay.",
+      "When this card is Summoned: add a random Level 4 or lower Normal Monster from your Deck to your hand.",
+      [(1, "B")], ["exodia"]),
+    M("purity", "normal_monster", "atk_without_effect_monsters", "Thuần Khiết", "Purity",
+      "Khi bạn không có quái Hiệu ứng mặt ngửa: +{v} ATK.",
+      "While you control no face-up Effect Monster: +{v} ATK.", C_B_A(400, 700, 1000), ["atk_unknown"]),
+    M("fusion_heal", "fusion_monster", "on_fusion_summon_recover", "Hợp Thể Hồi Sinh", "Fusion Renewal",
+      "Khi lá này được triệu hồi Fusion: hồi {v} LP.", "When this card is Fusion Summoned: gain {v} LP.",
+      [(1000, "C"), (2000, "B")]),
+    M("fusion_ruin", "fusion_monster", "on_fusion_summon_destroy", "Hợp Thể Hủy Diệt", "Fusion Ruin",
+      "Khi lá này được triệu hồi Fusion: phá hủy ngẫu nhiên 1 lá trên sân của đối thủ.",
+      "When this card is Fusion Summoned: destroy a random card your opponent controls.", [(1, "A")]),
+    M("ritual_burst", "ritual_monster", "on_ritual_summon_damage", "Thánh Hỏa", "Sacred Fire",
+      "Khi lá này được triệu hồi Nghi thức: gây {v} sát thương cho đối thủ.",
+      "When this card is Ritual Summoned: inflict {v} damage to your opponent.", [(800, "C"), (1500, "B")]),
+    M("ritual_ruin", "ritual_monster", "on_ritual_summon_destroy", "Thần Phạt", "Divine Punishment",
+      "Khi lá này được triệu hồi Nghi thức: phá hủy ngẫu nhiên 1 quái của đối thủ.",
+      "When this card is Ritual Summoned: destroy a random monster your opponent controls.", [(1, "A")]),
+    M("spirit_flame", "spirit_monster", "on_return_hand_damage", "Dư Linh", "Lingering Spirit",
+      "Khi lá này từ sân trở về tay: gây {v} sát thương cho đối thủ.",
+      "When this card returns from the field to the hand: inflict {v} damage to your opponent.",
+      [(500, "C"), (1000, "B")]),
+    # Spells/Traps: after they resolve
+    M("host_heal", "spelltrap", "after_resolve_recover_per_monster", "Hồi Quân", "Regroup",
+      "Sau khi lá này giải quyết xong: hồi {v} LP cho mỗi quái bạn điều khiển.",
+      "After this card resolves: gain {v} LP for each monster you control.", [(300, "C"), (600, "B")]),
+    M("host_burn", "spelltrap", "after_resolve_damage_per_monster", "Hỏa Trận", "Fire Formation",
+      "Sau khi lá này giải quyết xong: gây {v} sát thương cho mỗi quái đối thủ điều khiển.",
+      "After this card resolves: inflict {v} damage for each monster your opponent controls.", [(300, "C"), (500, "B")]),
+    M("hand_burn", "spelltrap", "after_resolve_damage_per_hand", "Thiêu Tay", "Hand Scorch",
+      "Sau khi lá này giải quyết xong: gây {v} sát thương cho mỗi lá trên tay đối thủ.",
+      "After this card resolves: inflict {v} damage for each card in your opponent's hand.", C_B_A(100, 200, 300)),
+    M("fortify", "spelltrap", "after_resolve_all_def_boost", "Gia Cố", "Fortify",
+      "Sau khi lá này giải quyết xong: mọi quái mặt ngửa của bạn được +{v} DEF đến hết lượt.",
+      "After this card resolves: face-up monsters you control gain {v} DEF until the end of this turn.",
+      [(500, "C"), (1000, "B")]),
+    M("blade_gift", "spelltrap", "after_resolve_random_atk_up", "Ban Gươm", "Gift of Steel",
+      "Sau khi lá này giải quyết xong: 1 quái mặt ngửa ngẫu nhiên của bạn được +{v} ATK vĩnh viễn.",
+      "After this card resolves: a random face-up monster you control permanently gains {v} ATK.", C_B_A(300, 500, 800)),
+    M("hex", "spelltrap", "after_resolve_random_opp_atk_loss", "Lời Nguyền", "Hex",
+      "Sau khi lá này giải quyết xong: 1 quái mặt ngửa ngẫu nhiên của đối thủ mất {v} ATK vĩnh viễn.",
+      "After this card resolves: a random face-up monster your opponent controls permanently loses {v} ATK.",
+      C_B_A(300, 500, 800)),
+    M("dread", "spelltrap", "after_resolve_all_opp_atk_down", "Khiếp Sợ", "Dread",
+      "Sau khi lá này giải quyết xong: mọi quái mặt ngửa của đối thủ mất {v} ATK đến hết lượt.",
+      "After this card resolves: face-up monsters your opponent controls lose {v} ATK until the end of this turn.",
+      [(300, "B"), (600, "A")]),
+    M("stagger", "spelltrap", "after_resolve_random_to_defense", "Hạ Thế", "Stagger",
+      "Sau khi lá này giải quyết xong: chuyển ngẫu nhiên 1 quái thế công của đối thủ sang thế thủ.",
+      "After this card resolves: change a random Attack Position monster of your opponent to Defense Position.",
+      [(1, "C")]),
+    M("recollect", "spelltrap", "after_resolve_salvage_spelltrap", "Hồi Ức", "Recollection",
+      "Sau khi lá này giải quyết xong: thêm ngẫu nhiên 1 lá Phép/Bẫy khác từ Mộ của bạn lên tay.",
+      "After this card resolves: add another random Spell/Trap from your Graveyard to your hand.", [(1, "A")],
+      ["draws", "searches"]),
+    M("summons_call", "spelltrap", "after_resolve_search_monster", "Hiệu Triệu", "Summons",
+      "Sau khi lá này giải quyết xong: thêm ngẫu nhiên 1 quái cấp 4 trở xuống từ Deck lên tay.",
+      "After this card resolves: add a random Level 4 or lower monster from your Deck to your hand.", [(1, "A")],
+      ["draws", "searches"]),
+    M("vanguard", "spelltrap", "after_resolve_extra_summon", "Tiên Phong", "Vanguard",
+      "Sau khi lá này giải quyết xong: lượt này bạn được Triệu hồi Thường thêm 1 lần.",
+      "After this card resolves: you can Normal Summon 1 extra time this turn.", [(1, "B")]),
+    M("necro", "spelltrap", "after_resolve_revive_random", "Gọi Hồn", "Soul Call",
+      "Sau khi lá này giải quyết xong: Triệu hồi Đặc biệt ngẫu nhiên 1 quái cấp 4 trở xuống từ Mộ của bạn ở thế thủ.",
+      "After this card resolves: Special Summon a random Level 4 or lower monster from your Graveyard in Defense Position.",
+      [(1, "A")]),
+    M("siphon", "spelltrap", "after_resolve_drain", "Hút Sinh Lực", "Siphon",
+      "Sau khi lá này giải quyết xong: gây {v} sát thương cho đối thủ và hồi {v} LP.",
+      "After this card resolves: inflict {v} damage to your opponent and gain {v} LP.", [(300, "B"), (500, "A")]),
+    M("fortune", "spelltrap", "after_resolve_coin_draw", "Vận May", "Fortune",
+      "Sau khi lá này giải quyết xong: tung xu, ngửa thì rút {v} lá.",
+      "After this card resolves: toss a coin; on heads draw {v} card(s).", [(1, "B"), (2, "A")], ["draws"]),
+    M("dice_burn", "spelltrap", "after_resolve_dice_damage", "Xúc Xắc Lửa", "Fire Dice",
+      "Sau khi lá này giải quyết xong: tung xúc xắc, gây sát thương bằng {v} nhân số chấm.",
+      "After this card resolves: roll a die and inflict {v} damage times the result.", [(100, "C"), (200, "B")]),
+    M("disrupt", "spelltrap", "after_resolve_hand_to_decktop", "Đảo Tay", "Disrupt",
+      "Sau khi lá này giải quyết xong: đối thủ đặt ngẫu nhiên 1 lá trên tay lên đầu Deck.",
+      "After this card resolves: your opponent places 1 random card from their hand on top of their Deck.", [(1, "B")]),
+    M("void", "spelltrap", "after_resolve_banish_decktop", "Hư Vô", "Void",
+      "Sau khi lá này giải quyết xong: loại bỏ {v} lá trên cùng Deck của đối thủ.",
+      "After this card resolves: banish the top {v} cards of your opponent's Deck.", [(2, "C"), (4, "B")]),
+    M("reclaim", "spelltrap", "after_resolve_shuffle_grave", "Tái Chế", "Reclaim",
+      "Sau khi lá này giải quyết xong: xáo ngẫu nhiên {v} lá từ Mộ của bạn trở lại Deck.",
+      "After this card resolves: shuffle {v} random cards from your Graveyard into your Deck.", [(2, "C"), (4, "B")]),
+    M("comeback", "spelltrap", "after_resolve_draw_if_behind", "Lật Kèo", "Comeback",
+      "Sau khi lá này giải quyết xong: nếu LP của bạn thấp hơn đối thủ, rút {v} lá.",
+      "After this card resolves: if your LP are lower than your opponent's, draw {v} card(s).", [(1, "B"), (2, "A")],
+      ["draws"]),
+    M("clamp", "spelltrap", "after_resolve_destroy_if_outnumbered", "Áp Chế", "Clamp Down",
+      "Sau khi lá này giải quyết xong: nếu đối thủ nhiều quái hơn bạn, phá hủy ngẫu nhiên 1 quái của họ.",
+      "After this card resolves: if your opponent controls more monsters than you, destroy a random one.", [(1, "B")]),
+    M("empty_hand", "spelltrap", "after_resolve_draw_if_empty", "Dốc Túi", "Empty Hand",
+      "Sau khi lá này giải quyết xong: nếu bạn không còn lá nào trên tay, rút {v} lá.",
+      "After this card resolves: if you have no cards in your hand, draw {v} card(s).", [(1, "B"), (2, "A")], ["draws"]),
+    # Quick-Play Spells and Traps
+    M("chain_enfeeble", "quick", "after_resolve_chain_weaken", "Nối Chuỗi Suy Yếu", "Chain Enfeeble",
+      CL2_VI + "mọi quái mặt ngửa của đối thủ mất {v} ATK đến hết lượt.",
+      CL2_EN + "face-up monsters your opponent controls lose {v} ATK until the end of this turn.", [(500, "C"), (1000, "B")]),
+    M("chain_salvage", "quick", "after_resolve_chain_salvage", "Nối Chuỗi Trục Vớt", "Chain Salvage",
+      CL2_VI + "thêm ngẫu nhiên 1 quái từ Mộ của bạn lên tay.",
+      CL2_EN + "add a random monster from your Graveyard to your hand.", [(1, "B")]),
+    # cards that stay on the field
+    M("watchtower", "continuous", "on_opp_summon_damage", "Tháp Canh", "Watchtower",
+      "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Thường hoặc lật mặt, họ mất {v} LP.",
+      "While this card is face-up: each time your opponent Normal or Flip Summons, inflict {v} damage.",
+      [(300, "C"), (600, "B")]),
+    M("toll_gate", "continuous", "on_opp_spsummon_damage", "Trạm Thu Phí", "Toll Gate",
+      "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Đặc biệt, họ mất {v} LP.",
+      "While this card is face-up: each time your opponent Special Summons, inflict {v} damage.",
+      [(500, "B"), (800, "A")]),
+    M("thorn_field", "continuous", "on_opp_attack_damage", "Bãi Chông", "Thorn Field",
+      "Khi lá này mặt ngửa trên sân: mỗi lần quái đối thủ tuyên bố tấn công, họ mất {v} LP.",
+      "While this card is face-up: each time an opponent's monster declares an attack, inflict {v} damage.",
+      [(300, "C"), (500, "B")]),
+    M("war_drum", "continuous", "field_attacking_atk", "Trống Trận", "War Drums",
+      "Khi lá này mặt ngửa trên sân: quái của bạn được +{v} ATK khi tấn công.",
+      "While this card is face-up: your attacking monster gains {v} ATK.", [(400, "C"), (700, "B")]),
+    M("grave_tax", "continuous", "on_opp_monster_to_grave_damage", "Thuế Mộ", "Grave Tax",
+      "Khi lá này mặt ngửa trên sân: mỗi quái của đối thủ vào Mộ, họ mất {v} LP.",
+      "While this card is face-up: inflict {v} damage for each opponent's monster sent to the Graveyard.",
+      [(200, "B"), (400, "A")]),
+    M("mana_well", "persistent", "on_spell_activation_recover", "Giếng Phép", "Mana Well",
+      "Khi lá này mặt ngửa trên sân: mỗi lần bạn kích hoạt lá Phép khác, hồi {v} LP.",
+      "While this card is face-up: gain {v} LP each time you activate another Spell card.", [(300, "C"), (500, "B")]),
+    M("veiled", "persistent", "cannot_be_targeted", "Ẩn Trận", "Hidden Ward",
+      "Đối thủ không thể chọn lá này làm mục tiêu của hiệu ứng.",
+      "Your opponent cannot target this card with card effects.", [(1, "B")]),
+    M("parting_gift", "persistent", "on_leave_field_draw", "Quà Chia Tay", "Parting Gift",
+      "Khi lá này rời sân lúc đang mặt ngửa: rút 1 lá.", "When this face-up card leaves the field: draw 1 card.",
+      [(1, "B")]),
+    M("wasteland", "field", "field_opp_atk_def_down", "Hoang Mạc", "Wasteland",
+      "Khi lá này mặt ngửa trên sân: quái của đối thủ mất {v} ATK và DEF.",
+      "While this card is face-up: monsters your opponent controls lose {v} ATK and DEF.", [(200, "B"), (300, "A")]),
+    M("fertile_land", "field", "on_my_summon_recover", "Đất Lành", "Fertile Land",
+      "Khi lá này mặt ngửa trên sân: mỗi lần bạn Triệu hồi Thường, hồi {v} LP.",
+      "While this card is face-up: gain {v} LP each time you Normal Summon.", [(300, "C"), (600, "B")]),
+    # Equip Spells
+    M("wind_wings", "equip", "equip_direct_if_low", "Cánh Gió", "Wind Wings",
+      "Quái được trang bị có ATK ≤ {v} có thể tấn công trực tiếp.",
+      "The equipped monster can attack directly while its ATK is {v} or less.", [(1500, "B"), (2200, "A")]),
+    M("charm", "equip", "equip_battle_indes", "Hộ Mệnh", "Charm",
+      "Mỗi lượt 1 lần, quái được trang bị không bị phá hủy trong chiến đấu.",
+      "Once per turn, the equipped monster cannot be destroyed by battle.", [(1, "A")]),
+    M("war_trophy", "equip", "equip_battle_destroy_damage", "Chiến Công", "War Trophy",
+      "Khi quái được trang bị phá hủy quái trong chiến đấu: gây {v} sát thương cho đối thủ.",
+      "When the equipped monster destroys a monster by battle: inflict {v} damage to your opponent.",
+      [(500, "C"), (1000, "B")]),
+    M("harvest", "equip", "equip_battle_damage_draw", "Thu Hoạch", "Harvest",
+      "Khi quái được trang bị gây sát thương chiến đấu cho đối thủ: rút 1 lá.",
+      "When the equipped monster inflicts battle damage to your opponent: draw 1 card.", [(1, "S")]),
+]
+
+DEBUFFS_EXTRA = [
+    M("lonely", "monster", "atk_down_if_alone", "Nhớ Đàn", "Lonely",
+      "Khi đây là quái duy nhất của bạn: −{v} ATK.", "While this is your only monster: −{v} ATK.",
+      [(400, "C"), (700, "B")], ["atk_unknown"]),
+    M("bleeder", "monster", "standby_self_damage", "Chảy Máu", "Bleeder",
+      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
+      "During each of your Standby Phases, if this card is face-up: you lose {v} LP.", [(200, "C"), (400, "B")]),
+    M("hesitant", "monster", "atk_down_when_attacking", "Do Dự", "Hesitant",
+      "Khi lá này tấn công: −{v} ATK trong Damage Step.", "When it attacks: −{v} ATK in the Damage Step.",
+      [(300, "C"), (600, "B")], ["atk_unknown"]),
+    M("herald", "monster", "on_summon_opp_recover", "Báo Tin", "Herald",
+      "Khi lá này được triệu hồi thành công: đối thủ hồi {v} LP.", "When this card is Summoned: your opponent gains {v} LP.",
+      [(500, "C"), (1000, "B")]),
+    M("glass", "monster", "destroyed_after_battle", "Thủy Tinh", "Glass",
+      "Sau khi giao chiến, lá này bị phá hủy.", "This card is destroyed after it battles.", [(1, "B")]),
+    M("burden", "monster", "on_destroyed_self_discard", "Gánh Nặng", "Burden",
+      "Khi lá này bị phá hủy trên sân: bạn bỏ ngẫu nhiên 1 lá trên tay.",
+      "When this card is destroyed on the field: you discard 1 random card.", [(1, "B")]),
+    M("sap", "spelltrap", "after_resolve_self_all_atk_down", "Rút Cạn", "Sap",
+      "Sau khi lá này giải quyết xong: mọi quái mặt ngửa của bạn mất {v} ATK đến hết lượt.",
+      "After this card resolves: face-up monsters you control lose {v} ATK until the end of this turn.",
+      [(300, "C"), (600, "B")]),
+    M("tribute_foe", "spelltrap", "after_resolve_opp_atk_up", "Biếu Địch", "Aid the Enemy",
+      "Sau khi lá này giải quyết xong: 1 quái mặt ngửa ngẫu nhiên của đối thủ được +{v} ATK đến hết lượt.",
+      "After this card resolves: a random face-up monster your opponent controls gains {v} ATK until the end of this turn.",
+      [(500, "C"), (1000, "B")]),
+    M("fade", "spelltrap", "after_resolve_banish_self", "Tan Biến", "Fade Away",
+      "Sau khi giải quyết xong, lá này bị loại bỏ thay vì vào Mộ.",
+      "After this card resolves, it is banished instead of going to the Graveyard.", [(1, "C")], ["stays_on_field"]),
+    M("rust", "persistent", "field_self_atk_down", "Rỉ Sét", "Rust",
+      "Khi lá này mặt ngửa trên sân: quái của bạn mất {v} ATK.", "While this card is face-up: your monsters lose {v} ATK.",
+      [(200, "C"), (300, "B")]),
+]
+MODIFIERS_MORE += MODIFIERS_EXTRA
+DEBUFFS_MORE += DEBUFFS_EXTRA
+
 MODIFIERS += MODIFIERS_MORE
 DEBUFFS += DEBUFFS_MORE
 for _m in MODIFIERS:
@@ -482,6 +798,106 @@ for _m in MODIFIERS:
 for _m in DEBUFFS:
     _m["kind"] = "debuff"
 MODIFIERS += DEBUFFS
+
+# =====================================================================
+# Balance pass 1 (2026-12-12), from tools/journey_sim balance lab (bot mirror duels, LP 4000, 10 copies).
+# Target win-rate gain per tier: C ~+3..6%, B ~+5..9%, A ~+8..13%, S ~+11..18% (debuffs: the same, negative).
+# Removed = weak for any player, not only for the bot: DEF-only stats, mill/banish/shuffle effects in
+# ~10-turn duels, and "win-more" LP/damage on battle that measured ~0 at every level.
+# Mods the sim bot cannot use (extra attacks, piercing, protection, chain-only, fusion/ritual/flip triggers,
+# card draw) were NOT judged by the numbers and are kept.
+# =====================================================================
+BALANCE_REMOVE = {
+    # DEF-only
+    "armor", "bulwark", "tempered", "guard_plate", "fortify", "aegis",
+    # mill / banish / shuffle (no effect in short duels)
+    "erosion", "void", "exile", "gnaw", "reclaim", "recycle",
+    # win-more LP / damage on battle
+    "vampire", "spoils", "zeal", "homecoming", "blood_blade", "bounty", "war_trophy", "flame_charge",
+    # tiny or duplicate ATK effects
+    "dominance", "rally", "torch", "battle_hardened", "venom", "stagger", "chain_enfeeble", "muster",
+    # debuffs that hurt nobody
+    "attrition", "fade", "windfall", "tribute_foe",
+}
+# id -> new value per level (same order and tiers as defined above); {"tiers": [...]} changes tiers
+BALANCE_VALUES = {
+    # too strong: LP gain / burn
+    "heal_on_summon": [250, 500, 900],
+    "impact": [300, 400, 600],
+    "blessing": [200, 300],
+    "scorch": [150, 250],
+    "upkeep": [100, 200],
+    "tithe": {"values": [50, 75], "tiers": ["B", "A"]},  # flat ~+9/+11 regardless of value: retiered
+    "host_heal": [100, 200],
+    "host_burn": [100, 150],
+    "hand_burn": [50, 100, 150],
+    "siphon": [150, 250],
+    "dice_burn": [30, 50],
+    "watchtower": [100, 200],
+    "ritual_burst": [600, 1000],
+    "last_prayer": [600, 900],
+    # too weak: raise
+    "enfeeble": [800, 1500],
+    "dread": [700, 1200],
+    "morale": [400, 800],
+    "hex": [400, 900, 1400],
+    "blade_gift": [300, 700, 1100],
+    "command": [200, 300, 500],
+    "drain": [300, 600],
+    "comrades": [500, 800],
+    "war_drum": [600, 1000],
+    "regal": [800, 1500],
+    "lone_wolf": [700, 1200, 1800],
+    "desperate": [700, 1100, 1600],
+    "grave_power": [100, 150, 200],
+    "hand_power": [200, 300, 400],
+    "pack": [250, 400, 750],
+    "growth": [400, 700],
+    "counter_stance": [700, 1000],
+    # debuffs too harsh
+    "backlash": [200, 300],
+    "mercy": [200, 300],
+    "unstable": [50, 100],
+    "herald": [300, 500],
+    "toll": [200, 400],
+    "bleeder": [150, 250],
+    "rust": [150, 300],
+    "heavy": {"tiers": ["B"]},
+}
+
+
+def _apply_balance(mods):
+    ids = {m["id"] for m in mods}
+    unknown = (BALANCE_REMOVE | set(BALANCE_VALUES)) - ids
+    assert not unknown, f"balance table names unknown mods: {sorted(unknown)}"
+    out = []
+    for m in mods:
+        if m["id"] in BALANCE_REMOVE:
+            continue
+        b = BALANCE_VALUES.get(m["id"])
+        if isinstance(b, dict):
+            b = dict(b)
+            tiers = b.pop("tiers", None)
+            values = b.pop("values", None)
+            assert not b, m["id"]
+            if tiers is not None:
+                assert len(tiers) == len(m["levels"]), m["id"]
+                for lv, t in zip(m["levels"], tiers):
+                    lv["tier"] = t
+            b = values
+        if b is not None:
+            assert len(b) == len(m["levels"]), f"{m['id']}: {len(b)} values for {len(m['levels'])} levels"
+            assert b == sorted(b), m["id"]
+            for lv, v in zip(m["levels"], b):
+                lv["v"] = v
+        out.append(m)
+    return out
+
+
+MODIFIERS = _apply_balance(MODIFIERS)
+DEBUFFS = [m for m in MODIFIERS if m["kind"] == "debuff"]
+assert len({_m["id"] for _m in MODIFIERS}) == len(MODIFIERS), "duplicate modifier id"
+assert len({_m["name_vi"] for _m in MODIFIERS}) == len(MODIFIERS), "duplicate modifier name"
 
 MOD_RULES = {
     "max_s_mods_per_card": 1,
@@ -498,6 +914,7 @@ MOD_RULES = {
     "show_search_warnings": False,
     "groups": {
         "monster": "Main/Extra deck monsters (not Trap Monsters)",
+        "tribute_monster": "Main Deck monsters of Level 5 or higher that are Tribute Summoned",
         "spelltrap": "Any Spell/Trap",
         "persistent": "Continuous, Equip and Field Spells/Traps",
         "equip": "Equip Spells only",
@@ -512,135 +929,7 @@ MOD_RULES = {
     },
 }
 
-# =====================================================================
-# 3. Economy, tier rates, map layout, LP rules
-# =====================================================================
-ECONOMY = {
-    "player_lp_start": 8000,
-    "player_lp_max": 16000,
-    "enemy_lp": {"base": 2000, "per_floor": 600, "elite_mult": 1.5, "boss_mult": 2.0, "max": 32000},
-    "copies_per_pick": 2,
-    "reward_choices": 3,
-    "reward_slots": {"top_similar": 2, "random_rank_range": [3, 6]},
-    "tier_rates": {
-        "fight": {"C": 60, "B": 35, "A": 5, "S": 0},
-        "elite": {"C": 20, "B": 50, "A": 25, "S": 5},
-        "boss": {"C": 0, "B": 30, "A": 50, "S": 20},
-        "event": {"C": 40, "B": 40, "A": 20, "S": 0},
-    },
-    "gold": {"start": 50, "fight": [50, 70], "elite": [110, 140], "boss": [0, 0]},
-    "shop": {
-        "card_price": {"C": 50, "B": 75, "A": 110},
-        "add_mod_price": {"C": 40, "B": 70, "A": 100, "S": 150},
-        "remove_card": 75,
-        "heal": {"lp": 2000, "price": 60},
-        "cards_offered": 5,
-        "sells_tier_s": False,
-    },
-    "fusion_shop": {"bundles_offered": 2, "fusion_price": 150, "ritual_price": 170},
-    "rest": {"heal_lp": 3000, "or_add_mod": True},
-    # "add a mod" (rest, shop once per visit, events): 3 different deck cards, each with one random
-    # new mod; the player takes one of the three.
-    "mod_offers": {"count": 3, "tier_rates": {"C": 50, "B": 35, "A": 15, "S": 0}},
-    "map": {
-        "floors": [
-            {"floor": 1, "nodes": [1, 1], "types": {"fight": 1}},
-            {"floor": 2, "nodes": [2, 4], "types": {"fight": 3, "event": 1}},
-            {"floor": 3, "nodes": [2, 4], "types": {"fight": 2, "event": 2}},
-            {"floor": 4, "nodes": [2, 4], "types": {"fight": 2, "shop": 1, "event": 1}},
-            {"floor": 5, "nodes": [2, 4], "types": {"fight": 2, "elite": 1, "rest": 1}},
-            {"floor": 6, "nodes": [2, 4], "types": {"fight": 2, "event": 1, "fusion_shop": 1}},
-            {"floor": 7, "nodes": [2, 3], "types": {"rest": 2, "shop": 1}},
-            {"floor": 8, "nodes": [1, 2], "types": {"elite": 1}},
-            {"floor": 9, "nodes": [2, 4], "types": {"fight": 2, "event": 1, "shop": 1}},
-            {"floor": 10, "nodes": [2, 4], "types": {"fight": 3, "event": 1}},
-            {"floor": 11, "nodes": [2, 4], "types": {"fight": 2, "elite": 1, "event": 1}},
-            {"floor": 12, "nodes": [2, 3], "types": {"rest": 1, "fusion_shop": 1, "shop": 1}},
-            {"floor": 13, "nodes": [2, 4], "types": {"fight": 2, "elite": 1}},
-            {"floor": 14, "nodes": [2, 4], "types": {"fight": 2, "event": 2}},
-            {"floor": 15, "nodes": [2, 3], "types": {"rest": 2, "shop": 1}},
-            {"floor": 16, "nodes": [1, 2], "types": {"elite": 1}},
-            {"floor": 17, "nodes": [2, 4], "types": {"fight": 2, "event": 1, "shop": 1}},
-            {"floor": 18, "nodes": [2, 4], "types": {"fight": 2, "elite": 1}},
-            {"floor": 19, "nodes": [2, 4], "types": {"fight": 2, "event": 1, "fusion_shop": 1}},
-            {"floor": 20, "nodes": [2, 4], "types": {"fight": 1, "elite": 2}},
-            {"floor": 21, "nodes": [2, 3], "types": {"rest": 1, "shop": 1, "event": 1}},
-            {"floor": 22, "nodes": [2, 3], "types": {"elite": 2, "fight": 1}},
-            {"floor": 23, "nodes": [2, 3], "types": {"rest": 2, "shop": 1}},
-            {"floor": 24, "nodes": [1, 1], "types": {"boss": 1}},
-        ],
-        "max_edges_per_node": 3,
-        "allow_crossing_links": True,
-    },
-    "deck_limits": {"ignore_banlist": True, "max_copies": None, "max_main": None, "max_extra": None},
-}
-
-# =====================================================================
-# 4. Events
-# =====================================================================
-EVENTS = [
-    {"id": "mirror_shrine", "name_vi": "Đền Gương", "name_en": "Mirror Shrine",
-     "text_vi": "Một tấm gương cổ phản chiếu bộ bài của bạn.",
-     "text_en": "An ancient mirror reflects your deck.",
-     "choices": [
-         {"vi": "Chọn 1 lá trong bộ, nhận thêm 1 bản (giữ nguyên cường hóa).", "en": "Choose a card in your deck and gain 1 more copy (mods included).", "effect": {"duplicate_card": 1}},
-         {"vi": "Rời đi.", "en": "Leave.", "effect": {}}]},
-    {"id": "blood_pact", "name_vi": "Khế Ước Máu", "name_en": "Blood Pact",
-     "text_vi": "Một giọng nói thì thầm: 'Trả giá bằng sinh lực, nhận lấy sức mạnh.'",
-     "text_en": "A voice whispers: 'Pay with your life, receive power.'",
-     "choices": [
-         {"vi": "Mất 1500 LP: chọn 1 trong 3 lá hạng A.", "en": "Lose 1500 LP: choose 1 of 3 tier-A cards.", "effect": {"lose_lp": 1500, "reward_tier": "A"}},
-         {"vi": "Từ chối.", "en": "Refuse.", "effect": {}}]},
-    {"id": "wandering_merchant", "name_vi": "Thương Nhân Lang Thang", "name_en": "Wandering Merchant",
-     "text_vi": "Một thương nhân muốn mua lại một lá bài của bạn.",
-     "text_en": "A merchant offers to buy one of your cards.",
-     "choices": [
-         {"vi": "Bán 1 lá trong bộ để nhận 60 vàng.", "en": "Sell a card from your deck for 60 gold.", "effect": {"remove_card": 1, "gain_gold": 60}},
-         {"vi": "Rời đi.", "en": "Leave.", "effect": {}}]},
-    {"id": "healing_spring", "name_vi": "Suối Hồi Sinh", "name_en": "Healing Spring",
-     "text_vi": "Nước suối trong vắt tỏa ánh sáng dịu nhẹ.",
-     "text_en": "The clear spring water glows softly.",
-     "choices": [
-         {"vi": "Uống: hồi 2000 LP.", "en": "Drink: gain 2000 LP.", "effect": {"heal_lp": 2000}},
-         {"vi": "Nhúng một lá bài: 1 lá ngẫu nhiên trong bộ nhận thêm 1 modify.", "en": "Dip a card: a random card in your deck gains a modifier.", "effect": {"add_mod_random": 1}}]},
-    {"id": "gamblers_table", "name_vi": "Bàn Cờ Bạc", "name_en": "Gambler's Table",
-     "text_vi": "Tung đồng xu: ngửa thắng, sấp thua.",
-     "text_en": "Flip a coin: heads you win, tails you lose.",
-     "choices": [
-         {"vi": "Cược 50 vàng (thắng nhận 120).", "en": "Bet 50 gold (win 120).", "effect": {"coin": {"cost_gold": 50, "win_gold": 120}}},
-         {"vi": "Không chơi.", "en": "Walk away.", "effect": {}}]},
-    {"id": "forgotten_grave", "name_vi": "Mộ Phần Bị Lãng Quên", "name_en": "Forgotten Grave",
-     "text_vi": "Bạn tìm thấy một lá bài bị chôn vùi.",
-     "text_en": "You find a buried card.",
-     "choices": [
-         {"vi": "Đào lên: nhận 1 lá ngẫu nhiên (2 bản) theo hướng bộ bài.", "en": "Dig it up: gain a random on-theme card (2 copies).", "effect": {"random_card": 1}},
-         {"vi": "Để yên: hồi 1000 LP.", "en": "Let it rest: gain 1000 LP.", "effect": {"heal_lp": 1000}}]},
-    {"id": "trial_of_purity", "name_vi": "Thử Thách Thanh Tẩy", "name_en": "Trial of Purity",
-     "text_vi": "Một vị pháp sư đề nghị làm gọn bộ bài của bạn.",
-     "text_en": "A sage offers to purify your deck.",
-     "choices": [
-         {"vi": "Loại 2 lá bất kỳ khỏi bộ.", "en": "Remove any 2 cards from your deck.", "effect": {"remove_card": 2}},
-         {"vi": "Từ chối.", "en": "Decline.", "effect": {}}]},
-    {"id": "cursed_chest", "name_vi": "Rương Bị Nguyền", "name_en": "Cursed Chest",
-     "text_vi": "Một chiếc rương đầy vàng, nhưng tỏa ra hơi lạnh đáng ngờ.",
-     "text_en": "A chest full of gold, giving off a suspicious chill.",
-     "choices": [
-         {"vi": "Mở ra: nhận 100 vàng, bộ bài thêm 1 lá mang debuff.", "en": "Open it: gain 100 gold, a card with a debuff joins your deck.", "effect": {"gain_gold": 100, "cursed_card": 1}},
-         {"vi": "Bỏ đi.", "en": "Walk away.", "effect": {}}]},
-    {"id": "devils_bargain", "name_vi": "Giao Kèo Của Quỷ", "name_en": "Devil's Bargain",
-     "text_vi": "Một bóng đen chìa ra túi vàng: 'Chỉ cần mang theo vài món quà nhỏ của ta.'",
-     "text_en": "A shadow holds out a bag of gold: 'Just carry a few small gifts of mine.'",
-     "choices": [
-         {"vi": "Nhận 200 vàng, bộ bài thêm 2 lá mang debuff.", "en": "Take 200 gold, 2 cards with debuffs join your deck.", "effect": {"gain_gold": 200, "cursed_card": 2}},
-         {"vi": "Nhận 60 vàng, bộ bài thêm 1 lá mang debuff.", "en": "Take 60 gold, a card with a debuff joins your deck.", "effect": {"gain_gold": 60, "cursed_card": 1}},
-         {"vi": "Từ chối.", "en": "Refuse.", "effect": {}}]},
-    {"id": "duelists_spirit", "name_vi": "Linh Hồn Bài Thủ", "name_en": "Duelist's Spirit",
-     "text_vi": "Hồn ma một bài thủ huyền thoại muốn truyền lại kinh nghiệm.",
-     "text_en": "The ghost of a legendary duelist offers its wisdom.",
-     "choices": [
-         {"vi": "Mất 800 LP: thêm 1 modify (chọn 1 trong 3).", "en": "Lose 800 LP: add a modifier (choose 1 of 3).", "effect": {"add_mod_choose": 1, "lose_lp": 800}},
-         {"vi": "Nhận 40 vàng.", "en": "Take 40 gold.", "effect": {"gain_gold": 40}}]},
-]
+# economy.json, events.json and environments.json are edited by hand (not written here).
 
 # =====================================================================
 # 5. Enemies
@@ -934,8 +1223,6 @@ def main():
     files = {
         "starter.json": {"main": starter, "extra": []},
         "modifiers.json": {"rules": MOD_RULES, "modifiers": MODIFIERS},
-        "economy.json": ECONOMY,
-        "events.json": EVENTS,
         "enemies.json": {"pools": ENEMY_POOLS, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "enemies": build_enemy_decks(specs)},
         "templates.json": build_templates(specs, phantoms),
         "fusion_bundles.json": {"fusion": fusions, "ritual": rituals},
@@ -945,7 +1232,7 @@ def main():
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
             json.dump(data, f, ensure_ascii=False, indent=1 if name != "card_tags.json" else None)
     print(f"Wrote {len(files)} files to {OUT}")
-    print(f"starter={len(starter)} mods={len(MODIFIERS)} (debuffs={len(DEBUFFS)}) events={len(EVENTS)} "
+    print(f"starter={len(starter)} mods={len(MODIFIERS)} (debuffs={len(DEBUFFS)}) "
           f"enemies={len(files['enemies.json']['enemies'])} templates={len(files['templates.json'])} "
           f"fusion={len(fusions)} ritual={len(rituals)} tagged={len(files['card_tags.json'])}")
     if missing:

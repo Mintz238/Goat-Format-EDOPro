@@ -420,6 +420,18 @@ void Game::DrawCard(ClientCard* pcard) {
 		else
 			DrawSelectionLine(matManager.vCardOutliner, !pcard->is_selected, 2, outline_color);
 	}
+	// Goat Pro: blinking frame on the cards that can be picked right now; red = mandatory.
+	if(pcard->chain_pick != CHAIN_PICK_NONE && !pcard->is_moving) {
+		const bool must = pcard->chain_pick == CHAIN_PICK_MANDATORY;
+		const float period = must ? 700.0f : 1200.0f;
+		const float pulse = 0.5f + 0.5f * std::sin(std::fmod(static_cast<float>(device->getTimer()->getTime()), period) / period * 6.28318f);
+		const irr::u32 alpha = static_cast<irr::u32>(60 + 195 * pulse);
+		const irr::video::SColor glow = must ? irr::video::SColor(alpha, 255, 70, 40) : irr::video::SColor(alpha, 80, 220, 255);
+		auto& outline = ((pcard->location == LOCATION_HAND && pcard->code) || ((pcard->location & 0xc) && (pcard->position & POS_FACEUP)))
+			? matManager.vCardOutline : matManager.vCardOutliner;
+		DrawSelectionLine(outline, false, must ? 9 : 6, glow);
+		DrawSelectionLine(outline, false, 3, irr::video::SColor(alpha, 255, 255, 255));
+	}
 	if(pcard->is_highlighting) {
 		irr::video::SColor outline_color = skin::DUELFIELD_HIGHLIGHTING_CARD_OUTLINE_VAL;
 		if((pcard->location == LOCATION_HAND && pcard->code) || ((pcard->location & 0xc) && (pcard->position & POS_FACEUP)))
@@ -925,7 +937,7 @@ void Game::DrawGUI() {
 		const auto& ruleCfg = CampaignMode::Config();
 		if(showingcard == 0 && CampaignMode::IsJourneyMode() && textFont
 			&& (!ruleCfg.player_rule_cards.empty() || !ruleCfg.bot_rule_cards.empty())) {
-			// Goat Pro Journey: while no card is selected the panel lists both sides' environment buffs.
+			// Goat Pro Journey: while no card is selected the panel lists both sides' sigils.
 			driver->draw2DRectangle(cardRect, irr::video::SColor(0xf41d1711), irr::video::SColor(0xf41d1711), irr::video::SColor(0xf80c0907), irr::video::SColor(0xf80c0907));
 			driver->draw2DRectangleOutline(cardRect, irr::video::SColor(0xffa67e30));
 			const int left = cardRect.UpperLeftCorner.X + Scale(10);
@@ -982,8 +994,8 @@ void Game::DrawGUI() {
 				y += Scale(6);
 			};
 			auto layout = [&] {
-				section(isVi ? L"MÔI TRƯỜNG CỦA BẠN" : L"YOUR ENVIRONMENT", irr::video::SColor(0xff7ee08a), ruleCfg.player_rule_cards);
-				section(isVi ? L"MÔI TRƯỜNG CỦA ĐỊCH" : L"ENEMY ENVIRONMENT", irr::video::SColor(0xffff8a8a), ruleCfg.bot_rule_cards);
+				section(isVi ? L"ẤN KÝ CỦA BẠN" : L"YOUR SIGILS", irr::video::SColor(0xff7ee08a), ruleCfg.player_rule_cards);
+				section(isVi ? L"ẤN KÝ CỦA ĐỊCH" : L"ENEMY SIGILS", irr::video::SColor(0xffff8a8a), ruleCfg.bot_rule_cards);
 			};
 			const int top = cardRect.UpperLeftCorner.Y + Scale(8);
 			y = top;
@@ -1488,6 +1500,27 @@ void Game::DrawGUI() {
 				continue;
 			}
 			mw->draw();
+			// Goat Pro: mark the mandatory cards of a chain selection inside the card list.
+			if(mw == wCardSelect && dInfo.curMsg == MSG_SELECT_CHAIN) {
+				// the window clips accents above capital height off its title: draw it again, centred
+				driver->draw2DRectangle(hdrRect, irr::video::SColor(0xff3a2812), irr::video::SColor(0xff3a2812), irr::video::SColor(0xff261a0c), irr::video::SColor(0xff261a0c));
+				if(guiFont)
+					guiFont->drawustring(wCardSelect->getText(), hdrRect, irr::video::SColor(0xffffe68a), true, true);
+				const auto first = static_cast<size_t>(scrCardList->getPos() / 10);
+				const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(device->getTimer()->getTime() % 700) / 700.0f * 6.28318f);
+				const irr::video::SColor glow(static_cast<irr::u32>(90 + 165 * pulse), 255, 70, 40);
+				for(size_t i = 0; i < 5 && first + i < dField.selectable_cards.size(); ++i) {
+					if(!btnCardSelect[i]->isVisible() || dField.selectable_cards[first + i]->chain_pick != CHAIN_PICK_MANDATORY)
+						continue;
+					const auto rc = btnCardSelect[i]->getAbsolutePosition();
+					for(int t = 0; t < Scale(4); ++t)
+						driver->draw2DRectangleOutline(irr::core::recti(rc.UpperLeftCorner.X - t, rc.UpperLeftCorner.Y - t, rc.LowerRightCorner.X + t, rc.LowerRightCorner.Y + t), glow);
+					const irr::core::recti ribbon(rc.UpperLeftCorner.X, rc.LowerRightCorner.Y - Scale(24), rc.LowerRightCorner.X, rc.LowerRightCorner.Y);
+					driver->draw2DRectangle(irr::video::SColor(0xe6a81e14), ribbon);
+					if(guiFont)
+						guiFont->drawustring(CampaignMode::GetLanguage() == "en" ? L"MANDATORY" : L"BẮT BUỘC", ribbon, irr::video::SColor(0xffffffff), true, true, &ribbon);
+				}
+			}
 			if(mw == wQuery) {
 				drawStyledActionBtn(btnYes, 1);
 				drawStyledActionBtn(btnNo, 0);
@@ -1544,8 +1577,17 @@ void Game::DrawGUI() {
 		driver->draw2DRectangleOutline(popRect, cardBorderCol);
 		driver->draw2DRectangleOutline(irr::core::recti(popRect.UpperLeftCorner.X + 1, popRect.UpperLeftCorner.Y + 1, popRect.LowerRightCorner.X - 1, popRect.LowerRightCorner.Y - 1), irr::video::SColor(0xffd6ad54));
 
+		// Goat Pro: the menu of a card that has to be activated says so under its name.
+		const bool must = dInfo.curMsg == MSG_SELECT_CHAIN && dField.clicked_card
+			&& dField.clicked_card->chain_pick == CHAIN_PICK_MANDATORY;
+		const int nameBottom = must ? hdrRect.LowerRightCorner.Y - Scale(20) : hdrRect.LowerRightCorner.Y - Scale(2);
 		if(guiFont && stName && wcscmp(stName->getText(), L"")) {
-			guiFont->drawustring(stName->getText(), irr::core::recti(popRect.UpperLeftCorner.X + Scale(12), popRect.UpperLeftCorner.Y + Scale(4), popRect.LowerRightCorner.X - Scale(12), hdrRect.LowerRightCorner.Y - Scale(2)), irr::video::SColor(0xffffe68a), true, true, &hdrRect);
+			guiFont->drawustring(stName->getText(), irr::core::recti(popRect.UpperLeftCorner.X + Scale(12), popRect.UpperLeftCorner.Y + Scale(must ? 0 : 4), popRect.LowerRightCorner.X - Scale(12), nameBottom), irr::video::SColor(0xffffe68a), true, true, &hdrRect);
+		}
+		if(must && guiFont) {
+			const irr::core::recti ribbon(popRect.UpperLeftCorner.X + 2, nameBottom, popRect.LowerRightCorner.X - 2, hdrRect.LowerRightCorner.Y - 1);
+			driver->draw2DRectangle(irr::video::SColor(0xf5a81e14), ribbon);
+			guiFont->drawustring(CampaignMode::GetLanguage() == "en" ? L"MANDATORY" : L"BẮT BUỘC KÍCH HOẠT", ribbon, irr::video::SColor(0xffffffff), true, true, &ribbon);
 		}
 
 		irr::gui::IGUIButton* btns[] = {

@@ -1,0 +1,169 @@
+key,label,class,group,tier,value,n,delta,se,margin,copies
+env:B01:0,"Wellspring (B01) 100",LP/Sát thương,pool,0,100,1200,0.0508,0.0144,0.093,0.0
+env:B01:1,"Wellspring (B01) 150",LP/Sát thương,pool,1,150,1200,0.0737,0.0143,0.145,0.0
+env:B01:2,"Wellspring (B01) 250",LP/Sát thương,pool,2,250,1200,0.1121,0.0141,0.260,0.0
+env:B01:3,"Wellspring (B01) 400",LP/Sát thương,pool,3,400,1200,0.1608,0.0137,0.442,0.0
+env:B02:0,"Embers (B02) 100",Sát thương,pool,0,100,1200,0.0383,0.0144,0.058,0.0
+env:B02:1,"Embers (B02) 150",Sát thương,pool,1,150,1200,0.0663,0.0143,0.105,0.0
+env:B02:2,"Embers (B02) 200",Sát thương,pool,2,200,1200,0.0925,0.0142,0.145,0.0
+env:B02:3,"Embers (B02) 350",Sát thương,pool,3,350,1200,0.1613,0.0137,0.265,0.0
+env:B03:0,"War Plate (B03) 20",Sát thương,pool,0,20,1200,0.0200,0.0144,0.032,0.0
+env:B03:1,"War Plate (B03) 30",Sát thương,pool,1,30,1200,0.0325,0.0144,0.062,0.0
+env:B03:2,"War Plate (B03) 40",Sát thương,pool,2,40,1200,0.0596,0.0143,0.097,0.0
+env:B03:3,"War Plate (B03) 60",Sát thương,pool,3,60,1200,0.1000,0.0141,0.176,0.0
+env:B05:0,"Fervor (B05) 100",ATK/DEF,pool,0,100,1200,0.0413,0.0144,0.081,0.0
+env:B05:1,"Fervor (B05) 200",ATK/DEF,pool,1,200,1200,0.0863,0.0142,0.164,0.0
+env:B05:2,"Fervor (B05) 300",ATK/DEF,pool,2,300,1200,0.1179,0.0140,0.220,0.0
+env:B05:3,"Fervor (B05) 500",ATK/DEF,pool,3,500,1200,0.1721,0.0136,0.314,0.0
+env:B08:0,"Spoils of War (B08) 400",LP/Sát thương,pool,0,400,1200,0.0262,0.0144,0.053,0.0
+env:B08:1,"Spoils of War (B08) 700",LP/Sát thương,pool,1,700,1200,0.0437,0.0144,0.117,0.0
+env:B08:2,"Spoils of War (B08) 1000",LP/Sát thương,pool,2,1000,1200,0.0575,0.0143,0.180,0.0
+env:B08:3,"Spoils of War (B08) 1500",LP/Sát thương,pool,3,1500,1200,0.0725,0.0143,0.286,0.0
+env:B09:0,"Aftershock (B09) 400",Sát thương,pool,0,400,1200,0.0212,0.0144,0.025,0.0
+env:B09:1,"Aftershock (B09) 600",Sát thương,pool,1,600,1200,0.0358,0.0144,0.051,0.0
+env:B09:2,"Aftershock (B09) 900",Sát thương,pool,2,900,1200,0.0554,0.0143,0.087,0.0
+env:B09:3,"Aftershock (B09) 1300",Sát thương,pool,3,1300,1200,0.0796,0.0142,0.135,0.0
+env:B11:0,"Lifesteal (B11) 40",Sát thương,pool,0,40,1200,0.0175,0.0144,0.111,0.0
+env:B11:1,"Lifesteal (B11) 55",Sát thương,pool,1,55,1200,0.0304,0.0144,0.171,0.0
+env:B11:2,"Lifesteal (B11) 70",Sát thương,pool,2,70,1200,0.0329,0.0144,0.220,0.0
+env:B11:3,"Lifesteal (B11) 90",Sát thương,pool,3,90,1200,0.0496,0.0144,0.299,0.0
+env:B15:0,"First Strike (B15) 600",Sát thương,pool,0,600,1200,0.0367,0.0144,0.087,0.0
+env:B15:1,"First Strike (B15) 900",Sát thương,pool,1,900,1200,0.0704,0.0143,0.157,0.0
+env:B15:2,"First Strike (B15) 1100",Sát thương,pool,2,1100,1200,0.1012,0.0141,0.200,0.0
+env:B15:3,"First Strike (B15) 1400",Sát thương,pool,3,1400,1200,0.1379,0.0139,0.270,0.0
+env:B16:0,"Retribution (B16) 30",Sát thương,pool,0,30,1200,0.0329,0.0144,0.075,0.0
+env:B16:1,"Retribution (B16) 45",Sát thương,pool,1,45,1200,0.0737,0.0143,0.124,0.0
+env:B16:2,"Retribution (B16) 60",Sát thương,pool,2,60,1200,0.1100,0.0141,0.175,0.0
+env:B16:3,"Retribution (B16) 80",Sát thương,pool,3,80,1200,0.1608,0.0137,0.236,0.0
+env:B22:0,"Opening Guard (B22) 3",Sát thương,pool,0,3,1200,0.0279,0.0144,0.040,0.0
+env:B22:1,"Opening Guard (B22) 5",Sát thương,pool,1,5,1200,0.0637,0.0143,0.114,0.0
+env:B22:2,"Opening Guard (B22) 7",Sát thương,pool,2,7,1200,0.1029,0.0141,0.173,0.0
+env:B22:3,"Opening Guard (B22) 10",Sát thương,pool,3,10,1200,0.1396,0.0139,0.243,0.0
+env:B25:0,"Restless Dead (B25) 50",ATK/DEF,pool,0,50,1200,0.0242,0.0144,0.035,0.0
+env:B25:1,"Restless Dead (B25) 80",ATK/DEF,pool,1,80,1200,0.0429,0.0144,0.064,0.0
+env:B25:2,"Restless Dead (B25) 120",ATK/DEF,pool,2,120,1200,0.0675,0.0143,0.103,0.0
+env:B25:3,"Restless Dead (B25) 180",ATK/DEF,pool,3,180,1200,0.0996,0.0141,0.153,0.0
+env:B28:0,"Overwhelm (B28) 300",ATK/DEF,pool,0,300,1200,0.0296,0.0144,0.048,0.0
+env:B28:1,"Overwhelm (B28) 500",ATK/DEF,pool,1,500,1200,0.0433,0.0144,0.070,0.0
+env:B28:2,"Overwhelm (B28) 700",ATK/DEF,pool,2,700,1200,0.0529,0.0144,0.088,0.0
+env:B28:3,"Overwhelm (B28) 1000",ATK/DEF,pool,3,1000,1200,0.0650,0.0143,0.108,0.0
+env:B29:0,"Erosion (B29) 2",Khác,pool,0,2,1200,0.0312,0.0144,-0.037,0.0
+env:B29:1,"Erosion (B29) 3",Khác,pool,1,3,1200,0.0400,0.0144,-0.042,0.0
+env:B29:2,"Erosion (B29) 4",Khác,pool,2,4,1200,0.0988,0.0141,-0.014,0.0
+env:B29:3,"Erosion (B29) 6",Khác,pool,3,6,1200,0.1454,0.0138,-0.004,0.0
+env:B32:0,"Light Infantry (B32) 100",ATK/DEF,pool,0,100,1200,0.0408,0.0144,0.076,0.0
+env:B32:1,"Light Infantry (B32) 200",ATK/DEF,pool,1,200,1200,0.0842,0.0142,0.159,0.0
+env:B32:2,"Light Infantry (B32) 300",ATK/DEF,pool,2,300,1200,0.1208,0.0140,0.217,0.0
+env:B32:3,"Light Infantry (B32) 600",ATK/DEF,pool,3,600,1200,0.1683,0.0136,0.326,0.0
+env:B34:0,"Nightfall (B34) 100",ATK/DEF,pool,0,100,1200,0.0842,0.0142,0.129,0.0
+env:B34:1,"Nightfall (B34) 150",ATK/DEF,pool,1,150,1200,0.1158,0.0140,0.177,0.0
+env:B34:2,"Nightfall (B34) 350",ATK/DEF,pool,2,350,1200,0.1604,0.0137,0.275,0.0
+env:B34:3,"Nightfall (B34) 700",ATK/DEF,pool,3,700,1200,0.2117,0.0131,0.405,0.0
+env:B37:0,"Great Wave (B37) 100",ATK/DEF,pool,0,100,1200,0.1421,0.0138,0.251,0.0
+env:B37:1,"Great Wave (B37) 150",ATK/DEF,pool,1,150,1200,0.1687,0.0136,0.281,0.0
+env:B37:2,"Great Wave (B37) 300",ATK/DEF,pool,2,300,1200,0.2350,0.0127,0.415,0.0
+env:B37:3,"Great Wave (B37) 500",ATK/DEF,pool,3,500,1200,0.2496,0.0125,0.490,0.0
+env:B38:0,"Bedrock (B38) 100",ATK/DEF,pool,0,100,1200,0.0988,0.0141,0.184,0.0
+env:B38:1,"Bedrock (B38) 150",ATK/DEF,pool,1,150,1200,0.1254,0.0140,0.229,0.0
+env:B38:2,"Bedrock (B38) 250",ATK/DEF,pool,2,250,1200,0.1650,0.0136,0.301,0.0
+env:B38:3,"Bedrock (B38) 500",ATK/DEF,pool,3,500,1200,0.2383,0.0127,0.445,0.0
+env:B39:0,"Gale (B39) 200",ATK/DEF,pool,0,200,1200,0.0913,0.0142,0.184,0.0
+env:B39:1,"Gale (B39) 250",ATK/DEF,pool,1,250,1200,0.1112,0.0141,0.220,0.0
+env:B39:2,"Gale (B39) 350",ATK/DEF,pool,2,350,1200,0.1621,0.0137,0.319,0.0
+env:B39:3,"Gale (B39) 700",ATK/DEF,pool,3,700,1200,0.2317,0.0128,0.468,0.0
+env:B40:0,"Legion (B40) 150",ATK/DEF,pool,0,150,1200,0.0883,0.0142,0.159,0.0
+env:B40:1,"Legion (B40) 250",ATK/DEF,pool,1,250,1200,0.1292,0.0139,0.234,0.0
+env:B40:2,"Legion (B40) 400",ATK/DEF,pool,2,400,1200,0.1733,0.0135,0.322,0.0
+env:B40:3,"Legion (B40) 800",ATK/DEF,pool,3,800,1200,0.2217,0.0129,0.452,0.0
+env:B41:0,"Conclave (B41) 300",ATK/DEF,pool,0,300,1200,0.0525,0.0144,0.100,0.0
+env:B41:1,"Conclave (B41) 500",ATK/DEF,pool,1,500,1200,0.0721,0.0143,0.140,0.0
+env:B41:2,"Conclave (B41) 800",ATK/DEF,pool,2,800,1200,0.1112,0.0141,0.212,0.0
+env:B41:3,"Conclave (B41) 1100",ATK/DEF,pool,3,1100,1200,0.1333,0.0139,0.270,0.0
+env:B42:0,"Dragon Pride (B42) 150",ATK/DEF,pool,0,150,1200,0.0967,0.0142,0.178,0.0
+env:B42:1,"Dragon Pride (B42) 250",ATK/DEF,pool,1,250,1200,0.1183,0.0140,0.237,0.0
+env:B42:2,"Dragon Pride (B42) 450",ATK/DEF,pool,2,450,1200,0.1646,0.0136,0.322,0.0
+env:B42:3,"Dragon Pride (B42) 800",ATK/DEF,pool,3,800,1200,0.1933,0.0133,0.393,0.0
+env:B43:0,"Netherworld (B43) 500",ATK/DEF,pool,0,500,1200,0.0550,0.0143,0.121,0.0
+env:B43:1,"Netherworld (B43) 700",ATK/DEF,pool,1,700,1200,0.0858,0.0142,0.167,0.0
+env:B43:2,"Netherworld (B43) 1000",ATK/DEF,pool,2,1000,1200,0.1146,0.0140,0.243,0.0
+env:B43:3,"Netherworld (B43) 1300",ATK/DEF,pool,3,1300,1200,0.1292,0.0139,0.279,0.0
+env:B44:0,"Ironworks (B44) 150",ATK/DEF,pool,0,150,1200,0.1092,0.0141,0.199,0.0
+env:B44:1,"Ironworks (B44) 250",ATK/DEF,pool,1,250,1200,0.1212,0.0140,0.224,0.0
+env:B44:2,"Ironworks (B44) 600",ATK/DEF,pool,2,600,1200,0.1704,0.0136,0.364,0.0
+env:B44:3,"Ironworks (B44) 800",ATK/DEF,pool,3,800,1200,0.1783,0.0135,0.411,0.0
+env:B45:0,"Wild Heart (B45) 100",ATK/DEF,pool,0,100,1200,0.1296,0.0139,0.216,0.0
+env:B45:1,"Wild Heart (B45) 150",ATK/DEF,pool,1,150,1200,0.1538,0.0137,0.255,0.0
+env:B45:2,"Wild Heart (B45) 300",ATK/DEF,pool,2,300,1200,0.2037,0.0132,0.356,0.0
+env:B45:3,"Wild Heart (B45) 600",ATK/DEF,pool,3,600,1200,0.2579,0.0124,0.493,0.0
+env:B46:0,"Undead Army (B46) 150",ATK/DEF,pool,0,150,1200,0.0758,0.0143,0.137,0.0
+env:B46:1,"Undead Army (B46) 300",ATK/DEF,pool,1,300,1200,0.0992,0.0141,0.192,0.0
+env:B46:2,"Undead Army (B46) 450",ATK/DEF,pool,2,450,1200,0.1554,0.0137,0.301,0.0
+env:B46:3,"Undead Army (B46) 800",ATK/DEF,pool,3,800,1200,0.1921,0.0133,0.413,0.0
+env:H01:0,"Bleeding (H01) 100",Sát thương,harm,0,100,1200,-0.0675,0.0143,-0.122,0.0
+env:H01:1,"Bleeding (H01) 150",Sát thương,harm,1,150,1200,-0.0946,0.0142,-0.167,0.0
+env:H01:2,"Bleeding (H01) 200",Sát thương,harm,2,200,1200,-0.1267,0.0140,-0.208,0.0
+env:H01:3,"Bleeding (H01) 350",Sát thương,harm,3,350,1200,-0.1846,0.0134,-0.320,0.0
+env:H02:0,"Dull Blades (H02) 100",ATK/DEF,harm,0,100,1200,-0.0637,0.0143,-0.106,0.0
+env:H02:1,"Dull Blades (H02) 150",ATK/DEF,harm,1,150,1200,-0.0858,0.0142,-0.139,0.0
+env:H02:2,"Dull Blades (H02) 300",ATK/DEF,harm,2,300,1200,-0.1404,0.0139,-0.238,0.0
+env:H02:3,"Dull Blades (H02) 500",ATK/DEF,harm,3,500,1200,-0.1813,0.0135,-0.327,0.0
+env:H03:0,"Rotten Armor (H03) 25",Sát thương,harm,0,25,1200,-0.0463,0.0144,-0.094,0.0
+env:H03:1,"Rotten Armor (H03) 40",Sát thương,harm,1,40,1200,-0.0617,0.0143,-0.134,0.0
+env:H03:2,"Rotten Armor (H03) 55",Sát thương,harm,2,55,1200,-0.0742,0.0143,-0.172,0.0
+env:H03:3,"Rotten Armor (H03) 75",Sát thương,harm,3,75,1200,-0.0833,0.0142,-0.210,0.0
+env:H07:0,"Mourning (H07) 100",Sát thương,harm,0,100,1200,-0.0363,0.0144,-0.062,0.0
+env:H07:1,"Mourning (H07) 200",Sát thương,harm,1,200,1200,-0.0662,0.0143,-0.100,0.0
+env:H07:2,"Mourning (H07) 400",Sát thương,harm,2,400,1200,-0.1021,0.0141,-0.162,0.0
+env:H07:3,"Mourning (H07) 600",Sát thương,harm,3,600,1200,-0.1337,0.0139,-0.216,0.0
+env:H09:0,"Hesitation (H09) 3",Khác,harm,0,3,1200,-0.0533,0.0144,-0.106,0.0
+env:H09:1,"Hesitation (H09) 4",Khác,harm,1,4,1200,-0.0767,0.0143,-0.145,0.0
+env:H09:2,"Hesitation (H09) 5",Khác,harm,2,5,1200,-0.0950,0.0142,-0.175,0.0
+env:H09:3,"Hesitation (H09) 6",Khác,harm,3,6,1200,-0.1067,0.0141,-0.199,0.0
+env:H12:0,"Shaky Hands (H12) 150",ATK/DEF,harm,0,150,1200,-0.0579,0.0143,-0.099,0.0
+env:H12:1,"Shaky Hands (H12) 250",ATK/DEF,harm,1,250,1200,-0.0975,0.0142,-0.164,0.0
+env:H12:2,"Shaky Hands (H12) 400",ATK/DEF,harm,2,400,1200,-0.1292,0.0139,-0.234,0.0
+env:H12:3,"Shaky Hands (H12) 550",ATK/DEF,harm,3,550,1200,-0.1654,0.0136,-0.292,0.0
+env:H14:0,"Enemy Fortune (H14) 100",LP/Sát thương,harm,0,100,1200,-0.0671,0.0143,-0.146,0.0
+env:H14:1,"Enemy Fortune (H14) 200",LP/Sát thương,harm,1,200,1200,-0.1008,0.0141,-0.258,0.0
+env:H14:2,"Enemy Fortune (H14) 300",LP/Sát thương,harm,2,300,1200,-0.1417,0.0138,-0.377,0.0
+env:H14:3,"Enemy Fortune (H14) 400",LP/Sát thương,harm,3,400,1200,-0.1775,0.0135,-0.497,0.0
+env:H16:0,"Frail Spirit (H16) 20",Sát thương,harm,0,20,1200,-0.0400,0.0144,-0.091,0.0
+env:H16:1,"Frail Spirit (H16) 35",Sát thương,harm,1,35,1200,-0.0662,0.0143,-0.137,0.0
+env:H16:2,"Frail Spirit (H16) 60",Sát thương,harm,2,60,1200,-0.0988,0.0141,-0.194,0.0
+env:H16:3,"Frail Spirit (H16) 90",Sát thương,harm,3,90,1200,-0.1346,0.0139,-0.271,0.0
+env:H17:0,"Fired-up Foe (H17) 100",ATK/DEF,harm,0,100,1200,-0.0708,0.0143,-0.109,0.0
+env:H17:1,"Fired-up Foe (H17) 200",ATK/DEF,harm,1,200,1200,-0.0950,0.0142,-0.165,0.0
+env:H17:2,"Fired-up Foe (H17) 300",ATK/DEF,harm,2,300,1200,-0.1158,0.0140,-0.223,0.0
+env:H17:3,"Fired-up Foe (H17) 500",ATK/DEF,harm,3,500,1200,-0.1754,0.0135,-0.322,0.0
+env:S01:0,"Hymn (S01) 400",LP/Sát thương,signature,0,400,1200,0.0375,0.0144,0.153,0.0
+env:S01:1,"Hymn (S01) 700",LP/Sát thương,signature,1,700,1200,0.0658,0.0143,0.257,0.0
+env:S01:2,"Hymn (S01) 1000",LP/Sát thương,signature,2,1000,1200,0.0900,0.0142,0.356,0.0
+env:S01:3,"Hymn (S01) 1400",LP/Sát thương,signature,3,1400,1200,0.1192,0.0140,0.496,0.0
+env:S10:0,"Scrap (S10) 300",Sát thương,signature,0,300,1200,0.0425,0.0144,0.079,0.0
+env:S10:1,"Scrap (S10) 450",Sát thương,signature,1,450,1200,0.0563,0.0143,0.113,0.0
+env:S10:2,"Scrap (S10) 650",Sát thương,signature,2,650,1200,0.0767,0.0143,0.163,0.0
+env:S10:3,"Scrap (S10) 900",Sát thương,signature,3,900,1200,0.1092,0.0141,0.222,0.0
+env:S11:0,"Amplify (S11) 20",Sát thương,signature,0,20,1200,0.0575,0.0143,0.113,0.0
+env:S11:1,"Amplify (S11) 30",Sát thương,signature,1,30,1200,0.0800,0.0142,0.164,0.0
+env:S11:2,"Amplify (S11) 45",Sát thương,signature,2,45,1200,0.1158,0.0140,0.244,0.0
+env:S11:3,"Amplify (S11) 80",Sát thương,signature,3,80,1200,0.1725,0.0135,0.393,0.0
+env:S12:0,"Devil's Dice (S12) 450",Sát thương,signature,0,450,1200,0.0658,0.0143,0.090,0.0
+env:S12:1,"Devil's Dice (S12) 650",Sát thương,signature,1,650,1200,0.0908,0.0142,0.125,0.0
+env:S12:2,"Devil's Dice (S12) 900",Sát thương,signature,2,900,1200,0.1212,0.0140,0.169,0.0
+env:S12:3,"Devil's Dice (S12) 1200",Sát thương,signature,3,1200,1200,0.1450,0.0138,0.219,0.0
+env:S14:0,"Mind Reading (S14) 300",Sát thương,signature,0,300,1200,0.0404,0.0144,0.084,0.0
+env:S14:1,"Mind Reading (S14) 450",Sát thương,signature,1,450,1200,0.0637,0.0143,0.130,0.0
+env:S14:2,"Mind Reading (S14) 650",Sát thương,signature,2,650,1200,0.0867,0.0142,0.184,0.0
+env:S14:3,"Mind Reading (S14) 900",Sát thương,signature,3,900,1200,0.1317,0.0139,0.260,0.0
+env:S17:0,"Mausoleum (S17) 100",Sát thương,signature,0,100,1200,0.0754,0.0143,0.077,0.0
+env:S17:1,"Mausoleum (S17) 150",Sát thương,signature,1,150,1200,0.0863,0.0142,0.110,0.0
+env:S17:2,"Mausoleum (S17) 250",Sát thương,signature,2,250,1200,0.1417,0.0138,0.180,0.0
+env:S17:3,"Mausoleum (S17) 350",Sát thương,signature,3,350,1200,0.1921,0.0133,0.239,0.0
+env:S18:0,"Sanctuary (S18) 20",Sát thương,signature,0,20,1200,0.0450,0.0144,0.088,0.0
+env:S18:1,"Sanctuary (S18) 30",Sát thương,signature,1,30,1200,0.0592,0.0143,0.117,0.0
+env:S18:2,"Sanctuary (S18) 40",Sát thương,signature,2,40,1200,0.0717,0.0143,0.151,0.0
+env:S18:3,"Sanctuary (S18) 60",Sát thương,signature,3,60,1200,0.1117,0.0141,0.225,0.0
+env:S24:0,"Shadow Game (S24) 100",Sát thương,signature,0,100,1200,0.0742,0.0143,0.128,0.0
+env:S24:1,"Shadow Game (S24) 150",Sát thương,signature,1,150,1200,0.1038,0.0141,0.171,0.0
+env:S24:2,"Shadow Game (S24) 200",Sát thương,signature,2,200,1200,0.1442,0.0138,0.210,0.0
+env:S24:3,"Shadow Game (S24) 300",Sát thương,signature,3,300,1200,0.1875,0.0134,0.285,0.0

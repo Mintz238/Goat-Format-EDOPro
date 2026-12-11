@@ -51,6 +51,8 @@ bufferevent* DuelClient::client_bev = nullptr;
 bool DuelClient::is_closing = false;
 uint64_t DuelClient::select_hint = 0;
 std::wstring DuelClient::event_string;
+// Goat Pro: the current phase is the Standby Phase (for the auto resolve option).
+static bool standby_phase = false;
 RNG::mt19937 DuelClient::rnd;
 
 ReplayStream DuelClient::replay_stream;
@@ -2237,8 +2239,11 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		if(mainGame->dInfo.compat_mode)
 			count = BufferIO::Read<uint8_t>(pbuf);
 		const auto specount = BufferIO::Read<uint8_t>(pbuf);
-		if(!mainGame->dInfo.compat_mode)
-			mainGame->dField.chain_forced = BufferIO::Read<uint8_t>(pbuf) != 0;
+		uint32_t mandatory = 0;
+		if(!mainGame->dInfo.compat_mode) {
+			mandatory = BufferIO::Read<uint8_t>(pbuf);
+			mainGame->dField.chain_forced = mandatory != 0;
+		}
 		/*uint32_t hint0 = */BufferIO::Read<uint32_t>(pbuf);
 		/*uint32_t hint1 = */BufferIO::Read<uint32_t>(pbuf);
 		if(!mainGame->dInfo.compat_mode)
@@ -2275,11 +2280,17 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->dField.activatable_cards.push_back(pcard);
 			mainGame->dField.activatable_descs.push_back(std::make_pair(desc, flag));
 			pcard->is_selected = false;
+			if(i < mandatory)
+				pcard->chain_pick = CHAIN_PICK_MANDATORY;
+			else if(pcard->chain_pick == CHAIN_PICK_NONE)
+				pcard->chain_pick = CHAIN_PICK_OPTIONAL;
 			if(flag == EFFECT_CLIENT_MODE_RESOLVE) {
 				pcard->chain_code = code;
 				mainGame->dField.conti_cards.push_back(pcard);
 				mainGame->dField.conti_act = true;
 				conti_exist = true;
+				if(info.location & (LOCATION_HAND | LOCATION_ONFIELD))
+					pcard->cmdFlag |= COMMAND_OPERATION;
 			} else {
 				pcard->is_selectable = true;
 				if(flag == EFFECT_CLIENT_MODE_RESET)
@@ -2318,13 +2329,39 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			DuelClient::SendResponse();
 			return true;
 		}
+		// Goat Pro: "auto resolve Standby Phase" takes the first mandatory effect itself; the
+		// engine asks again while more are left. Optional effects are never taken for the player,
+		// and an effect that needs a choice still shows its own prompt.
+		if(mandatory && standby_phase && gGameConfig->auto_standby) {
+			const auto first = mainGame->dField.activatable_cards.front();
+			const uint32_t first_code = first->code ? first->code : first->chain_code;
+			SetResponseI(0);
+			mainGame->dField.ClearChainSelect();
+			{
+				std::unique_lock<epro::mutex> toast(mainGame->gMutex);
+				mainGame->stACMessage->setText(epro::format(L"{}: {}",
+					CampaignMode::GetLanguage() == "en" ? L"Auto-activated" : L"Tự kích hoạt",
+					gDataManager->GetName(first_code)).data());
+				mainGame->PopupElement(mainGame->wACMessage, 20);
+				mainGame->WaitFrameSignal(30, toast);
+			}
+			DuelClient::SendResponse();
+			return true;
+		}
 		std::lock_guard<epro::mutex> lock(mainGame->gMutex);
-		if(!conti_exist)
+		if(mandatory) {
+			mainGame->stHintMsg->setText(CampaignMode::GetLanguage() == "en"
+				? L"Mandatory: tap a card blinking red"
+				: L"Bắt buộc: chạm lá đang nhấp nháy đỏ");
+		} else if(!conti_exist)
 			mainGame->stHintMsg->setText(gDataManager->GetSysString(550).data());
 		else
 			mainGame->stHintMsg->setText(gDataManager->GetSysString(556).data());
 		mainGame->stHintMsg->setVisible(true);
 		if(panelmode) {
+			if(mandatory)
+				mainGame->wCardSelect->setText(CampaignMode::GetLanguage() == "en"
+					? L"Red frame: mandatory" : L"Viền đỏ: bắt buộc kích hoạt");
 			mainGame->dField.list_command = COMMAND_ACTIVATE;
 			mainGame->dField.selectable_cards = mainGame->dField.activatable_cards;
 			std::sort(mainGame->dField.selectable_cards.begin(), mainGame->dField.selectable_cards.end());
@@ -3115,6 +3152,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->btnShuffle->setVisible(false);
 		mainGame->showcarddif = 30;
 		mainGame->showcardp = 0;
+		standby_phase = phase == PHASE_STANDBY;
 		switch (phase) {
 		case PHASE_DRAW:
 			event_string = gDataManager->GetSysString(20).data();

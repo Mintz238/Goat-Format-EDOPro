@@ -238,6 +238,15 @@ Các quyết định chi tiết (spec không nói rõ):
   Kẻ địch không lặp lại trong một run khi pool còn người khác. Sự kiện cũng vậy.
 - Thắng trận ở tầng cuối = thắng run (không có phần thưởng). Thua hay `surrender` = mất run.
 - Sự kiện: lựa chọn mất LP chỉ chọn được khi LP lớn hơn số mất; cược cần đủ vàng.
+- Sự kiện (`data/journey/events.json`, viết tay, 47 sự kiện): mỗi lựa chọn có `effect`, các trường nằm ở `EventEffect` (`types.ts`).
+  Ngoài thưởng/phạt cũ có: `cost_gold`, `max_lp` (±, không xuống dưới 1000), `lose_cards` (mất lá ngẫu nhiên), `debuff_random`,
+  `cleanse_card` (chọn lá để gỡ debuff), `transform_card` (chọn lá, đổi thành lá ngẫu nhiên theo hướng bộ bài, có modify),
+  `mod_tier` (hạng của modify do `add_mod_*` đưa ra), `env_random` / `harm_random` (ấn ký ngẫu nhiên, không gồm ấn ký `narrow`),
+  `env_choose` (chọn 1 trong 3 ấn ký từ hạng tối thiểu, màn `env_pick` với `source: 'event'`), `env_cleanse`, `env_upgrade`, `env_lose`,
+  `bundle` (gói Fusion/Nghi thức miễn phí) và `chance` (`pct` % thắng, `win`/`lose` là hai hiệu ứng, chỉ gồm hiệu ứng không cần người chơi chọn).
+  Một sự kiện có thể có `requires` (`harm`, `debuff`, `env`, `hurt`) và `from_floor`; chỉ gặp khi run thỏa. Mỗi sự kiện luôn có ít nhất một
+  lựa chọn không bao giờ bị khóa (test kiểm tra với run không có gì). Lựa chọn bị khóa vẫn hiện, ghi lý do (`blocked`).
+  Ấn ký `narrow` (thuộc tính/chủng tộc) chỉ người chơi tự chọn mới có; địch và quà ngẫu nhiên không bốc chúng.
 
 ### Giao diện (bước 7)
 

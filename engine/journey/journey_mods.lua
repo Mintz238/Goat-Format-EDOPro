@@ -604,6 +604,532 @@ J.CARD.blood_blade=function(c,v,acts,desc)
 	c:RegisterEffect(e)
 end
 
+---------------------------------------------------------------- third wave
+--After-resolve bonuses
+local function lose_atk(src,tc,v) --permanent while tc stays face-up
+	local e1=Effect.CreateEffect(src)
+	e1:SetType(EFFECT_TYPE_SINGLE)
+	e1:SetCode(EFFECT_UPDATE_ATTACK)
+	e1:SetValue(v)
+	e1:SetReset(RESET_EVENT+RESETS_STANDARD)
+	tc:RegisterEffect(e1)
+end
+local function my_faceup_monsters(tp)
+	return Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,0,nil)
+end
+local function count(p,loc) return Duel.GetFieldGroupCount(p,loc,0) end
+--Adds up to v random cards of loc that pass filter to tp's hand.
+local function random_to_hand(tp,loc,v,filter,except)
+	local g=Duel.GetMatchingGroup(function(c) return filter(c) and c:IsAbleToHand() end,tp,loc,0,except)
+	if #g==0 then return end
+	local sg=g:RandomSelect(tp,math.min(v,#g))
+	Duel.SendtoHand(sg,nil,REASON_EFFECT)
+	Duel.ConfirmCards(1-tp,sg)
+end
+local function low_monster(c) return c:IsMonster() and c:IsLevelBelow(4) end
+
+J.AFTER.host_heal=function(e,tp,v)
+	local n=count(tp,LOCATION_MZONE)
+	if n>0 then Duel.Recover(tp,v*n,REASON_EFFECT) end
+end
+J.AFTER.host_burn=function(e,tp,v)
+	local n=count(1-tp,LOCATION_MZONE)
+	if n>0 then Duel.Damage(1-tp,v*n,REASON_EFFECT) end
+end
+J.AFTER.hand_burn=function(e,tp,v)
+	local n=count(1-tp,LOCATION_HAND)
+	if n>0 then Duel.Damage(1-tp,v*n,REASON_EFFECT) end
+end
+J.AFTER.fortify=function(e,tp,v)
+	for tc in my_faceup_monsters(tp):Iter() do
+		local e1=Effect.CreateEffect(e:GetHandler())
+		e1:SetType(EFFECT_TYPE_SINGLE)
+		e1:SetCode(EFFECT_UPDATE_DEFENSE)
+		e1:SetValue(v)
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
+		tc:RegisterEffect(e1)
+	end
+end
+J.AFTER.blade_gift=function(e,tp,v)
+	local tc=random_one(tp,my_faceup_monsters(tp))
+	if tc then lose_atk(e:GetHandler(),tc,v) end
+end
+J.AFTER.hex=function(e,tp,v)
+	local tc=random_one(tp,opp_faceup_monsters(tp))
+	if tc then lose_atk(e:GetHandler(),tc,-v) end
+end
+J.AFTER.dread=function(e,tp,v)
+	for tc in opp_faceup_monsters(tp):Iter() do atk_until_eot(e:GetHandler(),tc,-v) end
+end
+J.AFTER.stagger=function(e,tp,v)
+	local tc=random_one(tp,Duel.GetMatchingGroup(function(c) return c:IsPosition(POS_FACEUP_ATTACK) end,tp,0,LOCATION_MZONE,nil))
+	if tc then Duel.ChangePosition(tc,POS_FACEUP_DEFENSE) end
+end
+J.AFTER.recollect=function(e,tp,v)
+	random_to_hand(tp,LOCATION_GRAVE,1,Card.IsSpellTrap,e:GetHandler())
+end
+J.AFTER.summons_call=function(e,tp,v)
+	random_to_hand(tp,LOCATION_DECK,1,low_monster)
+end
+J.AFTER.vanguard=function(e,tp,v)
+	local e1=Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetCode(EFFECT_EXTRA_SUMMON_COUNT)
+	e1:SetTargetRange(LOCATION_HAND+LOCATION_MZONE,0)
+	e1:SetReset(RESET_PHASE+PHASE_END)
+	Duel.RegisterEffect(e1,tp)
+end
+J.AFTER.necro=function(e,tp,v)
+	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
+	local g=Duel.GetMatchingGroup(function(c)
+		return low_monster(c) and c:IsCanBeSpecialSummoned(e,0,tp,false,false,POS_FACEUP_DEFENSE)
+	end,tp,LOCATION_GRAVE,0,nil)
+	if #g==0 then return end
+	Duel.SpecialSummon(g:RandomSelect(tp,1),0,tp,tp,false,false,POS_FACEUP_DEFENSE)
+end
+J.AFTER.siphon=function(e,tp,v)
+	Duel.Damage(1-tp,v,REASON_EFFECT)
+	Duel.Recover(tp,v,REASON_EFFECT)
+end
+J.AFTER.fortune=function(e,tp,v)
+	if Duel.TossCoin(tp,1)==COIN_HEADS then draw(tp,v) end
+end
+J.AFTER.dice_burn=function(e,tp,v)
+	local d=Duel.TossDice(tp,1)
+	Duel.Damage(1-tp,v*d,REASON_EFFECT)
+end
+J.AFTER.disrupt=function(e,tp,v)
+	local g=Duel.GetFieldGroup(tp,0,LOCATION_HAND)
+	if #g==0 then return end
+	Duel.SendtoDeck(g:RandomSelect(tp,1),nil,SEQ_DECKTOP,REASON_EFFECT)
+end
+J.AFTER.void=function(e,tp,v)
+	local g=Duel.GetDecktopGroup(1-tp,math.min(v,count(1-tp,LOCATION_DECK)))
+	if #g==0 then return end
+	Duel.DisableShuffleCheck()
+	Duel.Remove(g,POS_FACEUP,REASON_EFFECT)
+end
+J.AFTER.reclaim=function(e,tp,v)
+	local g=Duel.GetMatchingGroup(Card.IsAbleToDeck,tp,LOCATION_GRAVE,0,e:GetHandler())
+	if #g==0 then return end
+	Duel.SendtoDeck(g:RandomSelect(tp,math.min(v,#g)),nil,SEQ_DECKSHUFFLE,REASON_EFFECT)
+end
+J.AFTER.comeback=function(e,tp,v)
+	if Duel.GetLP(tp)<Duel.GetLP(1-tp) then draw(tp,v) end
+end
+J.AFTER.clamp=function(e,tp,v)
+	if count(1-tp,LOCATION_MZONE)>count(tp,LOCATION_MZONE) then J.AFTER.purge(e,tp,v) end
+end
+J.AFTER.empty_hand=function(e,tp,v)
+	if count(tp,LOCATION_HAND)==0 then draw(tp,v) end
+end
+J.AFTER.chain_enfeeble=function(e,tp,v)
+	if chain2() then J.AFTER.dread(e,tp,v) end
+end
+J.AFTER.chain_salvage=function(e,tp,v)
+	if chain2() then random_to_hand(tp,LOCATION_GRAVE,1,Card.IsMonster) end
+end
+J.AFTER.sap=function(e,tp,v)
+	for tc in my_faceup_monsters(tp):Iter() do atk_until_eot(e:GetHandler(),tc,-v) end
+end
+J.AFTER.tribute_foe=function(e,tp,v)
+	local tc=random_one(tp,opp_faceup_monsters(tp))
+	if tc then atk_until_eot(e:GetHandler(),tc,v) end
+end
+J.AFTER.fade=function(e,tp,v)
+	local c=e:GetHandler()
+	if c:IsRelateToEffect(e) then
+		c:CancelToGrave()
+		if Duel.Remove(c,POS_FACEUP,REASON_EFFECT)==0 then c:CancelToGrave(false) end
+	end
+end
+AFTER_LAST.fade=true
+
+--Monsters: attack that depends on the board
+local function damage_step()
+	local ph=Duel.GetCurrentPhase()
+	return (ph==PHASE_DAMAGE or ph==PHASE_DAMAGE_CAL) and Duel.GetAttacker()~=nil
+end
+--v(c) more ATK while the card is face-up and con(c) holds
+local function atk_while(c,v,con)
+	single(c,EFFECT_UPDATE_ATTACK,v,LOCATION_MZONE,con and function(e) return con(e:GetHandler()) end or nil)
+end
+J.CARD.lone_wolf=function(c,v)
+	atk_while(c,v,function(h) return count(h:GetControler(),LOCATION_MZONE)==1 end)
+end
+J.CARD.pack=function(c,v)
+	atk_while(c,function(e,h) return v*math.max(0,count(h:GetControler(),LOCATION_MZONE)-1) end)
+end
+J.CARD.grave_power=function(c,v)
+	atk_while(c,function(e,h) return v*Duel.GetMatchingGroupCount(Card.IsMonster,h:GetControler(),LOCATION_GRAVE,0,nil) end)
+end
+J.CARD.hand_power=function(c,v)
+	atk_while(c,function(e,h) return v*count(h:GetControler(),LOCATION_HAND) end)
+end
+J.CARD.desperate=function(c,v)
+	atk_while(c,v,function(h) local p=h:GetControler() return Duel.GetLP(p)<Duel.GetLP(1-p) end)
+end
+J.CARD.dominance=function(c,v)
+	atk_while(c,v,function(h) local p=h:GetControler() return Duel.GetLP(p)>Duel.GetLP(1-p) end)
+end
+J.CARD.giant_slayer=function(c,v)
+	atk_while(c,v,function(h)
+		local bc=h:GetBattleTarget()
+		--the base ATK on purpose: asking for the current one would recurse
+		return damage_step() and bc~=nil and bc:IsFaceup() and bc:GetAttack()>h:GetBaseAttack()
+	end)
+end
+J.CARD.hunter=function(c,v)
+	atk_while(c,v,function(h)
+		local d=Duel.GetAttackTarget()
+		return damage_step() and Duel.GetAttacker()==h and d~=nil and d:IsDefensePos()
+	end)
+end
+J.CARD.counter_stance=function(c,v)
+	atk_while(c,v,function(h) return damage_step() and Duel.GetAttackTarget()==h end)
+end
+J.CARD.purity=function(c,v)
+	atk_while(c,v,function(h)
+		return not Duel.IsExistingMatchingCard(function(x) return x:IsFaceup() and x:IsType(TYPE_EFFECT) end,
+			h:GetControler(),LOCATION_MZONE,0,1,nil)
+	end)
+end
+J.CARD.lonely=function(c,v)
+	atk_while(c,-v,function(h) return count(h:GetControler(),LOCATION_MZONE)==1 end)
+end
+J.CARD.hesitant=function(c,v)
+	atk_while(c,-v,function(h) return damage_step() and Duel.GetAttacker()==h end)
+end
+
+--Monsters: battle
+J.CARD.frost=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD)
+	e:SetCode(EFFECT_UPDATE_ATTACK)
+	e:SetRange(LOCATION_MZONE)
+	e:SetTargetRange(LOCATION_MZONE,LOCATION_MZONE)
+	e:SetTarget(function(e,tc) return tc==e:GetHandler():GetBattleTarget() end)
+	e:SetCondition(function() return damage_step() end)
+	e:SetValue(-v)
+	c:RegisterEffect(e)
+end
+--Runs op(c) after a battle this card is part of (no chain).
+local function after_battle(c,op)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
+	e:SetCode(EVENT_BATTLED)
+	e:SetOperation(function(e) op(e:GetHandler()) end)
+	c:RegisterEffect(e)
+end
+local function survived(c) return not c:IsStatus(STATUS_BATTLE_DESTROYED) end
+J.CARD.venom=function(c,v)
+	after_battle(c,function(h)
+		local bc=h:GetBattleTarget()
+		if bc and bc:IsFaceup() and bc:IsRelateToBattle() and survived(bc) then lose_atk(h,bc,-v) end
+	end)
+end
+J.CARD.tempered=function(c,v)
+	after_battle(c,function(h)
+		if h:IsFaceup() and survived(h) then
+			local e1=Effect.CreateEffect(h)
+			e1:SetType(EFFECT_TYPE_SINGLE)
+			e1:SetCode(EFFECT_UPDATE_DEFENSE)
+			e1:SetValue(v)
+			e1:SetReset(RESET_EVENT+RESETS_STANDARD)
+			h:RegisterEffect(e1)
+		end
+	end)
+end
+J.CARD.glass=function(c,v,acts,desc)
+	local e=Effect.CreateEffect(c)
+	if desc then e:SetDescription(desc) end
+	e:SetCategory(CATEGORY_DESTROY)
+	e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)
+	e:SetCode(EVENT_DAMAGE_STEP_END)
+	e:SetCondition(function(e) return e:GetHandler():IsRelateToBattle() end)
+	e:SetOperation(function(e)
+		local h=e:GetHandler()
+		if h:IsRelateToEffect(e) then Duel.Destroy(h,REASON_EFFECT) end
+	end)
+	c:RegisterEffect(e)
+end
+local function gain_atk(c,v)
+	if c:IsFaceup() then lose_atk(c,c,v) end
+end
+J.CARD.battle_hardened=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_BATTLE_DESTROYING},0,function(e)
+		local h=e:GetHandler()
+		if h:IsRelateToEffect(e) then gain_atk(h,v) end
+	end,aux.bdocon)
+end
+J.CARD.growth=function(c,v,acts,desc)
+	my_phase(c,desc,PHASE_STANDBY,LOCATION_MZONE,0,function(e) gain_atk(e:GetHandler(),v) end)
+end
+J.CARD.flame_charge=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_ATTACK_ANNOUNCE},CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end)
+end
+J.CARD.zeal=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_ATTACK_ANNOUNCE},CATEGORY_RECOVER,function(e,tp) Duel.Recover(tp,v,REASON_EFFECT) end)
+end
+local function dealt(e,tp,eg,ep) return ep~=tp end
+local function on_hit(c,desc,cat,op)
+	trigger(c,desc,{EVENT_BATTLE_DAMAGE},cat,op,dealt)
+end
+J.CARD.gnaw=function(c,v,acts,desc)
+	on_hit(c,desc,CATEGORY_DECKDES,function(e,tp) Duel.DiscardDeck(1-tp,v,REASON_EFFECT) end)
+end
+J.CARD.pickpocket=function(c,v,acts,desc)
+	on_hit(c,desc,CATEGORY_HANDES,function(e,tp) J.AFTER.harass(e,tp,1) end)
+end
+J.CARD.plunder=function(c,v,acts,desc)
+	on_hit(c,desc,CATEGORY_DRAW,function(e,tp) draw(tp,1) end)
+end
+J.CARD.sunder=function(c,v,acts,desc)
+	on_hit(c,desc,CATEGORY_DESTROY,function(e,tp) J.AFTER.trapbreaker(e,tp,1) end)
+end
+J.CARD.flank=function(c,v)
+	single(c,EFFECT_DIRECT_ATTACK,nil,nil,function(e) return count(1-e:GetHandlerPlayer(),LOCATION_MZONE)>=2 end)
+end
+J.CARD.overrun=function(c,v)
+	single(c,EFFECT_ATTACK_ALL,1)
+end
+
+--Monsters: protection
+J.CARD.bodyguard=function(c,v)
+	single(c,EFFECT_CANNOT_BE_BATTLE_TARGET,aux.imval1,LOCATION_MZONE,function(e)
+		return count(e:GetHandlerPlayer(),LOCATION_MZONE)>1
+	end)
+end
+J.CARD.veil=function(c,v)
+	single(c,EFFECT_CANNOT_BE_EFFECT_TARGET,aux.tgoval,LOCATION_MZONE)
+end
+J.CARD.spell_ward=function(c,v)
+	single(c,EFFECT_IMMUNE_EFFECT,function(e,te)
+		return te:IsActiveType(TYPE_SPELL) and te:GetOwnerPlayer()~=e:GetHandlerPlayer()
+	end,LOCATION_MZONE)
+end
+
+--Monsters: leaving the field. "You" is the last controller.
+local function was_on_field(e) return e:GetHandler():IsPreviousLocation(LOCATION_ONFIELD) end
+local function owner_of(e) return e:GetHandler():GetPreviousControler() end
+local function on_destroyed(c,desc,cat,op)
+	trigger(c,desc,{EVENT_DESTROYED},cat,function(e) op(e,owner_of(e)) end,was_on_field)
+end
+J.CARD.last_gasp=function(c,v,acts,desc)
+	on_destroyed(c,desc,CATEGORY_DAMAGE,function(e,p) Duel.Damage(1-p,v,REASON_EFFECT) end)
+end
+J.CARD.last_prayer=function(c,v,acts,desc)
+	on_destroyed(c,desc,CATEGORY_RECOVER,function(e,p) Duel.Recover(p,v,REASON_EFFECT) end)
+end
+J.CARD.avenger=function(c,v,acts,desc)
+	on_destroyed(c,desc,CATEGORY_DESTROY,function(e,p)
+		local tc=random_one(p,Duel.GetFieldGroup(p,0,LOCATION_MZONE))
+		if tc then Duel.Destroy(tc,REASON_EFFECT) end
+	end)
+end
+J.CARD.torch=function(c,v,acts,desc)
+	on_destroyed(c,desc,CATEGORY_ATKCHANGE,function(e,p)
+		local tc=random_one(p,my_faceup_monsters(p))
+		if tc then lose_atk(e:GetHandler(),tc,v) end
+	end)
+end
+J.CARD.burden=function(c,v,acts,desc)
+	on_destroyed(c,desc,CATEGORY_HANDES,function(e,p) J.AFTER.fumble(e,p,1) end)
+end
+J.CARD.returner=function(c,v,acts,desc)
+	local e=Effect.CreateEffect(c)
+	if desc then e:SetDescription(desc) end
+	e:SetCategory(CATEGORY_TOHAND)
+	e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)
+	e:SetCode(EVENT_BATTLE_DESTROYED)
+	e:SetCountLimit(1)
+	e:SetCondition(function(e) return e:GetHandler():IsLocation(LOCATION_GRAVE) end)
+	e:SetOperation(function(e)
+		local h=e:GetHandler()
+		if h:IsRelateToEffect(e) then Duel.SendtoHand(h,nil,REASON_EFFECT) end
+	end)
+	c:RegisterEffect(e)
+end
+J.CARD.rally_cry=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_BATTLE_DESTROYED},CATEGORY_TOHAND,function(e)
+		random_to_hand(owner_of(e),LOCATION_DECK,1,low_monster)
+	end)
+end
+
+--Monsters: summons and flips
+J.CARD.scout=function(c,v,acts,desc)
+	trigger(c,desc,SUMMONS,CATEGORY_DRAW,function(e,tp) draw(tp,1) end)
+end
+J.CARD.herald=function(c,v,acts,desc)
+	trigger(c,desc,SUMMONS,CATEGORY_RECOVER,function(e,tp) Duel.Recover(1-tp,v,REASON_EFFECT) end)
+end
+J.CARD.recruit=function(c,v,acts,desc)
+	trigger(c,desc,SUMMONS,CATEGORY_TOHAND,function(e,tp)
+		random_to_hand(tp,LOCATION_DECK,1,function(x) return x:IsType(TYPE_NORMAL) and low_monster(x) end)
+	end)
+end
+local function tributed(e) return e:GetHandler():IsSummonType(SUMMON_TYPE_TRIBUTE) end
+local function on_tribute_summon(c,desc,cat,op)
+	trigger(c,desc,{EVENT_SUMMON_SUCCESS},cat,op,tributed)
+end
+J.CARD.regal=function(c,v,acts,desc)
+	on_tribute_summon(c,desc,CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end)
+end
+J.CARD.descent=function(c,v,acts,desc)
+	on_tribute_summon(c,desc,CATEGORY_DESTROY,function(e,tp)
+		local tc=random_one(tp,Duel.GetFieldGroup(tp,0,LOCATION_ONFIELD))
+		if tc then Duel.Destroy(tc,REASON_EFFECT) end
+	end)
+end
+J.CARD.enthrone=function(c,v,acts,desc)
+	on_tribute_summon(c,desc,CATEGORY_DRAW,function(e,tp) draw(tp,v) end)
+end
+local function on_flip(c,desc,cat,op)
+	trigger(c,desc,{EVENT_FLIP},cat,op)
+end
+J.CARD.flip_burn=function(c,v,acts,desc)
+	on_flip(c,desc,CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end)
+end
+J.CARD.flip_bounce=function(c,v,acts,desc)
+	on_flip(c,desc,CATEGORY_TOHAND,function(e,tp) J.AFTER.sweep(e,tp,1) end)
+end
+J.CARD.flip_salvage=function(c,v,acts,desc)
+	on_flip(c,desc,CATEGORY_TOHAND,function(e,tp) random_to_hand(tp,LOCATION_GRAVE,1,Card.IsSpell) end)
+end
+J.CARD.fusion_heal=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_SPSUMMON_SUCCESS},CATEGORY_RECOVER,function(e,tp) Duel.Recover(tp,v,REASON_EFFECT) end,summoned_as(SUMMON_TYPE_FUSION))
+end
+J.CARD.fusion_ruin=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_SPSUMMON_SUCCESS},CATEGORY_DESTROY,function(e,tp)
+		local tc=random_one(tp,Duel.GetFieldGroup(tp,0,LOCATION_ONFIELD))
+		if tc then Duel.Destroy(tc,REASON_EFFECT) end
+	end,summoned_as(SUMMON_TYPE_FUSION))
+end
+J.CARD.ritual_burst=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_SPSUMMON_SUCCESS},CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end,summoned_as(SUMMON_TYPE_RITUAL))
+end
+J.CARD.ritual_ruin=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_SPSUMMON_SUCCESS},CATEGORY_DESTROY,function(e,tp) J.AFTER.purge(e,tp,1) end,summoned_as(SUMMON_TYPE_RITUAL))
+end
+J.CARD.spirit_flame=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_TO_HAND},CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end,from_field)
+end
+J.CARD.bleeder=function(c,v,acts,desc)
+	my_phase(c,desc,PHASE_STANDBY,LOCATION_MZONE,CATEGORY_DAMAGE,function(e,tp) Duel.Damage(tp,v,REASON_EFFECT) end)
+end
+
+--Cards that stay on the field: their effects only count while they are face-up and active
+local function face_up(e) return e:GetHandler():IsFaceup() end
+--Applies at once (no chain) whenever the event happens.
+local function watch(c,code,op,con)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e:SetCode(code)
+	e:SetRange(ST_RANGE)
+	e:SetCondition(function(e,tp,eg,ep,ev,re,r,rp)
+		return face_up(e) and (not con or con(e,tp,eg,ep,ev,re,r,rp))
+	end)
+	e:SetOperation(op)
+	c:RegisterEffect(e)
+end
+local function opp_summoned(e,tp,eg) return eg:IsExists(Card.IsSummonPlayer,1,nil,1-e:GetHandlerPlayer()) end
+local function burn_opp(v)
+	return function(e) Duel.Damage(1-e:GetHandlerPlayer(),v,REASON_EFFECT) end
+end
+J.CARD.watchtower=function(c,v)
+	watch(c,EVENT_SUMMON_SUCCESS,burn_opp(v),opp_summoned)
+	watch(c,EVENT_FLIP_SUMMON_SUCCESS,burn_opp(v),opp_summoned)
+end
+J.CARD.toll_gate=function(c,v)
+	watch(c,EVENT_SPSUMMON_SUCCESS,burn_opp(v),opp_summoned)
+end
+J.CARD.thorn_field=function(c,v)
+	watch(c,EVENT_ATTACK_ANNOUNCE,burn_opp(v),function(e) return Duel.GetAttacker():IsControler(1-e:GetHandlerPlayer()) end)
+end
+J.CARD.grave_tax=function(c,v)
+	watch(c,EVENT_TO_GRAVE,function(e,tp,eg)
+		local p=1-e:GetHandlerPlayer()
+		local n=eg:FilterCount(function(x) return x:IsMonster() and x:GetOwner()==p end,nil)
+		if n>0 then Duel.Damage(p,v*n,REASON_EFFECT) end
+	end)
+end
+J.CARD.mana_well=function(c,v)
+	watch(c,EVENT_CHAIN_SOLVED,function(e) Duel.Recover(e:GetHandlerPlayer(),v,REASON_EFFECT) end,
+		function(e,tp,eg,ep,ev,re,r,rp)
+			return rp==e:GetHandlerPlayer() and re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_SPELL)
+				and re:GetHandler()~=e:GetHandler()
+		end)
+end
+J.CARD.fertile_land=function(c,v)
+	watch(c,EVENT_SUMMON_SUCCESS,function(e) Duel.Recover(e:GetHandlerPlayer(),v,REASON_EFFECT) end,
+		function(e,tp,eg) return eg:IsExists(Card.IsSummonPlayer,1,nil,e:GetHandlerPlayer()) end)
+end
+J.CARD.war_drum=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD)
+	e:SetCode(EFFECT_UPDATE_ATTACK)
+	e:SetRange(ST_RANGE)
+	e:SetTargetRange(LOCATION_MZONE,0)
+	e:SetTarget(function(e,tc) return tc==Duel.GetAttacker() end)
+	e:SetCondition(function(e) return face_up(e) and damage_step() end)
+	e:SetValue(v)
+	c:RegisterEffect(e)
+end
+J.CARD.rust=function(c,v)
+	aura(c,ST_RANGE,EFFECT_UPDATE_ATTACK,-v,true,false)
+end
+J.CARD.wasteland=function(c,v)
+	aura(c,ST_RANGE,EFFECT_UPDATE_ATTACK,-v,false,true)
+	aura(c,ST_RANGE,EFFECT_UPDATE_DEFENSE,-v,false,true)
+end
+J.CARD.veiled=function(c,v)
+	single(c,EFFECT_CANNOT_BE_EFFECT_TARGET,aux.tgoval,LOCATION_ONFIELD)
+end
+J.CARD.parting_gift=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_LEAVE_FIELD},CATEGORY_DRAW,function(e) draw(owner_of(e),1) end,
+		function(e) return e:GetHandler():IsPreviousPosition(POS_FACEUP) end)
+end
+
+--Equip Spells
+J.CARD.wind_wings=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_EQUIP)
+	e:SetCode(EFFECT_DIRECT_ATTACK)
+	e:SetCondition(function(e)
+		local ec=e:GetHandler():GetEquipTarget()
+		return ec~=nil and ec:IsAttackBelow(v)
+	end)
+	c:RegisterEffect(e)
+end
+J.CARD.charm=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_EQUIP)
+	e:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
+	e:SetCountLimit(1)
+	e:SetValue(function(e,re,r,rp) return (r&REASON_BATTLE)~=0 end)
+	c:RegisterEffect(e)
+end
+J.CARD.war_trophy=function(c,v)
+	watch(c,EVENT_BATTLE_DESTROYING,burn_opp(v),function(e,tp,eg)
+		local ec=e:GetHandler():GetEquipTarget()
+		return ec~=nil and eg:IsContains(ec)
+	end)
+end
+J.CARD.harvest=function(c,v,acts,desc)
+	local e=Effect.CreateEffect(c)
+	if desc then e:SetDescription(desc) end
+	e:SetCategory(CATEGORY_DRAW)
+	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F)
+	e:SetCode(EVENT_BATTLE_DAMAGE)
+	e:SetRange(LOCATION_SZONE)
+	e:SetCondition(function(e,tp,eg,ep)
+		local ec=e:GetHandler():GetEquipTarget()
+		return ec~=nil and ep~=tp and (Duel.GetAttacker()==ec or Duel.GetAttackTarget()==ec)
+	end)
+	e:SetOperation(function(e,tp) draw(tp,1) end)
+	c:RegisterEffect(e)
+end
+
 --Runs base.initial_effect(c) and returns the Activate effects it registered on c.
 local function run_base(c,base)
 	local acts={}

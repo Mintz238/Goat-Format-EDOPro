@@ -1,9 +1,11 @@
 # Journey: kế hoạch Buff môi trường
 
-Ngày lập: 2026-12-11. Trạng thái: **bước 0–4 đã làm xong và thử trên LDPlayer (bản debug); bước 5 chờ chơi thử**.
-Mọi con số là đề xuất ban đầu, sẽ chỉnh sau khi chơi thử.
+Ngày lập: 2026-12-11. Trạng thái: **xong cả bước 0–5, phát hành ở v1.6.0**. Người chơi phản hồi "ổn rồi" sau khi chơi thử, chưa đổi số liệu.
 
 Khác với kế hoạch bên dưới:
+
+- Trong giao diện, "buff môi trường" được gọi là **Ấn ký** (tiếng Anh: Sigil).
+- Hiệu ứng "đầu lượt/cuối lượt" của Ấn ký chạy ở đầu phase (`EVENT_PHASE_START`), không bao giờ bắt người chơi bấm.
 
 - Lá bài thêm/bớt lúc đầu trận (Tiếp tế, Kiệt sức) do C++ xử lý (`player_hand_bonus`, `bot_hand_bonus`), không qua Lua.
 - Mô tả buff trong trận nằm ở panel thẻ bên trái khi không chọn lá nào (chạm thanh LP để hiện lại). Danh sách dài thì tự cuộn.

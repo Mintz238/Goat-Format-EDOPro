@@ -1,0 +1,79 @@
+# Phòng thí nghiệm cân bằng (Balance Lab)
+
+Công cụ cho bot tự đấu hàng loạt để đo sức mạnh của **buff thẻ bài** (modifiers) và **Ấn ký** (buff môi trường).
+Không đụng vào app trên máy: mọi thứ chạy trong `/data/local/tmp` của LDPlayer (x86_64), dùng ocgcore thật và script bài thật.
+
+```
+python tools/journey_sim/build.py                      # một lần, và sau khi sửa sim.cpp
+python tools/journey_sim/balance.py list               # xem các phép thử sẽ chạy
+python tools/journey_sim/balance.py run --n 300        # chạy tất cả (~1 giờ), kết quả cộng dồn giữa các lần chạy
+python tools/journey_sim/balance.py report             # dựng lại báo cáo từ kết quả đã lưu
+```
+
+Kết quả nằm ở `tools/journey_sim/balance_data/`: `report.md` (đọc), `results.csv` (bảng tính), `results_lp…json` (số liệu thô, cộng dồn).
+
+## Cách đo
+
+- **Chơi gương**: hai bên dùng *cùng* một bộ bài mẫu (40 lá từ `templates.json`, hoặc bộ starter) và cùng bot, cùng LP (mặc định 4000).
+- Một bên ("bên được buff") nhận thêm buff:
+  - buff thẻ: gắn lên `--dose` bản bài ngẫu nhiên hợp lệ (mặc định 10 bản ≈ một run giữa chừng; `fits`/`max_level` là bản port của `modFits`/`maxLevelFor` trong `cards.ts`);
+  - Ấn ký: một dòng Ấn ký bậc 0–3 với giá trị trong `environments.json`.
+- Bên được buff và người đi trước luân phiên theo từng ván; bộ bài luân phiên trong "panel" 8 bộ. Seed + thứ tự bài xáo giống nhau giữa các phép thử cùng số thứ tự ván.
+- Chỉ số chính: **Δ thắng** = tỉ lệ thắng của bên được buff − 50% (hòa tính nửa). Phụ: **biên LP** cuối ván (chuẩn hóa theo LP đầu).
+- **Thước đo chuẩn**: cùng phép thử với `+X ATK` (mod `power`) và Ấn ký Fervor (B05) ở nhiều giá trị. Cột "Tương đương ATK" của báo cáo nội suy Δ của mỗi buff trên đường chuẩn này, nên so được buff khác loại (hồi LP vs +ATK…).
+- Buff **hẹp** (Ấn ký theo hệ/chủng tộc B34–B46) chỉ thử trên các bộ bài có ≥ 30% quái hợp; Ấn ký **signature** chơi một nửa số ván trên bộ bài của chính kẻ địch sở hữu.
+- Báo cáo so mỗi buff với trung vị các buff cùng hạng (C/B/A/S hoặc bậc Ấn ký) và tổng hợp theo loại hiệu ứng (ATK, hồi LP, sát thương, rút bài, …).
+
+## Bot
+
+`sim.cpp` chế độ `mode bot`: heuristic đơn giản, hai bên giống hệt nhau.
+Triệu hồi quái mạnh nhất (hiến tế quái yếu nhất), úp quái yếu, dùng Phép trước, úp Bẫy, lật quái Flip, tấn công khi thắng được (hoặc đánh trực tiếp), chỉ chain bẫy/hiệu ứng với xác suất.
+Nó **không** chơi combo và không phải WindBot, nên chỉ dùng để so sánh *tương đối*, không dự đoán tỉ lệ thắng thật.
+
+Gỡ lỗi bot: thêm dòng `trace 1` vào scenario, sim in `TR …` mô tả từng lựa chọn.
+
+## Sim
+
+`sim.cpp` đọc scenario có nhiều ván (ngăn bằng `---`, dòng đầu `batch`); dòng `variant`/`rulecard`/`row` sinh script và dòng database ngay trong bộ nhớ, nên không cần ghi file từng ván.
+`batch.py` chia ván cho 4 tiến trình trên emulator (`GOAT_SIM_SHARDS`), có watchdog 60 giây/ván; ván treo được đánh dấu và phần còn lại chạy lại.
+Các test cũ (`tests_mods.py`, `tests_env.py`, `fuzz.py`) vẫn chạy bình thường.
+
+## Hạn chế cần nhớ
+
+- Sai số chuẩn mỗi phép thử ≈ 50/√n % (n = 300 → ~2,9%). Buff nhỏ hơn ~6% không phân biệt được với nhiễu ở n = 300; hãy tăng `--n` (cộng dồn) hoặc dùng `--only id1,id2` để dồn ván cho vài buff.
+- Giả định LP 4000 hai bên; thử `--lp 8000` cho các trận dài hơn (kết quả lưu ở file riêng theo LP và liều).
+- Một số bài chưa được bot dùng đúng (bot không biết hiệu ứng riêng của từng lá), nên buff phụ thuộc vào lá đó có thể bị đánh giá thấp.
+
+## Bot không đánh giá được
+
+Các buff sau đo ra ≈0 vì bot không biết tận dụng, **không** phải vì yếu, nên không dùng số đo để bỏ chúng:
+đánh 2 lần / đánh hết / xuyên giáp / đánh trực tiếp, cộng ATK lúc tấn công (bot chỉ tấn công khi đã thắng được),
+bảo vệ / miễn nhiễm / không bị chọn, hiệu ứng chỉ chạy ở mắt xích 2+, kích hoạt khi Fusion/Nghi thức/Lật/hiến tế
+(bot hiếm khi triệu hồi quái cấp 5+), và rút bài.
+
+## Lượt cân bằng 1 (2026-12-12)
+
+Dựa trên ~1000–1200 ván mỗi mục (sai số ±1,4–1,6%). Mức mục tiêu Δ thắng theo hạng buff thẻ: C +3–6%, B +5–9%,
+A +8–13%, S +11–18%; Ấn ký theo bậc: +3–7%, +6–10%, +9–14%, +13–19% (Ấn ký hẹp theo hệ/loài ×1,25).
+
+- Buff thẻ: bảng `BALANCE_REMOVE` / `BALANCE_VALUES` trong `tools/build_journey_data.py` (162 → 134 buff, 30 → 26 debuff).
+  Bỏ: buff chỉ cộng DEF, đưa bài xuống Mộ / loại bỏ / trộn lại, hồi LP hoặc gây sát thương khi đã đánh trúng
+  ("thắng rồi mới có lợi"), ATK quá nhỏ, và debuff không gây hại. Không mục nào bị bỏ đạt +3%.
+  Giảm mạnh nhóm sát thương / hồi LP gắn trên Phép-Bẫy; tăng các buff ATK có điều kiện.
+- Ấn ký: sửa thẳng `values` trong `data/journey/environments.json`. B06 và H11 (chỉ tác động DEF) có `"retired": true`:
+  không còn được rút ra, nhưng run đang có chúng vẫn chạy.
+- Save cũ: `sanitizeRun` (run.ts) bỏ các buff không còn tồn tại khỏi run đang chơi dở.
+- B11 Hút máu: sửa lỗi Lua `recursive event trigger` (điều kiện chuyển vào `condition` như B16).
+
+Kết quả kiểm chứng giá trị mới nằm ở `results_lp4000_dose10_pass1*.json` (file riêng, vì kết quả được cộng dồn theo
+id + bậc chứ không theo giá trị).
+
+### Vòng 2–3 (2026-12-12, n=1200)
+
+- Ấn ký chỉnh thêm: B08 [500,900,1600,2500], B09 t3 2200, B25 t3 320, B28 [400,700,1100,1700], B37 [25,50,100,200], B43 t3 2000, H03 [25,45,70,100].
+- B08/B28 bão hòa (tăng giá trị gần như không tăng Δ) → chấp nhận dưới ngưỡng ở bậc 3–4.
+- B37: +25 công đã ~+12.7% vì phá thế hoà 1800/1900 ATK trong deck THỦY của bot → chấp nhận cao ở bậc 1.
+- tithe: Δ gần như không phụ thuộc giá trị (50→+9.0, 75→+10.9) → đổi bậc thành B/A thay vì hạ giá trị.
+- Nhóm lõi tăng/giảm công tạm thời (dread, morale, hex, growth, lone_wolf, hand_power): Δ phẳng theo giá trị → bot không tận dụng được, giữ giá trị hiện tại, không tăng thêm (tránh quá mạnh khi người chơi dùng).
+- pack [250,400,750] vào ngưỡng.
+- Kiểm tra: fuzz 300/300 không lỗi; tests_env 57/57; trận Hành Trình thử trên APK debug không lỗi Lua.

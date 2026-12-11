@@ -384,6 +384,19 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 			case BUTTON_CMD_RESET: {
 				mainGame->wCmdMenu->setVisible(false);
 				ShowCancelOrFinishButton(0);
+				// Goat Pro: "Resolve" tapped on the card itself rather than on the field centre.
+				if(!list_command && mainGame->dInfo.curMsg == MSG_SELECT_CHAIN
+				   && clicked_card && clicked_card->cmdFlag == COMMAND_OPERATION) {
+					for(size_t i = 0; i < activatable_cards.size(); ++i) {
+						if(activatable_cards[i] == clicked_card && activatable_descs[i].second == EFFECT_CLIENT_MODE_RESOLVE) {
+							DuelClient::SetResponseI(static_cast<int>(i));
+							ClearChainSelect();
+							DuelClient::SendResponse();
+							break;
+						}
+					}
+					break;
+				}
 				if(!list_command) {
 					int index = -1;
 					select_options.clear();
@@ -457,6 +470,9 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						mainGame->wCardSelect->setText(gDataManager->GetSysString(568).data());
 						list_command = COMMAND_OPERATION;
 					}
+					if(mainGame->dInfo.curMsg == MSG_SELECT_CHAIN && chain_forced)
+						mainGame->wCardSelect->setText(CampaignMode::GetLanguage() == "en"
+							? L"Red frame: mandatory" : L"Viền đỏ: bắt buộc kích hoạt");
 					std::sort(selectable_cards.begin(), selectable_cards.end(), ClientCard::client_card_sort);
 					ShowSelectCard(true, true);
 				}
@@ -1982,6 +1998,10 @@ bool ClientField::OnCommonEvent(const irr::SEvent& event, bool& stopPropagation)
 			case CHECKBOX_ENABLE_SOUND: {
 				gGameConfig->enablesound = static_cast<irr::gui::IGUICheckBox*>(event.GUIEvent.Caller)->isChecked();
 				gSoundManager->EnableSounds(gGameConfig->enablesound);
+				return true;
+			}
+			case CHECKBOX_AUTO_STANDBY: {
+				gGameConfig->auto_standby = static_cast<irr::gui::IGUICheckBox*>(event.GUIEvent.Caller)->isChecked();
 				return true;
 			}
 			case CHECKBOX_QUICK_ANIMATION: {

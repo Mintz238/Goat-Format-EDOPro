@@ -72,6 +72,7 @@ bool CampaignMode::InitFromCli(const args_t& args) {
 		g_cfg.replay_dir = Utils::ToPathString(j.value("replay_dir", ""));
 		g_cfg.result_out = Utils::ToPathString(j.value("result_out", ""));
 		g_cfg.auto_save_replay = j.value("auto_save_replay", true);
+		g_cfg.auto_standby = j.value("auto_standby", false);
 		g_cfg.port = static_cast<uint16_t>(j.value("port", 17911));
 		g_cfg.player_lp = j.value("player_lp", 0);
 		g_cfg.bot_lp = j.value("bot_lp", 0);
@@ -124,6 +125,8 @@ bool CampaignMode::StartCampaignDuel() {
 
 	gGameConfig->nickname = BufferIO::DecodeUTF8(g_cfg.player_name);
 	gGameConfig->gamename = L"GoatPro";
+	// the lobby's setting; the in-duel checkboxes are created after this and read it
+	gGameConfig->auto_standby = g_cfg.auto_standby;
 	gGameConfig->serverport = epro::to_wstring(g_cfg.port);
 	mainGame->ebNickName->setText(gGameConfig->nickname.data());
 
@@ -306,7 +309,9 @@ void CampaignMode::WriteResult(const std::string& reason) {
 		{"traps_activated", g_tel.traps_activated},
 		{"monsters_destroyed", g_tel.monsters_destroyed},
 		{"cards_drawn", g_tel.cards_drawn},
-		{"replay_file", g_tel.saved_replay_path}
+		{"replay_file", g_tel.saved_replay_path},
+		// the player may have toggled it from the pause menu: the lobby keeps the new value
+		{"auto_standby", static_cast<bool>(gGameConfig->auto_standby)}
 	};
 
 	auto out_path = Utils::ToUTF8IfNeeded(g_cfg.result_out);

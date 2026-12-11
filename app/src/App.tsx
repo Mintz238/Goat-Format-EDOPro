@@ -59,6 +59,7 @@ import {
   loadRun as loadJourneyRun,
   markDuelStarted as markJourneyDuelStarted,
   resolvePendingDuel as resolvePendingJourneyDuel,
+  sanitizeRun as sanitizeJourneyRun,
 } from './journey/run';
 
 export const App: React.FC = () => {
@@ -96,7 +97,11 @@ export const App: React.FC = () => {
       const migratedProfs = await Promise.all(
         profs.map(async (p) => {
           if (!p) return null;
-          const m = migrateProfileToV2(p);
+          let m = migrateProfileToV2(p);
+          // Auto-resolve Standby became ON by default: turn it on once for existing profiles
+          if (!m.settings.autoStandbyDefaulted) {
+            m = { ...m, settings: { ...m.settings, autoStandby: true, autoStandbyDefaulted: true } };
+          }
           if (m !== p) {
             await window.goatAPI.saveProfile(m.slot, m);
           }
@@ -223,6 +228,11 @@ export const App: React.FC = () => {
   const openProfile = async (prof0: ProfileData) => {
     let prof = prof0;
     if (prof.journey?.run && !loadJourneyRun(prof.journey.run)) prof = { ...prof, journey: { ...prof.journey, run: null } };
+    // a balance update may have removed mods that the saved run still carries
+    if (prof.journey?.run && journeyData) {
+      const clean = sanitizeJourneyRun(prof.journey.run, journeyData);
+      if (clean !== prof.journey.run) prof = { ...prof, journey: { ...prof.journey, run: clean } };
+    }
     const run = prof.journey?.run;
     if (run?.pendingDuel && journeyData) {
       const result = run.pendingDuelId
@@ -260,11 +270,16 @@ export const App: React.FC = () => {
       setDuelBusy(true);
       if (character) setLaunchingDuel({ character, deckName: lang === 'vi' ? 'Hành Trình' : 'Journey', matchMode: false });
       audio.pauseBgm();
-      const result = await window.goatAPI.launchDuel({ ...payload, duelId });
+      const result = await window.goatAPI.launchDuel({ ...payload, duelId, autoStandby: activeProfile.settings.autoStandby ?? true });
       const after = isLaunchFailure(result)
         ? cancelJourneyDuelStart(started)
         : applyJourneyDuelResult(started, journeyData, result);
-      prof = await saveProfileNow({ ...prof, journey: commitJourneyRun(prof.journey, after) });
+      prof = await saveProfileNow({
+        ...prof,
+        journey: commitJourneyRun(prof.journey, after),
+        // the box may have been toggled from the pause menu during the duel
+        settings: { ...prof.settings, autoStandby: result.auto_standby ?? prof.settings.autoStandby },
+      });
       if (!isLaunchFailure(result)) audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
     } finally {
       duelLock.current = false;
@@ -316,6 +331,8 @@ export const App: React.FC = () => {
         bgmVolume: 0.45,
         duelMat: 'classic_stone',
         autoSaveReplay: true,
+        autoStandby: true,
+        autoStandbyDefaulted: true,
         autoCheckUpdate: true,
         gyroFoil: false,
         aspectRatio: 'auto',
@@ -410,6 +427,7 @@ export const App: React.FC = () => {
         allowForbidden: activeProfile.settings.allowForbidden,
         duelMat: resolvedMat,
         autoSaveReplay: activeProfile.settings.autoSaveReplay ?? true,
+        autoStandby: activeProfile.settings.autoStandby ?? true,
       });
 
       const isWin = result.winner === 'player';
@@ -506,6 +524,7 @@ export const App: React.FC = () => {
           dp: p.dp + dpEarned + milestoneBonusDp,
           rank: nextRank,
           rp: nextRp,
+          settings: { ...p.settings, autoStandby: result.auto_standby ?? p.settings.autoStandby },
           progressionVersion: PROGRESSION_VERSION,
           claimedRankMilestones: nextClaimedMilestones,
           characterCampaignTier: nextCampTier,

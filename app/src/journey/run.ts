@@ -5,6 +5,7 @@
 import type {
   EnemyPlan,
   EnvInst,
+  EventDef,
   EventEffect,
   EventOutcome,
   FightKind,
@@ -14,6 +15,7 @@ import type {
   JourneyRun,
   Lang,
   MapNode,
+  ModInst,
   ModOffer,
   RewardSource,
   RunCard,
@@ -23,11 +25,11 @@ import type {
 import { RUN_VERSION } from './types.ts';
 import { makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
-import { canAddMod, cardOf, cardView, cloneCard, isExtraDeck, modOffers, duelModLine, modValue, rollDebuff, variantKey } from './cards.ts';
+import { canAddMod, cardOf, cardView, cloneCard, hasDebuff, isDebuff, isExtraDeck, modOffers, duelModLine, modValue, rollDebuff, variantKey } from './cards.ts';
 import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
 import { assignFoes, planEnemy, enemyDef, refreshFoes } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
-import { harmIds, handBonus, poolIds, ratesOn, rollEnvs, rollEnvTier, ruleCards } from './env.ts';
+import { broadPoolIds, envDef, harmIds, handBonus, poolIds, ratesOn, rollEnvs, rollEnvTier, ruleCards } from './env.ts';
 import { ruleId } from './cards.ts';
 
 export const VARIANT_BASE = 1_900_000_000;
@@ -170,6 +172,62 @@ export function loadRun(run: JourneyRun | null | undefined): JourneyRun | null {
   return run && run.version === RUN_VERSION ? run : null;
 }
 
+/**
+ * Makes a saved run fit the current data after a balance update: mods that were removed are dropped
+ * (from deck cards, enemy decks and pending offers) and levels that no longer exist are clamped.
+ * Returns the same object when nothing had to change.
+ */
+export function sanitizeRun(run: JourneyRun, data: JourneyData): JourneyRun {
+  let changed = false;
+  const fixInst = (m: ModInst): ModInst | null => {
+    const def = data.mods.get(m.id);
+    if (!def) return null;
+    const lv = Math.max(0, Math.min(def.levels.length - 1, m.lv));
+    return lv === m.lv ? m : { ...m, lv };
+  };
+  const walk = (v: unknown): unknown => {
+    if (Array.isArray(v)) {
+      let out: unknown[] | null = null;
+      v.forEach((item, i) => {
+        // a ModOffer whose mod is gone cannot be offered any more
+        const offer = item as { mod?: ModInst; result?: unknown } | null;
+        if (offer && typeof offer === 'object' && offer.mod && 'result' in offer && !data.mods.has(offer.mod.id)) {
+          out = out ?? v.slice(0, i);
+          return;
+        }
+        const w = walk(item);
+        if (w !== item && !out) out = v.slice(0, i);
+        if (out) out.push(w);
+      });
+      if (out) changed = true;
+      return out ?? v;
+    }
+    if (!v || typeof v !== 'object') return v;
+    const o = v as Record<string, unknown>;
+    let copy: Record<string, unknown> | null = null;
+    for (const k of Object.keys(o)) {
+      let w: unknown;
+      if (k === 'mods' && typeof o.base === 'number' && Array.isArray(o.mods)) {
+        const mods = (o.mods as ModInst[]).map(fixInst).filter((m): m is ModInst => !!m);
+        const same = mods.length === o.mods.length && mods.every((m, i) => m === (o.mods as ModInst[])[i]);
+        w = same ? o.mods : mods;
+      } else if (k === 'mod' && o.mod && typeof o.mod === 'object' && 'lv' in (o.mod as object)) {
+        w = fixInst(o.mod as ModInst) ?? o.mod;
+      } else {
+        w = walk(o[k]);
+      }
+      if (w !== o[k]) {
+        copy = copy ?? { ...o };
+        copy[k] = w;
+      }
+    }
+    if (copy) changed = true;
+    return copy ?? v;
+  };
+  const next = walk(run) as JourneyRun;
+  return changed ? next : run;
+}
+
 export function availableNodes(run: JourneyRun): MapNode[] {
   return run.screen.type === 'map' ? nextChoices(run.map, run.at) : [];
 }
@@ -210,8 +268,9 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
           run.screen = { type: 'altar', nodeId: node.id, curse: rollCurse(data, node.floor, rng) };
           break;
         }
-        const fresh = data.events.filter((e) => !run.usedEvents.includes(e.id));
-        const ev = rng.pick(fresh.length ? fresh : data.events);
+        const fits = data.events.filter((e) => eventFits(run, data, e, node.floor));
+        const fresh = fits.filter((e) => !run.usedEvents.includes(e.id));
+        const ev = rng.pick(fresh.length ? fresh : fits);
         run.usedEvents.push(ev.id);
         run.screen = { type: 'event', nodeId: node.id, eventId: ev.id, choice: null, pick: null, outcome: null };
         break;
@@ -255,7 +314,7 @@ function rollCurse(data: JourneyData, floor: number, rng: Rng): { buff: EnvInst;
 }
 
 /** "Choose 1 of 3" buffs of at least `minTier`. */
-function envPick(data: JourneyData, run: JourneyRun, rng: Rng, nodeId: string, source: 'elite' | 'altar', minTier: number): RunScreen {
+function envPick(data: JourneyData, run: JourneyRun, rng: Rng, nodeId: string, source: 'elite' | 'altar' | 'event', minTier: number): RunScreen {
   const rates = ratesOn(data.env.rates.reward, floorOf(run, nodeId));
   return { type: 'env_pick', nodeId, source, offers: rollEnvs(poolIds(data), data.env.altar.choices, rates, rng, minTier) };
 }
@@ -676,17 +735,174 @@ export function buyBundle(src: JourneyRun, data: JourneyData, index: number): Jo
 
 // ---------------------------------------------------------------- events
 
+/** Events never push the max LP below this. */
+const MIN_MAX_LP = 1000;
+
+const kindOf = (data: JourneyData, e: EnvInst) => envDef(data, e.id).kind;
+const upgradable = (data: JourneyData, e: EnvInst) => kindOf(data, e) === 'pool' && e.tier < data.env.tiers.length - 1;
+
+/** Whether the run can meet this event on this floor. */
+export function eventFits(run: JourneyRun, data: JourneyData, ev: EventDef, floor: number): boolean {
+  if (floor < (ev.from_floor ?? 1)) return false;
+  switch (ev.requires) {
+    case 'harm':
+      return run.env.some((e) => kindOf(data, e) === 'harm');
+    case 'debuff':
+      return run.deck.some((c) => hasDebuff(data, c));
+    case 'env':
+      return run.env.some((e) => kindOf(data, e) === 'pool');
+    case 'hurt':
+      return run.lp * 100 < run.maxLp * 60;
+    default:
+      return true;
+  }
+}
+
 /** Why a choice cannot be taken now, or null when it can. */
 export function eventChoiceBlocked(run: JourneyRun, data: JourneyData, effect: EventEffect): string | null {
   if (effect.lose_pct && run.lp <= lpShare(run, effect.lose_pct)) return 'lp';
-  if (effect.coin && run.gold < effect.coin.cost_gold) return 'gold';
-  if (effect.remove_card && mainCount(data, run.deck) - effect.remove_card < MIN_MAIN_DECK) return 'deck';
+  const cost = (effect.cost_gold ?? 0) + (effect.coin?.cost_gold ?? 0);
+  if (cost > run.gold) return 'gold';
+  if (effect.max_lp && effect.max_lp < 0 && run.maxLp + effect.max_lp < MIN_MAX_LP) return 'maxlp';
+  const lost = (effect.remove_card ?? 0) + (effect.lose_cards ?? 0);
+  if (lost && mainCount(data, run.deck) - lost < MIN_MAIN_DECK) return 'deck';
   if ((effect.add_mod_choose || effect.add_mod_random) && !run.deck.some((c) => canAddMod(data, c))) return 'mod';
+  if (effect.cleanse_card && !run.deck.some((c) => hasDebuff(data, c))) return 'debuff';
+  if (effect.env_cleanse && !run.env.some((e) => kindOf(data, e) === 'harm')) return 'harm';
+  if (effect.env_upgrade && !run.env.some((e) => upgradable(data, e))) return 'env';
+  if (effect.env_lose && !run.env.some((e) => kindOf(data, e) === 'pool')) return 'env';
+  // a gamble is offered only when the run can bear either result
+  if (effect.chance) return eventChoiceBlocked(run, data, effect.chance.win) ?? eventChoiceBlocked(run, data, effect.chance.lose);
   return null;
 }
 
 function emptyOutcome(): EventOutcome {
   return { goldDelta: 0, lpDelta: 0, cardsAdded: [], cardsRemoved: [], modded: [] };
+}
+
+/** Removes up to `count` random owned buffs that match; returns them. */
+function takeEnvs(run: JourneyRun, count: number, rng: Rng, match: (e: EnvInst) => boolean): EnvInst[] {
+  const taken: EnvInst[] = [];
+  for (let n = 0; n < count; n++) {
+    const found = run.env.map((e, i) => (match(e) ? i : -1)).filter((i) => i >= 0);
+    if (!found.length) break;
+    taken.push(...run.env.splice(rng.pick(found), 1));
+  }
+  return taken;
+}
+
+/** Every part of an effect that needs no answer from the player. */
+function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: EventEffect, out: EventOutcome, floor: number) {
+  if (effect.cost_gold) run.gold -= effect.cost_gold;
+  if (effect.lose_pct) run.lp = Math.max(1, run.lp - lpShare(run, effect.lose_pct));
+  if (effect.max_lp) {
+    const before = run.maxLp;
+    if (effect.max_lp > 0) raiseMaxLp(run, effect.max_lp);
+    else {
+      run.maxLp = Math.max(MIN_MAX_LP, run.maxLp + effect.max_lp);
+      run.lp = Math.min(run.lp, run.maxLp);
+    }
+    out.maxLpDelta = (out.maxLpDelta ?? 0) + run.maxLp - before;
+  }
+  if (effect.heal_pct) heal(run, lpShare(run, effect.heal_pct));
+  // with a removal the gold is paid for the cards, once they are handed over
+  if (effect.gain_gold && !effect.remove_card) run.gold += effect.gain_gold;
+  if (effect.coin) {
+    run.gold -= effect.coin.cost_gold;
+    const win = rng.next() < 0.5;
+    if (win) run.gold += effect.coin.win_gold;
+    out.coin = win ? 'win' : 'lose';
+  }
+
+  if (effect.lose_cards) {
+    for (let i = 0; i < effect.lose_cards; i++) {
+      const index = rng.int(0, run.deck.length - 1);
+      if (mainCount(data, run.deck.filter((_, k) => k !== index)) < MIN_MAIN_DECK) break;
+      out.cardsRemoved.push(...removeCards(data, run, [index]));
+    }
+  }
+  if (effect.bundle) {
+    const list = effect.bundle === 'fusion' ? data.bundles.fusion : data.bundles.ritual;
+    const cards = bundleCards(data, { kind: effect.bundle, id: rng.pick(list).id });
+    addCards(run, cards);
+    out.cardsAdded.push(...cards.map(cloneCard));
+  }
+  if (effect.random_card) {
+    for (let i = 0; i < effect.random_card; i++) {
+      const card = randomThemedCard(data, run.deck, run.picks, rng);
+      if (!card) continue;
+      const copies = Array.from({ length: data.economy.copies_per_pick }, () => card);
+      addCards(run, copies);
+      out.cardsAdded.push(...copies.map(cloneCard));
+    }
+  }
+  if (effect.add_mod_random) {
+    for (let i = 0; i < effect.add_mod_random; i++) {
+      const [offer] = eventModOffers(data, run.deck, rng, effect, 1);
+      if (!offer) break;
+      out.modded.push(applyModOffer(run, offer));
+    }
+  }
+  if (effect.cursed_card) {
+    for (let i = 0; i < effect.cursed_card; i++) {
+      // an on-theme card without its reward buff, carrying one debuff instead
+      for (let tries = 0; tries < 10; tries++) {
+        const themed = randomThemedCard(data, run.deck, run.picks, rng);
+        if (!themed) break;
+        const debuff = rollDebuff(data, { base: themed.base, mods: [] }, rng);
+        if (!debuff) continue;
+        const card = { base: themed.base, mods: [debuff] };
+        addCards(run, [card]);
+        out.cardsAdded.push(cloneCard(card));
+        break;
+      }
+    }
+  }
+  if (effect.debuff_random) {
+    let left = effect.debuff_random;
+    // cards without a debuff first
+    const order = rng.shuffle(run.deck.map((_, i) => i)).sort((a, b) => Number(hasDebuff(data, run.deck[a])) - Number(hasDebuff(data, run.deck[b])));
+    for (const i of order) {
+      if (left <= 0) break;
+      const debuff = rollDebuff(data, run.deck[i], rng);
+      if (!debuff) continue;
+      run.deck[i] = { base: run.deck[i].base, mods: [...run.deck[i].mods, debuff] };
+      out.modded.push(cloneCard(run.deck[i]));
+      left--;
+    }
+  }
+
+  if (effect.env_cleanse) (out.envRemoved ??= []).push(...takeEnvs(run, effect.env_cleanse, rng, (e) => kindOf(data, e) === 'harm'));
+  if (effect.env_lose) (out.envRemoved ??= []).push(...takeEnvs(run, effect.env_lose, rng, (e) => kindOf(data, e) === 'pool'));
+  if (effect.env_upgrade) {
+    for (let n = 0; n < effect.env_upgrade; n++) {
+      const found = run.env.map((e, i) => (upgradable(data, e) ? i : -1)).filter((i) => i >= 0);
+      if (!found.length) break;
+      const i = rng.pick(found);
+      run.env[i] = { id: run.env[i].id, tier: run.env[i].tier + 1 };
+      (out.envUpgraded ??= []).push({ ...run.env[i] });
+    }
+  }
+  const gain = (ids: string[], count: number) => {
+    const rolled = rollEnvs(ids, count, ratesOn(data.env.rates.reward, floor), rng);
+    run.env.push(...rolled);
+    (out.envAdded ??= []).push(...rolled.map((e) => ({ ...e })));
+  };
+  if (effect.env_random) gain(broadPoolIds(data), effect.env_random);
+  if (effect.harm_random) gain(harmIds(data), effect.harm_random);
+
+  if (effect.chance) {
+    const win = rng.next() * 100 < effect.chance.pct;
+    out.chance = win ? 'win' : 'lose';
+    applyInstant(data, run, rng, win ? effect.chance.win : effect.chance.lose, out, floor);
+  }
+}
+
+/** Mod offers of an event: of one tier when the effect names it. */
+function eventModOffers(data: JourneyData, deck: RunCard[], rng: Rng, effect: EventEffect, count = data.economy.mod_offers.count): ModOffer[] {
+  if (!effect.mod_tier) return rollModOffers(data, deck, rng, count);
+  const rates: Record<Tier, number> = { C: 0, B: 0, A: 0, S: 0, [effect.mod_tier]: 1 };
+  return modOffers(data, deck, count, rates, rng);
 }
 
 export function eventChoose(src: JourneyRun, data: JourneyData, choice: number): JourneyRun {
@@ -700,52 +916,15 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
   const out = emptyOutcome();
   const lp0 = run.lp;
   const gold0 = run.gold;
+  const floor = floorOf(run, s.nodeId);
 
-  if (effect.lose_pct) run.lp = Math.max(1, run.lp - lpShare(run, effect.lose_pct));
-  if (effect.heal_pct) heal(run, lpShare(run, effect.heal_pct));
-  if (effect.gain_gold && !effect.remove_card) run.gold += effect.gain_gold;
   withRng(run, (rng) => {
-    if (effect.coin) {
-      run.gold -= effect.coin.cost_gold;
-      const win = rng.next() < 0.5;
-      if (win) run.gold += effect.coin.win_gold;
-      out.coin = win ? 'win' : 'lose';
-    }
-    if (effect.random_card) {
-      for (let i = 0; i < effect.random_card; i++) {
-        const card = randomThemedCard(data, run.deck, run.picks, rng);
-        if (!card) continue;
-        const copies = Array.from({ length: data.economy.copies_per_pick }, () => card);
-        addCards(run, copies);
-        out.cardsAdded.push(...copies.map(cloneCard));
-      }
-    }
-    if (effect.add_mod_random) {
-      for (let i = 0; i < effect.add_mod_random; i++) {
-        const [offer] = rollModOffers(data, run.deck, rng, 1);
-        if (!offer) break;
-        out.modded.push(applyModOffer(run, offer));
-      }
-    }
+    applyInstant(data, run, rng, effect, out, floor);
     if (effect.add_mod_choose) {
-      const offers = rollModOffers(data, run.deck, rng);
+      const offers = eventModOffers(data, run.deck, rng, effect);
       if (offers.length) s.pick = { action: 'add_mod', count: 1, offers };
     }
-    if (effect.cursed_card) {
-      for (let i = 0; i < effect.cursed_card; i++) {
-        // an on-theme card without its reward buff, carrying one debuff instead
-        for (let tries = 0; tries < 10; tries++) {
-          const themed = randomThemedCard(data, run.deck, run.picks, rng);
-          if (!themed) break;
-          const debuff = rollDebuff(data, { base: themed.base, mods: [] }, rng);
-          if (!debuff) continue;
-          const card = { base: themed.base, mods: [debuff] };
-          addCards(run, [card]);
-          out.cardsAdded.push(cloneCard(card));
-          break;
-        }
-      }
-    }
+    // these two replace the event screen with a "choose one" screen
     if (effect.reward_tier) {
       run.screen = {
         type: 'reward',
@@ -753,19 +932,26 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
         source: 'event',
         offers: rewardOffers(data, run.deck, run.picks, 'event', rng, effect.reward_tier as Tier),
       };
+    } else if (effect.env_choose !== undefined) {
+      run.screen = envPick(data, run, rng, s.nodeId, 'event', effect.env_choose);
     }
   });
   out.lpDelta = run.lp - lp0;
   out.goldDelta = run.gold - gold0;
-  if (run.screen.type === 'reward') return run; // the event continues as a reward choice
+  if (run.screen.type !== 'event') return run;
 
   if (effect.duplicate_card) s.pick = { action: 'duplicate', count: effect.duplicate_card };
   else if (effect.remove_card) s.pick = { action: 'remove', count: effect.remove_card };
+  else if (effect.transform_card) s.pick = { action: 'transform', count: Math.min(effect.transform_card, run.deck.length) };
+  else if (effect.cleanse_card) {
+    const debuffed = run.deck.filter((c) => hasDebuff(data, c)).length;
+    s.pick = { action: 'cleanse', count: Math.min(effect.cleanse_card, debuffed) };
+  }
   s.outcome = out;
   return run;
 }
 
-/** Answer the event's card choice (duplicate / remove): `cards` are deck indices, exactly pick.count of them. */
+/** Answer the event's card choice (every action but add_mod): `cards` are deck indices, exactly pick.count of them. */
 export function eventPick(src: JourneyRun, data: JourneyData, cards: number[]): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'event');
@@ -775,8 +961,9 @@ export function eventPick(src: JourneyRun, data: JourneyData, cards: number[]): 
   const effect = ev.choices[s.choice!].effect;
   if (cards.length !== pick.count || new Set(cards).size !== cards.length) fail(`choose exactly ${pick.count} different cards`);
   const out = s.outcome ?? emptyOutcome();
+  const at = (i: number) => run.deck[i] ?? fail(`no card ${i}`);
   if (pick.action === 'duplicate') {
-    const copies = cards.map((i) => cloneCard(run.deck[i] ?? fail(`no card ${i}`)));
+    const copies = cards.map((i) => cloneCard(at(i)));
     addCards(run, copies);
     out.cardsAdded.push(...copies);
   } else if (pick.action === 'remove') {
@@ -785,6 +972,25 @@ export function eventPick(src: JourneyRun, data: JourneyData, cards: number[]): 
       run.gold += effect.gain_gold;
       out.goldDelta += effect.gain_gold;
     }
+  } else if (pick.action === 'cleanse') {
+    for (const i of cards) {
+      if (!hasDebuff(data, at(i))) fail('this card has no debuff');
+      run.deck[i] = { base: run.deck[i].base, mods: run.deck[i].mods.filter((m) => !isDebuff(data, m)) };
+      out.modded.push(cloneCard(run.deck[i]));
+    }
+  } else {
+    // transform: one new card takes the place of each chosen one
+    withRng(run, (rng) => {
+      for (const i of cards) {
+        const old = at(i);
+        const card = randomThemedCard(data, run.deck, run.picks, rng);
+        if (!card) continue;
+        out.cardsRemoved.push(old);
+        run.deck[i] = cloneCard(card);
+        out.cardsAdded.push(cloneCard(card));
+        run.stats.cardsAdded++;
+      }
+    });
   }
   s.pick = null;
   s.outcome = out;

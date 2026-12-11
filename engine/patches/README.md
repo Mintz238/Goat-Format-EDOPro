@@ -8,6 +8,7 @@ Apply after fetching ocgcore, from inside each ocgcore directory
 
     patch -p1 < <repo>/engine/patches/ocgcore-lp-cap.patch
     patch -p1 < <repo>/engine/patches/ocgcore-debug-refresh.patch
+    patch -p1 < <repo>/engine/patches/ocgcore-mandatory-count.patch
 
 The ocgcore sources are CRLF and the patches LF: if `patch` reports "different line endings",
 add `--binary` after converting the patch to CRLF, or apply to LF copies.

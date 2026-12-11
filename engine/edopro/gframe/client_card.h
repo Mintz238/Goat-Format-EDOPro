@@ -11,6 +11,13 @@
 
 namespace ygo {
 
+// Goat Pro: how a card blinks during a chain selection.
+enum : uint8_t {
+	CHAIN_PICK_NONE = 0,
+	CHAIN_PICK_OPTIONAL = 1,
+	CHAIN_PICK_MANDATORY = 2,
+};
+
 class ClientCard {
 public:
 	irr::core::matrix4 mTransform;
@@ -32,6 +39,8 @@ public:
 	bool is_showtarget;
 	bool is_showchaintarget;
 	bool is_highlighting;
+	// Goat Pro: blinks while the player has to pick an effect (CHAIN_PICK_*).
+	uint8_t chain_pick{ 0 };
 	bool is_reversed;
 	bool is_public;
 	uint32_t code;

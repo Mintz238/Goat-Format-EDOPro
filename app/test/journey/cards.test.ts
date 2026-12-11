@@ -25,11 +25,12 @@ test('mods only go on cards of their group and respect exclusions', () => {
   assert.ok(!modFits(d, mod('power'), ID.potOfGreed));
   assert.ok(modFits(d, mod('blessing'), ID.potOfGreed));
   assert.ok(!modFits(d, mod('insight'), ID.potOfGreed), 'Pot of Greed draws: no Insight');
-  assert.ok(!modFits(d, mod('muster'), ID.potOfGreed));
+  assert.ok(!modFits(d, mod('insight'), ID.potOfGreed));
   assert.ok(modFits(d, mod('forge'), ID.amplifier));
   assert.ok(!modFits(d, mod('forge'), ID.potOfGreed));
   assert.ok(!modFits(d, mod('sturdy'), ID.potOfGreed), 'Pot of Greed does not stay on the field');
-  assert.ok(modsForCard(d, ID.battleOx).every((m) => m.group === 'monster' || m.group === 'normal_monster'));
+  assert.ok(modsForCard(d, ID.battleOx).every((m) => m.group === 'monster' || m.group === 'normal_monster'), 'Level 4: no Tribute mods');
+  assert.ok(modsForCard(d, ID.summonedSkull).some((m) => m.group === 'tribute_monster'));
   assert.ok(modsForCard(d, ID.battleOx).some((m) => m.group === 'normal_monster'));
   assert.ok(!modsForCard(d, ID.summonedSkull).some((m) => m.group === 'flip_monster'));
 });
@@ -48,8 +49,8 @@ test('card-type groups: Continuous, Field, Quick-Play/Trap, Flip, Ritual, Fusion
   assert.ok(groups('Relinquished').has('ritual_monster'));
   assert.ok(groups('Thousand-Eyes Restrict').has('fusion_monster'));
   assert.ok(groups('Asura Priest').has('spirit_monster'));
-  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 80);
-  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'debuff').length, 20);
+  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 134);
+  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'debuff').length, 26);
 });
 
 test('Spirit monsters cap Restoration at tier C', () => {
@@ -65,11 +66,11 @@ test('Lightened is tier A when it lowers the number of tributes', () => {
 });
 
 test('card view applies stats like run.cdb and writes modifier lines', () => {
-  const v = cardView(d, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }, { id: 'armor', lv: 0 }, { id: 'lighten', lv: 1 }] }, 'en');
+  const v = cardView(d, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }, { id: 'frail', lv: 0 }, { id: 'lighten', lv: 1 }] }, 'en');
   assert.equal(v.atk, 1700 + 500);
-  assert.equal(v.def, 1000 + 300);
+  assert.equal(v.def, 1000 - 300);
   assert.equal(v.level, 2);
-  assert.deepEqual(v.lines, ['+500 ATK.', '+300 DEF.', 'Level −2.']);
+  assert.deepEqual(v.lines, ['+500 ATK.', '−300 DEF.', 'Level −2.']);
   assert.equal(v.tier, 'B');
   assert.match(modifyLine(d, { id: 'power', lv: 0 }, 'vi'), /^\+300 ATK\.$/);
 });

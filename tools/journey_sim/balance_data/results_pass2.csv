@@ -1,0 +1,16 @@
+key,label,class,group,tier,value,n,delta,se,margin,copies
+mod:intimidate:0,"Intimidate (intimidate) 500",Giảm ATK địch,monster,0,500,1200,0.0371,0.0144,0.067,10.0
+mod:intimidate:1,"Intimidate (intimidate) 1000",Giảm ATK địch,monster,1,1000,1200,0.0542,0.0143,0.095,10.0
+mod:tithe:0,"Tithe (tithe) 50",Sát thương,continuous,0,50,1200,0.0900,0.0142,0.089,6.1
+mod:tithe:1,"Tithe (tithe) 75",Sát thương,continuous,1,75,1200,0.1088,0.0141,0.124,6.1
+mod:pack:0,"Pack Hunter (pack) 250",ATK,monster,0,250,1200,0.0317,0.0144,0.077,10.0
+mod:pack:1,"Pack Hunter (pack) 400",ATK,monster,1,400,1200,0.0483,0.0144,0.102,10.0
+mod:pack:2,"Pack Hunter (pack) 600",ATK,monster,2,600,1200,0.0683,0.0143,0.141,10.0
+mod:fertile_land:0,"Fertile Land (fertile_land) 300",Hồi LP,field,0,300,1200,0.0337,0.0144,0.070,3.0
+mod:fertile_land:1,"Fertile Land (fertile_land) 600",Hồi LP,field,1,600,1200,0.0633,0.0143,0.167,3.0
+mod:mercy:0,"Misplaced Mercy (mercy) 200",Hồi LP,spelltrap,0,200,1200,-0.0712,0.0143,-0.101,10.0
+mod:mercy:1,"Misplaced Mercy (mercy) 300",Hồi LP,spelltrap,1,300,1200,-0.0829,0.0142,-0.137,10.0
+mod:unstable:0,"Unstable (unstable) 50",Sát thương,persistent,0,50,1200,-0.0529,0.0144,-0.054,5.4
+mod:unstable:1,"Unstable (unstable) 100",Sát thương,persistent,1,100,1200,-0.0833,0.0142,-0.110,5.4
+mod:rust:0,"Rust (rust) 150",Giảm ATK địch,persistent,0,150,1200,-0.0517,0.0144,-0.071,5.4
+mod:rust:1,"Rust (rust) 300",Giảm ATK địch,persistent,1,300,1200,-0.0804,0.0142,-0.128,5.4

@@ -330,6 +330,8 @@ void ClientField::ClearCommandFlag() {
 	ClearFlag(ssetable_cards);
 	ClearFlag(reposable_cards);
 	ClearFlag(attackable_cards);
+	for(auto& pcard : activatable_cards)
+		pcard->chain_pick = CHAIN_PICK_NONE;
 	conti_cards.clear();
 	deck_act[0] = deck_act[1] = false;
 	grave_act[0] = grave_act[1] = false;
@@ -350,6 +352,7 @@ void ClientField::ClearChainSelect() {
 		pcard->chain_code = 0;
 		pcard->is_selectable = false;
 		pcard->is_selected = false;
+		pcard->chain_pick = CHAIN_PICK_NONE;
 	}
 	conti_cards.clear();
 	deck_act[0] = deck_act[1] = false;

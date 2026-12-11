@@ -1,0 +1,5 @@
+key,label,class,group,tier,value,n,delta,se,margin,copies
+env:B11:0,"Lifesteal (B11) 25",Sát thương,pool,0,25,300,-0.0017,0.0289,0.028,0.0
+env:B11:1,"Lifesteal (B11) 35",Sát thương,pool,1,35,300,0.0067,0.0289,0.060,0.0
+env:B11:2,"Lifesteal (B11) 50",Sát thương,pool,2,50,300,0.0150,0.0289,0.106,0.0
+env:B11:3,"Lifesteal (B11) 70",Sát thương,pool,3,70,300,0.0217,0.0288,0.166,0.0

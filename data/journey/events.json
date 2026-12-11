@@ -230,5 +230,1155 @@
     }
    }
   ]
+ },
+ {
+  "id": "wounded_duelist",
+  "name_vi": "Bài Thủ Bị Thương",
+  "name_en": "Wounded Duelist",
+  "text_vi": "Một bài thủ gục bên đường, xin bạn giúp đỡ.",
+  "text_en": "A duelist lies collapsed by the road, begging for help.",
+  "choices": [
+   {
+    "vi": "Chia thuốc cho họ: mất 12% LP tối đa, nhận 1 ấn ký ngẫu nhiên.",
+    "en": "Share your medicine: lose 12% of max LP, gain a random sigil.",
+    "effect": {
+     "lose_pct": 12,
+     "env_random": 1
+    }
+   },
+   {
+    "vi": "Lục túi họ: nhận 90 vàng, nhưng dính 1 lời nguyền.",
+    "en": "Rob them: gain 90 gold, but take a curse.",
+    "effect": {
+     "gain_gold": 90,
+     "harm_random": 1
+    }
+   },
+   {
+    "vi": "Đi tiếp.",
+    "en": "Walk on.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "sigil_stone",
+  "name_vi": "Bia Đá Cổ",
+  "name_en": "Ancient Stele",
+  "text_vi": "Những ký tự trên tấm bia phát sáng khi bạn đến gần.",
+  "text_en": "The glyphs on the stele glow as you come near.",
+  "choices": [
+   {
+    "vi": "Chạm vào bia: mất 20% LP tối đa, chọn 1 trong 3 ấn ký.",
+    "en": "Touch it: lose 20% of max LP, choose 1 of 3 sigils.",
+    "effect": {
+     "lose_pct": 20,
+     "env_choose": 0
+    }
+   },
+   {
+    "vi": "Dâng 60 vàng: nhận 1 ấn ký ngẫu nhiên.",
+    "en": "Offer 60 gold: gain a random sigil.",
+    "effect": {
+     "cost_gold": 60,
+     "env_random": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "sigil_smith",
+  "name_vi": "Thợ Khắc Ấn",
+  "name_en": "Sigil Engraver",
+  "text_vi": "Một thợ khắc già nhìn chằm chằm vào các ấn ký của bạn.",
+  "text_en": "An old engraver studies your sigils.",
+  "requires": "env",
+  "choices": [
+   {
+    "vi": "Trả 100 vàng: 1 ấn ký ngẫu nhiên lên 1 bậc.",
+    "en": "Pay 100 gold: a random sigil goes up a tier.",
+    "effect": {
+     "cost_gold": 100,
+     "env_upgrade": 1
+    }
+   },
+   {
+    "vi": "Đổi 1 ấn ký ngẫu nhiên lấy quyền chọn 1 trong 3 ấn ký mới.",
+    "en": "Trade a random sigil for a choice of 3 new ones.",
+    "effect": {
+     "env_lose": 1,
+     "env_choose": 0
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "purifying_light",
+  "name_vi": "Ánh Sáng Thanh Tẩy",
+  "name_en": "Purifying Light",
+  "text_vi": "Một luồng sáng ấm áp xua tan bóng tối bám theo bạn.",
+  "text_en": "A warm light drives away the shadow clinging to you.",
+  "requires": "harm",
+  "choices": [
+   {
+    "vi": "Đón nhận: mất 10% LP tối đa, gỡ 1 lời nguyền ngẫu nhiên.",
+    "en": "Accept it: lose 10% of max LP, remove a random curse.",
+    "effect": {
+     "lose_pct": 10,
+     "env_cleanse": 1
+    }
+   },
+   {
+    "vi": "Dâng 150 vàng: gỡ 2 lời nguyền ngẫu nhiên.",
+    "en": "Offer 150 gold: remove 2 random curses.",
+    "effect": {
+     "cost_gold": 150,
+     "env_cleanse": 2
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "old_exorcist",
+  "name_vi": "Thầy Trừ Tà",
+  "name_en": "Old Exorcist",
+  "text_vi": "Ông ta ngửi thấy khí xấu từ bộ bài của bạn.",
+  "text_en": "He smells something foul in your deck.",
+  "requires": "debuff",
+  "choices": [
+   {
+    "vi": "Làm phép cho 1 lá: gỡ mọi debuff của 1 lá bài.",
+    "en": "Bless one card: remove all debuffs from it.",
+    "effect": {
+     "cleanse_card": 1
+    }
+   },
+   {
+    "vi": "Trả 90 vàng: gỡ debuff của tới 3 lá.",
+    "en": "Pay 90 gold: cleanse up to 3 cards.",
+    "effect": {
+     "cost_gold": 90,
+     "cleanse_card": 3
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "whispering_well",
+  "name_vi": "Giếng Thì Thầm",
+  "name_en": "Whispering Well",
+  "text_vi": "Dưới đáy giếng có tiếng thì thầm: \"Ước đi...\"",
+  "text_en": "Something whispers from the bottom of the well: \"Make a wish...\"",
+  "choices": [
+   {
+    "vi": "Thả 40 vàng và ước: 60% nhận 1 ấn ký, 40% dính 1 lời nguyền.",
+    "en": "Drop 40 gold and wish: 60% gain a sigil, 40% take a curse.",
+    "effect": {
+     "cost_gold": 40,
+     "chance": {
+      "pct": 60,
+      "win": {
+       "env_random": 1
+      },
+      "lose": {
+       "harm_random": 1
+      }
+     }
+    }
+   },
+   {
+    "vi": "Vớt xu dưới giếng: nhận 30 vàng.",
+    "en": "Fish out the coins: gain 30 gold.",
+    "effect": {
+     "gain_gold": 30
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "dice_demon",
+  "name_vi": "Quỷ Xúc Xắc",
+  "name_en": "Dice Demon",
+  "text_vi": "Một con quỷ lắc xúc xắc: \"Cược mạng hay cược bài?\"",
+  "text_en": "A demon rattles its dice: \"Your life or your cards?\"",
+  "choices": [
+   {
+    "vi": "Cược LP: 50% nhận 150 vàng, 50% mất 20% LP tối đa.",
+    "en": "Bet LP: 50% gain 150 gold, 50% lose 20% of max LP.",
+    "effect": {
+     "chance": {
+      "pct": 50,
+      "win": {
+       "gain_gold": 150
+      },
+      "lose": {
+       "lose_pct": 20
+      }
+     }
+    }
+   },
+   {
+    "vi": "Cược bài: 50% nhận 1 lá mới (2 bản), 50% bộ bài thêm 1 lá mang debuff.",
+    "en": "Bet cards: 50% gain a new card (2 copies), 50% a debuffed card joins your deck.",
+    "effect": {
+     "chance": {
+      "pct": 50,
+      "win": {
+       "random_card": 1
+      },
+      "lose": {
+       "cursed_card": 1
+      }
+     }
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "black_market",
+  "name_vi": "Chợ Đen",
+  "name_en": "Black Market",
+  "text_vi": "Trong một con hẻm tối, người ta bán đủ thứ không rõ nguồn gốc.",
+  "text_en": "In a dark alley, nameless goods are sold without questions.",
+  "choices": [
+   {
+    "vi": "Trả 120 vàng: 2 lá ngẫu nhiên nhận thêm modify.",
+    "en": "Pay 120 gold: 2 random cards gain a modifier.",
+    "effect": {
+     "cost_gold": 120,
+     "add_mod_random": 2
+    }
+   },
+   {
+    "vi": "Trả 80 vàng: chọn 1 trong 3 modify hạng A.",
+    "en": "Pay 80 gold: choose 1 of 3 tier-A modifiers.",
+    "effect": {
+     "cost_gold": 80,
+     "add_mod_choose": 1,
+     "mod_tier": "A"
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "master_smith",
+  "name_vi": "Lò Rèn Huyền Thoại",
+  "name_en": "Legendary Forge",
+  "text_vi": "Lửa trong lò chưa bao giờ tắt, và người thợ rèn chỉ nhận người trả giá cao.",
+  "text_en": "The fire here has never gone out, and the smith serves only those who pay well.",
+  "from_floor": 5,
+  "choices": [
+   {
+    "vi": "Trả 160 vàng: chọn 1 trong 3 modify hạng S.",
+    "en": "Pay 160 gold: choose 1 of 3 tier-S modifiers.",
+    "effect": {
+     "cost_gold": 160,
+     "add_mod_choose": 1,
+     "mod_tier": "S"
+    }
+   },
+   {
+    "vi": "Trả bằng máu: mất 25% LP tối đa, chọn 1 trong 3 modify hạng A.",
+    "en": "Pay in blood: lose 25% of max LP, choose 1 of 3 tier-A modifiers.",
+    "effect": {
+     "lose_pct": 25,
+     "add_mod_choose": 1,
+     "mod_tier": "A"
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "training_ground",
+  "name_vi": "Sân Tập",
+  "name_en": "Training Ground",
+  "text_vi": "Một võ đường bỏ hoang, vẫn còn những bù nhìn tập luyện.",
+  "text_en": "An abandoned dojo, its practice dummies still standing.",
+  "choices": [
+   {
+    "vi": "Luyện tập: mất 10% LP tối đa, 1 lá ngẫu nhiên nhận thêm modify.",
+    "en": "Train: lose 10% of max LP, a random card gains a modifier.",
+    "effect": {
+     "lose_pct": 10,
+     "add_mod_random": 1
+    }
+   },
+   {
+    "vi": "Nghỉ ngơi: hồi 15% LP tối đa.",
+    "en": "Rest: gain 15% of max LP.",
+    "effect": {
+     "heal_pct": 15
+    }
+   }
+  ]
+ },
+ {
+  "id": "forbidden_library",
+  "name_vi": "Thư Viện Cấm",
+  "name_en": "Forbidden Library",
+  "text_vi": "Những cuốn sách xích kín gáy thì thầm gọi bạn.",
+  "text_en": "Chained books whisper your name.",
+  "choices": [
+   {
+    "vi": "Đọc sách thường: chọn 1 trong 3 lá hạng B.",
+    "en": "Read a common tome: choose 1 of 3 tier-B cards.",
+    "effect": {
+     "reward_tier": "B"
+    }
+   },
+   {
+    "vi": "Mở sách bị cấm: chọn 1 trong 3 lá hạng A, nhưng dính 1 lời nguyền.",
+    "en": "Open the forbidden tome: choose 1 of 3 tier-A cards, but take a curse.",
+    "effect": {
+     "harm_random": 1,
+     "reward_tier": "A"
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "champion_tomb",
+  "name_vi": "Lăng Nhà Vô Địch",
+  "name_en": "Champion's Tomb",
+  "text_vi": "Một ngôi mộ cổ, bài vị khắc tên một nhà vô địch bị lãng quên.",
+  "text_en": "An old tomb, its tablet bearing a forgotten champion.",
+  "from_floor": 9,
+  "choices": [
+   {
+    "vi": "Lấy báu vật: mất 500 LP tối đa, chọn 1 trong 3 lá hạng S.",
+    "en": "Take the treasure: lose 500 max LP, choose 1 of 3 tier-S cards.",
+    "effect": {
+     "max_lp": -500,
+     "reward_tier": "S"
+    }
+   },
+   {
+    "vi": "Lấy ít thôi: mất 20% LP tối đa, chọn 1 trong 3 lá hạng A.",
+    "en": "Take only a little: lose 20% of max LP, choose 1 of 3 tier-A cards.",
+    "effect": {
+     "lose_pct": 20,
+     "reward_tier": "A"
+    }
+   },
+   {
+    "vi": "Cúi chào rồi rời đi: hồi 10% LP tối đa.",
+    "en": "Bow and leave: gain 10% of max LP.",
+    "effect": {
+     "heal_pct": 10
+    }
+   }
+  ]
+ },
+ {
+  "id": "fusion_alchemist",
+  "name_vi": "Nhà Giả Kim",
+  "name_en": "Alchemist",
+  "text_vi": "Một nhà giả kim muốn thử nghiệm sự hợp nhất trên bộ bài của bạn.",
+  "text_en": "An alchemist wants to try fusion on your deck.",
+  "from_floor": 3,
+  "choices": [
+   {
+    "vi": "Trả 90 vàng: nhận 1 gói Fusion.",
+    "en": "Pay 90 gold: gain a Fusion bundle.",
+    "effect": {
+     "cost_gold": 90,
+     "bundle": "fusion"
+    }
+   },
+   {
+    "vi": "Làm thí nghiệm: nhận 1 gói Fusion, bộ bài thêm 1 lá mang debuff.",
+    "en": "Be the test subject: gain a Fusion bundle, a debuffed card joins your deck.",
+    "effect": {
+     "bundle": "fusion",
+     "cursed_card": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "ritual_priest",
+  "name_vi": "Tế Đàn Nghi Thức",
+  "name_en": "Ritual Altar",
+  "text_vi": "Một vị tư tế đang chuẩn bị một nghi lễ cổ.",
+  "text_en": "A priest is preparing an ancient ritual.",
+  "from_floor": 3,
+  "choices": [
+   {
+    "vi": "Trả 90 vàng: nhận 1 gói Nghi thức.",
+    "en": "Pay 90 gold: gain a Ritual bundle.",
+    "effect": {
+     "cost_gold": 90,
+     "bundle": "ritual"
+    }
+   },
+   {
+    "vi": "Hiến máu: mất 15% LP tối đa, nhận 1 gói Nghi thức.",
+    "en": "Give blood: lose 15% of max LP, gain a Ritual bundle.",
+    "effect": {
+     "lose_pct": 15,
+     "bundle": "ritual"
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "chaos_vortex",
+  "name_vi": "Xoáy Hỗn Mang",
+  "name_en": "Chaos Vortex",
+  "text_vi": "Một cơn xoáy năng lượng xé nát và ghép lại mọi thứ.",
+  "text_en": "A vortex of energy tears everything apart and puts it back together.",
+  "choices": [
+   {
+    "vi": "Ném 1 lá vào xoáy: lá đó biến thành 1 lá ngẫu nhiên theo hướng bộ bài.",
+    "en": "Throw a card in: it becomes a random on-theme card.",
+    "effect": {
+     "transform_card": 1
+    }
+   },
+   {
+    "vi": "Ném 3 lá: mất 10% LP tối đa, cả 3 biến thành lá ngẫu nhiên.",
+    "en": "Throw in 3 cards: lose 10% of max LP, all become random cards.",
+    "effect": {
+     "lose_pct": 10,
+     "transform_card": 3
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "card_trader",
+  "name_vi": "Người Đổi Bài",
+  "name_en": "Card Trader",
+  "text_vi": "Một người đổi bài chuyên nghiệp mở sạp ven đường.",
+  "text_en": "A professional card trader has set up a roadside stall.",
+  "choices": [
+   {
+    "vi": "Đổi 2 lá lấy 2 lá ngẫu nhiên (50 vàng).",
+    "en": "Swap 2 cards for 2 random ones (50 gold).",
+    "effect": {
+     "cost_gold": 50,
+     "transform_card": 2
+    }
+   },
+   {
+    "vi": "Mua thêm 1 bản của 1 lá bạn chọn (80 vàng).",
+    "en": "Buy 1 more copy of a card you choose (80 gold).",
+    "effect": {
+     "cost_gold": 80,
+     "duplicate_card": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "life_fountain",
+  "name_vi": "Đài Sinh Mệnh",
+  "name_en": "Fountain of Life",
+  "text_vi": "Một đài phun nước phát sáng, nước chảy như dòng sinh khí.",
+  "text_en": "A glowing fountain, its water running like a stream of life.",
+  "from_floor": 4,
+  "choices": [
+   {
+    "vi": "Tắm trong nước: +500 LP tối đa.",
+    "en": "Bathe in the water: +500 max LP.",
+    "effect": {
+     "max_lp": 500
+    }
+   },
+   {
+    "vi": "Uống một ngụm: hồi 40% LP tối đa.",
+    "en": "Take a drink: gain 40% of max LP.",
+    "effect": {
+     "heal_pct": 40
+    }
+   }
+  ]
+ },
+ {
+  "id": "blood_sigil",
+  "name_vi": "Huyết Ấn",
+  "name_en": "Blood Sigil",
+  "text_vi": "Một vết khắc đỏ thẫm trên vách đá, như đang đòi hỏi điều gì.",
+  "text_en": "A crimson mark on the rock, as if demanding something.",
+  "from_floor": 3,
+  "choices": [
+   {
+    "vi": "Đổ máu: -500 LP tối đa, chọn 1 trong 3 ấn ký (từ hạng Hiếm).",
+    "en": "Spill blood: -500 max LP, choose 1 of 3 sigils (Rare or better).",
+    "effect": {
+     "max_lp": -500,
+     "env_choose": 1
+    }
+   },
+   {
+    "vi": "Nhận phước lành: +500 LP tối đa, nhưng dính 1 lời nguyền.",
+    "en": "Take the blessing: +500 max LP, but take a curse.",
+    "effect": {
+     "max_lp": 500,
+     "harm_random": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "beggar",
+  "name_vi": "Lão Ăn Mày",
+  "name_en": "Old Beggar",
+  "text_vi": "Một lão ăn mày chìa tay xin bố thí.",
+  "text_en": "An old beggar holds out a hand.",
+  "choices": [
+   {
+    "vi": "Cho 50 vàng: 50% nhận 1 ấn ký, 50% được ban phước hồi 10% LP.",
+    "en": "Give 50 gold: 50% gain a sigil, 50% get a blessing worth 10% LP.",
+    "effect": {
+     "cost_gold": 50,
+     "chance": {
+      "pct": 50,
+      "win": {
+       "env_random": 1
+      },
+      "lose": {
+       "heal_pct": 10
+      }
+     }
+    }
+   },
+   {
+    "vi": "Cho cả túi (150 vàng): +800 LP tối đa.",
+    "en": "Give the whole purse (150 gold): +800 max LP.",
+    "effect": {
+     "cost_gold": 150,
+     "max_lp": 800
+    }
+   },
+   {
+    "vi": "Đi qua.",
+    "en": "Pass by.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "bandits",
+  "name_vi": "Toán Cướp Đường",
+  "name_en": "Highway Bandits",
+  "text_vi": "Một toán cướp chặn đường, đòi bạn trả giá.",
+  "text_en": "A gang of bandits blocks the road and demands a price.",
+  "choices": [
+   {
+    "vi": "Nộp 80 vàng.",
+    "en": "Pay 80 gold.",
+    "effect": {
+     "cost_gold": 80
+    }
+   },
+   {
+    "vi": "Đánh trả: mất 18% LP tối đa.",
+    "en": "Fight back: lose 18% of max LP.",
+    "effect": {
+     "lose_pct": 18
+    }
+   },
+   {
+    "vi": "Bỏ chạy: 50% thoát, 50% dính 1 lời nguyền.",
+    "en": "Run: 50% escape, 50% take a curse.",
+    "effect": {
+     "chance": {
+      "pct": 50,
+      "win": {},
+      "lose": {
+       "harm_random": 1
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "treasure_map",
+  "name_vi": "Bản Đồ Kho Báu",
+  "name_en": "Treasure Map",
+  "text_vi": "Bạn nhặt được một tấm bản đồ đã rách một nửa.",
+  "text_en": "You find a half-torn treasure map.",
+  "choices": [
+   {
+    "vi": "Theo bản đồ: 55% nhận 160 vàng, 45% mất 12% LP tối đa.",
+    "en": "Follow the map: 55% gain 160 gold, 45% lose 12% of max LP.",
+    "effect": {
+     "chance": {
+      "pct": 55,
+      "win": {
+       "gain_gold": 160
+      },
+      "lose": {
+       "lose_pct": 12
+      }
+     }
+    }
+   },
+   {
+    "vi": "Bán bản đồ: nhận 70 vàng.",
+    "en": "Sell the map: gain 70 gold.",
+    "effect": {
+     "gain_gold": 70
+    }
+   }
+  ]
+ },
+ {
+  "id": "sleeping_dragon",
+  "name_vi": "Rồng Ngủ",
+  "name_en": "Sleeping Dragon",
+  "text_vi": "Một con rồng đang ngủ trên đống vàng, mỗi hơi thở làm đất rung lên.",
+  "text_en": "A dragon sleeps on a pile of gold, every breath shaking the ground.",
+  "from_floor": 5,
+  "choices": [
+   {
+    "vi": "Lẻn lấy vàng: 40% nhận 220 vàng, 60% mất 30% LP tối đa.",
+    "en": "Sneak a share: 40% gain 220 gold, 60% lose 30% of max LP.",
+    "effect": {
+     "chance": {
+      "pct": 40,
+      "win": {
+       "gain_gold": 220
+      },
+      "lose": {
+       "lose_pct": 30
+      }
+     }
+    }
+   },
+   {
+    "vi": "Nhặt vài đồng rơi: nhận 40 vàng.",
+    "en": "Pick up a few dropped coins: gain 40 gold.",
+    "effect": {
+     "gain_gold": 40
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "memory_pool",
+  "name_vi": "Hồ Ký Ức",
+  "name_en": "Pool of Memories",
+  "text_vi": "Mặt hồ phản chiếu những trận đấu cũ của bạn.",
+  "text_en": "The lake reflects your old duels.",
+  "choices": [
+   {
+    "vi": "Quên đi 1 lá: loại 1 lá, hồi 15% LP tối đa.",
+    "en": "Forget a card: remove 1 card, gain 15% of max LP.",
+    "effect": {
+     "remove_card": 1,
+     "heal_pct": 15
+    }
+   },
+   {
+    "vi": "Ghi nhớ thêm 1 lá: nhân bản 1 lá, mất 12% LP tối đa.",
+    "en": "Remember a card: copy 1 card, lose 12% of max LP.",
+    "effect": {
+     "duplicate_card": 1,
+     "lose_pct": 12
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "cursed_idol",
+  "name_vi": "Tượng Thần Bị Nguyền",
+  "name_en": "Cursed Idol",
+  "text_vi": "Một pho tượng với đôi mắt đỏ rực, tỏa hơi lạnh đáng sợ.",
+  "text_en": "A statue with glowing red eyes, giving off a terrible chill.",
+  "from_floor": 4,
+  "choices": [
+   {
+    "vi": "Cầu nguyện: nhận 1 lời nguyền, chọn 1 trong 3 ấn ký (từ hạng Hiếm).",
+    "en": "Pray: take a curse, choose 1 of 3 sigils (Rare or better).",
+    "effect": {
+     "harm_random": 1,
+     "env_choose": 1
+    }
+   },
+   {
+    "vi": "Lấy mắt tượng: nhận 120 vàng, 2 lá ngẫu nhiên mang thêm debuff.",
+    "en": "Take its eyes: gain 120 gold, 2 random cards gain a debuff.",
+    "effect": {
+     "gain_gold": 120,
+     "debuff_random": 2
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "twin_shadow",
+  "name_vi": "Bóng Song Sinh",
+  "name_en": "Twin Shadow",
+  "text_vi": "Cái bóng của bạn tách ra và đứng nhìn bạn.",
+  "text_en": "Your shadow splits from you and stares back.",
+  "choices": [
+   {
+    "vi": "Nhân đôi: nhân bản 2 lá, mất 20% LP tối đa.",
+    "en": "Double up: copy 2 cards, lose 20% of max LP.",
+    "effect": {
+     "duplicate_card": 2,
+     "lose_pct": 20
+    }
+   },
+   {
+    "vi": "Nhân bản 1 lá, nhưng bộ bài thêm 1 lá mang debuff.",
+    "en": "Copy 1 card, but a debuffed card joins your deck.",
+    "effect": {
+     "duplicate_card": 1,
+     "cursed_card": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "fortune_shrine",
+  "name_vi": "Miếu Thần Tài",
+  "name_en": "Shrine of Fortune",
+  "text_vi": "Một ngôi miếu nhỏ, hương khói nghi ngút.",
+  "text_en": "A small shrine, thick with incense.",
+  "choices": [
+   {
+    "vi": "Dâng 60 vàng: nhận 1 ấn ký ngẫu nhiên.",
+    "en": "Offer 60 gold: gain a random sigil.",
+    "effect": {
+     "cost_gold": 60,
+     "env_random": 1
+    }
+   },
+   {
+    "vi": "Lấy tiền cúng: nhận 50 vàng, nhưng dính 1 lời nguyền.",
+    "en": "Take the offerings: gain 50 gold, but take a curse.",
+    "effect": {
+     "gain_gold": 50,
+     "harm_random": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "campfire_tales",
+  "name_vi": "Chuyện Bên Lửa",
+  "name_en": "Campfire Tales",
+  "text_vi": "Những lữ khách kể chuyện bên đống lửa, và mời bạn ngồi xuống.",
+  "text_en": "Travelers swap stories around a fire and invite you to sit.",
+  "choices": [
+   {
+    "vi": "Lắng nghe: hồi 20% LP tối đa.",
+    "en": "Listen: gain 20% of max LP.",
+    "effect": {
+     "heal_pct": 20
+    }
+   },
+   {
+    "vi": "Học một chiêu mới (50 vàng): chọn 1 trong 3 modify.",
+    "en": "Learn a new trick (50 gold): choose 1 of 3 modifiers.",
+    "effect": {
+     "cost_gold": 50,
+     "add_mod_choose": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "plague_village",
+  "name_vi": "Làng Dịch Bệnh",
+  "name_en": "Plague Village",
+  "text_vi": "Một ngôi làng vắng tanh, cửa nhà vẽ dấu đỏ.",
+  "text_en": "An empty village, its doors marked in red.",
+  "from_floor": 3,
+  "choices": [
+   {
+    "vi": "Lục soát: nhận 130 vàng, 1 lá ngẫu nhiên mang thêm debuff.",
+    "en": "Loot it: gain 130 gold, 1 random card gains a debuff.",
+    "effect": {
+     "gain_gold": 130,
+     "debuff_random": 1
+    }
+   },
+   {
+    "vi": "Mua thuốc từ người sống sót (60 vàng): nhận 1 ấn ký ngẫu nhiên.",
+    "en": "Buy medicine from a survivor (60 gold): gain a random sigil.",
+    "effect": {
+     "cost_gold": 60,
+     "env_random": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "war_banner",
+  "name_vi": "Chiến Kỳ Bỏ Lại",
+  "name_en": "Abandoned War Banner",
+  "text_vi": "Một lá cờ chiến trận cắm giữa bãi cỏ, vẫn còn phảng phất sát khí.",
+  "text_en": "A battle banner stands in the grass, its killing intent lingering.",
+  "choices": [
+   {
+    "vi": "Mang cờ theo: -400 LP tối đa, nhận 1 ấn ký ngẫu nhiên.",
+    "en": "Carry the banner: -400 max LP, gain a random sigil.",
+    "effect": {
+     "max_lp": -400,
+     "env_random": 1
+    }
+   },
+   {
+    "vi": "Bán vải cờ: nhận 60 vàng.",
+    "en": "Sell the cloth: gain 60 gold.",
+    "effect": {
+     "gain_gold": 60
+    }
+   }
+  ]
+ },
+ {
+  "id": "hermit",
+  "name_vi": "Ẩn Sĩ",
+  "name_en": "Hermit",
+  "text_vi": "Một ẩn sĩ thấy bạn mệt mỏi và mời bạn vào túp lều.",
+  "text_en": "A hermit sees how tired you are and invites you into the hut.",
+  "requires": "hurt",
+  "choices": [
+   {
+    "vi": "Chữa trị đầy đủ (60 vàng): hồi 60% LP tối đa.",
+    "en": "Full treatment (60 gold): gain 60% of max LP.",
+    "effect": {
+     "cost_gold": 60,
+     "heal_pct": 60
+    }
+   },
+   {
+    "vi": "Uống trà: hồi 30% LP tối đa.",
+    "en": "Drink tea: gain 30% of max LP.",
+    "effect": {
+     "heal_pct": 30
+    }
+   }
+  ]
+ },
+ {
+  "id": "oracle",
+  "name_vi": "Nhà Tiên Tri",
+  "name_en": "Oracle",
+  "text_vi": "Một nhà tiên tri mù nhìn thấy mọi thứ trừ chính bạn.",
+  "text_en": "A blind oracle sees everything but you.",
+  "choices": [
+   {
+    "vi": "Xin lời tiên tri (90 vàng): chọn 1 trong 3 ấn ký.",
+    "en": "Ask for a prophecy (90 gold): choose 1 of 3 sigils.",
+    "effect": {
+     "cost_gold": 90,
+     "env_choose": 0
+    }
+   },
+   {
+    "vi": "Xin một món quà: mất 8% LP tối đa, chọn 1 trong 3 lá hạng B.",
+    "en": "Ask for a gift: lose 8% of max LP, choose 1 of 3 tier-B cards.",
+    "effect": {
+     "lose_pct": 8,
+     "reward_tier": "B"
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "soul_forge",
+  "name_vi": "Lò Luyện Hồn",
+  "name_en": "Soul Forge",
+  "text_vi": "Ngọn lửa xanh đòi hỏi vật tế bằng chính những lá bài của bạn.",
+  "text_en": "The blue flame demands your own cards as fuel.",
+  "from_floor": 6,
+  "choices": [
+   {
+    "vi": "Hiến 3 lá ngẫu nhiên: chọn 1 trong 3 modify hạng S.",
+    "en": "Sacrifice 3 random cards: choose 1 of 3 tier-S modifiers.",
+    "effect": {
+     "lose_cards": 3,
+     "add_mod_choose": 1,
+     "mod_tier": "S"
+    }
+   },
+   {
+    "vi": "Hiến 1 lá ngẫu nhiên: chọn 1 trong 3 modify hạng A.",
+    "en": "Sacrifice 1 random card: choose 1 of 3 tier-A modifiers.",
+    "effect": {
+     "lose_cards": 1,
+     "add_mod_choose": 1,
+     "mod_tier": "A"
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "sigil_thief",
+  "name_vi": "Kẻ Trộm Ấn",
+  "name_en": "Sigil Thief",
+  "text_vi": "Một tên trộm lén lút nhắm vào các ấn ký của bạn.",
+  "text_en": "A sneaky thief has set its eyes on your sigils.",
+  "requires": "env",
+  "choices": [
+   {
+    "vi": "Trả 70 vàng để hắn đi.",
+    "en": "Pay him 70 gold to go away.",
+    "effect": {
+     "cost_gold": 70
+    }
+   },
+   {
+    "vi": "Đối đầu: 50% đuổi được và nhặt 100 vàng, 50% mất 1 ấn ký và 10% LP tối đa.",
+    "en": "Confront him: 50% drive him off and take 100 gold, 50% lose a sigil and 10% of max LP.",
+    "effect": {
+     "chance": {
+      "pct": 50,
+      "win": {
+       "gain_gold": 100
+      },
+      "lose": {
+       "env_lose": 1,
+       "lose_pct": 10
+      }
+     }
+    }
+   },
+   {
+    "vi": "Bán 1 ấn ký ngẫu nhiên cho hắn: nhận 110 vàng.",
+    "en": "Sell him a random sigil: gain 110 gold.",
+    "effect": {
+     "env_lose": 1,
+     "gain_gold": 110
+    }
+   }
+  ]
+ },
+ {
+  "id": "collector",
+  "name_vi": "Nhà Sưu Tầm",
+  "name_en": "Collector",
+  "text_vi": "Một nhà sưu tầm giàu có thích những lá bài của bạn.",
+  "text_en": "A wealthy collector admires your cards.",
+  "choices": [
+   {
+    "vi": "Bán 3 lá bạn chọn: nhận 150 vàng.",
+    "en": "Sell 3 cards of your choice: gain 150 gold.",
+    "effect": {
+     "remove_card": 3,
+     "gain_gold": 150
+    }
+   },
+   {
+    "vi": "Bán 1 lá bạn chọn: nhận 40 vàng.",
+    "en": "Sell 1 card of your choice: gain 40 gold.",
+    "effect": {
+     "remove_card": 1,
+     "gain_gold": 40
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "crossroads",
+  "name_vi": "Ngã Ba Số Phận",
+  "name_en": "Crossroads",
+  "text_vi": "Ba con đường, ba số phận. Bạn chỉ đi được một.",
+  "text_en": "Three roads, three fates. You can take only one.",
+  "choices": [
+   {
+    "vi": "Đường sáng: +300 LP tối đa.",
+    "en": "The bright road: +300 max LP.",
+    "effect": {
+     "max_lp": 300
+    }
+   },
+   {
+    "vi": "Đường vàng: nhận 90 vàng.",
+    "en": "The golden road: gain 90 gold.",
+    "effect": {
+     "gain_gold": 90
+    }
+   },
+   {
+    "vi": "Đường bài: nhận 1 lá ngẫu nhiên (2 bản) theo hướng bộ bài.",
+    "en": "The card road: gain a random on-theme card (2 copies).",
+    "effect": {
+     "random_card": 1
+    }
+   }
+  ]
+ },
+ {
+  "id": "rusty_chains",
+  "name_vi": "Xiềng Xích Gỉ Sét",
+  "name_en": "Rusty Chains",
+  "text_vi": "Một con quái vật bị xiềng dưới hầm xin bạn thả ra.",
+  "text_en": "A monster chained in a cellar begs you to set it free.",
+  "requires": "env",
+  "choices": [
+   {
+    "vi": "Thả nó ra: nhận 1 lá ngẫu nhiên (2 bản), mất 12% LP tối đa.",
+    "en": "Set it free: gain a random card (2 copies), lose 12% of max LP.",
+    "effect": {
+     "lose_pct": 12,
+     "random_card": 1
+    }
+   },
+   {
+    "vi": "Kết bạn với nó: 1 ấn ký ngẫu nhiên lên 1 bậc.",
+    "en": "Befriend it: a random sigil goes up a tier.",
+    "effect": {
+     "env_upgrade": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "hungry_ghost",
+  "name_vi": "Ma Đói",
+  "name_en": "Hungry Ghost",
+  "text_vi": "Một bóng ma gầy guộc đòi ăn.",
+  "text_en": "A gaunt ghost asks for food.",
+  "choices": [
+   {
+    "vi": "Cho ăn 40 vàng: hồi 20% LP tối đa.",
+    "en": "Feed it 40 gold: gain 20% of max LP.",
+    "effect": {
+     "cost_gold": 40,
+     "heal_pct": 20
+    }
+   },
+   {
+    "vi": "Cho nó một lá bài: loại 1 lá, nhận 1 ấn ký ngẫu nhiên.",
+    "en": "Give it a card: remove 1 card, gain a random sigil.",
+    "effect": {
+     "remove_card": 1,
+     "env_random": 1
+    }
+   },
+   {
+    "vi": "Rời đi.",
+    "en": "Leave.",
+    "effect": {}
+   }
+  ]
  }
 ]

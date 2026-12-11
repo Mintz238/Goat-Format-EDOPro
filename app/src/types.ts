@@ -173,6 +173,10 @@ export interface SettingsData {
   bgmVolume: number;
   duelMat: 'classic_stone' | 'duelist_kingdom' | 'battle_city' | 'pharaoh_temple' | 'ancient_tablet' | 'millennium_vault';
   autoSaveReplay?: boolean;
+  /** the duel takes mandatory Standby Phase effects without asking */
+  autoStandby?: boolean;
+  /** set once the "ON by default" change has been applied to this profile */
+  autoStandbyDefaulted?: boolean;
   autoCheckUpdate?: boolean;
   gyroFoil?: boolean;
   aspectRatio?: AspectRatioPreset;
@@ -299,6 +303,8 @@ export interface ProfileData {
 }
 
 export interface DuelResult {
+  /** value of the in-duel "auto-resolve Standby Phase" box when the duel ended */
+  auto_standby?: boolean;
   winner: 'player' | 'bot' | 'draw' | 'surrender';
   reason: string;
   player_wins: number;
@@ -427,6 +433,7 @@ declare global {
         allowForbidden: boolean;
         duelMat: string;
         autoSaveReplay?: boolean;
+        autoStandby?: boolean;
       } | (JourneyDuelPayload & { duelId?: string })) => Promise<DuelResult>;
       /** The stored result of a Journey duel that ended while the lobby was not running. */
       journeyDuelResult?: (slot: number, duelId: string) => Promise<DuelResult | null>;

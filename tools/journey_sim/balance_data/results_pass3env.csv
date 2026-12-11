@@ -1,0 +1,29 @@
+key,label,class,group,tier,value,n,delta,se,margin,copies
+env:B08:0,"Spoils of War (B08) 500",LP/Sát thương,pool,0,500,1200,0.0346,0.0144,0.073,0.0
+env:B08:1,"Spoils of War (B08) 900",LP/Sát thương,pool,1,900,1200,0.0521,0.0144,0.157,0.0
+env:B08:2,"Spoils of War (B08) 1600",LP/Sát thương,pool,2,1600,1200,0.0754,0.0143,0.304,0.0
+env:B08:3,"Spoils of War (B08) 2500",LP/Sát thương,pool,3,2500,1200,0.0925,0.0142,0.455,0.0
+env:B09:0,"Aftershock (B09) 500",Sát thương,pool,0,500,1200,0.0288,0.0144,0.040,0.0
+env:B09:1,"Aftershock (B09) 800",Sát thương,pool,1,800,1200,0.0521,0.0144,0.077,0.0
+env:B09:2,"Aftershock (B09) 1200",Sát thương,pool,2,1200,1200,0.0763,0.0143,0.124,0.0
+env:B09:3,"Aftershock (B09) 2200",Sát thương,pool,3,2200,1200,0.1167,0.0140,0.219,0.0
+env:B25:0,"Restless Dead (B25) 60",ATK/DEF,pool,0,60,1200,0.0312,0.0144,0.049,0.0
+env:B25:1,"Restless Dead (B25) 100",ATK/DEF,pool,1,100,1200,0.0554,0.0143,0.075,0.0
+env:B25:2,"Restless Dead (B25) 160",ATK/DEF,pool,2,160,1200,0.0875,0.0142,0.131,0.0
+env:B25:3,"Restless Dead (B25) 320",ATK/DEF,pool,3,320,1200,0.1271,0.0140,0.238,0.0
+env:B28:0,"Overwhelm (B28) 400",ATK/DEF,pool,0,400,1200,0.0425,0.0144,0.066,0.0
+env:B28:1,"Overwhelm (B28) 700",ATK/DEF,pool,1,700,1200,0.0529,0.0144,0.088,0.0
+env:B28:2,"Overwhelm (B28) 1100",ATK/DEF,pool,2,1100,1200,0.0642,0.0143,0.108,0.0
+env:B28:3,"Overwhelm (B28) 1700",ATK/DEF,pool,3,1700,1200,0.0767,0.0143,0.134,0.0
+env:B37:0,"Great Wave (B37) 25",ATK/DEF,pool,0,25,1200,0.1271,0.0140,0.225,0.0
+env:B37:1,"Great Wave (B37) 50",ATK/DEF,pool,1,50,1200,0.1317,0.0139,0.229,0.0
+env:B37:2,"Great Wave (B37) 100",ATK/DEF,pool,2,100,1200,0.1421,0.0138,0.251,0.0
+env:B37:3,"Great Wave (B37) 200",ATK/DEF,pool,3,200,1200,0.1958,0.0133,0.335,0.0
+env:B43:0,"Netherworld (B43) 500",ATK/DEF,pool,0,500,1200,0.0550,0.0143,0.121,0.0
+env:B43:1,"Netherworld (B43) 700",ATK/DEF,pool,1,700,1200,0.0858,0.0142,0.167,0.0
+env:B43:2,"Netherworld (B43) 1000",ATK/DEF,pool,2,1000,1200,0.1146,0.0140,0.243,0.0
+env:B43:3,"Netherworld (B43) 2000",ATK/DEF,pool,3,2000,1200,0.1600,0.0137,0.368,0.0
+env:H03:0,"Rotten Armor (H03) 25",Sát thương,harm,0,25,1200,-0.0463,0.0144,-0.094,0.0
+env:H03:1,"Rotten Armor (H03) 45",Sát thương,harm,1,45,1200,-0.0692,0.0143,-0.147,0.0
+env:H03:2,"Rotten Armor (H03) 70",Sát thương,harm,2,70,1200,-0.0817,0.0142,-0.201,0.0
+env:H03:3,"Rotten Armor (H03) 100",Sát thương,harm,3,100,1200,-0.1000,0.0141,-0.248,0.0

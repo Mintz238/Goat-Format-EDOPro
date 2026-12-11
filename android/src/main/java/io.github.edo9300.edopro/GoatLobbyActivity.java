@@ -1031,6 +1031,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 launchCfg.put("replay_dir", replaysDir.getAbsolutePath());
                 launchCfg.put("result_out", resultOut.getAbsolutePath());
                 launchCfg.put("auto_save_replay", p.optBoolean("autoSaveReplay", true));
+                launchCfg.put("auto_standby", p.optBoolean("autoStandby", false));
                 launchCfg.put("port", port);
                 // Goat Pro Journey options (absent for normal campaign duels).
                 if (p.has("playerLp")) launchCfg.put("player_lp", p.optInt("playerLp", 0));
