@@ -13,14 +13,15 @@ import type {
   JourneyRun,
   Lang,
   MapNode,
+  ModOffer,
   RunCard,
   RunScreen,
   Tier,
 } from './types.ts';
-import { derivedRng, makeRng } from './rng.ts';
+import { RUN_VERSION } from './types.ts';
+import { makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
-import { cardOf, cloneCard, isExtraDeck, modifyLine, modValue, upgradeOptions, variantKey } from './cards.ts';
-import type { UpgradeOption } from './cards.ts';
+import { canAddMod, cardOf, cloneCard, isExtraDeck, modOffers, modifyLine, modValue, variantKey } from './cards.ts';
 import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
 import { planEnemy, enemyDef } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
@@ -96,7 +97,7 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
   const rng = makeRng(seed);
   const map = generateMap(data.economy, rng);
   return {
-    version: 1,
+    version: RUN_VERSION,
     seed,
     rng: rng.state(),
     startedAt: now,
@@ -120,9 +121,14 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
       damageTaken: 0,
       goldEarned: 0,
       cardsAdded: 0,
-      upgrades: 0,
+      modsAdded: 0,
     },
   };
+}
+
+/** A saved run of an older version cannot be continued: it is dropped (not counted in the records). */
+export function loadRun(run: JourneyRun | null | undefined): JourneyRun | null {
+  return run && run.version === RUN_VERSION ? run : null;
 }
 
 export function availableNodes(run: JourneyRun): MapNode[] {
@@ -148,11 +154,13 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
         break;
       }
       case 'rest':
-        run.screen = { type: 'rest', nodeId: node.id };
+        run.screen = { type: 'rest', nodeId: node.id, offers: rollModOffers(data, run.deck, rng) };
         break;
-      case 'shop':
-        run.screen = { type: 'shop', nodeId: node.id, cards: shopStock(data, run.deck, run.picks, rng), removeUsed: false };
+      case 'shop': {
+        const cards = shopStock(data, run.deck, run.picks, rng);
+        run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers: rollModOffers(data, run.deck, rng), modUsed: false };
         break;
+      }
       case 'fusion_shop':
         run.screen = { type: 'fusion_shop', nodeId: node.id, bundles: bundleStock(data, rng) };
         break;
@@ -344,20 +352,25 @@ export function skipReward(src: JourneyRun): JourneyRun {
   return run;
 }
 
-// ---------------------------------------------------------------- upgrades (rest, shop, events)
+// ---------------------------------------------------------------- adding mods (rest, shop, events)
 
-/** Upgrade choices for one deck card. Stable for the same run position, so a preview can be shown. */
-export function upgradeChoices(run: JourneyRun, data: JourneyData, cardIndex: number): UpgradeOption[] {
-  const card = run.deck[cardIndex] ?? fail(`no card ${cardIndex}`);
-  const rng = derivedRng(run.seed, 'upgrade', run.path.length, run.stats.upgrades, variantKey(card));
-  return upgradeOptions(data, card, rng);
+function rollModOffers(data: JourneyData, deck: RunCard[], rng: Rng, count = data.economy.mod_offers.count): ModOffer[] {
+  return modOffers(data, deck, count, data.economy.mod_offers.tier_rates, rng);
 }
 
-function applyUpgrade(run: JourneyRun, data: JourneyData, cardIndex: number, optionIndex: number): UpgradeOption {
-  const opt = upgradeChoices(run, data, cardIndex)[optionIndex] ?? fail(`no upgrade option ${optionIndex}`);
-  run.deck[cardIndex] = cloneCard(opt.result);
-  run.stats.upgrades++;
-  return opt;
+/** Price of an offer in the shop (by the tier of the new mod). */
+export function modOfferPrice(data: JourneyData, offer: ModOffer): number {
+  return data.economy.shop.add_mod_price[offer.tier];
+}
+
+/** Gives the offer's mod to its card (one copy). Mods are permanent: never raised or removed. */
+function applyModOffer(run: JourneyRun, offer: ModOffer): RunCard {
+  let i = offer.index;
+  if (!run.deck[i] || variantKey(run.deck[i]) !== offer.key) i = run.deck.findIndex((c) => variantKey(c) === offer.key);
+  if (i < 0) fail('the card of this offer is no longer in the deck');
+  run.deck[i] = cloneCard(offer.result);
+  run.stats.modsAdded++;
+  return cloneCard(offer.result);
 }
 
 // ---------------------------------------------------------------- rest
@@ -370,10 +383,11 @@ export function restHeal(src: JourneyRun, data: JourneyData): JourneyRun {
   return run;
 }
 
-export function restUpgrade(src: JourneyRun, data: JourneyData, cardIndex: number, optionIndex: number): JourneyRun {
+/** Take one of the rest site's "add a mod" offers (instead of healing). */
+export function restAddMod(src: JourneyRun, offerIndex: number): JourneyRun {
   const run = clone(src);
-  expect(run, 'rest');
-  applyUpgrade(run, data, cardIndex, optionIndex);
+  const s = expect(run, 'rest');
+  applyModOffer(run, s.offers[offerIndex] ?? fail(`no offer ${offerIndex}`));
   run.screen = { type: 'map' };
   return run;
 }
@@ -393,18 +407,17 @@ export function shopBuyCard(src: JourneyRun, data: JourneyData, index: number): 
   return run;
 }
 
-export function upgradePrice(data: JourneyData, opt: UpgradeOption): number {
-  return data.economy.shop.upgrade_price[opt.tier];
-}
-
-export function shopUpgrade(src: JourneyRun, data: JourneyData, cardIndex: number, optionIndex: number): JourneyRun {
+/** Buy one of the shop's "add a mod" offers (once per visit). */
+export function shopAddMod(src: JourneyRun, data: JourneyData, offerIndex: number): JourneyRun {
   const run = clone(src);
-  expect(run, 'shop');
-  const opt = upgradeChoices(run, data, cardIndex)[optionIndex] ?? fail(`no upgrade option ${optionIndex}`);
-  const price = upgradePrice(data, opt);
+  const s = expect(run, 'shop');
+  if (s.modUsed) fail('a mod was already bought in this shop');
+  const offer = s.modOffers[offerIndex] ?? fail(`no offer ${offerIndex}`);
+  const price = modOfferPrice(data, offer);
   if (run.gold < price) fail('not enough gold');
+  applyModOffer(run, offer);
   run.gold -= price;
-  applyUpgrade(run, data, cardIndex, optionIndex);
+  s.modUsed = true;
   return run;
 }
 
@@ -451,14 +464,12 @@ export function eventChoiceBlocked(run: JourneyRun, data: JourneyData, effect: E
   if (effect.lose_lp && run.lp <= effect.lose_lp) return 'lp';
   if (effect.coin && run.gold < effect.coin.cost_gold) return 'gold';
   if (effect.remove_card && mainCount(data, run.deck) - effect.remove_card < MIN_MAIN_DECK) return 'deck';
-  if ((effect.upgrade_choose || effect.upgrade_random) && !run.deck.some((_, i) => upgradeChoices(run, data, i).length)) {
-    return 'upgrade';
-  }
+  if ((effect.add_mod_choose || effect.add_mod_random) && !run.deck.some((c) => canAddMod(data, c))) return 'mod';
   return null;
 }
 
 function emptyOutcome(): EventOutcome {
-  return { goldDelta: 0, lpDelta: 0, cardsAdded: [], cardsRemoved: [], upgraded: [] };
+  return { goldDelta: 0, lpDelta: 0, cardsAdded: [], cardsRemoved: [], modded: [] };
 }
 
 export function eventChoose(src: JourneyRun, data: JourneyData, choice: number): JourneyRun {
@@ -492,15 +503,16 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
         out.cardsAdded.push(...copies.map(cloneCard));
       }
     }
-    if (effect.upgrade_random) {
-      for (let i = 0; i < effect.upgrade_random; i++) {
-        const idx = run.deck.map((_, j) => j).filter((j) => upgradeChoices(run, data, j).length);
-        if (!idx.length) break;
-        const j = rng.pick(idx);
-        const opts = upgradeChoices(run, data, j);
-        const opt = applyUpgrade(run, data, j, rng.int(0, opts.length - 1));
-        out.upgraded.push(cloneCard(opt.result));
+    if (effect.add_mod_random) {
+      for (let i = 0; i < effect.add_mod_random; i++) {
+        const [offer] = rollModOffers(data, run.deck, rng, 1);
+        if (!offer) break;
+        out.modded.push(applyModOffer(run, offer));
       }
+    }
+    if (effect.add_mod_choose) {
+      const offers = rollModOffers(data, run.deck, rng);
+      if (offers.length) s.pick = { action: 'add_mod', count: 1, offers };
     }
     if (effect.reward_tier) {
       run.screen = {
@@ -517,19 +529,16 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
 
   if (effect.duplicate_card) s.pick = { action: 'duplicate', count: effect.duplicate_card };
   else if (effect.remove_card) s.pick = { action: 'remove', count: effect.remove_card };
-  else if (effect.upgrade_choose) s.pick = { action: 'upgrade', count: effect.upgrade_choose };
   s.outcome = out;
   return run;
 }
 
-/**
- * Answer the event's card choice. `cards` are deck indices (exactly pick.count of them);
- * for an upgrade, `options[i]` is the upgradeChoices index for cards[i].
- */
-export function eventPick(src: JourneyRun, data: JourneyData, cards: number[], options: number[] = []): JourneyRun {
+/** Answer the event's card choice (duplicate / remove): `cards` are deck indices, exactly pick.count of them. */
+export function eventPick(src: JourneyRun, data: JourneyData, cards: number[]): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'event');
   const pick = s.pick ?? fail('the event is not waiting for a card choice');
+  if (pick.action === 'add_mod') fail('use eventAddMod for this choice');
   const ev = data.events.find((e) => e.id === s.eventId)!;
   const effect = ev.choices[s.choice!].effect;
   if (cards.length !== pick.count || new Set(cards).size !== cards.length) fail(`choose exactly ${pick.count} different cards`);
@@ -544,9 +553,20 @@ export function eventPick(src: JourneyRun, data: JourneyData, cards: number[], o
       run.gold += effect.gain_gold;
       out.goldDelta += effect.gain_gold;
     }
-  } else {
-    cards.forEach((i, k) => out.upgraded.push(cloneCard(applyUpgrade(run, data, i, options[k] ?? 0).result)));
   }
+  s.pick = null;
+  s.outcome = out;
+  return run;
+}
+
+/** Answer an event's "add a mod" choice: take offer `offerIndex`. */
+export function eventAddMod(src: JourneyRun, offerIndex: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'event');
+  const pick = s.pick ?? fail('the event is not waiting for a card choice');
+  if (pick.action !== 'add_mod' || !pick.offers) fail('this event choice is not an "add a mod" choice');
+  const out = s.outcome ?? emptyOutcome();
+  out.modded.push(applyModOffer(run, pick.offers[offerIndex] ?? fail(`no offer ${offerIndex}`)));
   s.pick = null;
   s.outcome = out;
   return run;

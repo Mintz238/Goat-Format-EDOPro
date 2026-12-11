@@ -56,6 +56,7 @@ import {
   cancelDuelStart as cancelJourneyDuelStart,
   commitRun as commitJourneyRun,
   isLaunchFailure,
+  loadRun as loadJourneyRun,
   markDuelStarted as markJourneyDuelStarted,
   resolveAbandonedDuel,
 } from './journey/run';
@@ -212,8 +213,13 @@ export const App: React.FC = () => {
     updateActiveProfile((p) => ({ ...p, journey: commitJourneyRun(p.journey, run) }));
   };
 
-  /** Opening a profile: a Journey duel that never reported back was abandoned (spec: run lost). */
-  const openProfile = (prof: ProfileData) => {
+  /**
+   * Opening a profile: a Journey duel that never reported back was abandoned (spec: run lost).
+   * A run saved by an older version of the mode cannot be continued and is dropped.
+   */
+  const openProfile = (prof0: ProfileData) => {
+    let prof = prof0;
+    if (prof.journey?.run && !loadJourneyRun(prof.journey.run)) prof = { ...prof, journey: { ...prof.journey, run: null } };
     const run = prof.journey?.run;
     if (run?.pendingDuel) {
       const next = { ...prof, journey: commitJourneyRun(prof.journey, resolveAbandonedDuel(run)) };

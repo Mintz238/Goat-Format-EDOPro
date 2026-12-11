@@ -56,14 +56,15 @@ export interface EconomyFile {
   gold: { start: number } & Record<FightKind, [number, number]>;
   shop: {
     card_price: Partial<Record<Tier, number>>;
-    upgrade_price: Record<Tier, number>;
+    add_mod_price: Record<Tier, number>;
     remove_card: number;
     heal: { lp: number; price: number };
     cards_offered: number;
     sells_tier_s: boolean;
   };
   fusion_shop: { bundles_offered: number; fusion_price: number; ritual_price: number };
-  rest: { heal_lp: number; or_upgrade_one_step: boolean; unmodded_gets_random_tier: Tier };
+  rest: { heal_lp: number; or_add_mod: boolean };
+  mod_offers: { count: number; tier_rates: Record<Tier, number> };
   map: { floors: FloorSpec[]; max_edges_per_node: number; allow_crossing_links: boolean };
 }
 
@@ -74,8 +75,8 @@ export interface EventEffect {
   remove_card?: number;
   gain_gold?: number;
   heal_lp?: number;
-  upgrade_random?: number;
-  upgrade_choose?: number;
+  add_mod_random?: number;
+  add_mod_choose?: number;
   random_card?: number;
   coin?: { cost_gold: number; win_gold: number };
 }
@@ -154,7 +155,7 @@ export interface JourneyData {
 
 // ---------------------------------------------------------------- run state (saved)
 
-/** One modifier on one card: `lv` indexes ModDef.levels (stacking ladder). */
+/** One modifier on one card: `lv` indexes ModDef.levels (rolled when the mod is added, never changes). */
 export interface ModInst {
   id: string;
   lv: number;
@@ -197,10 +198,24 @@ export interface BundleOffer {
   sold: boolean;
 }
 
+/**
+ * "Add a mod" offer: deck card `index` (a copy of variant `key`) would become `result`.
+ * The index is re-checked against `key` when the offer is taken (the deck may change in a shop).
+ */
+export interface ModOffer {
+  index: number;
+  key: string;
+  mod: ModInst;
+  result: RunCard;
+  tier: Tier;
+}
+
 /** Card choice an event asks for before it can finish. */
 export interface EventPick {
-  action: 'duplicate' | 'remove' | 'upgrade';
+  action: 'duplicate' | 'remove' | 'add_mod';
   count: number;
+  /** add_mod: the offers to choose from */
+  offers?: ModOffer[];
 }
 
 export interface EventOutcome {
@@ -208,7 +223,8 @@ export interface EventOutcome {
   lpDelta: number;
   cardsAdded: RunCard[];
   cardsRemoved: RunCard[];
-  upgraded: RunCard[];
+  /** cards that gained a mod (as they are now) */
+  modded: RunCard[];
   coin?: 'win' | 'lose';
 }
 
@@ -216,8 +232,8 @@ export type RunScreen =
   | { type: 'map' }
   | { type: 'duel'; nodeId: string; enemy: EnemyPlan }
   | { type: 'reward'; nodeId: string; source: RewardSource; offers: Offer[] }
-  | { type: 'rest'; nodeId: string }
-  | { type: 'shop'; nodeId: string; cards: Offer[]; removeUsed: boolean }
+  | { type: 'rest'; nodeId: string; offers: ModOffer[] }
+  | { type: 'shop'; nodeId: string; cards: Offer[]; removeUsed: boolean; modOffers: ModOffer[]; modUsed: boolean }
   | { type: 'fusion_shop'; nodeId: string; bundles: BundleOffer[] }
   | { type: 'event'; nodeId: string; eventId: string; choice: number | null; pick: EventPick | null; outcome: EventOutcome | null }
   | { type: 'over'; won: boolean };
@@ -231,11 +247,14 @@ export interface RunStats {
   damageTaken: number;
   goldEarned: number;
   cardsAdded: number;
-  upgrades: number;
+  modsAdded: number;
 }
 
+/** Saved runs of another version are dropped (see run.ts loadRun). */
+export const RUN_VERSION = 2;
+
 export interface JourneyRun {
-  version: 1;
+  version: typeof RUN_VERSION;
   seed: number;
   rng: number;
   startedAt: string;

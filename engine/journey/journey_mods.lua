@@ -8,6 +8,7 @@
 --The list of modifiers and their texts is data/journey/modifiers.json.
 --Rules (docs/journey/DESIGN.md §4.4): beneficial effects are mandatory triggers, so
 --neither the player nor WindBot gets a new yes/no question; "you" is the controller.
+--A modifier never asks anyone to choose a card: an effect on one card picks it at random.
 if Journey then return end
 Journey={}
 local J=Journey
@@ -37,10 +38,9 @@ J.AFTER.scorch=function(e,tp,v)
 	Duel.Damage(1-tp,v,REASON_EFFECT)
 end
 J.AFTER.rally=function(e,tp,v)
-	if not Duel.IsExistingMatchingCard(Card.IsFaceup,tp,LOCATION_MZONE,0,1,nil) then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_FACEUP)
-	local tc=Duel.SelectMatchingCard(tp,Card.IsFaceup,tp,LOCATION_MZONE,0,1,1,nil):GetFirst()
-	if not tc then return end
+	local g=Duel.GetMatchingGroup(Card.IsFaceup,tp,LOCATION_MZONE,0,nil)
+	if #g==0 then return end
+	local tc=g:RandomSelect(tp,1):GetFirst()
 	Duel.HintSelection(Group.FromCards(tc))
 	local e1=Effect.CreateEffect(e:GetHandler())
 	e1:SetType(EFFECT_TYPE_SINGLE)
@@ -53,13 +53,11 @@ local function muster_filter(c)
 	return c:IsType(TYPE_NORMAL) and c:IsType(TYPE_MONSTER) and c:IsLevelBelow(4) and c:IsAbleToHand()
 end
 J.AFTER.muster=function(e,tp,v)
-	if not Duel.IsExistingMatchingCard(muster_filter,tp,LOCATION_DECK,0,1,nil) then return end
-	Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_ATOHAND)
-	local g=Duel.SelectMatchingCard(tp,muster_filter,tp,LOCATION_DECK,0,1,v,nil)
-	if #g>0 then
-		Duel.SendtoHand(g,nil,REASON_EFFECT)
-		Duel.ConfirmCards(1-tp,g)
-	end
+	local g=Duel.GetMatchingGroup(muster_filter,tp,LOCATION_DECK,0,nil)
+	if #g==0 then return end
+	local sg=g:RandomSelect(tp,math.min(v,#g))
+	Duel.SendtoHand(sg,nil,REASON_EFFECT)
+	Duel.ConfirmCards(1-tp,sg)
 end
 J.AFTER.harass=function(e,tp,v)
 	local g=Duel.GetFieldGroup(tp,0,LOCATION_HAND)

@@ -43,7 +43,9 @@ Danh sách tool: `app_start/stop`, `device_install`, `duel_test`, `duel_journey`
 
 Màn Hành Trình gắn thuộc tính để bấm bằng `js` (không cần chụp màn hình):
 - `data-node="<tầng>-<số>"` trên các điểm bản đồ (nút `disabled` = chưa đi được), `title` là loại điểm.
-- `data-journey="start|duel|reward-<i>|rest-heal|rest-upgrade|shop-buy-<i>|shop-remove|shop-heal|shop-upgrade|bundle-<i>|event-<i>|event-pick|pick-confirm|upgrade-<i>|leave|deck|giveup|giveup-confirm|finish|detail-close"`.
+- `data-journey="start|duel|reward-<i>|reward-take|rest-heal|rest-mod|shop-card-<i>|shop-buy|shop-mod|shop-remove|shop-heal|bundle-<i>|event-<i>|event-pick|pick-confirm|offer-<i>|offer-take|leave|deck|deck-close|giveup|giveup-confirm|finish|detail-close"`.
+  Lá thưởng, lá trong shop và lựa chọn modify (`reward-<i>`, `shop-card-<i>`, `offer-<i>`) chỉ chọn lá để hiện ở khung bên trái;
+  nút dưới khung (`reward-take`, `shop-buy`, `offer-take`, `pick-confirm`) mới thực hiện.
 - `data-journey-screen` (màn hiện tại), `data-journey-lp`, `data-journey-gold` để đọc trạng thái.
 ```
 python tools/goat_debug.py js "document.querySelector('[data-node=\"1-0\"]').click()"

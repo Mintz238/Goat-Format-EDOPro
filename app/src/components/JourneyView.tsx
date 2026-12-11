@@ -3,9 +3,8 @@ import { CardEntry, CharacterDef, Language, ProfileData, Rarity } from '../types
 import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
-import type { JourneyData, JourneyRun, MapNode, NodeKind, RunCard, Tier } from '../journey/types';
-import { cardView, groupDeck, variantKey } from '../journey/cards';
-import type { UpgradeOption } from '../journey/cards';
+import type { JourneyData, JourneyRun, MapNode, ModOffer, NodeKind, RunCard, Tier } from '../journey/types';
+import { cardView, groupDeck, modifyLine, variantKey } from '../journey/cards';
 import * as R from '../journey/run';
 import { bundleCards } from '../journey/rewards';
 import { enemyDef } from '../journey/enemies';
@@ -52,33 +51,35 @@ const TX = {
     copies: (n: number) => `+${n} bản`,
     restTitle: 'Lửa trại',
     restHeal: (n: number) => `Hồi ${n} LP`,
-    restUpgrade: 'Nâng cấp 1 lá',
+    restAddMod: 'Thêm 1 modify',
     shopTitle: 'Cửa hàng',
     buy: 'Mua',
+    tapCard: 'Chạm vào một lá để xem chi tiết.',
     sold: 'Đã bán',
     services: 'Dịch vụ',
     removeCard: 'Loại 1 lá',
     healLp: (n: number) => `Hồi ${n} LP`,
-    upgradeCard: 'Nâng cấp 1 lá',
+    addMod: 'Thêm 1 modify',
+    oncePerVisit: '1 lần',
     leave: 'Rời đi',
     fusionTitle: 'Shop Fusion / Nghi thức',
     bundleFusion: 'Gói Fusion',
     bundleRitual: 'Gói Nghi thức',
     eventContinue: 'Tiếp tục',
-    blocked: { lp: 'Không đủ LP', gold: 'Không đủ vàng', deck: 'Bộ bài quá ít lá', upgrade: 'Không có lá nâng cấp được' } as Record<string, string>,
+    blocked: { lp: 'Không đủ LP', gold: 'Không đủ vàng', deck: 'Bộ bài quá ít lá', mod: 'Không lá nào nhận thêm modify được' } as Record<string, string>,
     coinWin: 'Đồng xu ngửa: bạn thắng!',
     coinLose: 'Đồng xu sấp: bạn thua.',
     added: 'Nhận',
     removed: 'Loại bỏ',
-    upgraded: 'Nâng cấp',
+    modded: 'Nhận modify',
     pickCards: (n: number, what: string) => `Chọn ${n} lá để ${what}`,
-    pickVerb: { duplicate: 'nhân bản', remove: 'loại bỏ', upgrade: 'nâng cấp' } as Record<string, string>,
+    pickVerb: { duplicate: 'nhân bản', remove: 'loại bỏ' } as Record<string, string>,
     confirm: 'Xác nhận',
     cancel: 'Hủy',
-    chooseUpgrade: 'Chọn cách nâng cấp',
-    upStep: 'Tăng bậc',
-    upNew: 'Thêm mod mới',
-    noUpgrade: 'Lá này không nâng cấp được nữa.',
+    chooseOffer: 'Chọn 1 lá nhận thêm modify',
+    newMod: 'Modify mới',
+    choose: 'Chọn',
+    noOffers: 'Không lá nào nhận thêm modify được.',
     wonTitle: 'HÀNH TRÌNH HOÀN THÀNH',
     lostTitle: 'HÀNH TRÌNH KẾT THÚC',
     finish: 'Về trang Hành Trình',
@@ -89,7 +90,7 @@ const TX = {
     statTaken: 'Sát thương nhận',
     statGold: 'Vàng kiếm được',
     statCards: 'Lá nhận thêm',
-    statUpgrades: 'Lần nâng cấp',
+    statMods: 'Modify đã thêm',
     deckTitle: 'Bộ bài hành trình',
     close: 'Đóng',
     main: 'Bộ chính',
@@ -134,33 +135,35 @@ const TX = {
     copies: (n: number) => `+${n} copies`,
     restTitle: 'Campfire',
     restHeal: (n: number) => `Gain ${n} LP`,
-    restUpgrade: 'Upgrade a card',
+    restAddMod: 'Add a modifier',
     shopTitle: 'Shop',
     buy: 'Buy',
+    tapCard: 'Tap a card to see it here.',
     sold: 'Sold',
     services: 'Services',
     removeCard: 'Remove a card',
     healLp: (n: number) => `Gain ${n} LP`,
-    upgradeCard: 'Upgrade a card',
+    addMod: 'Add a modifier',
+    oncePerVisit: 'once',
     leave: 'Leave',
     fusionTitle: 'Fusion / Ritual Shop',
     bundleFusion: 'Fusion bundle',
     bundleRitual: 'Ritual bundle',
     eventContinue: 'Continue',
-    blocked: { lp: 'Not enough LP', gold: 'Not enough gold', deck: 'Deck too small', upgrade: 'No card can be upgraded' } as Record<string, string>,
+    blocked: { lp: 'Not enough LP', gold: 'Not enough gold', deck: 'Deck too small', mod: 'No card can take another modifier' } as Record<string, string>,
     coinWin: 'Heads: you win!',
     coinLose: 'Tails: you lose.',
     added: 'Gained',
     removed: 'Removed',
-    upgraded: 'Upgraded',
+    modded: 'Gained a modifier',
     pickCards: (n: number, what: string) => `Choose ${n} card(s) to ${what}`,
-    pickVerb: { duplicate: 'copy', remove: 'remove', upgrade: 'upgrade' } as Record<string, string>,
+    pickVerb: { duplicate: 'copy', remove: 'remove' } as Record<string, string>,
     confirm: 'Confirm',
     cancel: 'Cancel',
-    chooseUpgrade: 'Choose an upgrade',
-    upStep: 'Level up',
-    upNew: 'New mod',
-    noUpgrade: 'This card cannot be upgraded any further.',
+    chooseOffer: 'Choose a card to gain a modifier',
+    newMod: 'New modifier',
+    choose: 'Choose',
+    noOffers: 'No card can take another modifier.',
     wonTitle: 'JOURNEY COMPLETE',
     lostTitle: 'JOURNEY OVER',
     finish: 'Back to Journey',
@@ -171,7 +174,7 @@ const TX = {
     statTaken: 'Damage taken',
     statGold: 'Gold earned',
     statCards: 'Cards gained',
-    statUpgrades: 'Upgrades',
+    statMods: 'Modifiers added',
     deckTitle: 'Journey deck',
     close: 'Close',
     main: 'Main Deck',
@@ -193,6 +196,12 @@ const NODE_ICON: Record<NodeKind, string> = {
 };
 
 const TIER_COLOR: Record<Tier, string> = { C: '#b9c4cf', B: '#6fc3ff', A: '#d58cff', S: '#ffcf4a' };
+
+/** Border of a choice tile: white with a glow when it is the card shown in the left column. */
+const choiceBorder = (selected: boolean, tier: Tier): React.CSSProperties =>
+  selected
+    ? { border: '2px solid #ffffff', boxShadow: '0 0 10px 2px rgba(255, 216, 107, 0.9)', background: 'rgba(255, 216, 107, 0.12)' }
+    : { border: `2px solid ${TIER_COLOR[tier]}` };
 
 // ---------------------------------------------------------------- helpers
 
@@ -325,7 +334,7 @@ const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; 
   </div>
 );
 
-// ---------------------------------------------------------------- deck picker / upgrade chooser
+// ---------------------------------------------------------------- deck picker / mod offers
 
 interface PickRequest {
   count: number;
@@ -391,20 +400,151 @@ const DeckGrid: React.FC<{
   );
 };
 
-const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React.ReactNode; width?: number }> = ({ title, children, footer, width = 760 }) => (
+/** `fill`: the dialog takes the full height and its body does not scroll (for a Split inside). */
+const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React.ReactNode; width?: number; fill?: boolean }> = ({
+  title,
+  children,
+  footer,
+  width = 760,
+  fill,
+}) => (
   <div className="modal-backdrop" style={{ zIndex: 60 }}>
     <div
       className="stone-panel gold-frame"
-      style={{ width: `min(96%, ${width}px)`, maxHeight: '92%', display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 14px' }}
+      style={{
+        width: `min(96%, ${width}px)`,
+        ...(fill ? { height: '94%' } : { maxHeight: '92%' }),
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        padding: fill ? '8px 10px' : '12px 14px',
+      }}
     >
-      <div className="gold-title" style={{ fontSize: 14 }}>
+      <div className="gold-title" style={{ fontSize: 14, flexShrink: 0 }}>
         {title}
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{children}</div>
+      <div style={{ flex: 1, minHeight: 0, overflowY: fill ? 'hidden' : 'auto', display: fill ? 'flex' : 'block' }}>{children}</div>
       {footer && <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>{footer}</div>}
     </div>
   </div>
 );
+
+/** Fixed card column: the full card (stats after mods + MODIFY lines) and, under it, the action for that card. */
+const DetailPane: React.FC<{
+  data: JourneyData;
+  idx: CatalogIndex;
+  card: RunCard | null;
+  lang: Language;
+  t: Text;
+  children?: React.ReactNode;
+}> = ({ data, idx, card, lang, t, children }) => {
+  const entry = card ? moddedEntry(data, idx, card) : null;
+  const rarity: Rarity | undefined = card && card.mods.length ? (cardView(data, card, 'en').tier as Rarity) : undefined;
+  return (
+    <div style={{ width: 200, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 5, minHeight: 0 }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'grid' }}>
+        {entry ? (
+          <CardDetailPanel card={entry} rarityOverride={rarity} language={lang} allowForbidden compactVertical />
+        ) : (
+          <div className="stone-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 11, color: '#c9b79a', padding: 8 }}>
+            {t.tapCard}
+          </div>
+        )}
+      </div>
+      {children && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>{children}</div>}
+    </div>
+  );
+};
+
+/** Detail column on the left, scrolling content on the right. */
+const Split: React.FC<{ pane: React.ReactNode; children: React.ReactNode }> = ({ pane, children }) => (
+  <div style={{ display: 'flex', gap: 8, flex: 1, minHeight: 0, minWidth: 0, height: '100%' }}>
+    {pane}
+    <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', gap: 8 }}>{children}</div>
+  </div>
+);
+
+/** "Add a mod": 3 deck cards, each with one new mod; take one. */
+const OfferModal: React.FC<{
+  data: JourneyData;
+  idx: CatalogIndex;
+  lang: Language;
+  t: Text;
+  offers: ModOffer[];
+  gold: number;
+  price?: (o: ModOffer) => number;
+  onTake: (i: number) => void;
+  onClose: () => void;
+}> = ({ data, idx, lang, t, offers, gold, price, onTake, onClose }) => {
+  const [sel, setSel] = useState(0);
+  const cur = offers[sel] ?? null;
+  const cost = cur && price ? price(cur) : 0;
+  return (
+    <Modal
+      title={t.chooseOffer}
+      fill
+      footer={
+        <button className="btn-stone" onClick={onClose}>
+          {t.cancel}
+        </button>
+      }
+    >
+      <Split
+        pane={
+          <DetailPane data={data} idx={idx} card={cur?.result ?? null} lang={lang} t={t}>
+            {cur && (
+              <button className="btn-gold" data-journey="offer-take" disabled={gold < cost} onClick={() => onTake(sel)}>
+                {t.choose}
+                {price ? ` (${cost}💰)` : ''}
+              </button>
+            )}
+          </DetailPane>
+        }
+      >
+        {offers.length === 0 && <div style={{ color: '#ff9a9a', fontSize: 12 }}>{t.noOffers}</div>}
+        {offers.map((o, i) => (
+          <div
+            key={i}
+            data-journey={`offer-${i}`}
+            className="stone-panel"
+            onClick={() => setSel(i)}
+            style={{
+              display: 'flex',
+              gap: 8,
+              alignItems: 'center',
+              padding: 6,
+              cursor: 'pointer',
+              ...choiceBorder(i === sel, o.tier),
+            }}
+          >
+            <RunCardTile data={data} card={o.result} size={52} />
+            <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {cardName(idx, o.result.base, lang)}
+              </div>
+              <div style={{ display: 'flex', gap: 5, alignItems: 'flex-start' }}>
+                <TierBadge tier={o.tier} />
+                <span style={{ fontSize: 10.5, color: '#9effb5', lineHeight: 1.3 }}>
+                  {t.newMod}: {modifyLine(data, o.mod, lang).replace(/^MODIFY:\s*/, '')}
+                </span>
+              </div>
+              {o.result.mods.length > 1 && (
+                <div style={{ fontSize: 9.5, color: '#bfe6c8' }}>
+                  +{' '}
+                  {o.result.mods
+                    .slice(0, -1)
+                    .map((m) => (lang === 'vi' ? data.mods.get(m.id)!.name_vi : data.mods.get(m.id)!.name_en))
+                    .join(', ')}
+                </div>
+              )}
+            </div>
+            {price && <span style={{ color: gold < price(o) ? '#ff9a9a' : '#ffe47a', fontWeight: 800, fontSize: 12 }}>{price(o)}💰</span>}
+          </div>
+        ))}
+      </Split>
+    </Modal>
+  );
+};
 
 // ---------------------------------------------------------------- map
 
@@ -510,7 +650,7 @@ interface Props {
 export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, duelBusy, onCommit, onStartDuel }) => {
   const lang = profile.settings.language;
   const t = TX[lang];
-  const run = profile.journey?.run ?? null;
+  const run = R.loadRun(profile.journey?.run);
   const records = profile.journey?.records ?? R.emptyRecords();
   const [focus, setFocus] = useState<RunCard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -518,7 +658,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [pick, setPick] = useState<PickRequest | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
-  const [upgrade, setUpgrade] = useState<{ cardIndex: number; priced: boolean; onChoose: (opt: number) => void } | null>(null);
+  const [offerReq, setOfferReq] = useState<{ offers: ModOffer[]; priced: boolean; onTake: (i: number) => void } | null>(null);
+  /** reward / shop card shown in the left column */
+  const [sel, setSel] = useState(0);
+  /** card shown in the left column of the deck and picker dialogs */
+  const [deckFocus, setDeckFocus] = useState<RunCard | null>(null);
 
   const act = (fn: () => JourneyRun | null, sfx: Parameters<typeof audio.playSfx>[0] = 'confirm') => {
     try {
@@ -533,20 +677,26 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
 
   const openPicker = (req: PickRequest) => {
     setPicked([]);
+    setDeckFocus(null);
     setPick(req);
   };
 
-  /** Pick one card, then one of its upgrade options. */
-  const pickUpgrade = (priced: boolean, done: (cardIndex: number, option: number) => void) =>
-    openPicker({
-      count: 1,
-      title: t.pickCards(1, t.pickVerb.upgrade),
-      onConfirm: ([i]) => setUpgrade({ cardIndex: i, priced, onChoose: (opt) => done(i, opt) }),
+  const openOffers = (offers: ModOffer[], priced: boolean, take: (i: number) => JourneyRun) =>
+    setOfferReq({
+      offers,
+      priced,
+      onTake: (i) => {
+        setOfferReq(null);
+        act(() => take(i));
+      },
     });
 
   // a new screen starts without a tapped card
   const screenKey = run ? `${run.path.length}:${run.screen.type}` : '';
-  useEffect(() => setFocus(null), [screenKey]);
+  useEffect(() => {
+    setFocus(null);
+    setSel(0);
+  }, [screenKey]);
 
   const focusEntry = useMemo(() => (focus ? moddedEntry(data, idx, focus) : null), [focus, data, idx]);
   const focusRarity: Rarity | undefined = focus && focus.mods.length ? (cardView(data, focus, 'en').tier as Rarity) : undefined;
@@ -659,40 +809,48 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       </div>
     );
   } else if (s.type === 'reward') {
+    const cur = s.offers[sel] ?? s.offers[0];
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 14, overflowY: 'auto' }}>
-        <div className="gold-title" style={{ fontSize: 16 }}>
+      <Split
+        pane={
+          <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
+            {cur && (
+              <button className="btn-gold" data-journey="reward-take" style={{ fontSize: 12 }} onClick={() => act(() => R.takeReward(run, data, s.offers.indexOf(cur)))}>
+                {t.takeCard} ({t.copies(data.economy.copies_per_pick)})
+              </button>
+            )}
+          </DetailPane>
+        }
+      >
+        <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
           {t.rewardTitle}
         </div>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
           {s.offers.map((o, i) => (
             <div
               key={i}
+              data-journey={`reward-${i}`}
               className="stone-panel"
+              onClick={() => setSel(i)}
               style={{
-                width: 160,
-                padding: 7,
+                flex: '1 1 0',
+                minWidth: 0,
+                maxWidth: 165,
+                padding: 6,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: 8,
-                borderColor: TIER_COLOR[o.tier],
+                gap: 6,
+                cursor: 'pointer',
+                ...choiceBorder(o === cur, o.tier),
               }}
             >
-              <RunCardTile data={data} card={o.card} size={78} onClick={() => setFocus(o.card)} />
-              <CardCaption data={data} idx={idx} card={o.card} lang={lang} />
-              <button
-                className="btn-gold"
-                data-journey={`reward-${i}`}
-                style={{ width: '100%', marginTop: 'auto', fontSize: 11, padding: '6px 4px' }}
-                onClick={() => act(() => R.takeReward(run, data, i))}
-              >
-                {t.takeCard} ({t.copies(data.economy.copies_per_pick)})
-              </button>
+              <RunCardTile data={data} card={o.card} size={72} />
+              <ModNames data={data} idx={idx} card={o.card} lang={lang} />
             </div>
           ))}
         </div>
-      </div>
+      </Split>
     );
   } else if (s.type === 'rest') {
     body = (
@@ -713,42 +871,83 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           </button>
           <button
             className="btn-gold"
-            data-journey="rest-upgrade"
+            data-journey="rest-mod"
             style={{ padding: '12px 22px', fontSize: 14 }}
-            onClick={() => pickUpgrade(false, (ci, opt) => act(() => R.restUpgrade(run, data, ci, opt)))}
+            disabled={s.offers.length === 0}
+            onClick={() => openOffers(s.offers, false, (i) => R.restAddMod(run, i))}
           >
-            ⬆ {t.restUpgrade}
+            ✦ {t.restAddMod}
           </button>
         </div>
       </div>
     );
   } else if (s.type === 'shop') {
+    const cur = s.cards[sel] ?? s.cards[0];
+    const minModPrice = Math.min(...s.modOffers.map((o) => R.modOfferPrice(data, o)));
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12, overflowY: 'auto' }}>
-        <div className="gold-title" style={{ fontSize: 16 }}>
-          💰 {t.shopTitle}
-        </div>
-        <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-          {s.cards.map((o, i) => (
-            <div key={i} className="stone-panel" style={{ width: 96, padding: 5, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, opacity: o.sold ? 0.45 : 1 }}>
-              <RunCardTile data={data} card={o.card} size={60} onClick={() => setFocus(o.card)} />
-              <ModNames data={data} idx={idx} card={o.card} lang={lang} />
+      <Split
+        pane={
+          <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
+            {cur && (
               <button
                 className="btn-gold"
-                data-journey={`shop-buy-${i}`}
-                style={{ width: '100%', marginTop: 'auto', fontSize: 10.5, padding: '4px 2px' }}
-                disabled={o.sold || run.gold < o.price}
-                onClick={() => act(() => R.shopBuyCard(run, data, i))}
+                data-journey="shop-buy"
+                style={{ fontSize: 12 }}
+                disabled={cur.sold || run.gold < cur.price}
+                onClick={() => act(() => R.shopBuyCard(run, data, s.cards.indexOf(cur)))}
               >
-                {o.sold ? t.sold : `${o.price}💰 ×${data.economy.copies_per_pick}`}
+                {cur.sold ? t.sold : `${t.buy} ${cur.price}💰 (${t.copies(data.economy.copies_per_pick)})`}
               </button>
+            )}
+          </DetailPane>
+        }
+      >
+        <div className="gold-title" style={{ fontSize: 15 }}>
+          💰 {t.shopTitle}
+        </div>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {s.cards.map((o, i) => (
+            <div
+              key={i}
+              data-journey={`shop-card-${i}`}
+              className="stone-panel"
+              onClick={() => setSel(i)}
+              style={{
+                flex: '1 1 0',
+                minWidth: 0,
+                maxWidth: 100,
+                padding: 3,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 3,
+                cursor: 'pointer',
+                opacity: o.sold ? 0.45 : 1,
+                ...choiceBorder(o === cur, o.tier),
+              }}
+            >
+              <RunCardTile data={data} card={o.card} size={50} />
+              <ModNames data={data} idx={idx} card={o.card} lang={lang} />
+              <div style={{ fontSize: 11, fontWeight: 800, color: o.sold ? '#c9b79a' : run.gold < o.price ? '#ff9a9a' : '#ffe47a' }}>
+                {o.sold ? t.sold : `${o.price}💰`}
+              </div>
             </div>
           ))}
         </div>
-        <div className="stone-panel" style={{ padding: '8px 10px', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="stone-panel" style={{ padding: '6px 8px', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--gold-bright)' }}>{t.services}:</span>
           <button
             className="btn-stone"
+            style={{ fontSize: 11, padding: '5px 8px' }}
+            data-journey="shop-mod"
+            disabled={s.modUsed || s.modOffers.length === 0 || run.gold < minModPrice}
+            onClick={() => openOffers(s.modOffers, true, (i) => R.shopAddMod(run, data, i))}
+          >
+            ✦ {t.addMod} ({t.oncePerVisit})
+          </button>
+          <button
+            className="btn-stone"
+            style={{ fontSize: 11, padding: '5px 8px' }}
             data-journey="shop-remove"
             disabled={s.removeUsed || run.gold < data.economy.shop.remove_card}
             onClick={() =>
@@ -763,25 +962,19 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           </button>
           <button
             className="btn-stone"
+            style={{ fontSize: 11, padding: '5px 8px' }}
             data-journey="shop-heal"
             disabled={run.gold < heal.price || run.lp >= data.economy.player_lp_max}
             onClick={() => act(() => R.shopHeal(run, data))}
           >
             ❤ {t.healLp(heal.lp)} ({heal.price}💰)
           </button>
-          <button
-            className="btn-stone"
-            data-journey="shop-upgrade"
-            onClick={() => pickUpgrade(true, (ci, opt) => act(() => R.shopUpgrade(run, data, ci, opt)))}
-          >
-            ⬆ {t.upgradeCard}
-          </button>
           <div style={{ flex: 1 }} />
           <button className="btn-gold" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
             {t.leave} →
           </button>
         </div>
-      </div>
+      </Split>
     );
   } else if (s.type === 'fusion_shop') {
     body = (
@@ -856,8 +1049,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             data-journey="event-pick"
             onClick={() => {
               const p = s.pick!;
-              if (p.action === 'upgrade') {
-                pickUpgrade(false, (ci, opt) => act(() => R.eventPick(run, data, [ci], [opt])));
+              if (p.action === 'add_mod') {
+                openOffers(p.offers ?? [], false, (i) => R.eventAddMod(run, i));
               } else {
                 openPicker({
                   count: p.count,
@@ -867,7 +1060,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
               }
             }}
           >
-            {t.pickCards(s.pick.count, t.pickVerb[s.pick.action])}
+            {s.pick.action === 'add_mod' ? `✦ ${t.addMod}` : t.pickCards(s.pick.count, t.pickVerb[s.pick.action])}
           </button>
         ) : (
           <>
@@ -890,7 +1083,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                   [
                     [t.added, out.cardsAdded],
                     [t.removed, out.cardsRemoved],
-                    [t.upgraded, out.upgraded],
+                    [t.modded, out.modded],
                   ] as [string, RunCard[]][]
                 ).map(
                   ([label, list]) =>
@@ -932,7 +1125,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             [t.statTaken, st.damageTaken],
             [t.statGold, st.goldEarned],
             [t.statCards, st.cardsAdded],
-            [t.statUpgrades, st.upgrades],
+            [t.statMods, st.modsAdded],
           ].map(([k, v]) => (
             <div key={String(k)}>
               <div style={{ fontSize: 17, fontWeight: 900, color: '#fff4d2' }}>{v}</div>
@@ -948,8 +1141,6 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   }
 
   // ---------------- layout
-  const upgradeOpts: UpgradeOption[] = upgrade ? R.upgradeChoices(run, data, upgrade.cardIndex) : [];
-
   const nowrap: React.CSSProperties = { whiteSpace: 'nowrap', flexShrink: 0 };
 
   return (
@@ -970,7 +1161,10 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             {t.floor} {floor}/{run.map.length}
           </span>
           <div style={{ flex: 1 }} />
-          <button className="btn-stone" data-journey="deck" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowDeck(true)}>
+          <button className="btn-stone" data-journey="deck" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => {
+              setDeckFocus(null);
+              setShowDeck(true);
+            }}>
             🃏 {t.deck} ({run.deck.length})
           </button>
           {s.type !== 'over' && (
@@ -992,117 +1186,91 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       {showDeck && (
         <Modal
           title={`${t.deckTitle} (${run.deck.length})`}
+          fill
           footer={
-            <button className="btn-gold" onClick={() => setShowDeck(false)}>
+            <button className="btn-gold" data-journey="deck-close" onClick={() => setShowDeck(false)}>
               {t.close}
             </button>
           }
         >
-          <DeckGrid
-            data={data}
-            idx={idx}
-            deck={run.deck}
-            t={t}
-            selected={[]}
-            onTap={(g) => setFocus(g.card)}
-          />
+          <Split pane={<DetailPane data={data} idx={idx} card={deckFocus} lang={lang} t={t} />}>
+            <DeckGrid data={data} idx={idx} deck={run.deck} t={t} selected={[]} onTap={(g) => setDeckFocus(g.card)} />
+          </Split>
         </Modal>
       )}
 
       {pick && (
         <Modal
           title={pick.title}
+          fill
           footer={
-            <>
-              <button className="btn-stone" onClick={() => setPick(null)}>
-                {t.cancel}
-              </button>
-              <button
-                className="btn-gold"
-                data-journey="pick-confirm"
-                disabled={picked.length !== pick.count}
-                onClick={() => {
-                  const req = pick;
-                  setPick(null);
-                  req.onConfirm(picked);
-                }}
-              >
-                {t.confirm} ({picked.length}/{pick.count})
-              </button>
-            </>
-          }
-        >
-          <DeckGrid
-            data={data}
-            idx={idx}
-            deck={run.deck}
-            t={t}
-            selected={picked}
-            footer={
-              picked.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 }}>
-                  {picked.map((i) => (
-                    <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                      <RunCardTile data={data} card={run.deck[i]} size={34} />
-                      <CardCaption data={data} idx={idx} card={run.deck[i]} lang={lang} />
-                    </div>
-                  ))}
-                </div>
-              )
-            }
-            onTap={(g) => {
-              const mine = g.indices.filter((i) => picked.includes(i));
-              const free = g.indices.find((i) => !picked.includes(i));
-              if (pick.count === 1) setPicked([g.indices[0]]);
-              else if (free !== undefined && picked.length < pick.count) setPicked([...picked, free]);
-              else if (mine.length) setPicked(picked.filter((i) => !mine.includes(i)));
-            }}
-          />
-        </Modal>
-      )}
-
-      {upgrade && (
-        <Modal
-          title={t.chooseUpgrade}
-          width={620}
-          footer={
-            <button className="btn-stone" onClick={() => setUpgrade(null)}>
+            <button className="btn-stone" onClick={() => setPick(null)}>
               {t.cancel}
             </button>
           }
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <RunCardTile data={data} card={run.deck[upgrade.cardIndex]} size={56} />
-              <CardCaption data={data} idx={idx} card={run.deck[upgrade.cardIndex]} lang={lang} />
-            </div>
-            {upgradeOpts.length === 0 && <div style={{ color: '#ff9a9a' }}>{t.noUpgrade}</div>}
-            {upgradeOpts.map((o, i) => {
-              const price = upgrade.priced ? R.upgradePrice(data, o) : 0;
-              const changed = o.kind === 'step' ? o.result.mods[o.index] : o.mod;
-              const line = cardView(data, { base: o.result.base, mods: [changed] }, lang).lines[0];
-              return (
+          <Split
+            pane={
+              <DetailPane data={data} idx={idx} card={deckFocus} lang={lang} t={t}>
                 <button
-                  key={i}
-                  className="btn-stone"
-                  data-journey={`upgrade-${i}`}
-                  disabled={upgrade.priced && run.gold < price}
-                  style={{ textAlign: 'left', padding: '8px 10px', display: 'flex', gap: 8, alignItems: 'center' }}
+                  className="btn-gold"
+                  data-journey="pick-confirm"
+                  disabled={picked.length !== pick.count}
                   onClick={() => {
-                    const u = upgrade;
-                    setUpgrade(null);
-                    u.onChoose(i);
+                    const req = pick;
+                    setPick(null);
+                    req.onConfirm(picked);
                   }}
                 >
-                  <TierBadge tier={o.tier} />
-                  <span style={{ fontWeight: 800, color: '#ffe9b0' }}>{o.kind === 'step' ? t.upStep : t.upNew}:</span>
-                  <span style={{ fontSize: 12 }}>{line}</span>
-                  {upgrade.priced && <span style={{ marginLeft: 'auto', color: '#ffe47a' }}>{price}💰</span>}
+                  {t.confirm} ({picked.length}/{pick.count})
                 </button>
-              );
-            })}
-          </div>
+              </DetailPane>
+            }
+          >
+            <DeckGrid
+              data={data}
+              idx={idx}
+              deck={run.deck}
+              t={t}
+              selected={picked}
+              footer={
+                pick.count > 1 &&
+                picked.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
+                    {picked.map((i) => (
+                      <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <RunCardTile data={data} card={run.deck[i]} size={34} />
+                        <CardCaption data={data} idx={idx} card={run.deck[i]} lang={lang} />
+                      </div>
+                    ))}
+                  </div>
+                )
+              }
+              onTap={(g) => {
+                setDeckFocus(g.card);
+                const mine = g.indices.filter((i) => picked.includes(i));
+                const free = g.indices.find((i) => !picked.includes(i));
+                if (pick.count === 1) setPicked([g.indices[0]]);
+                else if (free !== undefined && picked.length < pick.count) setPicked([...picked, free]);
+                else if (mine.length) setPicked(picked.filter((i) => !mine.includes(i)));
+              }}
+            />
+          </Split>
         </Modal>
+      )}
+
+      {offerReq && (
+        <OfferModal
+          data={data}
+          idx={idx}
+          lang={lang}
+          t={t}
+          offers={offerReq.offers}
+          gold={run.gold}
+          price={offerReq.priced ? (o) => R.modOfferPrice(data, o) : undefined}
+          onTake={offerReq.onTake}
+          onClose={() => setOfferReq(null)}
+        />
       )}
 
       {focus && focusEntry && (

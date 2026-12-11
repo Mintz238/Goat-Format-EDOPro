@@ -52,7 +52,13 @@ test('a floor with several nodes and several allowed kinds is never all one kind
   }
 });
 
-test('the run starts on any floor-1 node and then follows links', () => {
+test('the run starts from a single node and then branches out', () => {
+  for (const seed of SEEDS) {
+    const map = generateMap(d.economy, makeRng(seed));
+    assert.equal(map[0].length, 1, `seed ${seed}`);
+    assert.equal(map[0][0].kind, 'fight');
+    assert.equal(map[0][0].next.length, map[1].length, 'the start links to every floor-2 node');
+  }
   const map = generateMap(d.economy, makeRng(5));
   assert.deepEqual(nextChoices(map, null), map[0]);
   const n = map[0][0];

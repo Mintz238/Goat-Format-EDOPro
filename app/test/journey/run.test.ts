@@ -10,6 +10,7 @@ const NOW = '2026-12-11T00:00:00.000Z';
 const win = (lp: number) => ({ winner: 'player' as const, player_lp: lp, turns: 5, damage_dealt: 3000, damage_taken: 1000 });
 
 test('a new run: starter deck, 8000 LP, starting gold, on the map', () => {
+  assert.equal(R.loadRun({ ...R.newRun(d, 1, NOW), version: 1 } as unknown as JourneyRun), null, 'old saved runs are dropped');
   const run = R.newRun(d, 1, NOW);
   assert.equal(run.deck.length, 25);
   assert.ok(run.deck.every((c) => c.mods.length === 0));
@@ -122,19 +123,28 @@ test('extra deck cards go to extraIds', () => {
   assert.ok(isExtraDeck(cardOf(d, fusion.id)));
 });
 
-test('rest: heal 3000 (capped) or upgrade one card', () => {
-  const base = R.newRun(d, 9, NOW);
-  const atRest: JourneyRun = { ...base, lp: 15000, screen: { type: 'rest', nodeId: '4-0' } };
+function restOn(seed: number, lp = 15000): JourneyRun {
+  let run = R.newRun(d, seed, NOW);
+  run.map[0][0].next = ['2-0'];
+  run.map[1][0].kind = 'rest';
+  run = { ...run, at: '1-0', path: ['1-0'], lp };
+  return R.enterNode(run, d, '2-0');
+}
+
+test('rest: heal 3000 (capped) or take one of 3 "add a mod" offers', () => {
+  const atRest = restOn(9);
   assert.equal(R.restHeal(atRest, d).lp, 16000);
-  const choices = R.upgradeChoices(atRest, d, 0);
-  assert.deepEqual(R.upgradeChoices(atRest, d, 0), choices, 'preview is stable');
-  const up = R.restUpgrade(atRest, d, 0, 0);
-  assert.deepEqual(up.deck[0], choices[0].result);
-  assert.equal(up.deck[0].mods.length, 1);
+  assert.ok(atRest.screen.type === 'rest');
+  const offers = atRest.screen.offers;
+  assert.equal(offers.length, 3);
+  const up = R.restAddMod(atRest, 1);
+  assert.deepEqual(up.deck[offers[1].index], offers[1].result);
+  assert.equal(up.deck[offers[1].index].mods.length, 1);
+  assert.equal(up.stats.modsAdded, 1);
   assert.equal(up.screen.type, 'map');
 });
 
-test('shop: buy, upgrade, remove once, heal; gold is checked', () => {
+test('shop: buy, add a mod once, remove once, heal; gold is checked', () => {
   const base = R.newRun(d, 10, NOW);
   let run: JourneyRun = {
     ...base,
@@ -145,6 +155,10 @@ test('shop: buy, upgrade, remove once, heal; gold is checked', () => {
       nodeId: '3-0',
       removeUsed: false,
       cards: [{ card: { base: ID.battleOx, mods: [{ id: 'power', lv: 0 }] }, tier: 'C', price: 50, sold: false }],
+      modUsed: false,
+      modOffers: [
+        { index: 5, key: variantKey(base.deck[5]), mod: { id: 'armor', lv: 2 }, result: { base: base.deck[5].base, mods: [{ id: 'armor', lv: 2 }] }, tier: 'B' },
+      ],
     },
   };
   run = R.shopBuyCard(run, d, 0);
@@ -154,14 +168,17 @@ test('shop: buy, upgrade, remove once, heal; gold is checked', () => {
   run = R.shopHeal(run, d);
   assert.equal(run.lp, 7000);
   assert.equal(run.gold, 890);
-  const opt = R.upgradeChoices(run, d, 0)[0];
-  run = R.shopUpgrade(run, d, 0, 0);
-  assert.equal(run.gold, 890 - d.economy.shop.upgrade_price[opt.tier]);
-  const g = run.gold;
+  // removing card 0 shifts the deck: the offer still finds a copy of its card
+  const target = run.deck[5];
+  assert.notEqual(variantKey(run.deck[6]), variantKey(target));
   run = R.shopRemoveCard(run, d, 0);
   assert.equal(run.deck.length, 26);
-  assert.equal(run.gold, g - 75);
+  assert.equal(run.gold, 890 - 75);
   assert.throws(() => R.shopRemoveCard(run, d, 0), /already/);
+  run = R.shopAddMod(run, d, 0);
+  assert.equal(run.gold, 815 - d.economy.shop.add_mod_price.B);
+  assert.deepEqual(run.deck[4], { base: target.base, mods: [{ id: 'armor', lv: 2 }] });
+  assert.throws(() => R.shopAddMod(run, d, 0), /already/);
   const poor = { ...run, gold: 10 };
   assert.throws(() => R.shopHeal(poor, d), /gold/);
   assert.equal(R.leaveNode(run).screen.type, 'map');
@@ -180,7 +197,7 @@ function atEvent(seed: number, eventId: string, extra: Partial<JourneyRun> = {})
   return { ...R.newRun(d, seed, NOW), ...extra, screen: { type: 'event', nodeId: '2-0', eventId, choice: null, pick: null, outcome: null } };
 }
 
-test('events: duplicate, remove for gold, heal, coin, blood pact reward, upgrade', () => {
+test('events: duplicate, remove for gold, heal, coin, blood pact reward, add a mod', () => {
   let run = R.eventChoose(atEvent(12, 'mirror_shrine'), d, 0);
   run = R.eventPick(run, d, [3]);
   assert.equal(run.deck.length, 26);
@@ -207,9 +224,17 @@ test('events: duplicate, remove for gold, heal, coin, blood pact reward, upgrade
   assert.throws(() => R.eventChoose(atEvent(12, 'blood_pact', { lp: 1500 }), d, 0), /not available/);
 
   run = R.eventChoose(atEvent(12, 'duelists_spirit'), d, 0);
-  run = R.eventPick(run, d, [0], [0]);
   assert.equal(run.lp, 7200);
-  assert.equal(run.deck[0].mods.length, 1);
+  assert.ok(run.screen.type === 'event' && run.screen.pick?.action === 'add_mod');
+  const offer = run.screen.pick.offers![2];
+  assert.throws(() => R.eventPick(run, d, [0]), /eventAddMod/);
+  run = R.eventAddMod(run, 2);
+  assert.deepEqual(run.deck[offer.index], offer.result);
+  assert.ok(run.screen.type === 'event' && run.screen.outcome?.modded.length === 1);
+
+  run = R.eventChoose(atEvent(12, 'healing_spring'), d, 1);
+  assert.equal(run.deck.filter((c) => c.mods.length).length, 1);
+  assert.equal(run.stats.modsAdded, 1);
 
   run = R.eventChoose(atEvent(12, 'forgotten_grave'), d, 0);
   assert.equal(run.deck.length, 27);
@@ -260,11 +285,13 @@ function playThrough(seed: number): { run: JourneyRun; duels: number } {
         run = R.takeReward(run, d, guard % s.offers.length);
         break;
       case 'rest':
-        run = guard % 2 ? R.restHeal(run, d) : R.restUpgrade(run, d, guard % run.deck.length, 0);
+        run = guard % 2 || !s.offers.length ? R.restHeal(run, d) : R.restAddMod(run, guard % s.offers.length);
         break;
       case 'shop': {
         const i = s.cards.findIndex((o) => !o.sold && o.price <= run.gold);
         if (i >= 0) run = R.shopBuyCard(run, d, i);
+        const sc = run.screen;
+        if (sc.type === 'shop' && sc.modOffers.length && R.modOfferPrice(d, sc.modOffers[0]) <= run.gold) run = R.shopAddMod(run, d, 0);
         run = R.leaveNode(run);
         break;
       }
@@ -277,6 +304,8 @@ function playThrough(seed: number): { run: JourneyRun; duels: number } {
         if (s.choice === null) {
           const c = ev.choices.findIndex((ch) => !R.eventChoiceBlocked(run, d, ch.effect));
           run = R.eventChoose(run, d, c);
+        } else if (s.pick?.action === 'add_mod') {
+          run = R.eventAddMod(run, guard % s.pick.offers!.length);
         } else if (s.pick) {
           run = R.eventPick(run, d, Array.from({ length: s.pick.count }, (_, k) => k));
         } else run = R.leaveNode(run);

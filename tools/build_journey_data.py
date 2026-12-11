@@ -58,8 +58,9 @@ STARTER = [
 ]
 
 # =====================================================================
-# 2. Modifiers (23) + tierlist
-#    levels[] = stacking ladder; each step has its own tier.
+# 2. Modifiers + tierlist
+#    levels[] = possible values; one is rolled (by tier) when the mod is added and never changes.
+#    A mod never asks the player to choose: an effect on one card picks it at random.
 # =====================================================================
 MODIFIERS = [
     # ---------------- monsters ----------------
@@ -100,7 +101,7 @@ MODIFIERS = [
      "name_vi": "Bất Khuất", "name_en": "Unyielding",
      "text_vi": "Mỗi lượt {v} lần, lá này không bị phá hủy trong chiến đấu.",
      "text_en": "{v} time(s) per turn, this card cannot be destroyed by battle.",
-     "levels": [{"v": 1, "tier": "B"}, {"v": 2, "tier": "A"}], "exclude": []},
+     "levels": [{"v": 1, "tier": "A"}, {"v": 2, "tier": "S"}], "exclude": []},
     {"id": "legacy", "group": "monster", "impl": "on_to_grave_draw",
      "name_vi": "Di Sản", "name_en": "Legacy",
      "text_vi": "Khi lá này được đưa vào Mộ: rút {v} lá.",
@@ -135,13 +136,13 @@ MODIFIERS = [
      "levels": [{"v": 300, "tier": "C"}, {"v": 600, "tier": "B"}], "exclude": []},
     {"id": "rally", "group": "spelltrap", "impl": "after_resolve_atk_boost",
      "name_vi": "Cổ Vũ", "name_en": "Rally",
-     "text_vi": "Sau khi lá này giải quyết xong: 1 quái mặt ngửa của bạn được +{v} ATK đến hết lượt.",
-     "text_en": "After this card resolves: 1 face-up monster you control gains {v} ATK until the end of this turn.",
+     "text_vi": "Sau khi lá này giải quyết xong: 1 quái mặt ngửa ngẫu nhiên của bạn được +{v} ATK đến hết lượt.",
+     "text_en": "After this card resolves: 1 random face-up monster you control gains {v} ATK until the end of this turn.",
      "levels": [{"v": 300, "tier": "C"}, {"v": 600, "tier": "B"}], "exclude": []},
     {"id": "muster", "group": "spelltrap", "impl": "after_resolve_search_normal",
      "name_vi": "Triệu Tập", "name_en": "Muster",
-     "text_vi": "Sau khi lá này giải quyết xong: thêm {v} quái Normal cấp 4 trở xuống từ Deck lên tay.",
-     "text_en": "After this card resolves: add {v} Level 4 or lower Normal Monster(s) from your Deck to your hand.",
+     "text_vi": "Sau khi lá này giải quyết xong: thêm ngẫu nhiên {v} quái Normal cấp 4 trở xuống từ Deck lên tay.",
+     "text_en": "After this card resolves: add {v} random Level 4 or lower Normal Monster(s) from your Deck to your hand.",
      "levels": [{"v": 1, "tier": "B"}, {"v": 2, "tier": "A"}], "exclude": ["draws", "searches"]},
     {"id": "harass", "group": "spelltrap", "impl": "after_resolve_random_discard",
      "name_vi": "Quấy Rối", "name_en": "Harass",
@@ -174,7 +175,7 @@ MODIFIERS = [
      "name_vi": "Bền Bỉ", "name_en": "Sturdy",
      "text_vi": "Mỗi lượt 1 lần, lá này không bị phá hủy bởi hiệu ứng.",
      "text_en": "Once per turn, this card cannot be destroyed by card effects.",
-     "levels": [{"v": 1, "tier": "B"}], "exclude": []},
+     "levels": [{"v": 1, "tier": "A"}], "exclude": []},
     {"id": "upkeep", "group": "persistent", "impl": "standby_recover",
      "name_vi": "Duy Trì", "name_en": "Upkeep",
      "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: hồi {v} LP.",
@@ -189,6 +190,10 @@ MODIFIERS = [
 
 MOD_RULES = {
     "max_s_mods_per_card": 1,
+    "max_mods_per_card": None,
+    "mods_are_permanent": True,
+    "same_mod_once_per_card": True,
+    "no_player_choice": True,
     "modify_prefix": "MODIFY:",
     "bonus_requires_own_activation": True,
     "bonus_lost_if_negated": True,
@@ -222,17 +227,20 @@ ECONOMY = {
     "gold": {"start": 50, "fight": [50, 70], "elite": [110, 140], "boss": [0, 0]},
     "shop": {
         "card_price": {"C": 50, "B": 75, "A": 110},
-        "upgrade_price": {"C": 40, "B": 70, "A": 100, "S": 150},
+        "add_mod_price": {"C": 40, "B": 70, "A": 100, "S": 150},
         "remove_card": 75,
         "heal": {"lp": 2000, "price": 60},
         "cards_offered": 5,
         "sells_tier_s": False,
     },
     "fusion_shop": {"bundles_offered": 2, "fusion_price": 150, "ritual_price": 170},
-    "rest": {"heal_lp": 3000, "or_upgrade_one_step": True, "unmodded_gets_random_tier": "C"},
+    "rest": {"heal_lp": 3000, "or_add_mod": True},
+    # "add a mod" (rest, shop once per visit, events): 3 different deck cards, each with one random
+    # new mod; the player takes one of the three.
+    "mod_offers": {"count": 3, "tier_rates": {"C": 50, "B": 35, "A": 15, "S": 0}},
     "map": {
         "floors": [
-            {"floor": 1, "nodes": [2, 3], "types": {"fight": 1}},
+            {"floor": 1, "nodes": [1, 1], "types": {"fight": 1}},
             {"floor": 2, "nodes": [2, 4], "types": {"fight": 3, "event": 1}},
             {"floor": 3, "nodes": [2, 4], "types": {"fight": 2, "elite": 1, "shop": 1}},
             {"floor": 4, "nodes": [2, 3], "types": {"rest": 2, "fusion_shop": 1, "event": 1}},
@@ -273,7 +281,7 @@ EVENTS = [
      "text_en": "The clear spring water glows softly.",
      "choices": [
          {"vi": "Uống: hồi 2000 LP.", "en": "Drink: gain 2000 LP.", "effect": {"heal_lp": 2000}},
-         {"vi": "Nhúng một lá bài: nâng cấp ngẫu nhiên 1 lá thêm 1 bậc.", "en": "Dip a card: upgrade a random card by one step.", "effect": {"upgrade_random": 1}}]},
+         {"vi": "Nhúng một lá bài: 1 lá ngẫu nhiên trong bộ nhận thêm 1 modify.", "en": "Dip a card: a random card in your deck gains a modifier.", "effect": {"add_mod_random": 1}}]},
     {"id": "gamblers_table", "name_vi": "Bàn Cờ Bạc", "name_en": "Gambler's Table",
      "text_vi": "Tung đồng xu: ngửa thắng, sấp thua.",
      "text_en": "Flip a coin: heads you win, tails you lose.",
@@ -296,7 +304,7 @@ EVENTS = [
      "text_vi": "Hồn ma một bài thủ huyền thoại muốn truyền lại kinh nghiệm.",
      "text_en": "The ghost of a legendary duelist offers its wisdom.",
      "choices": [
-         {"vi": "Nâng cấp 1 lá tự chọn thêm 1 bậc, mất 800 LP.", "en": "Upgrade a chosen card by one step, lose 800 LP.", "effect": {"upgrade_choose": 1, "lose_lp": 800}},
+         {"vi": "Mất 800 LP: thêm 1 modify (chọn 1 trong 3).", "en": "Lose 800 LP: add a modifier (choose 1 of 3).", "effect": {"add_mod_choose": 1, "lose_lp": 800}},
          {"vi": "Nhận 40 vàng.", "en": "Take 40 gold.", "effect": {"gain_gold": 40}}]},
 ]
 

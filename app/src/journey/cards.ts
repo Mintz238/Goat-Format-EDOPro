@@ -1,6 +1,6 @@
-// Card and modifier rules: which mods fit a card, tiers, upgrades, displayed stats and MODIFY lines.
+// Card and modifier rules: which mods fit a card, tiers, adding mods, displayed stats and MODIFY lines.
 
-import type { JCard, JourneyData, Lang, ModDef, ModInst, RunCard, Tier } from './types.ts';
+import type { JCard, JourneyData, Lang, ModDef, ModInst, ModOffer, RunCard, Tier } from './types.ts';
 import { TIERS } from './types.ts';
 import type { Rng } from './rng.ts';
 
@@ -100,12 +100,10 @@ function sCount(data: JourneyData, card: RunCard): number {
   return card.mods.filter((m) => modTier(data, card.base, m) === 'S').length;
 }
 
-/** Would adding/raising `inst` keep the card within the "at most N tier-S mods" rule? */
-function sRuleOk(data: JourneyData, card: RunCard, inst: ModInst, replacing: number | null): boolean {
+/** Would adding `inst` keep the card within the "at most N tier-S mods" rule? */
+function sRuleOk(data: JourneyData, card: RunCard, inst: ModInst): boolean {
   const limit = data.modifiers.rules.max_s_mods_per_card;
-  const others = card.mods.filter((_, i) => i !== replacing);
-  const count = sCount(data, { base: card.base, mods: others }) + (modTier(data, card.base, inst) === 'S' ? 1 : 0);
-  return count <= limit;
+  return sCount(data, card) + (modTier(data, card.base, inst) === 'S' ? 1 : 0) <= limit;
 }
 
 /** Every (mod, level) that could be given to this card as a new mod with exactly `tier`. */
@@ -117,7 +115,7 @@ export function newModCandidates(data: JourneyData, card: RunCard, tier: Tier): 
     for (let lv = 0; lv <= max; lv++) {
       const inst = { id: mod.id, lv };
       if (modTier(data, card.base, inst) !== tier) continue;
-      if (!sRuleOk(data, card, inst, null)) continue;
+      if (!sRuleOk(data, card, inst)) continue;
       out.push(inst);
       break; // lowest level with that tier
     }
@@ -127,16 +125,19 @@ export function newModCandidates(data: JourneyData, card: RunCard, tier: Tier): 
 
 /**
  * A new mod of `tier` for the card. When nothing fits that tier, the nearest lower tier is tried
- * first, then higher ones. Returns null when the card cannot get any new mod.
+ * first, then higher ones. Mods in `avoid` are only used when nothing else fits.
+ * Returns null when the card cannot get any new mod.
  */
-export function rollNewMod(data: JourneyData, card: RunCard, tier: Tier, rng: Rng): ModInst | null {
+export function rollNewMod(data: JourneyData, card: RunCard, tier: Tier, rng: Rng, avoid: ReadonlySet<string> = new Set()): ModInst | null {
   const r = tierRank(tier);
   const order: Tier[] = [tier];
   for (let i = r - 1; i >= 0; i--) order.push(TIERS[i]);
   for (let i = r + 1; i < TIERS.length; i++) order.push(TIERS[i]);
-  for (const t of order) {
-    const cands = newModCandidates(data, card, t);
-    if (cands.length) return rng.pick(cands);
+  for (const strict of [true, false]) {
+    for (const t of order) {
+      const cands = newModCandidates(data, card, t).filter((m) => !strict || !avoid.has(m.id));
+      if (cands.length) return rng.pick(cands);
+    }
   }
   return null;
 }
@@ -145,36 +146,28 @@ export function canGetAnyMod(data: JourneyData, id: number): boolean {
   return modsForCard(data, id).length > 0;
 }
 
-// ---------------------------------------------------------------- upgrades
+// ---------------------------------------------------------------- adding mods
 
-export type UpgradeOption =
-  | { kind: 'step'; index: number; result: RunCard; tier: Tier }
-  | { kind: 'new'; mod: ModInst; result: RunCard; tier: Tier };
+/** Can this card (with its current mods) still get at least one new mod? */
+export function canAddMod(data: JourneyData, card: RunCard): boolean {
+  return TIERS.some((t) => newModCandidates(data, card, t).length > 0);
+}
 
 /**
- * Ways to upgrade a card by one step: raise one existing mod one level, or add one new mod
- * (lowest tier available, normally C). The new mod is chosen with `rng`, so pass a derived RNG
- * when the same preview must be shown again later.
+ * "Add a mod" offers (rest, shop, events): `count` different cards of the deck (different variants),
+ * each with one new mod of a tier rolled from `rates`. Mods are never raised or removed afterwards.
  */
-export function upgradeOptions(data: JourneyData, card: RunCard, rng: Rng): UpgradeOption[] {
-  const out: UpgradeOption[] = [];
-  card.mods.forEach((m, i) => {
-    const mod = data.mods.get(m.id);
-    if (!mod) return;
-    if (m.lv + 1 > maxLevelFor(data, mod, card.base)) return;
-    const inst = { id: m.id, lv: m.lv + 1 };
-    if (!sRuleOk(data, card, inst, i)) return;
-    const result = { base: card.base, mods: card.mods.map((x, j) => (j === i ? inst : { ...x })) };
-    out.push({ kind: 'step', index: i, result, tier: modTier(data, card.base, inst) });
-  });
-  const fresh = rollNewMod(data, card, data.economy.rest.unmodded_gets_random_tier, rng);
-  if (fresh) {
-    out.push({
-      kind: 'new',
-      mod: fresh,
-      result: { base: card.base, mods: [...card.mods.map((x) => ({ ...x })), fresh] },
-      tier: modTier(data, card.base, fresh),
-    });
+export function modOffers(data: JourneyData, deck: RunCard[], count: number, rates: Record<Tier, number>, rng: Rng): ModOffer[] {
+  const groups = groupDeck(deck).filter((g) => canAddMod(data, g.card));
+  const out: ModOffer[] = [];
+  for (const g of rng.shuffle(groups)) {
+    if (out.length >= count) break;
+    const tier = (rng.weighted(rates) ?? 'C') as Tier;
+    // the offers show different mods when the cards allow it
+    const mod = rollNewMod(data, g.card, tier, rng, new Set(out.map((o) => o.mod.id)));
+    if (!mod) continue;
+    const result = { base: g.card.base, mods: [...g.card.mods.map((m) => ({ ...m })), mod] };
+    out.push({ index: rng.pick(g.indices), key: variantKey(g.card), mod, result, tier: modTier(data, g.card.base, mod) });
   }
   return out;
 }

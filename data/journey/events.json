@@ -79,10 +79,10 @@
     }
    },
    {
-    "vi": "Nhúng một lá bài: nâng cấp ngẫu nhiên 1 lá thêm 1 bậc.",
-    "en": "Dip a card: upgrade a random card by one step.",
+    "vi": "Nhúng một lá bài: 1 lá ngẫu nhiên trong bộ nhận thêm 1 modify.",
+    "en": "Dip a card: a random card in your deck gains a modifier.",
     "effect": {
-     "upgrade_random": 1
+     "add_mod_random": 1
     }
    }
   ]
@@ -163,10 +163,10 @@
   "text_en": "The ghost of a legendary duelist offers its wisdom.",
   "choices": [
    {
-    "vi": "Nâng cấp 1 lá tự chọn thêm 1 bậc, mất 800 LP.",
-    "en": "Upgrade a chosen card by one step, lose 800 LP.",
+    "vi": "Mất 800 LP: thêm 1 modify (chọn 1 trong 3).",
+    "en": "Lose 800 LP: add a modifier (choose 1 of 3).",
     "effect": {
-     "upgrade_choose": 1,
+     "add_mod_choose": 1,
      "lose_lp": 800
     }
    },

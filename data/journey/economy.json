@@ -64,7 +64,7 @@
    "B": 75,
    "A": 110
   },
-  "upgrade_price": {
+  "add_mod_price": {
    "C": 40,
    "B": 70,
    "A": 100,
@@ -85,16 +85,24 @@
  },
  "rest": {
   "heal_lp": 3000,
-  "or_upgrade_one_step": true,
-  "unmodded_gets_random_tier": "C"
+  "or_add_mod": true
+ },
+ "mod_offers": {
+  "count": 3,
+  "tier_rates": {
+   "C": 50,
+   "B": 35,
+   "A": 15,
+   "S": 0
+  }
  },
  "map": {
   "floors": [
    {
     "floor": 1,
     "nodes": [
-     2,
-     3
+     1,
+     1
     ],
     "types": {
      "fight": 1

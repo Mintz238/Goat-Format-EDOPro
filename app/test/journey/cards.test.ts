@@ -10,8 +10,10 @@ import {
   modifyLine,
   modTier,
   modsForCard,
+  canAddMod,
+  modOffers,
   newModCandidates,
-  upgradeOptions,
+  variantKey,
 } from '../../src/journey/cards.ts';
 
 const d = loadData();
@@ -51,31 +53,61 @@ test('card view applies stats like run.cdb and writes MODIFY lines', () => {
   assert.match(modifyLine(d, { id: 'power', lv: 0 }, 'vi'), /^MODIFY: Sức Mạnh — \+300 ATK\.$/);
 });
 
+const RATES = d.economy.mod_offers.tier_rates;
+
 test('at most one tier-S mod per card', () => {
   const card = { base: ID.potOfGreed, mods: [{ id: 'harass', lv: 1 }] }; // harass lv1 = S
   assert.equal(cardTier(d, card), 'S');
   assert.deepEqual(newModCandidates(d, card, 'S'), []);
-  const opts = upgradeOptions(d, card, makeRng(1));
-  assert.ok(opts.every((o) => o.result.mods.filter((m) => modTier(d, card.base, m) === 'S').length <= 1));
-});
-
-test('upgrade raises one mod one level or adds one new mod', () => {
-  const card = { base: ID.battleOx, mods: [{ id: 'power', lv: 0 }] };
-  const opts = upgradeOptions(d, card, makeRng(3));
-  const step = opts.find((o) => o.kind === 'step')!;
-  assert.deepEqual(step.result.mods, [{ id: 'power', lv: 1 }]);
-  const fresh = opts.find((o) => o.kind === 'new')!;
-  assert.equal(fresh.result.mods.length, 2);
-  assert.notEqual(fresh.result.mods[1].id, 'power');
-  assert.deepEqual(card.mods, [{ id: 'power', lv: 0 }], 'input not changed');
-  const maxed = { base: ID.battleOx, mods: [{ id: 'power', lv: 2 }] };
-  assert.ok(!upgradeOptions(d, maxed, makeRng(3)).some((o) => o.kind === 'step'));
-});
-
-test('a new mod from upgrades is tier C when the card allows it', () => {
-  for (let s = 0; s < 50; s++) {
-    const o = upgradeOptions(d, { base: ID.battleOx, mods: [] }, makeRng(s));
-    assert.equal(o.length, 1);
-    assert.equal(o[0].tier, 'C');
+  for (let s = 0; s < 30; s++) {
+    for (const o of modOffers(d, [card], 3, { C: 0, B: 0, A: 0, S: 1 }, makeRng(s))) {
+      assert.ok(o.result.mods.filter((m) => modTier(d, card.base, m) === 'S').length <= 1);
+    }
   }
+});
+
+test('immortal mods are rare: Unyielding A/S, Sturdy A', () => {
+  assert.deepEqual(d.mods.get('unyielding')!.levels.map((l) => l.tier), ['A', 'S']);
+  assert.deepEqual(d.mods.get('sturdy')!.levels.map((l) => l.tier), ['A']);
+});
+
+test('mod offers: different cards of the deck, each with one new mod added at the end', () => {
+  const deck = [
+    { base: ID.battleOx, mods: [] },
+    { base: ID.battleOx, mods: [] },
+    { base: ID.summonedSkull, mods: [{ id: 'power', lv: 0 }] },
+    { base: ID.potOfGreed, mods: [] },
+    { base: ID.darkMagician, mods: [] },
+  ];
+  for (let s = 0; s < 50; s++) {
+    const offers = modOffers(d, deck, 3, RATES, makeRng(s));
+    assert.equal(offers.length, 3);
+    assert.equal(new Set(offers.map((o) => o.key)).size, 3, 'three different cards');
+    for (const o of offers) {
+      const card = deck[o.index];
+      assert.equal(variantKey(card), o.key);
+      assert.deepEqual(o.result.mods.slice(0, -1), card.mods, 'existing mods kept as they are');
+      assert.ok(!card.mods.some((m) => m.id === o.mod.id), 'the same mod is never added twice');
+      assert.deepEqual(o.result.mods.at(-1), o.mod);
+      assert.equal(o.tier, modTier(d, card.base, o.mod));
+    }
+  }
+  assert.deepEqual(deck[0].mods, [], 'input not changed');
+  const monsters = [ID.battleOx, ID.summonedSkull, ID.darkMagician].map((base) => ({ base, mods: [] }));
+  for (let s = 0; s < 50; s++) {
+    const offers = modOffers(d, monsters, 3, RATES, makeRng(s));
+    assert.equal(new Set(offers.map((o) => o.mod.id)).size, 3, `seed ${s}: the offers show different mods`);
+  }
+});
+
+test('a card can keep getting mods until no new one fits', () => {
+  let card = { base: ID.battleOx, mods: [] as { id: string; lv: number }[] };
+  const rng = makeRng(4);
+  while (canAddMod(d, card)) {
+    const [o] = modOffers(d, [card], 1, RATES, rng);
+    card = o.result;
+  }
+  assert.ok(card.mods.length >= 8, `only ${card.mods.length} mods`);
+  assert.equal(new Set(card.mods.map((m) => m.id)).size, card.mods.length);
+  assert.deepEqual(modOffers(d, [card], 3, RATES, rng), []);
 });

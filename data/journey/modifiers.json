@@ -1,6 +1,10 @@
 {
  "rules": {
   "max_s_mods_per_card": 1,
+  "max_mods_per_card": null,
+  "mods_are_permanent": true,
+  "same_mod_once_per_card": true,
+  "no_player_choice": true,
   "modify_prefix": "MODIFY:",
   "bonus_requires_own_activation": true,
   "bonus_lost_if_negated": true,
@@ -166,11 +170,11 @@
    "levels": [
     {
      "v": 1,
-     "tier": "B"
+     "tier": "A"
     },
     {
      "v": 2,
-     "tier": "A"
+     "tier": "S"
     }
    ],
    "exclude": []
@@ -312,8 +316,8 @@
    "impl": "after_resolve_atk_boost",
    "name_vi": "Cổ Vũ",
    "name_en": "Rally",
-   "text_vi": "Sau khi lá này giải quyết xong: 1 quái mặt ngửa của bạn được +{v} ATK đến hết lượt.",
-   "text_en": "After this card resolves: 1 face-up monster you control gains {v} ATK until the end of this turn.",
+   "text_vi": "Sau khi lá này giải quyết xong: 1 quái mặt ngửa ngẫu nhiên của bạn được +{v} ATK đến hết lượt.",
+   "text_en": "After this card resolves: 1 random face-up monster you control gains {v} ATK until the end of this turn.",
    "levels": [
     {
      "v": 300,
@@ -332,8 +336,8 @@
    "impl": "after_resolve_search_normal",
    "name_vi": "Triệu Tập",
    "name_en": "Muster",
-   "text_vi": "Sau khi lá này giải quyết xong: thêm {v} quái Normal cấp 4 trở xuống từ Deck lên tay.",
-   "text_en": "After this card resolves: add {v} Level 4 or lower Normal Monster(s) from your Deck to your hand.",
+   "text_vi": "Sau khi lá này giải quyết xong: thêm ngẫu nhiên {v} quái Normal cấp 4 trở xuống từ Deck lên tay.",
+   "text_en": "After this card resolves: add {v} random Level 4 or lower Normal Monster(s) from your Deck to your hand.",
    "levels": [
     {
      "v": 1,
@@ -456,7 +460,7 @@
    "levels": [
     {
      "v": 1,
-     "tier": "B"
+     "tier": "A"
     }
    ],
    "exclude": []

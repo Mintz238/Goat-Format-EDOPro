@@ -104,7 +104,8 @@ Mã nguồn ở `engine/journey/journey_mods.lua` (vì `engine/runtime/` bị ig
 
 Nguyên tắc để WindBot và người chơi không phải trả lời câu hỏi mới:
 - Mod có lợi dùng **trigger bắt buộc** (`EFFECT_TYPE_TRIGGER_F`).
-- Chỉ `rally` và `muster` cần chọn lá. Hai mod này dùng `Duel.SelectMatchingCard` bình thường.
+- Mod **không bao giờ bắt chọn lá** (bước 7b). Hiệu ứng nhắm 1 lá thì lá đó được chọn ngẫu nhiên
+  (`Group.RandomSelect`), ví dụ `rally` (+ATK cho 1 quái ngửa ngẫu nhiên) và `muster` (lấy ngẫu nhiên quái Normal từ Deck).
 - Khi hai trigger của cùng một lá xảy ra cùng lúc (vd `heal_on_summon` + `impact`), engine hỏi thứ tự như
   luật thường. Tên hiệu ứng lấy từ `str<i>` của dòng biến thể trong `run.cdb` (i = vị trí mod trong danh sách),
   Java ghi các dòng `lines` vào đó. Script gốc vẫn đọc chuỗi của nó theo mã gốc nên không bị ảnh hưởng.
@@ -219,15 +220,14 @@ Lưu vào profile bằng `commitRun(profile.journey, run)`, nó cộng kỷ lụ
 Các quyết định chi tiết (spec không nói rõ):
 - Bộ bài của run là danh sách từng bản (`{base, mods}`); Main/Extra tách theo loại lá lúc vào trận.
   Main Deck phải còn ít nhất 1 lá (giới hạn của engine) khi loại bỏ lá.
-- Mod lưu `{id, lv}`, `lv` là bậc trong `levels` của `modifiers.json`. Payload gửi giá trị `v` của bậc đó.
+- Mod lưu `{id, lv}`, `lv` là chỉ số trong `levels` của `modifiers.json`, bốc một lần khi mod được gắn và không đổi nữa.
+  Payload gửi giá trị `v` của mức đó.
 - Hạng của `lighten` là A nếu làm giảm số lá phải hiến tế (5-6 sao cần 1, 7+ cần 2). Hạng của lá = mod cao nhất.
 - Phần thưởng: mỗi lá có đúng 1 mod, lấy từ Main Deck của deck mẫu, không lấy lá Extra Deck (Fusion đến từ shop
   Fusion), 3 lá khác tên nhau. Nếu lá không có mod đúng hạng đã quay thì lấy hạng thấp gần nhất, rồi hạng cao hơn.
   "Đầu run chọn ngẫu nhiên" = khi chưa lấy lá thưởng/mua lá nào (`picks = 0`).
   Có `skipReward` nếu giao diện muốn cho bỏ qua.
-- Nâng cấp 1 bậc (Nghỉ, shop, sự kiện): chọn tăng 1 bậc cho một mod đang có, hoặc thêm 1 mod mới hạng C
-  (hoặc hạng thấp nhất lá đó nhận được). Danh sách lựa chọn cố định cho cùng vị trí trong run để xem trước được.
-  Giá nâng cấp ở shop = `upgrade_price` theo hạng của mod sau khi nâng.
+- Không có nâng cấp (bước 7b). "Thêm modify" (Nghỉ, shop, sự kiện) xem mục "Bước 7b" bên dưới.
 - Shop: 5 lá từ 6 deck mẫu giống nhất, hạng quay theo tỉ lệ `event`, không bán hạng S, mỗi lá mua được 2 bản
   (`copies_per_pick`). Loại bỏ lá: 1 lần mỗi lần ghé. Hồi LP: mua nhiều lần được, không quá trần.
 - Shop Fusion: 2 gói ngẫu nhiên trong cả Fusion lẫn Nghi thức; mỗi gói thêm 1 bản mỗi lá, không mod.
@@ -249,6 +249,28 @@ Các quyết định chi tiết (spec không nói rõ):
 - Không hiện nút bỏ qua phần thưởng (spec: chọn 1 trong 3). `skipReward` vẫn có trong logic.
 - Các nút có thuộc tính `data-journey` / `data-node` để debug bridge bấm bằng JS (xem `docs/debug/DEBUG_BRIDGE.md`).
 
+### Bước 7b: sửa modify theo góp ý sau bước 7
+
+Người dùng chốt ngày 2026-12-11 (spec trong bộ nhớ). Chia 3 commit:
+
+1. **Luật, bản đồ, giao diện** (đã xong):
+   - Bỏ nâng cấp modify. Không ai được gỡ modify. Một lá mang không giới hạn số modify
+     (vẫn tối đa 1 mod hạng S, và cùng một mod không có 2 lần trên một lá).
+   - "Thêm modify": hiện 3 lá khác nhau trong bộ (khác biến thể), mỗi lá được bốc 1 mod mới hợp với nó,
+     hạng theo `economy.mod_offers.tier_rates`; người chơi lấy 1 trong 3. Ba lựa chọn ưu tiên 3 mod khác nhau.
+     Lựa chọn được bốc khi vào điểm và lưu trong `run.screen` (Nghỉ: `offers`; shop: `modOffers`, 1 lần mỗi lần ghé,
+     giá `add_mod_price` theo hạng; sự kiện: `pick.offers`). Mỗi lựa chọn nhớ `index` và `key` (biến thể) của lá:
+     nếu bộ bài đổi (mua/loại lá trong shop) thì tìm lại một bản cùng biến thể.
+   - Sự kiện: `add_mod_random` (1 lá ngẫu nhiên nhận 1 mod), `add_mod_choose` (chọn 1 trong 3).
+   - Bất tử hiếm hơn: `unyielding` A (1 lần/lượt) / S (2 lần), `sturdy` A.
+   - Bản đồ bắt đầu từ đúng 1 điểm (tầng 1 chỉ có 1 trận thường), nối tới mọi điểm tầng 2.
+   - `JourneyRun.version` = 2. Run lưu bằng bản cũ hơn bị bỏ khi mở hồ sơ (`loadRun`), không tính vào kỷ lục.
+   - Giao diện: phần thưởng, cửa hàng, xem bộ bài, chọn lá và chọn modify dùng chung bố cục **khung chi tiết lá
+     cố định bên trái** (`DetailPane` 200px, chỉ số sau mod + các dòng `MODIFY:`), nội dung bên phải, nút
+     lấy/mua/xác nhận nằm dưới khung. Lá đang hiện ở khung có viền trắng phát sáng.
+2. **Debuff** (chưa làm): bài địch tầng 1–2 (3–5 lá), sự kiện đổi vàng lấy lá mang debuff.
+3. **Mở rộng kho modify** (chưa làm): khoảng 80 buff + 20 debuff.
+
 ## 8. Thứ tự làm và điểm kiểm tra
 
 Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy thật** (M1) trước khi làm phần lớn:
@@ -264,6 +286,7 @@ Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy th
 | 3b Lua (đủ bộ) | Đủ 23 mod, mỗi mod có một ván kiểm tra trên máy thật hoặc bằng puzzle |
 | 6 Logic run | Có unit test cho bản đồ, phần thưởng, LP địch, kinh tế (đã xong: 41 test, gồm chơi thử 200 run trọn vẹn) |
 | 7 Giao diện | Nút dưới Chiến dịch. Chơi hết một run 4-5 trận (đã xong: 2 run thắng trọn và 1 run thoát giữa trận trên bản debug) |
+| 7b Sửa modify | 3 commit ở mục "Bước 7b". Commit 1 đã thử trên bản debug: 1 điểm khởi đầu, thêm modify ở Nghỉ/shop/sự kiện, `rally`/`muster` không hỏi chọn lá |
 | 8 Kiểm thử | Danh sách ở mục 9 |
 | 9 Phát hành | `ship_release.py` (gọi `gradlew.bat` bằng đường dẫn tuyệt đối) sau khi build lại native |
 
