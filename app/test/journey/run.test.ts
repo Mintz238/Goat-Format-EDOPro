@@ -1,0 +1,299 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadData, SEEDS, ID } from './helper.ts';
+import * as R from '../../src/journey/run.ts';
+import { cardOf, isExtraDeck, variantKey } from '../../src/journey/cards.ts';
+import type { JourneyRun } from '../../src/journey/types.ts';
+
+const d = loadData();
+const NOW = '2026-12-11T00:00:00.000Z';
+const win = (lp: number) => ({ winner: 'player' as const, player_lp: lp, turns: 5, damage_dealt: 3000, damage_taken: 1000 });
+
+test('a new run: starter deck, 8000 LP, starting gold, on the map', () => {
+  const run = R.newRun(d, 1, NOW);
+  assert.equal(run.deck.length, 25);
+  assert.ok(run.deck.every((c) => c.mods.length === 0));
+  assert.equal(run.lp, 8000);
+  assert.equal(run.gold, d.economy.gold.start);
+  assert.equal(run.screen.type, 'map');
+  assert.deepEqual(R.availableNodes(run), run.map[0]);
+});
+
+test('actions never change the run they are given', () => {
+  const run = R.newRun(d, 2, NOW);
+  const copy = JSON.stringify(run);
+  R.enterNode(run, d, run.map[0][0].id);
+  assert.equal(JSON.stringify(run), copy);
+});
+
+test('cannot jump to a node that is not linked', () => {
+  const run = R.newRun(d, 3, NOW);
+  assert.throws(() => R.enterNode(run, d, run.map[2][0].id));
+});
+
+function toFirstDuel(seed: number): JourneyRun {
+  const run = R.newRun(d, seed, NOW);
+  return R.enterNode(run, d, run.map[0][0].id); // floor 1 is all fights
+}
+
+test('winning a fight: LP carried over (capped), gold earned, reward screen', () => {
+  const run = R.markDuelStarted(toFirstDuel(4));
+  assert.equal(run.pendingDuel, true);
+  const after = R.applyDuelResult(run, d, win(20000), NOW);
+  assert.equal(after.pendingDuel, false);
+  assert.equal(after.lp, 16000, 'capped at player_lp_max');
+  const [lo, hi] = d.economy.gold.fight;
+  assert.ok(after.gold >= d.economy.gold.start + lo && after.gold <= d.economy.gold.start + hi);
+  assert.equal(after.screen.type, 'reward');
+  assert.equal(after.stats.fightsWon, 1);
+  const lowLp = R.applyDuelResult(run, d, win(2500), NOW);
+  assert.equal(lowLp.lp, 2500, 'LP does not refill between duels');
+});
+
+test('taking a reward adds 2 copies of the modded card', () => {
+  const run = R.applyDuelResult(toFirstDuel(5), d, win(7000), NOW);
+  assert.equal(run.screen.type, 'reward');
+  const offer = run.screen.type === 'reward' ? run.screen.offers[1] : null;
+  const next = R.takeReward(run, d, 1);
+  assert.equal(next.deck.length, 27);
+  assert.deepEqual(next.deck.slice(-2), [offer!.card, offer!.card]);
+  assert.equal(next.picks, 1);
+  assert.equal(next.screen.type, 'map');
+});
+
+test('losing a duel or leaving the app mid-duel loses the run', () => {
+  const lost = R.applyDuelResult(toFirstDuel(6), d, { winner: 'bot', player_lp: 0 }, NOW);
+  assert.deepEqual(lost.screen, { type: 'over', won: false });
+  const surrender = R.applyDuelResult(toFirstDuel(6), d, { winner: 'surrender', player_lp: 5000 }, NOW);
+  assert.deepEqual(surrender.screen, { type: 'over', won: false });
+  const pending = R.markDuelStarted(toFirstDuel(6));
+  const resolved = R.resolveAbandonedDuel(pending, NOW);
+  assert.deepEqual(resolved.screen, { type: 'over', won: false });
+  assert.equal(resolved.endedAt, NOW);
+  const notPending = toFirstDuel(6);
+  assert.equal(R.resolveAbandonedDuel(notPending, NOW), notPending);
+});
+
+test('duel payload: variant codes per (base, mods), shared by copies, bot variants included', () => {
+  let run = R.newRun(d, 7, NOW);
+  run = { ...run, deck: [...run.deck, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }] }, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }] }, { base: ID.battleOx, mods: [{ id: 'armor', lv: 0 }] }] };
+  // an elite enemy has modded cards
+  run.map[0][0].kind = 'elite';
+  run = R.enterNode(run, d, run.map[0][0].id);
+  const p = R.buildDuelPayload(run, d, { slot: 1, language: 'en', playerName: 'P' });
+  assert.equal(p.mode, 'journey');
+  assert.equal(p.playerLp, 8000);
+  assert.equal(p.playerLpCap, 16000);
+  assert.equal(p.botLp, 3000);
+  const codes = p.variants.map((v) => v.code);
+  assert.equal(new Set(codes).size, codes.length);
+  for (const v of p.variants) {
+    assert.ok(v.code > R.VARIANT_BASE && v.code < 2 ** 31);
+    assert.equal(v.mods.length, v.lines.length);
+    assert.ok(v.lines.every((l) => l.startsWith('MODIFY: ')));
+  }
+  const might = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'power')!;
+  assert.deepEqual(might.mods, [['power', 500]]);
+  assert.equal(p.mainIds.filter((id) => id === might.code).length, 2);
+  assert.equal(p.mainIds.length + p.extraIds.length, run.deck.length);
+  assert.equal(p.variants.filter((v) => v.base === ID.battleOx).length, 2);
+  assert.ok(p.variants.some((v) => p.botDeckIds.main.includes(v.code)), 'elite has variants');
+  assert.ok(!p.variants.some((v) => v.mods.length === 0));
+  // unmodded cards keep their own code
+  assert.ok(p.mainIds.includes(d.starter.main[0]));
+});
+
+test('extra deck cards go to extraIds', () => {
+  let run = R.newRun(d, 8, NOW);
+  const fusion = d.bundles.fusion[0];
+  run = { ...run, deck: [...run.deck, { base: fusion.id, mods: [] }] };
+  run = R.enterNode(run, d, run.map[0][0].id);
+  const p = R.buildDuelPayload(run, d, { slot: 1, language: 'vi', playerName: 'P' });
+  assert.deepEqual(p.extraIds, [fusion.id]);
+  assert.ok(isExtraDeck(cardOf(d, fusion.id)));
+});
+
+test('rest: heal 3000 (capped) or upgrade one card', () => {
+  const base = R.newRun(d, 9, NOW);
+  const atRest: JourneyRun = { ...base, lp: 15000, screen: { type: 'rest', nodeId: '4-0' } };
+  assert.equal(R.restHeal(atRest, d).lp, 16000);
+  const choices = R.upgradeChoices(atRest, d, 0);
+  assert.deepEqual(R.upgradeChoices(atRest, d, 0), choices, 'preview is stable');
+  const up = R.restUpgrade(atRest, d, 0, 0);
+  assert.deepEqual(up.deck[0], choices[0].result);
+  assert.equal(up.deck[0].mods.length, 1);
+  assert.equal(up.screen.type, 'map');
+});
+
+test('shop: buy, upgrade, remove once, heal; gold is checked', () => {
+  const base = R.newRun(d, 10, NOW);
+  let run: JourneyRun = {
+    ...base,
+    gold: 1000,
+    lp: 5000,
+    screen: {
+      type: 'shop',
+      nodeId: '3-0',
+      removeUsed: false,
+      cards: [{ card: { base: ID.battleOx, mods: [{ id: 'power', lv: 0 }] }, tier: 'C', price: 50, sold: false }],
+    },
+  };
+  run = R.shopBuyCard(run, d, 0);
+  assert.equal(run.gold, 950);
+  assert.equal(run.deck.length, 27);
+  assert.throws(() => R.shopBuyCard(run, d, 0), /sold/);
+  run = R.shopHeal(run, d);
+  assert.equal(run.lp, 7000);
+  assert.equal(run.gold, 890);
+  const opt = R.upgradeChoices(run, d, 0)[0];
+  run = R.shopUpgrade(run, d, 0, 0);
+  assert.equal(run.gold, 890 - d.economy.shop.upgrade_price[opt.tier]);
+  const g = run.gold;
+  run = R.shopRemoveCard(run, d, 0);
+  assert.equal(run.deck.length, 26);
+  assert.equal(run.gold, g - 75);
+  assert.throws(() => R.shopRemoveCard(run, d, 0), /already/);
+  const poor = { ...run, gold: 10 };
+  assert.throws(() => R.shopHeal(poor, d), /gold/);
+  assert.equal(R.leaveNode(run).screen.type, 'map');
+});
+
+test('fusion shop bundle adds materials, monster and spell', () => {
+  const base = R.newRun(d, 11, NOW);
+  const b = d.bundles.fusion[0];
+  const run: JourneyRun = { ...base, gold: 500, screen: { type: 'fusion_shop', nodeId: '4-0', bundles: [{ kind: 'fusion', id: b.id, price: 150, sold: false }] } };
+  const after = R.buyBundle(run, d, 0);
+  assert.equal(after.gold, 350);
+  assert.equal(after.deck.length, 25 + b.materials.length + 1 + b.spells.length);
+});
+
+function atEvent(seed: number, eventId: string, extra: Partial<JourneyRun> = {}): JourneyRun {
+  return { ...R.newRun(d, seed, NOW), ...extra, screen: { type: 'event', nodeId: '2-0', eventId, choice: null, pick: null, outcome: null } };
+}
+
+test('events: duplicate, remove for gold, heal, coin, blood pact reward, upgrade', () => {
+  let run = R.eventChoose(atEvent(12, 'mirror_shrine'), d, 0);
+  run = R.eventPick(run, d, [3]);
+  assert.equal(run.deck.length, 26);
+  assert.deepEqual(run.deck[25], run.deck[3]);
+  assert.equal(R.leaveNode(run).screen.type, 'map');
+
+  run = R.eventChoose(atEvent(12, 'wandering_merchant'), d, 0);
+  assert.throws(() => R.leaveNode(run), /waiting/);
+  run = R.eventPick(run, d, [0]);
+  assert.equal(run.deck.length, 24);
+  assert.equal(run.gold, d.economy.gold.start + 60);
+
+  run = R.eventChoose(atEvent(12, 'healing_spring', { lp: 5000 }), d, 0);
+  assert.equal(run.lp, 7000);
+
+  run = R.eventChoose(atEvent(12, 'gamblers_table'), d, 0);
+  assert.ok(run.screen.type === 'event' && run.screen.outcome?.coin);
+  assert.ok(run.gold === 0 || run.gold === 120);
+  assert.throws(() => R.eventChoose(atEvent(12, 'gamblers_table', { gold: 10 }), d, 0), /not available/);
+
+  run = R.eventChoose(atEvent(12, 'blood_pact'), d, 0);
+  assert.equal(run.lp, 6500);
+  assert.equal(run.screen.type, 'reward');
+  assert.throws(() => R.eventChoose(atEvent(12, 'blood_pact', { lp: 1500 }), d, 0), /not available/);
+
+  run = R.eventChoose(atEvent(12, 'duelists_spirit'), d, 0);
+  run = R.eventPick(run, d, [0], [0]);
+  assert.equal(run.lp, 7200);
+  assert.equal(run.deck[0].mods.length, 1);
+
+  run = R.eventChoose(atEvent(12, 'forgotten_grave'), d, 0);
+  assert.equal(run.deck.length, 27);
+
+  run = R.eventChoose(atEvent(12, 'trial_of_purity'), d, 0);
+  assert.throws(() => R.eventPick(run, d, [0, 0]), /different/);
+  run = R.eventPick(run, d, [0, 1]);
+  assert.equal(run.deck.length, 23);
+});
+
+test('records are counted once per run; giving up a run is a loss', () => {
+  let prof = R.emptyJourneyProfile();
+  const run = R.newRun(d, 13, NOW);
+  prof = R.commitRun(prof, run, NOW);
+  assert.equal(prof.records.runs, 0);
+  const lost = R.applyDuelResult(R.enterNode(run, d, run.map[0][0].id), d, { winner: 'bot', player_lp: 0 }, NOW);
+  prof = R.commitRun(prof, lost, NOW);
+  prof = R.commitRun(prof, lost, NOW);
+  assert.deepEqual([prof.records.runs, prof.records.losses, prof.records.bestFloor], [1, 1, 1]);
+  prof = R.commitRun(prof, null, NOW);
+  assert.equal(prof.run, null);
+  assert.equal(prof.records.runs, 1);
+  prof = R.commitRun(prof, R.newRun(d, 14, NOW), NOW);
+  prof = R.commitRun(prof, null, NOW);
+  assert.deepEqual([prof.records.runs, prof.records.losses], [2, 2]);
+});
+
+/** Plays a whole run with a simple policy, winning every duel. */
+function playThrough(seed: number): { run: JourneyRun; duels: number } {
+  let run = R.newRun(d, seed, NOW);
+  let duels = 0;
+  for (let guard = 0; guard < 200 && run.screen.type !== 'over'; guard++) {
+    const s = run.screen;
+    switch (s.type) {
+      case 'map': {
+        const nodes = R.availableNodes(run);
+        run = R.enterNode(run, d, nodes[guard % nodes.length].id);
+        break;
+      }
+      case 'duel': {
+        const p = R.buildDuelPayload(run, d, { slot: 1, language: 'vi', playerName: 'P' });
+        assert.ok(p.mainIds.length > 0);
+        duels++;
+        run = R.applyDuelResult(R.markDuelStarted(run), d, win(Math.max(1, run.lp - 1500)), NOW);
+        break;
+      }
+      case 'reward':
+        run = R.takeReward(run, d, guard % s.offers.length);
+        break;
+      case 'rest':
+        run = guard % 2 ? R.restHeal(run, d) : R.restUpgrade(run, d, guard % run.deck.length, 0);
+        break;
+      case 'shop': {
+        const i = s.cards.findIndex((o) => !o.sold && o.price <= run.gold);
+        if (i >= 0) run = R.shopBuyCard(run, d, i);
+        run = R.leaveNode(run);
+        break;
+      }
+      case 'fusion_shop':
+        if (s.bundles[0].price <= run.gold) run = R.buyBundle(run, d, 0);
+        run = R.leaveNode(run);
+        break;
+      case 'event': {
+        const ev = d.events.find((e) => e.id === s.eventId)!;
+        if (s.choice === null) {
+          const c = ev.choices.findIndex((ch) => !R.eventChoiceBlocked(run, d, ch.effect));
+          run = R.eventChoose(run, d, c);
+        } else if (s.pick) {
+          run = R.eventPick(run, d, Array.from({ length: s.pick.count }, (_, k) => k));
+        } else run = R.leaveNode(run);
+        break;
+      }
+    }
+  }
+  return { run, duels };
+}
+
+test('whole runs can be played to the end on many maps', () => {
+  for (const seed of SEEDS) {
+    const { run, duels } = playThrough(seed);
+    assert.deepEqual(run.screen, { type: 'over', won: true }, `seed ${seed}`);
+    assert.equal(R.currentFloor(run), d.economy.map.floors.length);
+    assert.equal(run.path.length, d.economy.map.floors.length);
+    assert.ok(duels >= 3 && duels <= 7, `seed ${seed}: ${duels} duels`);
+    assert.equal(run.stats.bossesWon, 1);
+    assert.ok(run.lp >= 1 && run.lp <= 16000);
+    // saved runs survive JSON round trips
+    assert.deepEqual(JSON.parse(JSON.stringify(run)), run);
+    // every variant key fits one code
+    assert.ok(new Set(run.deck.map(variantKey)).size <= run.deck.length);
+  }
+});
+
+test('a run is reproducible from its seed and the same choices', () => {
+  assert.deepEqual(playThrough(77).run, playThrough(77).run);
+});

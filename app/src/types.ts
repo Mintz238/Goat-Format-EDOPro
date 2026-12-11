@@ -1,3 +1,4 @@
+import type { JourneyProfile } from './journey/types.ts';
 export type Language = 'vi' | 'en';
 export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
 export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
@@ -291,6 +292,7 @@ export interface ProfileData {
   redeemedCodes?: string[];
   claimedAchievements?: string[];
   stats?: PlayerStats;
+  journey?: JourneyProfile; // Hành Trình mode (src/journey/)
   createdAt: string;
   updatedAt: string;
 }

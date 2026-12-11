@@ -194,6 +194,49 @@ Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại đ
 - Giao diện tự tính chi tiết lá (chỉ số mới + các dòng `MODIFY:`) từ `catalog.json` và danh sách mod,
   không đọc `run.cdb`.
 
+Đã làm (bước 6), trong `app/src/journey/`:
+
+| File | Nội dung |
+|---|---|
+| `types.ts` | Kiểu dữ liệu tĩnh và trạng thái run (`JourneyRun`, `JourneyProfile` = `ProfileData.journey`) |
+| `rng.ts` | RNG có seed (mulberry32). Trạng thái RNG lưu trong run, nên tải lại vẫn ra đúng kết quả |
+| `cards.ts` | Mod hợp với lá nào, hạng mod/lá, nâng cấp, chỉ số sau mod và dòng `MODIFY:` |
+| `map.ts` | Sinh bản đồ, các điểm đi tiếp được |
+| `rewards.ts` | Độ giống deck mẫu, phần thưởng, hàng trong shop, gói Fusion/Nghi thức |
+| `enemies.ts` | LP địch, chọn kẻ địch, bộ bài theo tầng, lá cường hóa của Elite/Boss |
+| `run.ts` | Máy trạng thái của run, payload `launchDuel`, kỷ lục |
+| `load.ts` / `data.ts` | Dựng `JourneyData`. `data.ts` import thẳng `data/journey/*.json` vào bundle (Vite `server.fs.allow`) |
+
+Test: `npm run test:journey` trong `app/` (dùng `node --test`, Node 24 chạy thẳng TypeScript, không cần thêm gói).
+Vì vậy code trong `src/journey/` import bằng đuôi `.ts` và dùng `import type` cho kiểu.
+
+Cách dùng: mỗi hành động là hàm thuần `(run, data, ...) => run mới` (không sửa run cũ), giao diện lưu ngay kết quả.
+`run.screen` cho biết đang ở màn nào: `map`, `duel`, `reward`, `rest`, `shop`, `fusion_shop`, `event`, `over`.
+Trước khi gọi `launchDuel`: `markDuelStarted` rồi lưu. Khi mở app: `resolveAbandonedDuel`.
+Lưu vào profile bằng `commitRun(profile.journey, run)`, nó cộng kỷ lục đúng một lần khi run kết thúc;
+`commitRun(..., null)` đóng run (bỏ run đang dở = thua).
+
+Các quyết định chi tiết (spec không nói rõ):
+- Bộ bài của run là danh sách từng bản (`{base, mods}`); Main/Extra tách theo loại lá lúc vào trận.
+  Main Deck phải còn ít nhất 1 lá (giới hạn của engine) khi loại bỏ lá.
+- Mod lưu `{id, lv}`, `lv` là bậc trong `levels` của `modifiers.json`. Payload gửi giá trị `v` của bậc đó.
+- Hạng của `lighten` là A nếu làm giảm số lá phải hiến tế (5-6 sao cần 1, 7+ cần 2). Hạng của lá = mod cao nhất.
+- Phần thưởng: mỗi lá có đúng 1 mod, lấy từ Main Deck của deck mẫu, không lấy lá Extra Deck (Fusion đến từ shop
+  Fusion), 3 lá khác tên nhau. Nếu lá không có mod đúng hạng đã quay thì lấy hạng thấp gần nhất, rồi hạng cao hơn.
+  "Đầu run chọn ngẫu nhiên" = khi chưa lấy lá thưởng/mua lá nào (`picks = 0`).
+  Có `skipReward` nếu giao diện muốn cho bỏ qua.
+- Nâng cấp 1 bậc (Nghỉ, shop, sự kiện): chọn tăng 1 bậc cho một mod đang có, hoặc thêm 1 mod mới hạng C
+  (hoặc hạng thấp nhất lá đó nhận được). Danh sách lựa chọn cố định cho cùng vị trí trong run để xem trước được.
+  Giá nâng cấp ở shop = `upgrade_price` theo hạng của mod sau khi nâng.
+- Shop: 5 lá từ 6 deck mẫu giống nhất, hạng quay theo tỉ lệ `event`, không bán hạng S, mỗi lá mua được 2 bản
+  (`copies_per_pick`). Loại bỏ lá: 1 lần mỗi lần ghé. Hồi LP: mua nhiều lần được, không quá trần.
+- Shop Fusion: 2 gói ngẫu nhiên trong cả Fusion lẫn Nghi thức; mỗi gói thêm 1 bản mỗi lá, không mod.
+- Bản đồ: tầng có ≥2 điểm và cho phép ≥2 loại thì không bao giờ toàn một loại.
+- Địch Elite/Boss: chọn `count` lá khác nhau (lá ace trước), mỗi lá 1 mod, mọi bản của lá đó cùng mod.
+  Kẻ địch không lặp lại trong một run khi pool còn người khác. Sự kiện cũng vậy.
+- Thắng trận ở tầng cuối = thắng run (không có phần thưởng). Thua hay `surrender` = mất run.
+- Sự kiện: lựa chọn mất LP chỉ chọn được khi LP lớn hơn số mất; cược cần đủ vàng.
+
 ## 8. Thứ tự làm và điểm kiểm tra
 
 Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy thật** (M1) trước khi làm phần lớn:
@@ -207,7 +250,7 @@ Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy th
 | 5a Java (tối thiểu) | `launchDuel` journey sinh được `run.cdb` và script |
 | **M1** | Một nút tạm (chỉ có trong bản debug) mở trận: người chơi 8000 LP có 2 bản biến thể "Might" + 1 Pot of Greed "Insight", địch 3000 LP. Thấy ATK mới, rút thêm lá, LP đúng, hồi máu không quá trần |
 | 3b Lua (đủ bộ) | Đủ 23 mod, mỗi mod có một ván kiểm tra trên máy thật hoặc bằng puzzle |
-| 6 Logic run | Có unit test cho bản đồ, phần thưởng, LP địch, kinh tế |
+| 6 Logic run | Có unit test cho bản đồ, phần thưởng, LP địch, kinh tế (đã xong: 41 test, gồm chơi thử 200 run trọn vẹn) |
 | 7 Giao diện | Nút dưới Chiến dịch. Chơi hết một run 4-5 trận |
 | 8 Kiểm thử | Danh sách ở mục 9 |
 | 9 Phát hành | `ship_release.py` (gọi `gradlew.bat` bằng đường dẫn tuyệt đối) sau khi build lại native |
