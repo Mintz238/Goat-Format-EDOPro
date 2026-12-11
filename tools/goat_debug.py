@@ -59,7 +59,7 @@ def forward():
     adb("forward", f"tcp:{LOBBY_PORT}", f"tcp:{LOBBY_PORT}")
 
 
-def send(port, line, timeout=12.0):
+def send(port, line, timeout=12.0, _retry=True):
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=timeout) as s:
             s.settimeout(timeout)
@@ -70,6 +70,12 @@ def send(port, line, timeout=12.0):
                 if not chunk:
                     break
                 buf += chunk
+    except ConnectionRefusedError:
+        # Nothing was sent: the port is just not forwarded yet (new adb server, emulator restart).
+        if _retry:
+            forward()
+            return send(port, line, timeout, _retry=False)
+        raise SystemExit(f"cannot reach port {port}: connection refused (is the duel/lobby open?)")
     except OSError as e:
         raise SystemExit(f"cannot reach port {port}: {e} (run 'forward'; is the duel/lobby open?)")
     if not buf.strip():

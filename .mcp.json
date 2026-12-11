@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "goat-debug": {
+      "command": "python",
+      "args": ["tools/goat_debug_mcp.py"]
+    }
+  }
+}

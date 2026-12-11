@@ -19,6 +19,26 @@ python tools/build_debug_apk.py --no-native  # chỉ đổi Java / assets
 ```
 Mỗi lần cài lại, bản debug giải nén lại `goat_data.zip` (script Lua đổi thường xuyên).
 
+## MCP server `tools/goat_debug_mcp.py`
+
+Cùng chức năng với CLI bên dưới, nhưng là các tool MCP (stdio, không cần cài thư viện) để Claude gọi thẳng.
+File `.mcp.json` ở gốc repo đã đăng ký server tên `goat-debug`. Lần đầu mở Claude Code trong repo phải duyệt server này.
+
+Khác với CLI:
+- Mỗi thao tác (`duel_card_command`, `duel_attack`, `duel_phase`, `duel_pick`, `duel_answer`, `duel_rps`...)
+  tự chờ tới khi game ổn định, rồi trả về các dòng log mới từ lần báo trước, trạng thái và lựa chọn đang mở
+  (hộp chọn lá, ô, option, nút). Không cần gọi `wait` / `log` / `ui` sau mỗi bước.
+  Có thể đổi thời gian chờ bằng `wait_seconds`, đặt `0` để trả về ngay.
+- `duel_test` / `duel_journey` chờ tới hộp oẳn tù tì. `duel_journey` nhận payload trực tiếp hoặc `payload_file`.
+- `screenshot` trả về ảnh.
+- Khi cổng chưa forward (khởi động lại adb hoặc giả lập), cả CLI và server tự forward lại.
+
+Danh sách tool: `app_start/stop`, `device_install`, `duel_test`, `duel_journey`, `duel_status`, `duel_wait`,
+`duel_state`, `duel_ui`, `duel_log`, `duel_peek`, `card_info`, `duel_card_command`, `duel_attack`, `duel_pick`,
+`duel_zone`, `duel_phase`, `duel_answer`, `duel_option`, `duel_press`, `duel_click`, `duel_pile`, `duel_tap`,
+`duel_rps`, `duel_go`, `duel_respond`, `duel_lua`, `duel_give`, `duel_set_lp`, `duel_end`, `lobby_view`,
+`lobby_click`, `lobby_js`, `screenshot`, `logcat`, `bridge_raw`.
+
 ## Công cụ `tools/goat_debug.py`
 
 Biến môi trường: `GOAT_SERIAL` (mặc định `emulator-5554`), `GOAT_PKG`, `GOAT_ADB`.
