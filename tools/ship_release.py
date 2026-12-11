@@ -174,6 +174,7 @@ def build_patch_zip(vmeta, changed_files, include_pics=None, include_scripts=Non
         add_dir_to_zip(zf, os.path.join(data_dir, "bot_decks"), "data/bot_decks")
         add_dir_to_zip(zf, os.path.join(data_dir, "bot_decks"), "WindBot/Decks")
         add_dir_to_zip(zf, os.path.join(data_dir, "starters"), "data/starters")
+        add_dir_to_zip(zf, os.path.join(data_dir, "journey"), "data/journey")
         add_dir_to_zip(zf, os.path.join(data_dir, "lflists"), "lflists")
 
         for f in ["cards_en.cdb", "cards_vi.cdb"]:
