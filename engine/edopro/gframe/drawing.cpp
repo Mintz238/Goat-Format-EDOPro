@@ -389,6 +389,30 @@ void Game::DrawCard(ClientCard* pcard) {
 		driver->setMaterial(matManager.mCard);
 		driver->drawVertexPrimitiveList(matManager.vCardBack, 4, matManager.iRectangle, 2);
 	}
+	if(CampaignMode::IsJourneyMode() && pcard->code >= 1900000000 && (m22 > -0.99 || pcard->is_moving)) {
+		// Modified Journey cards glow on field and in hand in their highest modifier tier's colour.
+		int8_t modTier = -1;
+		for(wchar_t ch : gDataManager->GetText(pcard->code)) {
+			if(ch >= 0xE000 && ch <= 0xE003) {
+				int8_t t = static_cast<int8_t>(ch - 0xE000);
+				if(t > modTier) modTier = t;
+			}
+		}
+		if(modTier >= 0) {
+			static const irr::u8 kModRgb[4][3] = {
+				{210, 224, 240}, // C
+				{92, 184, 255},  // B
+				{208, 130, 255}, // A
+				{255, 224, 102}, // S
+			};
+			const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(device->getTimer()->getTime() % 2000) / 2000.0f * 6.28318f);
+			const irr::u32 aOuter = static_cast<irr::u32>(75 + 75 * pulse);
+			const irr::u32 aInner = static_cast<irr::u32>(165 + 90 * pulse);
+			const auto* rgb = kModRgb[modTier];
+			DrawSelectionLine(matManager.vCardOutline, false, 6, irr::video::SColor(aOuter, rgb[0], rgb[1], rgb[2]));
+			DrawSelectionLine(matManager.vCardOutline, false, 2, irr::video::SColor(aInner, rgb[0], rgb[1], rgb[2]));
+		}
+	}
 	if(pcard->is_selectable && (pcard->location & 0xe)) {
 		irr::video::SColor outline_color = skin::DUELFIELD_SELECTABLE_CARD_OUTLINE_VAL;
 		if((pcard->location == LOCATION_HAND && pcard->code) || ((pcard->location & 0xc) && (pcard->position & POS_FACEUP)))
@@ -939,8 +963,9 @@ void Game::DrawGUI() {
 			// Outer gradient card frame
 			driver->draw2DRectangle(cardRect, bgTop, bgTop, bgBot, bgBot);
 
-			// Rarity-based animated foil shimmer on frame background (B/A/S/SS/SSS)
-			const uint8_t tier = CampaignMode::GetCardTier(showingcard);
+			// Journey mode disables gacha rarity shimmer/badges and instead glows modified cards by modifier tier.
+			const bool isJourney = CampaignMode::IsJourneyMode();
+			const uint8_t tier = isJourney ? 0 : CampaignMode::GetCardTier(showingcard);
 			const irr::u32 nowMs = device->getTimer()->getTime();
 			irr::video::SColor tierCol(255, 138, 130, 118);
 			const wchar_t* tierLbl = L"C";
@@ -957,7 +982,24 @@ void Game::DrawGUI() {
 			}
 			default: break;
 			}
-			if(tier >= 1) {
+			int8_t journeyModTier = -1;
+			irr::video::SColor journeyGlowCol(borderCol);
+			if(isJourney && !cardInfoMods.empty()) {
+				for(const auto& m : cardInfoMods) {
+					if(static_cast<int8_t>(m.first) > journeyModTier)
+						journeyModTier = static_cast<int8_t>(std::min<uint8_t>(m.first, 3));
+				}
+				switch(journeyModTier) {
+				case 0: journeyGlowCol.set(255, 210, 224, 240); break;
+				case 1: journeyGlowCol.set(255, 92, 184, 255); break;
+				case 2: journeyGlowCol.set(255, 208, 130, 255); break;
+				case 3: journeyGlowCol.set(255, 255, 224, 102); break;
+				default: break;
+				}
+			}
+			const bool showSweep = isJourney ? (journeyModTier >= 0) : (tier >= 1);
+			if(showSweep) {
+				const irr::video::SColor& sweepBase = isJourney ? journeyGlowCol : tierCol;
 				const float phase = static_cast<float>(nowMs % 2800) / 2800.0f;
 				const int bandH = std::max(Scale(28), cardRect.getHeight() / 4);
 				const int sweepY = cardRect.UpperLeftCorner.Y - bandH + static_cast<int>((cardRect.getHeight() + bandH * 2) * phase);
@@ -968,14 +1010,16 @@ void Game::DrawGUI() {
 					std::min(cardRect.LowerRightCorner.Y - 2, sweepY + bandH)
 				);
 				if(sweepRc.LowerRightCorner.Y > sweepRc.UpperLeftCorner.Y) {
-					const irr::u32 alpha = (tier >= 5) ? 54 : (tier == 4 ? 46 : (tier == 3 ? 38 : (tier == 2 ? 26 : 16)));
-					const irr::video::SColor sCol(alpha, tierCol.getRed(), tierCol.getGreen(), tierCol.getBlue());
+					const irr::u32 alpha = isJourney
+						? (journeyModTier == 3 ? 44 : (journeyModTier == 2 ? 36 : (journeyModTier == 1 ? 28 : 20)))
+						: ((tier >= 5) ? 54 : (tier == 4 ? 46 : (tier == 3 ? 38 : (tier == 2 ? 26 : 16))));
+					const irr::video::SColor sCol(alpha, sweepBase.getRed(), sweepBase.getGreen(), sweepBase.getBlue());
 					driver->draw2DRectangle(sweepRc, irr::video::SColor(0, sCol.getRed(), sCol.getGreen(), sCol.getBlue()), irr::video::SColor(0, sCol.getRed(), sCol.getGreen(), sCol.getBlue()), sCol, sCol);
 				}
 			}
 
-			// 2px Outer Card Border (rainbow/tier pulse for S/SS/SSS)
-			const irr::video::SColor frameOutCol = (tier >= 4) ? tierCol : borderCol;
+			// 2px Outer Card Border (rainbow/tier pulse for S/SS/SSS, or modifier glow in Journey)
+			const irr::video::SColor frameOutCol = (isJourney && journeyModTier >= 0) ? journeyGlowCol : ((tier >= 4) ? tierCol : borderCol);
 			driver->draw2DRectangleOutline(cardRect, frameOutCol);
 			driver->draw2DRectangleOutline(irr::core::recti(cardRect.UpperLeftCorner.X + 1, cardRect.UpperLeftCorner.Y + 1, cardRect.LowerRightCorner.X - 1, cardRect.LowerRightCorner.Y - 1), frameOutCol);
 
@@ -1020,15 +1064,17 @@ void Game::DrawGUI() {
 			driver->draw2DRectangle(irr::video::SColor(0x78080706), stripRect);
 			driver->draw2DRectangleOutline(stripRect, innerBorder);
 
-			const int bw = Scale(tier >= 5 ? 32 : (tier == 4 ? 26 : 20));
-			const int bh = Scale(16);
-			const irr::core::recti bRect(stripRect.LowerRightCorner.X - bw - Scale(4), curY + (stripH - bh) / 2, stripRect.LowerRightCorner.X - Scale(4), curY + (stripH + bh) / 2);
-			driver->draw2DRectangle(irr::video::SColor(235, 18, 14, 10), bRect);
-			driver->draw2DRectangleOutline(bRect, tierCol);
-			if(adFont)
-				adFont->drawustring(tierLbl, bRect, tierCol, true, true, &bRect);
-
-			int rightEdge = bRect.UpperLeftCorner.X - Scale(6);
+			int rightEdge = stripRect.LowerRightCorner.X - Scale(4);
+			if(!isJourney) {
+				const int bw = Scale(tier >= 5 ? 32 : (tier == 4 ? 26 : 20));
+				const int bh = Scale(16);
+				const irr::core::recti bRect(stripRect.LowerRightCorner.X - bw - Scale(4), curY + (stripH - bh) / 2, stripRect.LowerRightCorner.X - Scale(4), curY + (stripH + bh) / 2);
+				driver->draw2DRectangle(irr::video::SColor(235, 18, 14, 10), bRect);
+				driver->draw2DRectangleOutline(bRect, tierCol);
+				if(adFont)
+					adFont->drawustring(tierLbl, bRect, tierCol, true, true, &bRect);
+				rightEdge = bRect.UpperLeftCorner.X - Scale(6);
+			}
 			const bool isMonster = cd && ((cd->type & TYPE_MONSTER) != 0);
 			if(isMonster) {
 				const std::wstring lvStr = epro::format(L"{}", cd->level);
@@ -1078,8 +1124,9 @@ void Game::DrawGUI() {
 											   static_cast<irr::s32>(tsz.Width * 0.875f), static_cast<irr::s32>(tsz.Height * 0.695f));
 				driver->draw2DImage(artTex, artRect, srcCrop, 0, 0, true);
 			}
-			driver->draw2DRectangleOutline(artRect, tierCol);
-			driver->draw2DRectangleOutline(irr::core::recti(artRect.UpperLeftCorner.X + 1, artRect.UpperLeftCorner.Y + 1, artRect.LowerRightCorner.X - 1, artRect.LowerRightCorner.Y - 1), tierCol);
+			const irr::video::SColor artOutCol = (isJourney && journeyModTier >= 0) ? journeyGlowCol : (isJourney ? innerBorder : tierCol);
+			driver->draw2DRectangleOutline(artRect, artOutCol);
+			driver->draw2DRectangleOutline(irr::core::recti(artRect.UpperLeftCorner.X + 1, artRect.UpperLeftCorner.Y + 1, artRect.LowerRightCorner.X - 1, artRect.LowerRightCorner.Y - 1), artOutCol);
 
 			if(isMonster) {
 				const int statPad = Scale(5);

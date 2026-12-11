@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CardEntry, CharacterDef, Language, ProfileData, Rarity } from '../types';
+import { CardEntry, CharacterDef, Language, ProfileData } from '../types';
 import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
@@ -264,6 +264,7 @@ const RunCardTile: React.FC<{
   const tier = buffed ? cardView(data, card, 'en').tier : null;
   return (
     <div
+      className={tier ? `journey-mod-glow journey-mod-glow-${tier}` : undefined}
       onClick={onClick}
       style={{
         position: 'relative',
@@ -273,7 +274,6 @@ const RunCardTile: React.FC<{
         overflow: 'hidden',
         cursor: onClick ? 'pointer' : 'default',
         border: `2px solid ${selected ? '#4ea5ff' : tier ? TIER_COLOR[tier] : cursed ? '#d04545' : '#4a3a24'}`,
-        boxShadow: tier ? `0 0 8px ${TIER_COLOR[tier]}66` : undefined,
         opacity: dimmed ? 0.35 : 1,
         flexShrink: 0,
         background: '#0c0907',
@@ -452,12 +452,12 @@ const DetailPane: React.FC<{
   children?: React.ReactNode;
 }> = ({ data, idx, card, lang, t, children }) => {
   const entry = card ? moddedEntry(data, idx, card) : null;
-  const rarity: Rarity | undefined = card && card.mods.some((m) => !isDebuff(data, m)) ? (cardView(data, card, 'en').tier as Rarity) : undefined;
+  const modGlow = card && card.mods.some((m) => !isDebuff(data, m)) ? cardView(data, card, 'en').tier : null;
   return (
     <div style={{ width: 200, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 5, minHeight: 0 }}>
       <div style={{ flex: 1, minHeight: 0, display: 'grid' }}>
         {entry ? (
-          <CardDetailPanel card={entry} rarityOverride={rarity} language={lang} allowForbidden compactVertical modLines={card ? modLines(data, card, lang) : undefined} />
+          <CardDetailPanel card={entry} hideRarity modGlowTier={modGlow} language={lang} allowForbidden compactVertical modLines={card ? modLines(data, card, lang) : undefined} />
         ) : (
           <div className="stone-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 11, color: '#c9b79a', padding: 8 }}>
             {t.tapCard}
@@ -723,7 +723,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   }, [screenKey]);
 
   const focusEntry = useMemo(() => (focus ? moddedEntry(data, idx, focus) : null), [focus, data, idx]);
-  const focusRarity: Rarity | undefined = focus && focus.mods.some((m) => !isDebuff(data, m)) ? (cardView(data, focus, 'en').tier as Rarity) : undefined;
+  const focusModGlow = focus && focus.mods.some((m) => !isDebuff(data, m)) ? cardView(data, focus, 'en').tier : null;
 
   // ---------------- no run: intro
   if (!run) {
@@ -1308,7 +1308,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           }
         >
           <div style={{ height: 285, display: 'flex' }}>
-            <CardDetailPanel card={focusEntry} rarityOverride={focusRarity} language={lang} allowForbidden compactVertical modLines={modLines(data, focus, lang)} />
+            <CardDetailPanel card={focusEntry} hideRarity modGlowTier={focusModGlow} language={lang} allowForbidden compactVertical modLines={modLines(data, focus, lang)} />
           </div>
         </Modal>
       )}

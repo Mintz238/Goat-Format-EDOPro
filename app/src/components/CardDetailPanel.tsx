@@ -25,6 +25,10 @@ interface Props {
   actions?: React.ReactNode;
   /** Journey modifier effects, shown in their own box under the effect text */
   modLines?: { text: string; color: string }[];
+  /** Disable gacha rarity foil/badge (used in Journey mode). */
+  hideRarity?: boolean;
+  /** Glow colour for Journey modified cards. */
+  modGlowTier?: 'C' | 'B' | 'A' | 'S' | null;
 }
 
 interface CardFramePalette {
@@ -153,6 +157,8 @@ export const CardDetailPanel: React.FC<Props> = ({
   compactVertical = false,
   actions,
   modLines,
+  hideRarity = false,
+  modGlowTier = null,
 }) => {
   const t = UI_TEXT[language];
   if (!card) {
@@ -203,11 +209,14 @@ export const CardDetailPanel: React.FC<Props> = ({
   const artMaxSize = compactVertical ? 84 : 114;
   const atkText = card.atk < 0 ? '?' : String(card.atk);
   const defText = card.def < 0 ? '?' : String(card.def);
-  const foilVars = getShimmerJitterVars(displayId, 3);
+  const foilVars = hideRarity ? {} : getShimmerJitterVars(displayId, 3);
+  const frameClass = hideRarity
+    ? (modGlowTier ? `journey-mod-glow journey-mod-glow-${modGlowTier}` : '')
+    : `card-frame-foil card-frame-foil-${rarity}`;
 
   return (
     <div
-      className={`card-frame-foil card-frame-foil-${rarity}`}
+      className={frameClass}
       style={{
         ...foilVars,
         height: '100%',
@@ -304,9 +313,11 @@ export const CardDetailPanel: React.FC<Props> = ({
               {card.level}
             </span>
           )}
-          <span className={`badge-tier badge-tier-${rarity}`} style={{ position: 'static', fontSize: compactVertical ? 8.5 : 9.5, padding: '1px 5px' }}>
-            {rarity}
-          </span>
+          {!hideRarity && (
+            <span className={`badge-tier badge-tier-${rarity}`} style={{ position: 'static', fontSize: compactVertical ? 8.5 : 9.5, padding: '1px 5px' }}>
+              {rarity}
+            </span>
+          )}
           {card.pre_errata && (
             <span className="pill pill-blue" style={{ fontSize: 8.5, padding: '0 4px' }}>
               PRE
@@ -374,6 +385,8 @@ export const CardDetailPanel: React.FC<Props> = ({
             fillWidth={true}
             maxSize={artMaxSize}
             hideTierBadge={true}
+            hideRarity={hideRarity}
+            modGlowTier={modGlowTier}
           />
         </div>
 

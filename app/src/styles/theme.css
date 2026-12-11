@@ -1092,3 +1092,28 @@ button, select, input {
   background: linear-gradient(90deg, transparent, #ffe47a 35%, #fff7c8 50%, #e0a028 75%, transparent);
   animation: duelLoadSweep 1.25s ease-in-out infinite;
 }
+
+/* Journey modified card aura (replaces gacha rarity sparkle) */
+@keyframes journeyModPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.1); }
+}
+.journey-mod-glow {
+  animation: journeyModPulse 2.4s ease-in-out infinite;
+}
+.journey-mod-glow-C {
+  box-shadow: 0 0 10px rgba(210, 224, 240, 0.55), inset 0 0 8px rgba(210, 224, 240, 0.25) !important;
+  border-color: #d2e0f0 !important;
+}
+.journey-mod-glow-B {
+  box-shadow: 0 0 12px rgba(92, 184, 255, 0.7), inset 0 0 10px rgba(92, 184, 255, 0.3) !important;
+  border-color: #5cb8ff !important;
+}
+.journey-mod-glow-A {
+  box-shadow: 0 0 14px rgba(208, 130, 255, 0.78), inset 0 0 12px rgba(208, 130, 255, 0.34) !important;
+  border-color: #d082ff !important;
+}
+.journey-mod-glow-S {
+  box-shadow: 0 0 16px rgba(255, 224, 102, 0.85), inset 0 0 14px rgba(255, 224, 102, 0.38) !important;
+  border-color: #ffe066 !important;
+}

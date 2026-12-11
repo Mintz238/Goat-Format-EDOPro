@@ -318,6 +318,10 @@ void CampaignMode::FlushOnExit() {
 	}
 }
 
+bool CampaignMode::IsJourneyMode() {
+	return g_cfg.active && !g_cfg.extra_cdb.empty();
+}
+
 uint8_t CampaignMode::GetCardTier(uint32_t code) {
 	static bool loaded = false;
 	static std::unordered_map<uint32_t, uint8_t> tiers;
