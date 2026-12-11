@@ -21,7 +21,7 @@ import type {
 import { RUN_VERSION } from './types.ts';
 import { makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
-import { canAddMod, cardOf, cloneCard, isExtraDeck, modOffers, modifyLine, modValue, variantKey } from './cards.ts';
+import { canAddMod, cardOf, cardView, cloneCard, isExtraDeck, modOffers, modifyLine, modValue, rollDebuff, variantKey } from './cards.ts';
 import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
 import { planEnemy, enemyDef } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
@@ -205,6 +205,8 @@ export interface JourneyVariant {
   base: number;
   mods: [string, number][];
   lines: string[];
+  /** changes to the original ATK/DEF/Level that Java writes into run.cdb (all stat mods together) */
+  stats: { atk: number; def: number; level: number };
 }
 
 /** The launchDuel payload of docs/journey/DESIGN.md §6. Variant codes are assigned here, per duel. */
@@ -220,11 +222,14 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     if (code === undefined) {
       code = VARIANT_BASE + variants.length + 1;
       codes.set(key, code);
+      const orig = cardOf(data, c.base);
+      const view = cardView(data, c, opts.language);
       variants.push({
         code,
         base: c.base,
         mods: c.mods.map((m) => [m.id, modValue(data, m)] as [string, number]),
         lines: c.mods.map((m) => modifyLine(data, m, opts.language)),
+        stats: { atk: view.atk - orig.atk, def: view.def - orig.def, level: view.level - orig.level },
       });
     }
     return code;
@@ -513,6 +518,21 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
     if (effect.add_mod_choose) {
       const offers = rollModOffers(data, run.deck, rng);
       if (offers.length) s.pick = { action: 'add_mod', count: 1, offers };
+    }
+    if (effect.cursed_card) {
+      for (let i = 0; i < effect.cursed_card; i++) {
+        // an on-theme card without its reward buff, carrying one debuff instead
+        for (let tries = 0; tries < 10; tries++) {
+          const themed = randomThemedCard(data, run.deck, run.picks, rng);
+          if (!themed) break;
+          const debuff = rollDebuff(data, { base: themed.base, mods: [] }, rng);
+          if (!debuff) continue;
+          const card = { base: themed.base, mods: [debuff] };
+          addCards(run, [card]);
+          out.cardsAdded.push(cloneCard(card));
+          break;
+        }
+      }
     }
     if (effect.reward_tier) {
       run.screen = {

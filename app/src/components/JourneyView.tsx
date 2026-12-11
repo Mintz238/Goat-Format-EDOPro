@@ -4,7 +4,7 @@ import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
 import type { JourneyData, JourneyRun, MapNode, ModOffer, NodeKind, RunCard, Tier } from '../journey/types';
-import { cardView, groupDeck, modifyLine, variantKey } from '../journey/cards';
+import { cardView, groupDeck, hasDebuff, isDebuff, modifyLine, variantKey } from '../journey/cards';
 import * as R from '../journey/run';
 import { bundleCards } from '../journey/rewards';
 import { enemyDef } from '../journey/enemies';
@@ -43,7 +43,7 @@ const TX = {
     } as Record<NodeKind, string>,
     enemyLp: 'LP đối thủ',
     yourLp: 'LP của bạn',
-    moddedCards: 'Lá cường hóa của đối thủ',
+    moddedCards: 'Lá có modify của đối thủ (đỏ = debuff)',
     enterDuel: '⚔ Vào trận',
     duelWarn: 'Thoát giữa trận = thua trận và mất cả hành trình.',
     rewardTitle: 'Chọn 1 lá cường hóa',
@@ -127,7 +127,7 @@ const TX = {
     } as Record<NodeKind, string>,
     enemyLp: 'Opponent LP',
     yourLp: 'Your LP',
-    moddedCards: "Opponent's enhanced cards",
+    moddedCards: "Opponent's modified cards (red = debuff)",
     enterDuel: '⚔ Duel',
     duelWarn: 'Leaving mid-duel loses the duel and the whole journey.',
     rewardTitle: 'Choose 1 enhanced card',
@@ -196,6 +196,8 @@ const NODE_ICON: Record<NodeKind, string> = {
 };
 
 const TIER_COLOR: Record<Tier, string> = { C: '#b9c4cf', B: '#6fc3ff', A: '#d58cff', S: '#ffcf4a' };
+const BUFF_TEXT = '#bfe6c8';
+const DEBUFF_TEXT = '#ff9a9a';
 
 /** Border of a choice tile: white with a glow when it is the card shown in the left column. */
 const choiceBorder = (selected: boolean, tier: Tier): React.CSSProperties =>
@@ -255,7 +257,9 @@ const RunCardTile: React.FC<{
   dimmed?: boolean;
   onClick?: () => void;
 }> = ({ data, card, size = 64, count, selected, dimmed, onClick }) => {
-  const tier = card.mods.length ? cardView(data, card, 'en').tier : null;
+  const buffed = card.mods.some((m) => !isDebuff(data, m));
+  const cursed = hasDebuff(data, card);
+  const tier = buffed ? cardView(data, card, 'en').tier : null;
   return (
     <div
       onClick={onClick}
@@ -266,7 +270,7 @@ const RunCardTile: React.FC<{
         borderRadius: 5,
         overflow: 'hidden',
         cursor: onClick ? 'pointer' : 'default',
-        border: `2px solid ${selected ? '#4ea5ff' : tier ? TIER_COLOR[tier] : '#4a3a24'}`,
+        border: `2px solid ${selected ? '#4ea5ff' : tier ? TIER_COLOR[tier] : cursed ? '#d04545' : '#4a3a24'}`,
         boxShadow: tier ? `0 0 8px ${TIER_COLOR[tier]}66` : undefined,
         opacity: dimmed ? 0.35 : 1,
         flexShrink: 0,
@@ -277,6 +281,14 @@ const RunCardTile: React.FC<{
       {tier && (
         <div style={{ position: 'absolute', top: 2, left: 2 }}>
           <TierBadge tier={tier} />
+        </div>
+      )}
+      {cursed && (
+        <div
+          title="debuff"
+          style={{ position: 'absolute', top: 2, right: 2, fontSize: 10, lineHeight: '13px', padding: '0 2px', borderRadius: 3, background: 'rgba(120,0,0,0.85)' }}
+        >
+          ☠
         </div>
       )}
       {count !== undefined && count > 1 && (
@@ -309,7 +321,7 @@ const CardCaption: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCar
         {cardName(idx, card.base, lang)}
       </div>
       {v.lines.map((l, i) => (
-        <div key={i} style={{ fontSize: 10.5, color: '#bfe6c8', lineHeight: 1.3 }}>
+        <div key={i} style={{ fontSize: 10.5, color: isDebuff(data, card.mods[i]) ? DEBUFF_TEXT : BUFF_TEXT, lineHeight: 1.3 }}>
           {l}
         </div>
       ))}
@@ -326,7 +338,7 @@ const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; 
     {card.mods.map((m, i) => {
       const mod = data.mods.get(m.id)!;
       return (
-        <div key={i} style={{ fontSize: 9.5, color: '#bfe6c8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div key={i} style={{ fontSize: 9.5, color: mod.kind === 'debuff' ? DEBUFF_TEXT : BUFF_TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {lang === 'vi' ? mod.name_vi : mod.name_en} {mod.levels[m.lv].v}
         </div>
       );
@@ -439,7 +451,7 @@ const DetailPane: React.FC<{
   children?: React.ReactNode;
 }> = ({ data, idx, card, lang, t, children }) => {
   const entry = card ? moddedEntry(data, idx, card) : null;
-  const rarity: Rarity | undefined = card && card.mods.length ? (cardView(data, card, 'en').tier as Rarity) : undefined;
+  const rarity: Rarity | undefined = card && card.mods.some((m) => !isDebuff(data, m)) ? (cardView(data, card, 'en').tier as Rarity) : undefined;
   return (
     <div style={{ width: 200, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 5, minHeight: 0 }}>
       <div style={{ flex: 1, minHeight: 0, display: 'grid' }}>
@@ -699,7 +711,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   }, [screenKey]);
 
   const focusEntry = useMemo(() => (focus ? moddedEntry(data, idx, focus) : null), [focus, data, idx]);
-  const focusRarity: Rarity | undefined = focus && focus.mods.length ? (cardView(data, focus, 'en').tier as Rarity) : undefined;
+  const focusRarity: Rarity | undefined = focus && focus.mods.some((m) => !isDebuff(data, m)) ? (cardView(data, focus, 'en').tier as Rarity) : undefined;
 
   // ---------------- no run: intro
   if (!run) {

@@ -163,7 +163,8 @@ Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại đ
 ```json
 { "mode": "journey", "mainIds": [1900000001, 1900000001, 55144522, ...], "extraIds": [],
   "variants": [ { "code": 1900000001, "base": 5053103,
-                  "mods": [["power", 500]], "lines": ["MODIFY: Might — +500 ATK."] } ],
+                  "mods": [["power", 500]], "lines": ["MODIFY: Might — +500 ATK."],
+                  "stats": { "atk": 500, "def": 0, "level": 0 } } ],
   "botDeckIds": { "main": [...], "extra": [...] },
   "playerLp": 8000, "botLp": 3000, "playerLpCap": 8000 }
 ```
@@ -175,8 +176,9 @@ Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại đ
 - Java xóa rồi ghi lại `goatDir/journey/`:
   - `bot.ydk` từ `botDeckIds` (không dùng file trong `bot_decks/`).
   - `run.cdb`: `ATTACH` `cards_{lang}.cdb`, tạo bảng `datas`/`texts` bằng đúng câu `CREATE` của DB gốc,
-    chép dòng gốc rồi đổi `id`/`alias`. `power`/`armor` cộng vào ATK/DEF (bỏ qua ATK/DEF `?`),
-    `lighten` trừ byte thấp của `level` (tối thiểu 1). Các dòng `lines` nối vào cuối `desc`.
+    chép dòng gốc rồi đổi `id`/`alias`. `stats` (trang web cộng sẵn mọi mod chỉ số, bước 7b) cộng vào ATK/DEF
+    (tối thiểu 0, bỏ qua ATK/DEF `?`) và byte thấp của `level` (1..12). Payload không có `stats` (payload thử viết tay)
+    thì dùng cách cũ theo id: `power`/`armor`/`lighten`. Các dòng `lines` nối vào cuối `desc`.
   - `script/c<mã>.lua` như mục 4.3.
 - Đặt `no_check_deck=true`, `auto_save_replay=false`, `extra_cdb`, `extra_script_dir`.
   Replay cần `run.cdb` của đúng trận đó, nên sẽ không xem lại được.
@@ -268,7 +270,18 @@ Người dùng chốt ngày 2026-12-11 (spec trong bộ nhớ). Chia 3 commit:
    - Giao diện: phần thưởng, cửa hàng, xem bộ bài, chọn lá và chọn modify dùng chung bố cục **khung chi tiết lá
      cố định bên trái** (`DetailPane` 200px, chỉ số sau mod + các dòng `MODIFY:`), nội dung bên phải, nút
      lấy/mua/xác nhận nằm dưới khung. Lá đang hiện ở khung có viền trắng phát sáng.
-2. **Debuff** (chưa làm): bài địch tầng 1–2 (3–5 lá), sự kiện đổi vàng lấy lá mang debuff.
+2. **Debuff** (đã xong):
+   - `ModDef.kind` = `buff` | `debuff`. Mọi chỗ người chơi nhận mod (thưởng, shop, thêm modify) và mod của Elite/Boss
+     chỉ dùng buff (`modsForCard` mặc định `buff`). Hạng của lá chỉ tính buff.
+   - 9 debuff: quái `weak` (−ATK), `frail` (−DEF), `heavy` (+1 sao, không quá 12), `sluggish` (không tấn công trong lượt
+     được triệu hồi: xét cả `STATUS_SUMMON_TURN`, `STATUS_SPSUMMON_TURN`, `STATUS_FLIP_SUMMON_TURN`), `timid` (không tấn công
+     trực tiếp), `brittle` (bị phá trên sân: người điều khiển mất LP); Phép/Bẫy `backlash` (bạn mất LP), `mercy` (đối thủ hồi LP),
+     `fumble` (bạn bỏ ngẫu nhiên lá trên tay), chạy sau khi lá giải quyết như các mod "sau khi giải quyết".
+   - Trận thường tầng 1–2 (`enemies.json` `debuffs`): 3–5 bản ngẫu nhiên trong deck địch, mỗi bản 1 debuff.
+   - Sự kiện `cursed_card`: thêm lá theo hướng deck (1 bản, bỏ buff thưởng) mang 1 debuff. Hai sự kiện mới:
+     Rương Bị Nguyền (+100 vàng, 1 lá) và Giao Kèo Của Quỷ (+200 vàng/2 lá hoặc +60 vàng/1 lá).
+   - Giao diện: dòng debuff màu đỏ, lá có debuff có dấu ☠ (viền đỏ nếu không có buff).
+   - Đã thử trên bản debug cả 9 debuff trong trận thật, và trận tầng 1 với deck địch có debuff.
 3. **Mở rộng kho modify** (chưa làm): khoảng 80 buff + 20 debuff.
 
 ## 8. Thứ tự làm và điểm kiểm tra
@@ -286,7 +299,7 @@ Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy th
 | 3b Lua (đủ bộ) | Đủ 23 mod, mỗi mod có một ván kiểm tra trên máy thật hoặc bằng puzzle |
 | 6 Logic run | Có unit test cho bản đồ, phần thưởng, LP địch, kinh tế (đã xong: 41 test, gồm chơi thử 200 run trọn vẹn) |
 | 7 Giao diện | Nút dưới Chiến dịch. Chơi hết một run 4-5 trận (đã xong: 2 run thắng trọn và 1 run thoát giữa trận trên bản debug) |
-| 7b Sửa modify | 3 commit ở mục "Bước 7b". Commit 1 đã thử trên bản debug: 1 điểm khởi đầu, thêm modify ở Nghỉ/shop/sự kiện, `rally`/`muster` không hỏi chọn lá |
+| 7b Sửa modify | 3 commit ở mục "Bước 7b". Commit 1 đã thử trên bản debug: 1 điểm khởi đầu, thêm modify ở Nghỉ/shop/sự kiện, `rally`/`muster` không hỏi chọn lá. Commit 2: 9 debuff thử trong trận |
 | 8 Kiểm thử | Danh sách ở mục 9 |
 | 9 Phát hành | `ship_release.py` (gọi `gradlew.bat` bằng đường dẫn tuyệt đối) sau khi build lại native |
 

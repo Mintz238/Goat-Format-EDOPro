@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadData, SEEDS } from './helper.ts';
 import { makeRng } from '../../src/journey/rng.ts';
 import { enemyLp, planEnemy, deckKeyFor, enemyDef } from '../../src/journey/enemies.ts';
-import { modTier, tierRank } from '../../src/journey/cards.ts';
+import { isDebuff, modTier, tierRank } from '../../src/journey/cards.ts';
 
 const d = loadData();
 
@@ -26,11 +26,24 @@ test('fight enemies use the easy deck on floors 1-2 and the mid deck later', () 
   assert.equal(deckKeyFor(d, enemyDef(d, 'kaiba'), 7), 'full');
 });
 
-test('normal fights have no mods; Elite and Boss get the configured number of modded cards', () => {
+test('fights on floors 1-2 have 3-5 debuffed cards and no buffs; later fights have no mods', () => {
+  for (const seed of SEEDS) {
+    const rng = makeRng(seed);
+    for (const floor of [1, 2]) {
+      const fight = planEnemy(d, 'fight', floor, [], rng);
+      const cursed = fight.main.filter((c) => c.mods.length);
+      assert.ok(cursed.length >= 3 && cursed.length <= 5, `seed ${seed} floor ${floor}: ${cursed.length}`);
+      assert.ok(cursed.every((c) => c.mods.length === 1 && isDebuff(d, c.mods[0])));
+    }
+    const later = planEnemy(d, 'fight', 3, [], rng);
+    assert.ok(later.main.every((c) => c.mods.length === 0));
+  }
+});
+
+test('Elite and Boss get the configured number of modded cards, buffs only', () => {
   for (const seed of SEEDS) {
     const rng = makeRng(seed);
     const fight = planEnemy(d, 'fight', 1, [], rng);
-    assert.ok(fight.main.every((c) => c.mods.length === 0));
     assert.ok(d.enemies.pools.fight.includes(fight.enemyId));
     for (const kind of ['elite', 'boss'] as const) {
       const plan = planEnemy(d, kind, kind === 'boss' ? 7 : 3, [], rng);
@@ -44,6 +57,7 @@ test('normal fights have no mods; Elite and Boss get the configured number of mo
         const same = plan.main.filter((x) => x.base === c.base);
         assert.ok(same.every((x) => JSON.stringify(x.mods) === JSON.stringify(c.mods)));
         for (const m of c.mods) assert.ok(tierRank(modTier(d, c.base, m)) <= Math.max(top, tierRank('A')));
+        assert.ok(!c.mods.some((m) => isDebuff(d, m)));
       }
       assert.equal(plan.lp, enemyLp(d, kind, plan.floor));
     }

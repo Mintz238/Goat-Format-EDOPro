@@ -1,6 +1,6 @@
 // Card and modifier rules: which mods fit a card, tiers, adding mods, displayed stats and MODIFY lines.
 
-import type { JCard, JourneyData, Lang, ModDef, ModInst, ModOffer, RunCard, Tier } from './types.ts';
+import type { JCard, JourneyData, Lang, ModDef, ModInst, ModKind, ModOffer, RunCard, Tier } from './types.ts';
 import { TIERS } from './types.ts';
 import type { Rng } from './rng.ts';
 
@@ -58,8 +58,12 @@ export function modFits(data: JourneyData, mod: ModDef, id: number): boolean {
   return groupOk && !mod.exclude.some((t) => tags.includes(t));
 }
 
-export function modsForCard(data: JourneyData, id: number): ModDef[] {
-  return data.modifiers.modifiers.filter((m) => modFits(data, m, id));
+export const isDebuff = (data: JourneyData, inst: ModInst) => data.mods.get(inst.id)?.kind === 'debuff';
+export const hasDebuff = (data: JourneyData, card: RunCard) => card.mods.some((m) => isDebuff(data, m));
+
+/** Mods of one kind (buffs by default: everything the player can earn) that fit this card. */
+export function modsForCard(data: JourneyData, id: number, kind: ModKind = 'buff'): ModDef[] {
+  return data.modifiers.modifiers.filter((m) => m.kind === kind && modFits(data, m, id));
 }
 
 /** Highest level index this card may reach for `mod`. -1 = none. */
@@ -69,8 +73,11 @@ export function maxLevelFor(data: JourneyData, mod: ModDef, id: number): number 
   if (mod.spirit_max_tier && tagsOf(data, id).includes('spirit')) {
     while (max >= 0 && tierRank(mod.levels[max].tier) > tierRank(mod.spirit_max_tier)) max--;
   }
-  if (mod.id === 'lighten') {
+  if (mod.impl === 'level_down') {
     while (max >= 0 && c.level - mod.levels[max].v < 1) max--;
+  }
+  if (mod.impl === 'level_up') {
+    while (max >= 0 && c.level + mod.levels[max].v > 12) max--;
   }
   return max;
 }
@@ -91,9 +98,9 @@ export function modTier(data: JourneyData, id: number, inst: ModInst): Tier {
   return base;
 }
 
-/** Tier of a card = its best mod (C for a card without mods). */
+/** Tier of a card = its best buff (C for a card without buffs). Debuffs do not count. */
 export function cardTier(data: JourneyData, card: RunCard): Tier {
-  return card.mods.reduce<Tier>((t, m) => maxTier(t, modTier(data, card.base, m)), 'C');
+  return card.mods.reduce<Tier>((t, m) => (isDebuff(data, m) ? t : maxTier(t, modTier(data, card.base, m))), 'C');
 }
 
 function sCount(data: JourneyData, card: RunCard): number {
@@ -149,6 +156,17 @@ export function canGetAnyMod(data: JourneyData, id: number): boolean {
 // ---------------------------------------------------------------- adding mods
 
 /** Can this card (with its current mods) still get at least one new mod? */
+/** One random debuff (any level) that fits the card and is not on it yet; null if none. */
+export function rollDebuff(data: JourneyData, card: RunCard, rng: Rng): ModInst | null {
+  const cands: ModInst[] = [];
+  for (const mod of modsForCard(data, card.base, 'debuff')) {
+    if (card.mods.some((m) => m.id === mod.id)) continue;
+    const max = maxLevelFor(data, mod, card.base);
+    for (let lv = 0; lv <= max; lv++) cands.push({ id: mod.id, lv });
+  }
+  return cands.length ? rng.pick(cands) : null;
+}
+
 export function canAddMod(data: JourneyData, card: RunCard): boolean {
   return TIERS.some((t) => newModCandidates(data, card, t).length > 0);
 }
@@ -203,9 +221,26 @@ export function cardView(data: JourneyData, card: RunCard, lang: Lang): CardView
   let level = c.level;
   for (const m of card.mods) {
     const v = modValue(data, m);
-    if (m.id === 'power' && atk >= 0) atk += v;
-    else if (m.id === 'armor' && def >= 0) def += v;
-    else if (m.id === 'lighten') level = Math.max(1, level - v);
+    switch (data.mods.get(m.id)!.impl) {
+      case 'stat_atk':
+        if (atk >= 0) atk += v;
+        break;
+      case 'stat_atk_down':
+        if (atk >= 0) atk = Math.max(0, atk - v);
+        break;
+      case 'stat_def':
+        if (def >= 0) def += v;
+        break;
+      case 'stat_def_down':
+        if (def >= 0) def = Math.max(0, def - v);
+        break;
+      case 'level_down':
+        level = Math.max(1, level - v);
+        break;
+      case 'level_up':
+        level = Math.min(12, level + v);
+        break;
+    }
   }
   return { atk, def, level, lines: card.mods.map((m) => modifyLine(data, m, lang)), tier: cardTier(data, card) };
 }

@@ -156,6 +156,58 @@
   ]
  },
  {
+  "id": "cursed_chest",
+  "name_vi": "Rương Bị Nguyền",
+  "name_en": "Cursed Chest",
+  "text_vi": "Một chiếc rương đầy vàng, nhưng tỏa ra hơi lạnh đáng ngờ.",
+  "text_en": "A chest full of gold, giving off a suspicious chill.",
+  "choices": [
+   {
+    "vi": "Mở ra: nhận 100 vàng, bộ bài thêm 1 lá mang debuff.",
+    "en": "Open it: gain 100 gold, a card with a debuff joins your deck.",
+    "effect": {
+     "gain_gold": 100,
+     "cursed_card": 1
+    }
+   },
+   {
+    "vi": "Bỏ đi.",
+    "en": "Walk away.",
+    "effect": {}
+   }
+  ]
+ },
+ {
+  "id": "devils_bargain",
+  "name_vi": "Giao Kèo Của Quỷ",
+  "name_en": "Devil's Bargain",
+  "text_vi": "Một bóng đen chìa ra túi vàng: 'Chỉ cần mang theo vài món quà nhỏ của ta.'",
+  "text_en": "A shadow holds out a bag of gold: 'Just carry a few small gifts of mine.'",
+  "choices": [
+   {
+    "vi": "Nhận 200 vàng, bộ bài thêm 2 lá mang debuff.",
+    "en": "Take 200 gold, 2 cards with debuffs join your deck.",
+    "effect": {
+     "gain_gold": 200,
+     "cursed_card": 2
+    }
+   },
+   {
+    "vi": "Nhận 60 vàng, bộ bài thêm 1 lá mang debuff.",
+    "en": "Take 60 gold, a card with a debuff joins your deck.",
+    "effect": {
+     "gain_gold": 60,
+     "cursed_card": 1
+    }
+   },
+   {
+    "vi": "Từ chối.",
+    "en": "Refuse.",
+    "effect": {}
+   }
+  ]
+ },
+ {
   "id": "duelists_spirit",
   "name_vi": "Linh Hồn Bài Thủ",
   "name_en": "Duelist's Spirit",

@@ -2,7 +2,7 @@
 
 import type { EnemyDef, EnemyPlan, FightKind, JourneyData, RunCard } from './types.ts';
 import type { Rng } from './rng.ts';
-import { canGetAnyMod, rollNewMod } from './cards.ts';
+import { canGetAnyMod, rollDebuff, rollNewMod } from './cards.ts';
 
 /** 2000 + 1000 × (floor − 1), ×1.5 Elite, ×2 Boss, capped at 32000. */
 export function enemyLp(data: JourneyData, kind: FightKind, floor: number): number {
@@ -51,6 +51,19 @@ export function planEnemy(data: JourneyData, kind: FightKind, floor: number, use
       const mod = rollNewMod(data, { base: id, mods: [] }, rng.pick(spec.tiers), rng);
       if (!mod) continue;
       for (const c of main) if (c.base === id) c.mods.push({ ...mod });
+      done++;
+    }
+  }
+  // Easy fights (floors 1-2): a few random copies carry one debuff each.
+  const deb = data.enemies.debuffs?.[kind];
+  if (deb && floor >= deb.floors[0] && floor <= deb.floors[1]) {
+    const want = rng.int(deb.count[0], deb.count[1]);
+    let done = 0;
+    for (const i of rng.shuffle(main.map((_, j) => j))) {
+      if (done >= want) break;
+      const debuff = rollDebuff(data, main[i], rng);
+      if (!debuff) continue;
+      main[i].mods.push(debuff);
       done++;
     }
   }

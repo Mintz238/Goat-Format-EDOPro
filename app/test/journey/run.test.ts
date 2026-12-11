@@ -104,6 +104,9 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
   }
   const might = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'power')!;
   assert.deepEqual(might.mods, [['power', 500]]);
+  assert.deepEqual(might.stats, { atk: 500, def: 0, level: 0 });
+  const hide = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'armor')!;
+  assert.deepEqual(hide.stats, { atk: 0, def: 300, level: 0 });
   assert.equal(p.mainIds.filter((id) => id === might.code).length, 2);
   assert.equal(p.mainIds.length + p.extraIds.length, run.deck.length);
   assert.equal(p.variants.filter((v) => v.base === ID.battleOx).length, 2);
@@ -235,6 +238,11 @@ test('events: duplicate, remove for gold, heal, coin, blood pact reward, add a m
   run = R.eventChoose(atEvent(12, 'healing_spring'), d, 1);
   assert.equal(run.deck.filter((c) => c.mods.length).length, 1);
   assert.equal(run.stats.modsAdded, 1);
+
+  run = R.eventChoose(atEvent(12, 'devils_bargain'), d, 0);
+  assert.equal(run.gold, d.economy.gold.start + 200);
+  assert.equal(run.deck.length, 27);
+  assert.ok(run.deck.slice(25).every((c) => c.mods.length === 1 && d.mods.get(c.mods[0].id)!.kind === 'debuff'));
 
   run = R.eventChoose(atEvent(12, 'forgotten_grave'), d, 0);
   assert.equal(run.deck.length, 27);

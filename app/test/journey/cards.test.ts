@@ -12,6 +12,7 @@ import {
   modsForCard,
   canAddMod,
   modOffers,
+  rollDebuff,
   newModCandidates,
   variantKey,
 } from '../../src/journey/cards.ts';
@@ -64,6 +65,27 @@ test('at most one tier-S mod per card', () => {
       assert.ok(o.result.mods.filter((m) => modTier(d, card.base, m) === 'S').length <= 1);
     }
   }
+});
+
+test('debuffs: stats like run.cdb, never offered to the player, do not raise the tier', () => {
+  const card = { base: ID.battleOx, mods: [{ id: 'weak', lv: 1 }, { id: 'frail', lv: 0 }, { id: 'heavy', lv: 0 }] };
+  const v = cardView(d, card, 'en');
+  assert.deepEqual([v.atk, v.def, v.level], [1700 - 600, 1000 - 300, 5]);
+  assert.equal(v.tier, 'C');
+  assert.equal(cardTier(d, { base: ID.battleOx, mods: [{ id: 'weak', lv: 1 }, { id: 'pierce', lv: 0 }] }), 'C');
+  assert.ok(modsForCard(d, ID.battleOx).every((m) => m.kind === 'buff'));
+  assert.ok(modsForCard(d, ID.battleOx, 'debuff').length >= 5);
+  for (let s = 0; s < 100; s++) {
+    for (const o of modOffers(d, [{ base: ID.battleOx, mods: [] }, { base: ID.potOfGreed, mods: [] }], 3, RATES, makeRng(s))) {
+      assert.equal(d.mods.get(o.mod.id)!.kind, 'buff');
+    }
+    const deb = rollDebuff(d, { base: ID.potOfGreed, mods: [] }, makeRng(s))!;
+    assert.equal(d.mods.get(deb.id)!.group, 'spelltrap');
+    assert.equal(d.mods.get(deb.id)!.kind, 'debuff');
+  }
+  // "Level +1" never goes above Level 12
+  const top = [...d.cards.values()].filter((c) => c.type & 1).reduce((a, c) => (c.level > a.level ? c : a));
+  assert.equal(maxLevelFor(d, d.mods.get('heavy')!, top.id), top.level >= 12 ? -1 : 0);
 });
 
 test('immortal mods are rare: Unyielding A/S, Sturdy A', () => {

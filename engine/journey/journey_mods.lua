@@ -14,7 +14,7 @@ Journey={}
 local J=Journey
 
 --Applied through run.cdb; nothing to do here.
-J.STAT={power=true,armor=true,lighten=true}
+J.STAT={power=true,armor=true,lighten=true,weak=true,frail=true,heavy=true}
 
 --Draws up to v cards; a bonus never makes a player draw from an empty Deck.
 local function draw(tp,v)
@@ -64,6 +64,18 @@ J.AFTER.harass=function(e,tp,v)
 	if #g==0 then return end
 	local sg=g:RandomSelect(tp,math.min(v,#g))
 	Duel.SendtoGrave(sg,REASON_EFFECT+REASON_DISCARD)
+end
+--Debuffs (only on enemy cards and on cursed event cards).
+J.AFTER.backlash=function(e,tp,v)
+	Duel.Damage(tp,v,REASON_EFFECT)
+end
+J.AFTER.mercy=function(e,tp,v)
+	Duel.Recover(1-tp,v,REASON_EFFECT)
+end
+J.AFTER.fumble=function(e,tp,v)
+	local g=Duel.GetFieldGroup(tp,LOCATION_HAND,0)
+	if #g==0 then return end
+	Duel.SendtoGrave(g:RandomSelect(tp,math.min(v,#g)),REASON_EFFECT+REASON_DISCARD)
 end
 --Runs last: the card goes back to the Deck instead of the Graveyard.
 J.AFTER.recycle=function(e,tp,v)
@@ -135,6 +147,30 @@ J.CARD.ambush=function(c,v)
 	e:SetCode(EFFECT_DIRECT_ATTACK)
 	e:SetCondition(function(e) return e:GetHandler():IsAttackBelow(v) end)
 	c:RegisterEffect(e)
+end
+
+--Monster debuffs
+J.CARD.sluggish=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_SINGLE)
+	e:SetCode(EFFECT_CANNOT_ATTACK)
+	--Normal, Special and Flip Summons each set their own "summoned this turn" status.
+	e:SetCondition(function(e)
+		local c=e:GetHandler()
+		return c:IsStatus(STATUS_SUMMON_TURN) or c:IsStatus(STATUS_SPSUMMON_TURN) or c:IsStatus(STATUS_FLIP_SUMMON_TURN)
+	end)
+	c:RegisterEffect(e)
+end
+J.CARD.timid=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_SINGLE)
+	e:SetCode(EFFECT_CANNOT_DIRECT_ATTACK)
+	c:RegisterEffect(e)
+end
+J.CARD.brittle=function(c,v,acts,desc)
+	trigger(c,desc,{EVENT_DESTROYED},CATEGORY_DAMAGE,
+		function(e) Duel.Damage(e:GetHandler():GetPreviousControler(),v,REASON_EFFECT) end,
+		function(e) return e:GetHandler():IsPreviousLocation(LOCATION_ONFIELD) end)
 end
 
 --Spells/Traps

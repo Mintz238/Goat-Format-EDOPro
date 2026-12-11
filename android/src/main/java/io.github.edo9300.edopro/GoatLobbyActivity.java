@@ -637,13 +637,24 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                     }
 
                     JSONArray mods = v.optJSONArray("mods");
+                    // Stat mods change the base values (DESIGN §4.2); '?' ATK/DEF (-2) stays.
+                    // The lobby sends the summed changes in "stats"; without it (hand-written test
+                    // payloads) the original three stat mods are applied by id.
+                    JSONObject stats = v.optJSONObject("stats");
+                    if (stats != null) {
+                        db.execSQL("UPDATE main.datas SET atk=max(0, atk+?) WHERE id=? AND atk>=0", new Object[]{stats.optInt("atk", 0), code});
+                        db.execSQL("UPDATE main.datas SET def=max(0, def+?) WHERE id=? AND def>=0", new Object[]{stats.optInt("def", 0), code});
+                        // level's low byte; higher bytes hold Pendulum scales
+                        db.execSQL("UPDATE main.datas SET level=(level & ~255) | min(12, max(1, (level & 255)+?)) WHERE id=?", new Object[]{stats.optInt("level", 0), code});
+                    }
                     StringBuilder lua = new StringBuilder();
                     for (int m = 0; mods != null && m < mods.length(); m++) {
                         JSONArray mod = mods.getJSONArray(m);
                         String id = mod.getString(0);
                         int value = mod.optInt(1, 1);
-                        // Stat mods change the base values (DESIGN §4.2); '?' ATK/DEF (-2) stays.
-                        if ("power".equals(id))
+                        if (stats != null) {
+                            // already applied
+                        } else if ("power".equals(id))
                             db.execSQL("UPDATE main.datas SET atk=max(0, atk+?) WHERE id=? AND atk>=0", new Object[]{value, code});
                         else if ("armor".equals(id))
                             db.execSQL("UPDATE main.datas SET def=max(0, def+?) WHERE id=? AND def>=0", new Object[]{value, code});

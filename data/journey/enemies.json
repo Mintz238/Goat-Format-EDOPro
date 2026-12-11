@@ -60,6 +60,18 @@
    ]
   }
  },
+ "debuffs": {
+  "fight": {
+   "floors": [
+    1,
+    2
+   ],
+   "count": [
+    3,
+    5
+   ]
+  }
+ },
  "deck_by_floor": {
   "easy": [
    1,

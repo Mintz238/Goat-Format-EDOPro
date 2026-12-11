@@ -15,8 +15,12 @@ export interface ModLevel {
   tier: Tier;
 }
 
+/** Buffs are what the player earns; debuffs only come on enemy cards and cursed event cards. */
+export type ModKind = 'buff' | 'debuff';
+
 export interface ModDef {
   id: string;
+  kind: ModKind;
   group: ModGroup;
   impl: string;
   name_vi: string;
@@ -78,6 +82,8 @@ export interface EventEffect {
   add_mod_random?: number;
   add_mod_choose?: number;
   random_card?: number;
+  /** cards with one debuff each join the deck (1 copy each) */
+  cursed_card?: number;
   coin?: { cost_gold: number; win_gold: number };
 }
 
@@ -104,6 +110,8 @@ export interface EnemyDef {
 export interface EnemiesFile {
   pools: Record<FightKind, string[]>;
   mods: Record<FightKind, { count: [number, number]; tiers: Tier[] }>;
+  /** debuffed enemy cards, e.g. fights on floors 1-2 */
+  debuffs: Partial<Record<FightKind, { floors: [number, number]; count: [number, number] }>>;
   deck_by_floor: Record<string, [number, number]>;
   enemies: EnemyDef[];
 }

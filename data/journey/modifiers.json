@@ -5,6 +5,7 @@
   "mods_are_permanent": true,
   "same_mod_once_per_card": true,
   "no_player_choice": true,
+  "debuffs_never_rewarded": true,
   "modify_prefix": "MODIFY:",
   "bonus_requires_own_activation": true,
   "bonus_lost_if_negated": true,
@@ -43,7 +44,8 @@
    ],
    "exclude": [
     "atk_unknown"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "armor",
@@ -69,7 +71,8 @@
    ],
    "exclude": [
     "def_unknown"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "lighten",
@@ -94,7 +97,8 @@
     "special_summon_only",
     "fusion",
     "level_1"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "heal_on_summon",
@@ -119,7 +123,8 @@
     }
    ],
    "exclude": [],
-   "spirit_max_tier": "C"
+   "spirit_max_tier": "C",
+   "kind": "buff"
   },
   {
    "id": "slayer",
@@ -141,7 +146,8 @@
    ],
    "exclude": [
     "exodia"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "pierce",
@@ -157,7 +163,8 @@
      "tier": "C"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "unyielding",
@@ -177,7 +184,8 @@
      "tier": "S"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "legacy",
@@ -199,7 +207,8 @@
    ],
    "exclude": [
     "exodia"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "impact",
@@ -225,7 +234,8 @@
    ],
    "exclude": [
     "special_summon_only"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "ambush",
@@ -245,7 +255,8 @@
      "tier": "A"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "insight",
@@ -268,7 +279,8 @@
    "exclude": [
     "draws",
     "searches"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "blessing",
@@ -288,7 +300,8 @@
      "tier": "B"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "scorch",
@@ -308,7 +321,8 @@
      "tier": "B"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "rally",
@@ -328,7 +342,8 @@
      "tier": "B"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "muster",
@@ -351,7 +366,8 @@
    "exclude": [
     "draws",
     "searches"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "harass",
@@ -371,7 +387,8 @@
      "tier": "S"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "ambush_trap",
@@ -389,7 +406,8 @@
    ],
    "exclude": [
     "not_trap"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "retaliate",
@@ -409,7 +427,8 @@
      "tier": "A"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "recycle",
@@ -430,7 +449,8 @@
     "searches",
     "stays_on_field",
     "not_trap_or_quickplay"
-   ]
+   ],
+   "kind": "buff"
   },
   {
    "id": "steadfast",
@@ -447,7 +467,8 @@
     }
    ],
    "exclude": [],
-   "implement_last": true
+   "implement_last": true,
+   "kind": "buff"
   },
   {
    "id": "sturdy",
@@ -463,7 +484,8 @@
      "tier": "A"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "upkeep",
@@ -483,7 +505,8 @@
      "tier": "B"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
   },
   {
    "id": "forge",
@@ -503,7 +526,188 @@
      "tier": "B"
     }
    ],
-   "exclude": []
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "weak",
+   "group": "monster",
+   "impl": "stat_atk_down",
+   "name_vi": "Yếu Ớt",
+   "name_en": "Weakened",
+   "text_vi": "−{v} ATK.",
+   "text_en": "−{v} ATK.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 600,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "kind": "debuff"
+  },
+  {
+   "id": "frail",
+   "group": "monster",
+   "impl": "stat_def_down",
+   "name_vi": "Mong Manh",
+   "name_en": "Frail",
+   "text_vi": "−{v} DEF.",
+   "text_en": "−{v} DEF.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 600,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "def_unknown"
+   ],
+   "kind": "debuff"
+  },
+  {
+   "id": "heavy",
+   "group": "monster",
+   "impl": "level_up",
+   "name_vi": "Nặng Nề",
+   "name_en": "Burdened",
+   "text_vi": "Cấp sao +{v}.",
+   "text_en": "Level +{v}.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "C"
+    }
+   ],
+   "exclude": [
+    "special_summon_only",
+    "fusion"
+   ],
+   "kind": "debuff"
+  },
+  {
+   "id": "sluggish",
+   "group": "monster",
+   "impl": "cannot_attack_summon_turn",
+   "name_vi": "Chậm Chạp",
+   "name_en": "Sluggish",
+   "text_vi": "Lá này không thể tấn công trong lượt nó được triệu hồi.",
+   "text_en": "This card cannot attack during the turn it was Summoned.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "C"
+    }
+   ],
+   "exclude": [],
+   "kind": "debuff"
+  },
+  {
+   "id": "timid",
+   "group": "monster",
+   "impl": "cannot_direct_attack",
+   "name_vi": "Nhút Nhát",
+   "name_en": "Timid",
+   "text_vi": "Lá này không thể tấn công trực tiếp.",
+   "text_en": "This card cannot attack directly.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "C"
+    }
+   ],
+   "exclude": [],
+   "kind": "debuff"
+  },
+  {
+   "id": "brittle",
+   "group": "monster",
+   "impl": "on_destroyed_self_damage",
+   "name_vi": "Dễ Vỡ",
+   "name_en": "Brittle",
+   "text_vi": "Khi lá này bị phá hủy trên sân: người điều khiển nó mất {v} LP.",
+   "text_en": "When this card is destroyed on the field: its controller loses {v} LP.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 600,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "debuff"
+  },
+  {
+   "id": "backlash",
+   "group": "spelltrap",
+   "impl": "after_resolve_self_damage",
+   "name_vi": "Phản Phệ",
+   "name_en": "Backlash",
+   "text_vi": "Sau khi lá này giải quyết xong: bạn mất {v} LP.",
+   "text_en": "After this card resolves: you lose {v} LP.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 600,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "debuff"
+  },
+  {
+   "id": "mercy",
+   "group": "spelltrap",
+   "impl": "after_resolve_opp_recover",
+   "name_vi": "Ban Ơn Kẻ Thù",
+   "name_en": "Misplaced Mercy",
+   "text_vi": "Sau khi lá này giải quyết xong: đối thủ hồi {v} LP.",
+   "text_en": "After this card resolves: your opponent gains {v} LP.",
+   "levels": [
+    {
+     "v": 500,
+     "tier": "C"
+    },
+    {
+     "v": 1000,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "debuff"
+  },
+  {
+   "id": "fumble",
+   "group": "spelltrap",
+   "impl": "after_resolve_self_discard",
+   "name_vi": "Lóng Ngóng",
+   "name_en": "Fumble",
+   "text_vi": "Sau khi lá này giải quyết xong: bạn bỏ ngẫu nhiên {v} lá trên tay.",
+   "text_en": "After this card resolves: you discard {v} random card(s).",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "debuff"
   }
  ]
 }

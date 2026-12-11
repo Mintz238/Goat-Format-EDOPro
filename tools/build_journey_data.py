@@ -188,12 +188,66 @@ MODIFIERS = [
      "levels": [{"v": 300, "tier": "C"}, {"v": 500, "tier": "B"}], "exclude": []},
 ]
 
+# ---------------- debuffs ----------------
+# Never given to the player as a reward: they come on enemy cards (fights on floors 1-2) and on the
+# cards of "gold for a cursed card" events. The player gets rid of one only by removing the card.
+DEBUFFS = [
+    {"id": "weak", "group": "monster", "impl": "stat_atk_down",
+     "name_vi": "Yếu Ớt", "name_en": "Weakened",
+     "text_vi": "−{v} ATK.", "text_en": "−{v} ATK.",
+     "levels": [{"v": 300, "tier": "C"}, {"v": 600, "tier": "B"}], "exclude": ["atk_unknown"]},
+    {"id": "frail", "group": "monster", "impl": "stat_def_down",
+     "name_vi": "Mong Manh", "name_en": "Frail",
+     "text_vi": "−{v} DEF.", "text_en": "−{v} DEF.",
+     "levels": [{"v": 300, "tier": "C"}, {"v": 600, "tier": "B"}], "exclude": ["def_unknown"]},
+    {"id": "heavy", "group": "monster", "impl": "level_up",
+     "name_vi": "Nặng Nề", "name_en": "Burdened",
+     "text_vi": "Cấp sao +{v}.", "text_en": "Level +{v}.",
+     "levels": [{"v": 1, "tier": "C"}], "exclude": ["special_summon_only", "fusion"]},
+    {"id": "sluggish", "group": "monster", "impl": "cannot_attack_summon_turn",
+     "name_vi": "Chậm Chạp", "name_en": "Sluggish",
+     "text_vi": "Lá này không thể tấn công trong lượt nó được triệu hồi.",
+     "text_en": "This card cannot attack during the turn it was Summoned.",
+     "levels": [{"v": 1, "tier": "C"}], "exclude": []},
+    {"id": "timid", "group": "monster", "impl": "cannot_direct_attack",
+     "name_vi": "Nhút Nhát", "name_en": "Timid",
+     "text_vi": "Lá này không thể tấn công trực tiếp.",
+     "text_en": "This card cannot attack directly.",
+     "levels": [{"v": 1, "tier": "C"}], "exclude": []},
+    {"id": "brittle", "group": "monster", "impl": "on_destroyed_self_damage",
+     "name_vi": "Dễ Vỡ", "name_en": "Brittle",
+     "text_vi": "Khi lá này bị phá hủy trên sân: người điều khiển nó mất {v} LP.",
+     "text_en": "When this card is destroyed on the field: its controller loses {v} LP.",
+     "levels": [{"v": 300, "tier": "C"}, {"v": 600, "tier": "B"}], "exclude": []},
+    {"id": "backlash", "group": "spelltrap", "impl": "after_resolve_self_damage",
+     "name_vi": "Phản Phệ", "name_en": "Backlash",
+     "text_vi": "Sau khi lá này giải quyết xong: bạn mất {v} LP.",
+     "text_en": "After this card resolves: you lose {v} LP.",
+     "levels": [{"v": 300, "tier": "C"}, {"v": 600, "tier": "B"}], "exclude": []},
+    {"id": "mercy", "group": "spelltrap", "impl": "after_resolve_opp_recover",
+     "name_vi": "Ban Ơn Kẻ Thù", "name_en": "Misplaced Mercy",
+     "text_vi": "Sau khi lá này giải quyết xong: đối thủ hồi {v} LP.",
+     "text_en": "After this card resolves: your opponent gains {v} LP.",
+     "levels": [{"v": 500, "tier": "C"}, {"v": 1000, "tier": "B"}], "exclude": []},
+    {"id": "fumble", "group": "spelltrap", "impl": "after_resolve_self_discard",
+     "name_vi": "Lóng Ngóng", "name_en": "Fumble",
+     "text_vi": "Sau khi lá này giải quyết xong: bạn bỏ ngẫu nhiên {v} lá trên tay.",
+     "text_en": "After this card resolves: you discard {v} random card(s).",
+     "levels": [{"v": 1, "tier": "B"}], "exclude": []},
+]
+for _m in MODIFIERS:
+    _m.setdefault("kind", "buff")
+for _m in DEBUFFS:
+    _m["kind"] = "debuff"
+MODIFIERS += DEBUFFS
+
 MOD_RULES = {
     "max_s_mods_per_card": 1,
     "max_mods_per_card": None,
     "mods_are_permanent": True,
     "same_mod_once_per_card": True,
     "no_player_choice": True,
+    "debuffs_never_rewarded": True,
     "modify_prefix": "MODIFY:",
     "bonus_requires_own_activation": True,
     "bonus_lost_if_negated": True,
@@ -300,6 +354,19 @@ EVENTS = [
      "choices": [
          {"vi": "Loại 2 lá bất kỳ khỏi bộ.", "en": "Remove any 2 cards from your deck.", "effect": {"remove_card": 2}},
          {"vi": "Từ chối.", "en": "Decline.", "effect": {}}]},
+    {"id": "cursed_chest", "name_vi": "Rương Bị Nguyền", "name_en": "Cursed Chest",
+     "text_vi": "Một chiếc rương đầy vàng, nhưng tỏa ra hơi lạnh đáng ngờ.",
+     "text_en": "A chest full of gold, giving off a suspicious chill.",
+     "choices": [
+         {"vi": "Mở ra: nhận 100 vàng, bộ bài thêm 1 lá mang debuff.", "en": "Open it: gain 100 gold, a card with a debuff joins your deck.", "effect": {"gain_gold": 100, "cursed_card": 1}},
+         {"vi": "Bỏ đi.", "en": "Walk away.", "effect": {}}]},
+    {"id": "devils_bargain", "name_vi": "Giao Kèo Của Quỷ", "name_en": "Devil's Bargain",
+     "text_vi": "Một bóng đen chìa ra túi vàng: 'Chỉ cần mang theo vài món quà nhỏ của ta.'",
+     "text_en": "A shadow holds out a bag of gold: 'Just carry a few small gifts of mine.'",
+     "choices": [
+         {"vi": "Nhận 200 vàng, bộ bài thêm 2 lá mang debuff.", "en": "Take 200 gold, 2 cards with debuffs join your deck.", "effect": {"gain_gold": 200, "cursed_card": 2}},
+         {"vi": "Nhận 60 vàng, bộ bài thêm 1 lá mang debuff.", "en": "Take 60 gold, a card with a debuff joins your deck.", "effect": {"gain_gold": 60, "cursed_card": 1}},
+         {"vi": "Từ chối.", "en": "Refuse.", "effect": {}}]},
     {"id": "duelists_spirit", "name_vi": "Linh Hồn Bài Thủ", "name_en": "Duelist's Spirit",
      "text_vi": "Hồn ma một bài thủ huyền thoại muốn truyền lại kinh nghiệm.",
      "text_en": "The ghost of a legendary duelist offers its wisdom.",
@@ -331,6 +398,8 @@ ENEMY_POOLS = {
     "elite": ["jonouchi", "espa_roba", "bakura", "strings", "odion", "ishizu", "arkana", "paradox"],
     "boss": ["kaiba", "yugi", "pegasus", "marik"],
 }
+# Fights on the first floors are easier: a few random cards of the enemy deck carry a debuff.
+ENEMY_DEBUFFS = {"fight": {"floors": [1, 2], "count": [3, 5]}}
 ENEMY_DECK_BY_FLOOR = {"easy": [1, 2], "mid": [3, 6]}  # fight nodes; elite/boss always use "full"
 ENEMY_MODS = {
     "fight": {"count": [0, 0], "tiers": []},
@@ -529,7 +598,7 @@ def main():
         "modifiers.json": {"rules": MOD_RULES, "modifiers": MODIFIERS},
         "economy.json": ECONOMY,
         "events.json": EVENTS,
-        "enemies.json": {"pools": ENEMY_POOLS, "mods": ENEMY_MODS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "enemies": build_enemy_decks(specs)},
+        "enemies.json": {"pools": ENEMY_POOLS, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "enemies": build_enemy_decks(specs)},
         "templates.json": build_templates(specs, phantoms),
         "fusion_bundles.json": {"fusion": fusions, "ritual": rituals},
         "card_tags.json": build_card_tags(),
@@ -538,7 +607,7 @@ def main():
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
             json.dump(data, f, ensure_ascii=False, indent=1 if name != "card_tags.json" else None)
     print(f"Wrote {len(files)} files to {OUT}")
-    print(f"starter={len(starter)} mods={len(MODIFIERS)} events={len(EVENTS)} "
+    print(f"starter={len(starter)} mods={len(MODIFIERS)} (debuffs={len(DEBUFFS)}) events={len(EVENTS)} "
           f"enemies={len(files['enemies.json']['enemies'])} templates={len(files['templates.json'])} "
           f"fusion={len(fusions)} ritual={len(rituals)} tagged={len(files['card_tags.json'])}")
     if missing:
