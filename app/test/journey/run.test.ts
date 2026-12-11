@@ -74,6 +74,15 @@ test('losing a duel or leaving the app mid-duel loses the run', () => {
   assert.equal(R.resolveAbandonedDuel(notPending, NOW), notPending);
 });
 
+test('a duel that failed to launch can be retried', () => {
+  const pending = R.markDuelStarted(toFirstDuel(15));
+  assert.ok(R.isLaunchFailure({ winner: 'surrender' }));
+  assert.ok(!R.isLaunchFailure({ winner: 'surrender', reason: 'closed' }));
+  const back = R.cancelDuelStart(pending);
+  assert.equal(back.pendingDuel, false);
+  assert.equal(back.screen.type, 'duel');
+});
+
 test('duel payload: variant codes per (base, mods), shared by copies, bot variants included', () => {
   let run = R.newRun(d, 7, NOW);
   run = { ...run, deck: [...run.deck, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }] }, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }] }, { base: ID.battleOx, mods: [{ id: 'armor', lv: 0 }] }] };

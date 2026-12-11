@@ -47,6 +47,18 @@ import { ReplayView } from './components/ReplayView';
 import { SettingsView } from './components/SettingsView';
 import { UpdateView } from './components/UpdateView';
 import { DpBreakdownLine, PostDuelModal, PostDuelSummaryData } from './components/PostDuelModal';
+import { JourneyView } from './components/JourneyView';
+import { getJourneyData } from './journey/data';
+import type { JourneyRun } from './journey/types';
+import {
+  applyDuelResult as applyJourneyDuelResult,
+  buildDuelPayload as buildJourneyDuelPayload,
+  cancelDuelStart as cancelJourneyDuelStart,
+  commitRun as commitJourneyRun,
+  isLaunchFailure,
+  markDuelStarted as markJourneyDuelStarted,
+  resolveAbandonedDuel,
+} from './journey/run';
 
 export const App: React.FC = () => {
   const [staticData, setStaticData] = useState<StaticGameData | null>(null);
@@ -96,6 +108,11 @@ export const App: React.FC = () => {
 
   const idx = useMemo(
     () => (staticData ? buildCatalogIndex(staticData.catalog) : null),
+    [staticData]
+  );
+
+  const journeyData = useMemo(
+    () => (staticData ? getJourneyData(staticData.catalog.cards) : null),
     [staticData]
   );
 
@@ -180,6 +197,64 @@ export const App: React.FC = () => {
       setProfiles((list) => list.map((it, i) => (i === next.slot - 1 ? next : it)));
       return next;
     });
+  };
+
+  /** Saves the profile and waits for the write (used around Journey duels). */
+  const saveProfileNow = async (next: ProfileData): Promise<ProfileData> => {
+    const stamped = { ...next, updatedAt: new Date().toISOString() };
+    await window.goatAPI.saveProfile(stamped.slot, stamped);
+    setActiveProfile(stamped);
+    setProfiles((list) => list.map((it, i) => (i === stamped.slot - 1 ? stamped : it)));
+    return stamped;
+  };
+
+  const commitJourney = (run: JourneyRun | null) => {
+    updateActiveProfile((p) => ({ ...p, journey: commitJourneyRun(p.journey, run) }));
+  };
+
+  /** Opening a profile: a Journey duel that never reported back was abandoned (spec: run lost). */
+  const openProfile = (prof: ProfileData) => {
+    const run = prof.journey?.run;
+    if (run?.pendingDuel) {
+      const next = { ...prof, journey: commitJourneyRun(prof.journey, resolveAbandonedDuel(run)) };
+      void saveProfileNow(next);
+      setScreen('journey');
+      return;
+    }
+    setActiveProfile(prof);
+    setScreen('campaign');
+  };
+
+  const handleJourneyDuel = async () => {
+    const run = activeProfile?.journey?.run;
+    if (!activeProfile || !staticData || !journeyData || duelBusy || !run || run.screen.type !== 'duel') return;
+    const enemyId = run.screen.enemy.enemyId;
+    const lang = activeProfile.settings.language;
+    const payload = buildJourneyDuelPayload(run, journeyData, {
+      slot: activeProfile.slot,
+      language: lang,
+      playerName: activeProfile.name,
+      duelMat: activeProfile.settings.duelMat,
+    });
+    const started = markJourneyDuelStarted(run);
+    // saved before the duel opens: if the app dies mid-duel, the run is lost (spec)
+    let prof = await saveProfileNow({ ...activeProfile, journey: commitJourneyRun(activeProfile.journey, started) });
+    const character = staticData.campaign.characters.find((c) => c.id === enemyId);
+    setDuelBusy(true);
+    if (character) setLaunchingDuel({ character, deckName: lang === 'vi' ? 'Hành Trình' : 'Journey', matchMode: false });
+    audio.pauseBgm();
+    try {
+      const result = await window.goatAPI.launchDuel(payload);
+      const after = isLaunchFailure(result)
+        ? cancelJourneyDuelStart(started)
+        : applyJourneyDuelResult(started, journeyData, result);
+      prof = await saveProfileNow({ ...prof, journey: commitJourneyRun(prof.journey, after) });
+      if (!isLaunchFailure(result)) audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
+    } finally {
+      setDuelBusy(false);
+      setLaunchingDuel(null);
+      audio.resumeBgm();
+    }
   };
 
   const handleCreateProfile = async (slot: 1 | 2 | 3, name: string, starter: StarterDef) => {
@@ -553,10 +628,7 @@ export const App: React.FC = () => {
             starters={staticData.campaign.starters}
             language={selectLang}
             onChangeLanguage={setSelectLang}
-            onSelectProfile={(prof) => {
-              setActiveProfile(prof);
-              setScreen('campaign');
-            }}
+            onSelectProfile={openProfile}
             onCreateProfile={handleCreateProfile}
             onDeleteProfile={handleDeleteProfile}
           />
@@ -616,6 +688,17 @@ export const App: React.FC = () => {
             deckValid={activeDeckValidation.valid}
             onSelectDeckId={(deckId) => updateActiveProfile((p) => ({ ...p, activeDeckId: deckId }))}
             onChallenge={(ch, mm) => void handleChallenge(ch, mm, 'campaign')}
+          />
+        )}
+        {screen === 'journey' && journeyData && (
+          <JourneyView
+            profile={activeProfile}
+            data={journeyData}
+            idx={idx}
+            characters={staticData.campaign.characters}
+            duelBusy={duelBusy}
+            onCommit={commitJourney}
+            onStartDuel={() => void handleJourneyDuel()}
           />
         )}
         {screen === 'free_duel' && (

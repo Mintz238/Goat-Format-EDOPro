@@ -107,6 +107,7 @@ export const LeftNavRail: React.FC<{
   const tabs: { key: AppScreen; icon: string; label: string }[] = [
     { key: 'info', icon: '👤', label: t.navInfo },
     { key: 'campaign', icon: '⚔', label: t.navCampaign },
+    { key: 'journey', icon: '🧭', label: t.navJourney },
     { key: 'free_duel', icon: '⚡', label: t.navFreeDuel },
     { key: 'shop', icon: '🎴', label: t.navShop },
     { key: 'trader', icon: '⚖', label: t.navTrader },

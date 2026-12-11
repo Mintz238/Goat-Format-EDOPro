@@ -39,6 +39,19 @@ Danh sách tool: `app_start/stop`, `device_install`, `duel_test`, `duel_journey`
 `duel_rps`, `duel_go`, `duel_respond`, `duel_lua`, `duel_give`, `duel_set_lp`, `duel_end`, `lobby_view`,
 `lobby_click`, `lobby_js`, `screenshot`, `logcat`, `bridge_raw`.
 
+## Chơi Hành Trình bằng bridge
+
+Màn Hành Trình gắn thuộc tính để bấm bằng `js` (không cần chụp màn hình):
+- `data-node="<tầng>-<số>"` trên các điểm bản đồ (nút `disabled` = chưa đi được), `title` là loại điểm.
+- `data-journey="start|duel|reward-<i>|rest-heal|rest-upgrade|shop-buy-<i>|shop-remove|shop-heal|shop-upgrade|bundle-<i>|event-<i>|event-pick|pick-confirm|upgrade-<i>|leave|deck|giveup|giveup-confirm|finish|detail-close"`.
+- `data-journey-screen` (màn hiện tại), `data-journey-lp`, `data-journey-gold` để đọc trạng thái.
+```
+python tools/goat_debug.py js "document.querySelector('[data-node=\"1-0\"]').click()"
+python tools/goat_debug.py js "document.querySelector('[data-journey=duel]').click()"
+```
+Thắng nhanh một trận: `lp opp 0` rồi `press BUTTON_EP` (engine chỉ xét thua khi có thao tác kế tiếp).
+Trạng thái run nằm trong `files/GoatPro/saves/profile_<slot>.json`, trường `journey`.
+
 ## Công cụ `tools/goat_debug.py`
 
 Biến môi trường: `GOAT_SERIAL` (mặc định `emulator-5554`), `GOAT_PKG`, `GOAT_ADB`.

@@ -251,12 +251,30 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
   };
 }
 
+export type JourneyDuelPayload = ReturnType<typeof buildDuelPayload>;
+
 /** Call (and save the result) right before launchDuel. */
 export function markDuelStarted(src: JourneyRun): JourneyRun {
   const run = clone(src);
   expect(run, 'duel');
   run.pendingDuel = true;
   return run;
+}
+
+/** The duel could not be launched at all (no duel was played): back to the duel screen, nothing lost. */
+export function cancelDuelStart(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  expect(run, 'duel');
+  run.pendingDuel = false;
+  return run;
+}
+
+/**
+ * launchDuel reports a launch failure as { winner: "surrender" } with no reason; a duel that was
+ * opened and then closed has reason "closed" and counts as a loss.
+ */
+export function isLaunchFailure(result: { winner: string; reason?: string }): boolean {
+  return result.winner === 'surrender' && !result.reason;
 }
 
 /** On app start: a duel that never reported back was abandoned, which loses the run. */

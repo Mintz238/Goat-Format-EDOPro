@@ -237,6 +237,18 @@ Các quyết định chi tiết (spec không nói rõ):
 - Thắng trận ở tầng cuối = thắng run (không có phần thưởng). Thua hay `surrender` = mất run.
 - Sự kiện: lựa chọn mất LP chỉ chọn được khi LP lớn hơn số mất; cược cần đủ vàng.
 
+### Giao diện (bước 7)
+
+- `app/src/components/JourneyView.tsx`, tab `journey` ngay dưới Chiến dịch trong `LeftNavRail`.
+  Chữ của màn này nằm trong file đó (`TX.vi` / `TX.en`), chỉ `navJourney` ở `i18n.ts`.
+- Sân ảo của lobby chỉ khoảng 783×440 rồi được phóng to, nên màn này không có khung chi tiết cố định:
+  chạm vào lá để mở chi tiết (`CardDetailPanel` với chỉ số sau mod và các dòng `MODIFY:`, không hiện giới hạn banlist).
+- `App.tsx`: `handleJourneyDuel` lưu `markDuelStarted` (chờ ghi xong) rồi mới `launchDuel`, dùng lại màn "VS"
+  (kẻ địch Journey dùng đúng id nhân vật Chiến dịch). Kết quả `{winner:"surrender"}` không có `reason` là lỗi mở trận,
+  khi đó run quay lại màn trận (`cancelDuelStart`) chứ không thua. Mở hồ sơ có `pendingDuel` thì vào thẳng màn thua.
+- Không hiện nút bỏ qua phần thưởng (spec: chọn 1 trong 3). `skipReward` vẫn có trong logic.
+- Các nút có thuộc tính `data-journey` / `data-node` để debug bridge bấm bằng JS (xem `docs/debug/DEBUG_BRIDGE.md`).
+
 ## 8. Thứ tự làm và điểm kiểm tra
 
 Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy thật** (M1) trước khi làm phần lớn:
@@ -251,7 +263,7 @@ Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy th
 | **M1** | Một nút tạm (chỉ có trong bản debug) mở trận: người chơi 8000 LP có 2 bản biến thể "Might" + 1 Pot of Greed "Insight", địch 3000 LP. Thấy ATK mới, rút thêm lá, LP đúng, hồi máu không quá trần |
 | 3b Lua (đủ bộ) | Đủ 23 mod, mỗi mod có một ván kiểm tra trên máy thật hoặc bằng puzzle |
 | 6 Logic run | Có unit test cho bản đồ, phần thưởng, LP địch, kinh tế (đã xong: 41 test, gồm chơi thử 200 run trọn vẹn) |
-| 7 Giao diện | Nút dưới Chiến dịch. Chơi hết một run 4-5 trận |
+| 7 Giao diện | Nút dưới Chiến dịch. Chơi hết một run 4-5 trận (đã xong: 2 run thắng trọn và 1 run thoát giữa trận trên bản debug) |
 | 8 Kiểm thử | Danh sách ở mục 9 |
 | 9 Phát hành | `ship_release.py` (gọi `gradlew.bat` bằng đường dẫn tuyệt đối) sau khi build lại native |
 

@@ -1,4 +1,5 @@
 import type { JourneyProfile } from './journey/types.ts';
+import type { JourneyDuelPayload } from './journey/run.ts';
 export type Language = 'vi' | 'en';
 export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
 export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
@@ -393,6 +394,7 @@ export interface UpdateProgressEvent {
 export type AppScreen =
   | 'info'
   | 'campaign'
+  | 'journey'
   | 'free_duel'
   | 'shop'
   | 'trader'
@@ -425,7 +427,7 @@ declare global {
         allowForbidden: boolean;
         duelMat: string;
         autoSaveReplay?: boolean;
-      }) => Promise<DuelResult>;
+      } | JourneyDuelPayload) => Promise<DuelResult>;
       listReplays: () => Promise<ReplayEntry[]>;
       playReplay: (payload: { file: string; language: Language }) => Promise<boolean>;
       deleteReplay: (file: string) => Promise<boolean>;
