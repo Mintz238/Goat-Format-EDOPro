@@ -37,21 +37,45 @@ export function planEnemy(data: JourneyData, kind: FightKind, floor: number, use
   const main: RunCard[] = enemy.decks[deckKeyFor(data, enemy, floor)].map((base) => ({ base, mods: [] }));
   const extra: RunCard[] = enemy.extra.map((base) => ({ base, mods: [] }));
 
-  // Elite/Boss: `count` different cards get one mod each (every copy of that card). The ace goes first.
+  // Buff scaling by fight kind and floor: early fights get no buffs; late fights, elites, and bosses get more & higher-tier mods.
   const spec = data.enemies.mods[kind];
-  const count = spec.tiers.length ? rng.int(spec.count[0], spec.count[1]) : 0;
-  if (count > 0) {
+  let count = 0;
+  let tiers = spec.tiers;
+  if (kind === 'fight') {
+    if (floor >= 15) {
+      count = rng.int(spec.count[0], spec.count[1]);
+      tiers = ['B', 'A'];
+    } else if (floor >= 6) {
+      count = rng.int(1, Math.max(1, spec.count[0]));
+    }
+  } else if (kind === 'elite') {
+    count = rng.int(spec.count[0], spec.count[1]) + (floor >= 13 ? 1 : 0);
+    if (floor >= 13) tiers = ['B', 'A', 'S'];
+  } else {
+    count = rng.int(spec.count[0], spec.count[1]);
+  }
+  if (count > 0 && tiers.length) {
     const ids = [...new Set(main.map((c) => c.base))].filter((id) => canGetAnyMod(data, id));
     const order = rng.shuffle(ids);
     const ace = order.indexOf(enemy.ace_card);
     if (ace > 0) order.unshift(...order.splice(ace, 1));
-    let done = 0;
+    const moddedIds: number[] = [];
     for (const id of order) {
-      if (done >= count) break;
-      const mod = rollNewMod(data, { base: id, mods: [] }, rng.pick(spec.tiers), rng);
+      if (moddedIds.length >= count) break;
+      const mod = rollNewMod(data, { base: id, mods: [] }, rng.pick(tiers), rng);
       if (!mod) continue;
       for (const c of main) if (c.base === id) c.mods.push({ ...mod });
-      done++;
+      moddedIds.push(id);
+    }
+    // Final boss: ace card and up to 2 more modded cards carry a second mod.
+    if (kind === 'boss') {
+      for (const id of moddedIds.slice(0, 3)) {
+        const sample = main.find((c) => c.base === id);
+        if (!sample) continue;
+        const mod2 = rollNewMod(data, sample, rng.pick(tiers), rng);
+        if (!mod2) continue;
+        for (const c of main) if (c.base === id) c.mods.push({ ...mod2 });
+      }
     }
   }
   // Easy fights (floors 1-2): a few random copies carry one debuff each.

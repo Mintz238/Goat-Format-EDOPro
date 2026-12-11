@@ -65,10 +65,11 @@ test('the run starts from a single node and then branches out', () => {
   assert.deepEqual(nextChoices(map, n.id).map((x) => x.id), n.next);
 });
 
-test('a short first map: about 4-5 duels on any path', () => {
+test('a full journey map has 20-30 steps with regular fights, elites, and a final boss', () => {
   for (const seed of SEEDS) {
     const map = generateMap(d.economy, makeRng(seed));
+    assert.ok(map.length >= 20 && map.length <= 30, `map length ${map.length}`);
     const fightFloors = map.filter((nodes) => nodes.some((n) => ['fight', 'elite', 'boss'].includes(n.kind))).length;
-    assert.ok(fightFloors <= 6);
+    assert.ok(fightFloors >= 12 && fightFloors <= map.length);
   }
 });

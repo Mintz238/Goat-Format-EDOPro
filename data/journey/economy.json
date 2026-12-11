@@ -3,7 +3,7 @@
  "player_lp_max": 16000,
  "enemy_lp": {
   "base": 2000,
-  "per_floor": 1000,
+  "per_floor": 600,
   "elite_mult": 1.5,
   "boss_mult": 2.0,
   "max": 32000
@@ -127,19 +127,18 @@
     ],
     "types": {
      "fight": 2,
-     "elite": 1,
-     "shop": 1
+     "event": 2
     }
    },
    {
     "floor": 4,
     "nodes": [
      2,
-     3
+     4
     ],
     "types": {
-     "rest": 2,
-     "fusion_shop": 1,
+     "fight": 2,
+     "shop": 1,
      "event": 1
     }
    },
@@ -151,22 +150,215 @@
     ],
     "types": {
      "fight": 2,
-     "elite": 1
+     "elite": 1,
+     "rest": 1
     }
    },
    {
     "floor": 6,
     "nodes": [
      2,
-     3
+     4
     ],
     "types": {
-     "rest": 1,
-     "shop": 1
+     "fight": 2,
+     "event": 1,
+     "fusion_shop": 1
     }
    },
    {
     "floor": 7,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "rest": 2,
+     "shop": 1
+    }
+   },
+   {
+    "floor": 8,
+    "nodes": [
+     1,
+     2
+    ],
+    "types": {
+     "elite": 1
+    }
+   },
+   {
+    "floor": 9,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "event": 1,
+     "shop": 1
+    }
+   },
+   {
+    "floor": 10,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 3,
+     "event": 1
+    }
+   },
+   {
+    "floor": 11,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "elite": 1,
+     "event": 1
+    }
+   },
+   {
+    "floor": 12,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "rest": 1,
+     "fusion_shop": 1,
+     "shop": 1
+    }
+   },
+   {
+    "floor": 13,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "elite": 1
+    }
+   },
+   {
+    "floor": 14,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "event": 2
+    }
+   },
+   {
+    "floor": 15,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "rest": 2,
+     "shop": 1
+    }
+   },
+   {
+    "floor": 16,
+    "nodes": [
+     1,
+     2
+    ],
+    "types": {
+     "elite": 1
+    }
+   },
+   {
+    "floor": 17,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "event": 1,
+     "shop": 1
+    }
+   },
+   {
+    "floor": 18,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "elite": 1
+    }
+   },
+   {
+    "floor": 19,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 2,
+     "event": 1,
+     "fusion_shop": 1
+    }
+   },
+   {
+    "floor": 20,
+    "nodes": [
+     2,
+     4
+    ],
+    "types": {
+     "fight": 1,
+     "elite": 2
+    }
+   },
+   {
+    "floor": 21,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "rest": 1,
+     "shop": 1,
+     "event": 1
+    }
+   },
+   {
+    "floor": 22,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "elite": 2,
+     "fight": 1
+    }
+   },
+   {
+    "floor": 23,
+    "nodes": [
+     2,
+     3
+    ],
+    "types": {
+     "rest": 2,
+     "shop": 1
+    }
+   },
+   {
+    "floor": 24,
     "nodes": [
      1,
      1

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CardEntry, CharacterDef, Language, ProfileData, Rarity } from '../types';
 import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
@@ -563,6 +563,7 @@ const OfferModal: React.FC<{
 
 const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => void }> = ({ run, t, onEnter }) => {
   const floors = run.map.length;
+  const scrollRef = useRef<HTMLDivElement>(null);
   const pos = (n: MapNode) => {
     const count = run.map[n.floor - 1].length;
     return { x: ((n.floor - 0.5) / floors) * 100, y: ((n.index + 0.5) / count) * 100 };
@@ -576,8 +577,17 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
         const b = run.map[n.floor]?.find((x) => x.id === id);
         if (b) links.push({ a: n, b, on: visited.has(n.id) && visited.has(b.id) });
       }
+  const boardWidth = Math.max(680, floors * 84);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const floor = R.currentFloor(run);
+    const targetX = ((floor + 0.5) / floors) * boardWidth - el.clientWidth * 0.4;
+    el.scrollTo({ left: Math.max(0, targetX), behavior: 'smooth' });
+  }, [run.at, floors, boardWidth]);
   return (
-    <div style={{ position: 'relative', flex: 1, minHeight: 0, margin: '6px 10px' }}>
+    <div ref={scrollRef} style={{ flex: 1, minHeight: 0, margin: '6px 10px', overflowX: 'auto', overflowY: 'hidden' }}>
+      <div style={{ position: 'relative', width: boardWidth, minWidth: '100%', height: '100%' }}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
         {links.map(({ a, b, on }, i) => {
           const p = pos(a);
@@ -644,6 +654,7 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
           </button>
         );
       })}
+      </div>
     </div>
   );
 };

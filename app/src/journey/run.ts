@@ -243,6 +243,13 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
   const player = split(run.deck);
   const bot = split([...enemy.main, ...enemy.extra]);
   const def = enemyDef(data, enemy.enemyId);
+  const progress = Math.max(0, Math.min(1, (enemy.floor - 1) / Math.max(1, lastFloor(run.map) - 1)));
+  const autoDifficulty =
+    enemy.kind === 'boss'
+      ? 10
+      : enemy.kind === 'elite'
+        ? Math.min(10, Math.round(6 + progress * 4))
+        : Math.min(10, Math.round(4 + progress * 5));
   return {
     mode: 'journey' as const,
     slot: opts.slot,
@@ -250,7 +257,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     playerName: opts.playerName,
     botName: opts.language === 'en' ? def.name_en : def.name_vi,
     botAi: def.bot_ai,
-    ...(opts.botDifficulty !== undefined ? { botDifficulty: opts.botDifficulty } : {}),
+    botDifficulty: opts.botDifficulty ?? autoDifficulty,
     ...(opts.duelMat ? { duelMat: opts.duelMat } : {}),
     matchMode: false,
     mainIds: player.main,

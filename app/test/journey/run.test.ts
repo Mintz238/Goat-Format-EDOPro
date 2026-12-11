@@ -330,7 +330,7 @@ test('whole runs can be played to the end on many maps', () => {
     assert.deepEqual(run.screen, { type: 'over', won: true }, `seed ${seed}`);
     assert.equal(R.currentFloor(run), d.economy.map.floors.length);
     assert.equal(run.path.length, d.economy.map.floors.length);
-    assert.ok(duels >= 3 && duels <= 7, `seed ${seed}: ${duels} duels`);
+    assert.ok(duels >= 10 && duels <= d.economy.map.floors.length, `seed ${seed}: ${duels} duels`);
     assert.equal(run.stats.bossesWon, 1);
     assert.ok(run.lp >= 1 && run.lp <= 16000);
     // saved runs survive JSON round trips
@@ -342,4 +342,39 @@ test('whole runs can be played to the end on many maps', () => {
 
 test('a run is reproducible from its seed and the same choices', () => {
   assert.deepEqual(playThrough(77).run, playThrough(77).run);
+});
+
+test('botDifficulty scales from early fights up to 10 on the final boss', () => {
+  let run = R.newRun(d, 42, NOW);
+  run = R.enterNode(run, d, '1-0');
+  const firstPayload = R.buildDuelPayload(run, d, { slot: 0, language: 'en', playerName: 'Tester' });
+  assert.equal(firstPayload.botDifficulty, 4);
+
+  while (run.screen.type !== 'over') {
+    if (run.screen.type === 'map') {
+      const next = R.availableNodes(run);
+      run = R.enterNode(run, d, next[0].id);
+      if (run.screen.type === 'duel' && run.screen.enemy.kind === 'boss') {
+        const bossPayload = R.buildDuelPayload(run, d, { slot: 0, language: 'en', playerName: 'Tester' });
+        assert.equal(bossPayload.botDifficulty, 10);
+        break;
+      }
+    } else if (run.screen.type === 'duel') {
+      run = R.applyDuelResult(R.markDuelStarted(run), d, win(run.lp), NOW);
+    } else if (run.screen.type === 'reward') {
+      run = R.skipReward(run);
+    } else if (run.screen.type === 'rest') {
+      run = R.restHeal(run, d);
+    } else if (run.screen.type === 'shop' || run.screen.type === 'fusion_shop') {
+      run = R.leaveNode(run);
+    } else if (run.screen.type === 'event') {
+      const ev = d.events.find((e) => e.id === run.screen.eventId)!;
+      if (run.screen.choice === null) {
+        const idx = ev.choices.findIndex((ch) => Object.keys(ch.effect).length === 0);
+        run = R.eventChoose(run, d, idx >= 0 ? idx : 0);
+      } else {
+        run = R.leaveNode(run);
+      }
+    }
+  }
 });

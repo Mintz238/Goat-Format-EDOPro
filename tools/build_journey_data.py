@@ -518,7 +518,7 @@ MOD_RULES = {
 ECONOMY = {
     "player_lp_start": 8000,
     "player_lp_max": 16000,
-    "enemy_lp": {"base": 2000, "per_floor": 1000, "elite_mult": 1.5, "boss_mult": 2.0, "max": 32000},
+    "enemy_lp": {"base": 2000, "per_floor": 600, "elite_mult": 1.5, "boss_mult": 2.0, "max": 32000},
     "copies_per_pick": 2,
     "reward_choices": 3,
     "reward_slots": {"top_similar": 2, "random_rank_range": [3, 6]},
@@ -546,11 +546,28 @@ ECONOMY = {
         "floors": [
             {"floor": 1, "nodes": [1, 1], "types": {"fight": 1}},
             {"floor": 2, "nodes": [2, 4], "types": {"fight": 3, "event": 1}},
-            {"floor": 3, "nodes": [2, 4], "types": {"fight": 2, "elite": 1, "shop": 1}},
-            {"floor": 4, "nodes": [2, 3], "types": {"rest": 2, "fusion_shop": 1, "event": 1}},
-            {"floor": 5, "nodes": [2, 4], "types": {"fight": 2, "elite": 1}},
-            {"floor": 6, "nodes": [2, 3], "types": {"rest": 1, "shop": 1}},
-            {"floor": 7, "nodes": [1, 1], "types": {"boss": 1}},
+            {"floor": 3, "nodes": [2, 4], "types": {"fight": 2, "event": 2}},
+            {"floor": 4, "nodes": [2, 4], "types": {"fight": 2, "shop": 1, "event": 1}},
+            {"floor": 5, "nodes": [2, 4], "types": {"fight": 2, "elite": 1, "rest": 1}},
+            {"floor": 6, "nodes": [2, 4], "types": {"fight": 2, "event": 1, "fusion_shop": 1}},
+            {"floor": 7, "nodes": [2, 3], "types": {"rest": 2, "shop": 1}},
+            {"floor": 8, "nodes": [1, 2], "types": {"elite": 1}},
+            {"floor": 9, "nodes": [2, 4], "types": {"fight": 2, "event": 1, "shop": 1}},
+            {"floor": 10, "nodes": [2, 4], "types": {"fight": 3, "event": 1}},
+            {"floor": 11, "nodes": [2, 4], "types": {"fight": 2, "elite": 1, "event": 1}},
+            {"floor": 12, "nodes": [2, 3], "types": {"rest": 1, "fusion_shop": 1, "shop": 1}},
+            {"floor": 13, "nodes": [2, 4], "types": {"fight": 2, "elite": 1}},
+            {"floor": 14, "nodes": [2, 4], "types": {"fight": 2, "event": 2}},
+            {"floor": 15, "nodes": [2, 3], "types": {"rest": 2, "shop": 1}},
+            {"floor": 16, "nodes": [1, 2], "types": {"elite": 1}},
+            {"floor": 17, "nodes": [2, 4], "types": {"fight": 2, "event": 1, "shop": 1}},
+            {"floor": 18, "nodes": [2, 4], "types": {"fight": 2, "elite": 1}},
+            {"floor": 19, "nodes": [2, 4], "types": {"fight": 2, "event": 1, "fusion_shop": 1}},
+            {"floor": 20, "nodes": [2, 4], "types": {"fight": 1, "elite": 2}},
+            {"floor": 21, "nodes": [2, 3], "types": {"rest": 1, "shop": 1, "event": 1}},
+            {"floor": 22, "nodes": [2, 3], "types": {"elite": 2, "fight": 1}},
+            {"floor": 23, "nodes": [2, 3], "types": {"rest": 2, "shop": 1}},
+            {"floor": 24, "nodes": [1, 1], "types": {"boss": 1}},
         ],
         "max_edges_per_node": 3,
         "allow_crossing_links": True,
@@ -649,12 +666,78 @@ ENEMY_POOLS = {
     "boss": ["kaiba", "yugi", "pegasus", "marik"],
 }
 # Fights on the first floors are easier: a few random cards of the enemy deck carry a debuff.
-ENEMY_DEBUFFS = {"fight": {"floors": [1, 2], "count": [3, 5]}}
-ENEMY_DECK_BY_FLOOR = {"easy": [1, 2], "mid": [3, 6]}  # fight nodes; elite/boss always use "full"
+ENEMY_DEBUFFS = {"fight": {"floors": [1, 4], "count": [3, 5]}}
+ENEMY_DECK_BY_FLOOR = {"easy": [1, 5], "mid": [6, 14], "full": [15, 24]}
 ENEMY_MODS = {
-    "fight": {"count": [0, 0], "tiers": []},
-    "elite": {"count": [2, 3], "tiers": ["C", "B"]},
-    "boss": {"count": [3, 4], "tiers": ["B", "A"]},
+    "fight": {"count": [2, 3], "tiers": ["C", "B"]},
+    "elite": {"count": [4, 6], "tiers": ["B", "A"]},
+    "boss": {"count": [8, 10], "tiers": ["A", "S"]},
+}
+
+JOURNEY_BOSS_DECKS = {
+    "kaiba": {
+        "main": [
+            ["Blue-Eyes White Dragon", 2], ["Thunder Dragon", 3], ["Black Luster Soldier - Envoy of the Beginning", 1],
+            ["Chaos Sorcerer", 2], ["Blade Knight", 2], ["Spear Dragon", 2], ["Luster Dragon", 2],
+            ["Breaker the Magical Warrior", 1], ["Tribe-Infecting Virus", 1], ["Sangan", 1],
+            ["Magician of Faith", 2], ["D.D. Warrior Lady", 1], ["Sinister Serpent", 1],
+            ["Pot of Greed", 1], ["Graceful Charity", 1], ["Delinquent Duo", 1],
+            ["Raigeki", 1], ["Dark Hole", 1], ["Harpie's Feather Duster", 1], ["Heavy Storm", 1],
+            ["Mystical Space Typhoon", 1], ["Change of Heart", 1], ["Snatch Steal", 1],
+            ["Monster Reborn", 1], ["Premature Burial", 1], ["Book of Moon", 2], ["Enemy Controller", 1],
+            ["Mirror Force", 1], ["Ring of Destruction", 1], ["Torrential Tribute", 1],
+            ["Call of the Haunted", 1], ["Solemn Judgment", 1],
+        ],
+        "extra": [["Blue-Eyes Ultimate Dragon", 1], ["Thousand-Eyes Restrict", 1]],
+    },
+    "yugi": {
+        "main": [
+            ["Dark Magician", 2], ["Dark Magician of Chaos", 1], ["Black Luster Soldier - Envoy of the Beginning", 1],
+            ["Chaos Sorcerer", 2], ["Skilled Dark Magician", 3], ["Breaker the Magical Warrior", 1],
+            ["Tsukuyomi", 1], ["Apprentice Magician", 2], ["Old Vindictive Magician", 2],
+            ["Magician of Faith", 2], ["Sangan", 1], ["Tribe-Infecting Virus", 1],
+            ["Sinister Serpent", 1], ["Kycoo the Ghost Destroyer", 2],
+            ["Pot of Greed", 1], ["Graceful Charity", 1], ["Delinquent Duo", 1],
+            ["Raigeki", 1], ["Dark Hole", 1], ["Harpie's Feather Duster", 1], ["Heavy Storm", 1],
+            ["Mystical Space Typhoon", 1], ["Change of Heart", 1], ["Snatch Steal", 1],
+            ["Monster Reborn", 1], ["Premature Burial", 1], ["Book of Moon", 2],
+            ["Metamorphosis", 1], ["Scapegoat", 2],
+            ["Mirror Force", 1], ["Ring of Destruction", 1], ["Torrential Tribute", 1],
+            ["Call of the Haunted", 1], ["Solemn Judgment", 1],
+        ],
+        "extra": [["Thousand-Eyes Restrict", 2], ["Dark Balter the Terrible", 1], ["Ryu Senshi", 1]],
+    },
+    "pegasus": {
+        "main": [
+            ["Relinquished", 3], ["Black Illusion Ritual", 3], ["Manju of the Ten Thousand Hands", 3],
+            ["Senju of the Thousand Hands", 2], ["Sonic Bird", 2],
+            ["Black Luster Soldier - Envoy of the Beginning", 1], ["Chaos Sorcerer", 2],
+            ["Breaker the Magical Warrior", 1], ["Sangan", 1], ["Magician of Faith", 2],
+            ["Tsukuyomi", 1], ["Sinister Serpent", 1], ["Thunder Dragon", 3],
+            ["Pot of Greed", 1], ["Graceful Charity", 1], ["Delinquent Duo", 1],
+            ["Raigeki", 1], ["Dark Hole", 1], ["Harpie's Feather Duster", 1], ["Heavy Storm", 1],
+            ["Mystical Space Typhoon", 1], ["Change of Heart", 1], ["Snatch Steal", 1],
+            ["Monster Reborn", 1], ["Premature Burial", 1], ["Metamorphosis", 2], ["Scapegoat", 2],
+            ["Book of Moon", 2], ["Mirror Force", 1], ["Ring of Destruction", 1],
+            ["Torrential Tribute", 1], ["Call of the Haunted", 1],
+        ],
+        "extra": [["Thousand-Eyes Restrict", 3], ["Dark Balter the Terrible", 1]],
+    },
+    "marik": {
+        "main": [
+            ["Lava Golem", 3], ["Stealth Bird", 3], ["Des Koala", 3],
+            ["Spirit Reaper", 2], ["Mask of Darkness", 2], ["Morphing Jar", 1],
+            ["Sangan", 1], ["Magician of Faith", 2], ["Sinister Serpent", 1],
+            ["Pot of Greed", 1], ["Graceful Charity", 1], ["Delinquent Duo", 1],
+            ["Raigeki", 1], ["Dark Hole", 1], ["Harpie's Feather Duster", 1],
+            ["Wave-Motion Cannon", 3], ["Messenger of Peace", 2], ["Level Limit - Area B", 2],
+            ["Scapegoat", 2], ["Book of Moon", 2], ["Gravity Bind", 2],
+            ["Nightmare Wheel", 2], ["Magic Cylinder", 1], ["Ceasefire", 1],
+            ["Mirror Force", 1], ["Ring of Destruction", 1], ["Torrential Tribute", 1],
+            ["Solemn Judgment", 2],
+        ],
+        "extra": [],
+    },
 }
 
 
@@ -717,16 +800,21 @@ def build_enemy_decks(specs):
                         break
                     mid += [c["id"]]
                 decks["mid"] = mid
-            else:
-                # elite/boss: the character's full spec deck (no staples removed)
                 decks["full"] = ids_full
+            else:
+                # elite/boss: strong full deck (bosses use upgraded Journey lists)
+                if sid in JOURNEY_BOSS_DECKS:
+                    decks["full"] = expand(JOURNEY_BOSS_DECKS[sid]["main"])
+                else:
+                    decks["full"] = ids_full
+            extra_list = JOURNEY_BOSS_DECKS[sid]["extra"] if sid in JOURNEY_BOSS_DECKS else s.get("deck_extra", [])
             out.append({
                 "id": sid, "kind": kind,
                 "name_en": s["name_en"], "name_vi": s["name_vi"],
                 "bot_ai": s.get("bot_ai", "GoatControl"),
                 "ace_card": cid(s["ace_card"]) if s.get("ace_card") else None,
                 "decks": decks,
-                "extra": expand([(n, k) for n, k in s.get("deck_extra", []) if n in BY_NAME]),
+                "extra": expand([(n, k) for n, k in extra_list if n in BY_NAME]),
             })
     return out
 

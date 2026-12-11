@@ -7,36 +7,39 @@ import { isDebuff, modTier, tierRank } from '../../src/journey/cards.ts';
 
 const d = loadData();
 
-test('enemy LP: 2000 + 1000 x (floor - 1), Elite x1.5, Boss x2, max 32000', () => {
+test('enemy LP: 2000 + 600 x (floor - 1), Elite x1.5, Boss x2, max 32000', () => {
   assert.equal(enemyLp(d, 'fight', 1), 2000);
-  assert.equal(enemyLp(d, 'fight', 2), 3000);
-  assert.equal(enemyLp(d, 'elite', 3), 6000);
-  assert.equal(enemyLp(d, 'elite', 5), 9000);
-  assert.equal(enemyLp(d, 'boss', 7), 16000);
-  assert.equal(enemyLp(d, 'boss', 15), 32000);
+  assert.equal(enemyLp(d, 'fight', 2), 2600);
+  assert.equal(enemyLp(d, 'elite', 8), 9300);
+  assert.equal(enemyLp(d, 'elite', 16), 16500);
+  assert.equal(enemyLp(d, 'boss', 24), 31600);
+  assert.equal(enemyLp(d, 'boss', 26), 32000);
   assert.equal(enemyLp(d, 'boss', 40), 32000);
 });
 
-test('fight enemies use the easy deck on floors 1-2 and the mid deck later', () => {
+test('fight enemies scale from easy (1-5) -> mid (6-14) -> full (15+)', () => {
   const anzu = enemyDef(d, 'anzu');
   assert.equal(deckKeyFor(d, anzu, 1), 'easy');
-  assert.equal(deckKeyFor(d, anzu, 2), 'easy');
-  assert.equal(deckKeyFor(d, anzu, 3), 'mid');
-  assert.equal(deckKeyFor(d, anzu, 12), 'mid');
-  assert.equal(deckKeyFor(d, enemyDef(d, 'kaiba'), 7), 'full');
+  assert.equal(deckKeyFor(d, anzu, 5), 'easy');
+  assert.equal(deckKeyFor(d, anzu, 6), 'mid');
+  assert.equal(deckKeyFor(d, anzu, 14), 'mid');
+  assert.equal(deckKeyFor(d, anzu, 15), 'full');
+  assert.equal(deckKeyFor(d, enemyDef(d, 'kaiba'), 24), 'full');
 });
 
-test('fights on floors 1-2 have 3-5 debuffed cards and no buffs; later fights have no mods', () => {
+test('fights on floors 1-4 have 3-5 debuffed cards; floor 5 has no mods; floor 6+ gets buffs', () => {
   for (const seed of SEEDS) {
     const rng = makeRng(seed);
-    for (const floor of [1, 2]) {
+    for (const floor of [1, 4]) {
       const fight = planEnemy(d, 'fight', floor, [], rng);
       const cursed = fight.main.filter((c) => c.mods.length);
       assert.ok(cursed.length >= 3 && cursed.length <= 5, `seed ${seed} floor ${floor}: ${cursed.length}`);
       assert.ok(cursed.every((c) => c.mods.length === 1 && isDebuff(d, c.mods[0])));
     }
-    const later = planEnemy(d, 'fight', 3, [], rng);
-    assert.ok(later.main.every((c) => c.mods.length === 0));
+    const neutral = planEnemy(d, 'fight', 5, [], rng);
+    assert.ok(neutral.main.every((c) => c.mods.length === 0));
+    const late = planEnemy(d, 'fight', 18, [], rng);
+    assert.ok(late.main.some((c) => c.mods.length >= 1 && !isDebuff(d, c.mods[0])));
   }
 });
 
@@ -46,17 +49,16 @@ test('Elite and Boss get the configured number of modded cards, buffs only', () 
     const fight = planEnemy(d, 'fight', 1, [], rng);
     assert.ok(d.enemies.pools.fight.includes(fight.enemyId));
     for (const kind of ['elite', 'boss'] as const) {
-      const plan = planEnemy(d, kind, kind === 'boss' ? 7 : 3, [], rng);
+      const plan = planEnemy(d, kind, kind === 'boss' ? 24 : 8, [], rng);
       const spec = d.enemies.mods[kind];
       const modded = new Set(plan.main.filter((c) => c.mods.length).map((c) => c.base));
       assert.ok(modded.size >= spec.count[0] && modded.size <= spec.count[1], `${kind} seed ${seed}: ${modded.size}`);
-      const top = Math.max(...spec.tiers.map(tierRank));
+      const maxPerCard = kind === 'boss' ? 2 : 1;
       for (const c of plan.main) {
-        assert.ok(c.mods.length <= 1);
+        assert.ok(c.mods.length <= maxPerCard);
         // every copy of a modded card carries the same mod
         const same = plan.main.filter((x) => x.base === c.base);
         assert.ok(same.every((x) => JSON.stringify(x.mods) === JSON.stringify(c.mods)));
-        for (const m of c.mods) assert.ok(tierRank(modTier(d, c.base, m)) <= Math.max(top, tierRank('A')));
         assert.ok(!c.mods.some((m) => isDebuff(d, m)));
       }
       assert.equal(plan.lp, enemyLp(d, kind, plan.floor));
