@@ -315,7 +315,7 @@ Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy th
 | 6 Logic run | Có unit test cho bản đồ, phần thưởng, LP địch, kinh tế (đã xong: 41 test, gồm chơi thử 200 run trọn vẹn) |
 | 7 Giao diện | Nút dưới Chiến dịch. Chơi hết một run 4-5 trận (đã xong: 2 run thắng trọn và 1 run thoát giữa trận trên bản debug) |
 | 7b Sửa modify | 3 commit ở mục "Bước 7b". Commit 1 đã thử trên bản debug: 1 điểm khởi đầu, thêm modify ở Nghỉ/shop/sự kiện, `rally`/`muster` không hỏi chọn lá. Commit 2: 9 debuff thử trong trận. Commit 3: 100 mod nạp không lỗi, các nhóm mới thử trong trận (đã xong) |
-| 8 Kiểm thử | Danh sách ở mục 9 |
+| 8 Kiểm thử | Danh sách ở mục 9 (đã xong: 46 unit test đạt; trên bản debug thử Polymerization + Fusion biến thể, Nghi thức biến thể, Phép Liên tục không có operation (Messenger of Peace), thoát giữa trận; cột `run.cdb` copy bằng `SELECT *` từ cùng schema; cờ `extra_cdb` chỉ ghi khi là trận Journey) |
 | 9 Phát hành | `ship_release.py` (gọi `gradlew.bat` bằng đường dẫn tuyệt đối) sau khi build lại native |
 
 Nếu M1 hỏng vì kiến trúc ở mục 4, dừng lại và báo người dùng trước khi làm tiếp.
