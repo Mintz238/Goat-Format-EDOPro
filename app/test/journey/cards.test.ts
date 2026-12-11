@@ -64,14 +64,14 @@ test('Lightened is tier A when it lowers the number of tributes', () => {
   assert.equal(modTier(d, ID.battleOx, { id: 'lighten', lv: 0 }), 'C'); // 4 -> 3
 });
 
-test('card view applies stats like run.cdb and writes MODIFY lines', () => {
+test('card view applies stats like run.cdb and writes modifier lines', () => {
   const v = cardView(d, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }, { id: 'armor', lv: 0 }, { id: 'lighten', lv: 1 }] }, 'en');
   assert.equal(v.atk, 1700 + 500);
   assert.equal(v.def, 1000 + 300);
   assert.equal(v.level, 2);
-  assert.deepEqual(v.lines, ['MODIFY: Might — +500 ATK.', 'MODIFY: Thick Hide — +300 DEF.', 'MODIFY: Lightened — Level −2.']);
+  assert.deepEqual(v.lines, ['+500 ATK.', '+300 DEF.', 'Level −2.']);
   assert.equal(v.tier, 'B');
-  assert.match(modifyLine(d, { id: 'power', lv: 0 }, 'vi'), /^MODIFY: Sức Mạnh — \+300 ATK\.$/);
+  assert.match(modifyLine(d, { id: 'power', lv: 0 }, 'vi'), /^\+300 ATK\.$/);
 });
 
 const RATES = d.economy.mod_offers.tier_rates;

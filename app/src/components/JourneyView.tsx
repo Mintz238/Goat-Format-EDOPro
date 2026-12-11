@@ -4,7 +4,7 @@ import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
 import type { JourneyData, JourneyRun, MapNode, ModOffer, NodeKind, RunCard, Tier } from '../journey/types';
-import { cardView, groupDeck, hasDebuff, isDebuff, modifyLine, variantKey } from '../journey/cards';
+import { cardView, groupDeck, hasDebuff, isDebuff, modifyLine, modTier, variantKey } from '../journey/cards';
 import * as R from '../journey/run';
 import { bundleCards } from '../journey/rewards';
 import { enemyDef } from '../journey/enemies';
@@ -207,7 +207,7 @@ const choiceBorder = (selected: boolean, tier: Tier): React.CSSProperties =>
 
 // ---------------------------------------------------------------- helpers
 
-/** Catalog entry with the run card's stats and MODIFY lines, for CardDetailPanel. */
+/** Catalog entry with the run card's stats, for CardDetailPanel. */
 function moddedEntry(data: JourneyData, idx: CatalogIndex, card: RunCard): CardEntry | null {
   const entry = idx.byId.get(card.base);
   if (!entry) return null;
@@ -215,15 +215,17 @@ function moddedEntry(data: JourneyData, idx: CatalogIndex, card: RunCard): CardE
   const free = { ...entry, limit_strict: 3, limit_traditional: 3 };
   if (card.mods.length === 0) return free;
   const vi = cardView(data, card, 'vi');
-  const en = cardView(data, card, 'en');
   return {
     ...free,
     atk: vi.atk,
     def: vi.def,
     level: vi.level,
-    desc_vi: `${entry.desc_vi}\n\n${vi.lines.join('\n')}`,
-    desc_en: `${entry.desc_en}\n\n${en.lines.join('\n')}`,
   };
+}
+
+/** Modifier lines of a run card, each in its rarity colour. */
+function modLines(data: JourneyData, card: RunCard, lang: Language): { text: string; color: string }[] {
+  return card.mods.map((m) => ({ text: modifyLine(data, m, lang), color: TIER_COLOR[modTier(data, card.base, m)] }));
 }
 
 function cardName(idx: CatalogIndex, id: number, lang: Language): string {
@@ -312,17 +314,16 @@ const RunCardTile: React.FC<{
   );
 };
 
-/** Name + MODIFY lines under a card. */
+/** Name + modifier effects under a card. */
 const CardCaption: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language }> = ({ data, idx, card, lang }) => {
-  const v = cardView(data, card, lang);
   return (
     <div style={{ minWidth: 0 }}>
       <div style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {cardName(idx, card.base, lang)}
       </div>
-      {v.lines.map((l, i) => (
-        <div key={i} style={{ fontSize: 10.5, color: isDebuff(data, card.mods[i]) ? DEBUFF_TEXT : BUFF_TEXT, lineHeight: 1.3 }}>
-          {l}
+      {modLines(data, card, lang).map((l, i) => (
+        <div key={i} style={{ fontSize: 10.5, color: l.color, lineHeight: 1.3 }}>
+          {l.text}
         </div>
       ))}
     </div>
@@ -441,7 +442,7 @@ const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React
   </div>
 );
 
-/** Fixed card column: the full card (stats after mods + MODIFY lines) and, under it, the action for that card. */
+/** Fixed card column: the full card (stats after mods + modifier box) and, under it, the action for that card. */
 const DetailPane: React.FC<{
   data: JourneyData;
   idx: CatalogIndex;
@@ -456,7 +457,7 @@ const DetailPane: React.FC<{
     <div style={{ width: 200, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 5, minHeight: 0 }}>
       <div style={{ flex: 1, minHeight: 0, display: 'grid' }}>
         {entry ? (
-          <CardDetailPanel card={entry} rarityOverride={rarity} language={lang} allowForbidden compactVertical />
+          <CardDetailPanel card={entry} rarityOverride={rarity} language={lang} allowForbidden compactVertical modLines={card ? modLines(data, card, lang) : undefined} />
         ) : (
           <div className="stone-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 11, color: '#c9b79a', padding: 8 }}>
             {t.tapCard}
@@ -537,7 +538,7 @@ const OfferModal: React.FC<{
               <div style={{ display: 'flex', gap: 5, alignItems: 'flex-start' }}>
                 <TierBadge tier={o.tier} />
                 <span style={{ fontSize: 10.5, color: '#9effb5', lineHeight: 1.3 }}>
-                  {t.newMod}: {modifyLine(data, o.mod, lang).replace(/^MODIFY:\s*/, '')}
+                  {t.newMod}: {modifyLine(data, o.mod, lang)}
                 </span>
               </div>
               {o.result.mods.length > 1 && (
@@ -1296,7 +1297,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           }
         >
           <div style={{ height: 285, display: 'flex' }}>
-            <CardDetailPanel card={focusEntry} rarityOverride={focusRarity} language={lang} allowForbidden compactVertical />
+            <CardDetailPanel card={focusEntry} rarityOverride={focusRarity} language={lang} allowForbidden compactVertical modLines={modLines(data, focus, lang)} />
           </div>
         </Modal>
       )}

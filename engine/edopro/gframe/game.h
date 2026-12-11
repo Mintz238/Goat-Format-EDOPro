@@ -147,6 +147,8 @@ struct info_panel_elements {
 	irr::gui::IGUIStaticText* stSetName;
 	irr::gui::IGUIStaticText* stPasscodeScope;
 	irr::gui::IGUIStaticText* stText;
+	// Journey modifiers of the shown card: rarity tier (0=C .. 3=S) and effect text
+	std::vector<std::pair<uint8_t, std::wstring>> cardInfoMods;
 
 	irr::gui::IGUITab* tabLog;
 	irr::gui::IGUIListBox* lstLog;

@@ -100,7 +100,7 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
   for (const v of p.variants) {
     assert.ok(v.code > R.VARIANT_BASE && v.code < 2 ** 31);
     assert.equal(v.mods.length, v.lines.length);
-    assert.ok(v.lines.every((l) => l.startsWith('MODIFY: ')));
+    assert.ok(v.lines.every((l) => l.charCodeAt(0) >= 0xe000 && l.charCodeAt(0) <= 0xe003));
   }
   const might = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'power')!;
   assert.deepEqual(might.mods, [['power', 500]]);

@@ -3049,7 +3049,30 @@ void Game::ShowCardInfo(uint32_t code, bool resize, imgType type) {
 		cardInfoBg->setBackgroundColor(bgCol);
 	}
 	RefreshCardInfoTextPositions();
-	stText->setText(gDataManager->GetText(code).data());
+	cardInfoMods.clear();
+	std::wstring desc{ gDataManager->GetText(code) };
+	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) {
+		// Journey variants end their text with one line per modifier, each starting with U+E000 + tier.
+		// Those go to their own box (see DrawGUI), not to the effect text.
+		size_t first = 0;
+		while(first < desc.size() && (desc[first] < 0xE000 || desc[first] > 0xE003))
+			++first;
+		for(size_t pos = first; pos < desc.size();) {
+			size_t end = desc.find(L'\n', pos);
+			if(end == std::wstring::npos)
+				end = desc.size();
+			std::wstring line = desc.substr(pos, end - pos);
+			pos = end + 1;
+			while(!line.empty() && line.back() == L'\r')
+				line.pop_back();
+			if(line.size() > 1 && line[0] >= 0xE000 && line[0] <= 0xE003)
+				cardInfoMods.emplace_back(static_cast<uint8_t>(line[0] - 0xE000), line.substr(1));
+		}
+		desc.resize(first);
+		while(!desc.empty() && (desc.back() == L'\n' || desc.back() == L'\r'))
+			desc.pop_back();
+	}
+	stText->setText(desc.data());
 }
 void Game::RefreshCardInfoTextPositions() {
 	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && cardInfoBg && stText->getParent()) {
@@ -3089,6 +3112,7 @@ void Game::ClearCardInfo(int player) {
 	stSetName->setText(L"");
 	stPasscodeScope->setText(L"");
 	stText->setText(L"");
+	cardInfoMods.clear();
 	cardimagetextureloading = false;
 	showingcard = 0;
 }
@@ -3237,6 +3261,7 @@ void Game::CloseDuelWindow() {
 	stSetName->setText(L"");
 	stPasscodeScope->setText(L"");
 	stText->setText(L"");
+	cardInfoMods.clear();
 	stTip->setText(L"");
 	cardimagetextureloading = false;
 	showingcard = 0;

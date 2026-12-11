@@ -586,10 +586,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
     /**
      * Journey duel files (docs/journey/DESIGN.md §4, §6), rebuilt for every duel:
      * journey/bot.ydk, journey/run.cdb (one row per variant, copied from cards_{lang}.cdb with
-     * id = variant code, alias = original code, stat mods applied, MODIFY lines appended to the text)
+     * id = variant code, alias = original code, stat mods applied, modifier lines appended to the text)
      * and journey/script/c{code}.lua calling Journey.Variant.
      *
-     * Payload: variants [{code, base, mods: [[id, value], ...], lines: ["MODIFY: ...", ...]}],
+     * Payload: variants [{code, base, mods: [[id, value], ...], lines: [<U+E000 + rarity tier><effect text>, ...]}],
      * botDeckIds {main: [...], extra: [...]}. The page assigns the codes (1900000001, ...) and
      * uses them in mainIds/extraIds and botDeckIds.
      */
@@ -672,7 +672,9 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                     // str<i> = text of mods[i-1]: journey_mods.lua uses it as the description of the
                     // modifier's own effects. The original script reads its strings from the original code.
                     for (int l = 0; lines != null && l < lines.length() && l < 16; l++)
-                        db.execSQL("UPDATE main.texts SET str" + (l + 1) + "=? WHERE id=?", new Object[]{lines.getString(l), code});
+                        // without the rarity marker the card panel reads from the text
+                        db.execSQL("UPDATE main.texts SET str" + (l + 1) + "=? WHERE id=?",
+                                new Object[]{lines.getString(l).replaceFirst("^[\\x{E000}-\\x{E003}]", ""), code});
 
                     writeFileUtf8(new File(scriptDir, "c" + code + ".lua"),
                             "-- Journey variant (generated)\nlocal s,id=GetID()\nDuel.LoadScript(\"journey_mods.lua\")\n"

@@ -1116,11 +1116,68 @@ void Game::DrawGUI() {
 			}
 			curY += artBoxH + Scale(6);
 
+			// Journey modifiers: word-wrapped rows, each in its rarity colour
+			const int effBottom = cardRect.LowerRightCorner.Y - pad;
+			std::vector<std::pair<uint8_t, std::wstring>> modRows;
+			int rowH = 0;
+			int modH = 0;
+			if(textFont && !cardInfoMods.empty()) {
+				const auto maxW = static_cast<irr::u32>(std::max(0, innerR - innerL - Scale(12)));
+				for(const auto& mod : cardInfoMods) {
+					std::wstring row;
+					size_t pos = 0;
+					while(pos < mod.second.size()) {
+						size_t end = mod.second.find(L' ', pos);
+						if(end == std::wstring::npos)
+							end = mod.second.size();
+						const std::wstring word = mod.second.substr(pos, end - pos);
+						pos = end + 1;
+						const std::wstring longer = row.empty() ? word : row + L' ' + word;
+						if(!row.empty() && textFont->getDimension(longer.c_str()).Width > maxW) {
+							modRows.emplace_back(mod.first, row);
+							row = word;
+						} else
+							row = longer;
+					}
+					if(!row.empty())
+						modRows.emplace_back(mod.first, row);
+				}
+				rowH = static_cast<int>(textFont->getDimension(L"Ay").Height) + Scale(1);
+				// just tall enough for the rows, but always leave some room for the effect text
+				const int room = std::max(0, effBottom - curY - Scale(80));
+				modH = std::min(static_cast<int>(modRows.size()) * rowH + Scale(8), room);
+			}
+
 			// 4. Effect Description Box (Maximum vertical room)
-			const irr::core::recti effBox(innerL, curY, innerR, cardRect.LowerRightCorner.Y - pad);
+			const irr::core::recti effBox(innerL, curY, innerR, modH > 0 ? effBottom - modH - Scale(5) : effBottom);
 			driver->draw2DRectangle(effectBg, effBox);
 			driver->draw2DRectangleOutline(effBox, innerBorder);
+			if(stText->getParent()) {
+				auto textRect = stText->getRelativePosition();
+				const int textBottom = effBox.LowerRightCorner.Y - Scale(2) - stText->getParent()->getAbsolutePosition().UpperLeftCorner.Y;
+				if(textRect.LowerRightCorner.Y != textBottom) {
+					textRect.LowerRightCorner.Y = textBottom;
+					stText->setRelativePosition(textRect);
+				}
+			}
 			stText->draw();
+
+			// 5. Modifier box at the bottom
+			if(modH > 0) {
+				const irr::core::recti modBox(innerL, effBottom - modH, innerR, effBottom);
+				driver->draw2DRectangle(effectBg, modBox);
+				driver->draw2DRectangleOutline(modBox, innerBorder);
+				int rowY = modBox.UpperLeftCorner.Y + Scale(4);
+				for(const auto& row : modRows) {
+					irr::video::SColor col(255, 190, 184, 172);
+					if(row.first == 1) col.set(255, 92, 184, 255);
+					else if(row.first == 2) col.set(255, 208, 130, 255);
+					else if(row.first == 3) col.set(255, 255, 224, 102);
+					const irr::core::recti rowRc(modBox.UpperLeftCorner.X + Scale(6), rowY, modBox.LowerRightCorner.X - Scale(6), rowY + rowH);
+					textFont->drawustring(row.second.c_str(), rowRc, col, false, true, &modBox);
+					rowY += rowH;
+				}
+			}
 		}
 	}
 	if(CampaignMode::IsActive() && dInfo.isInDuel && btnPause && btnPause->isVisible()) {

@@ -9,7 +9,7 @@ modifier library (step 3) and WindBot (step 4) can be tested before that exists.
 
 Each positional argument is one variant: <original code>:<mod>=<value>,... ; variants get
 codes 1900000001, 1900000002, ... in the order given. Stat mods change the row
-(power: +ATK, armor: +DEF, lighten: -Level); every mod adds a "MODIFY:" line to the text.
+(power: +ATK, armor: +DEF, lighten: -Level); every mod adds a modifier line (shown as tier C) to the text.
 
 On the device (com.goatpro.classic.debug) it writes
   files/GoatPro/journey/run.cdb, files/GoatPro/journey/script/c<code>.lua
@@ -50,8 +50,8 @@ def modify_line(name, v):
     if name in STAT:
         sign = "+" if STAT[name][1] * v >= 0 else "-"
         label = {"power": "ATK", "armor": "DEF", "lighten": "Level"}[name]
-        return f"MODIFY: {label} {sign}{abs(v)}"
-    return f"MODIFY: {name} {v}"
+        return f"\ue000{label} {sign}{abs(v)}"
+    return f"\ue000{name} {v}"
 
 
 def build(variants, lang, out_dir):

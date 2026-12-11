@@ -1,4 +1,4 @@
-// Card and modifier rules: which mods fit a card, tiers, adding mods, displayed stats and MODIFY lines.
+// Card and modifier rules: which mods fit a card, tiers, adding mods, displayed stats and modifier lines.
 
 import type { JCard, JourneyData, Lang, ModDef, ModInst, ModKind, ModOffer, RunCard, Tier } from './types.ts';
 import { TIERS } from './types.ts';
@@ -228,7 +228,7 @@ export interface CardView {
   atk: number;
   def: number;
   level: number;
-  /** "MODIFY: ..." lines, one per mod in order */
+  /** Effect text of each mod, in order */
   lines: string[];
   tier: Tier;
 }
@@ -240,9 +240,12 @@ export function modValue(data: JourneyData, inst: ModInst): number {
 export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string {
   const mod = data.mods.get(inst.id)!;
   const v = mod.levels[inst.lv].v;
-  const name = lang === 'en' ? mod.name_en : mod.name_vi;
-  const text = (lang === 'en' ? mod.text_en : mod.text_vi).split('{v}').join(String(v));
-  return `${data.modifiers.rules.modify_prefix} ${name} — ${text}`;
+  return (lang === 'en' ? mod.text_en : mod.text_vi).split('{v}').join(String(v));
+}
+
+/** Line written into the card text of a duel: U+E000 + rarity (the native card panel colours it), then the effect. */
+export function duelModLine(data: JourneyData, id: number, inst: ModInst, lang: Lang): string {
+  return String.fromCharCode(0xe000 + tierRank(modTier(data, id, inst))) + modifyLine(data, inst, lang);
 }
 
 /** Stats after mods, matching what Java writes into run.cdb (ATK/DEF "?" stay as they are). */

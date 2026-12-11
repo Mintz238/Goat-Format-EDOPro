@@ -23,6 +23,8 @@ interface Props {
   allowForbidden: boolean;
   compactVertical?: boolean;
   actions?: React.ReactNode;
+  /** Journey modifier effects, shown in their own box under the effect text */
+  modLines?: { text: string; color: string }[];
 }
 
 interface CardFramePalette {
@@ -150,6 +152,7 @@ export const CardDetailPanel: React.FC<Props> = ({
   allowForbidden,
   compactVertical = false,
   actions,
+  modLines,
 }) => {
   const t = UI_TEXT[language];
   if (!card) {
@@ -429,6 +432,29 @@ export const CardDetailPanel: React.FC<Props> = ({
       >
         {language === 'vi' ? card.desc_vi : card.desc_en}
       </div>
+
+      {modLines && modLines.length > 0 && (
+        <div
+          style={{
+            flexShrink: 0,
+            maxHeight: '40%',
+            overflowY: 'auto',
+            background: palette.effectBg,
+            border: `1.5px solid ${palette.innerBorder}`,
+            borderRadius: 5,
+            padding: compactVertical ? '3px 6px' : '5px 8px',
+            fontFamily: 'var(--font-body)',
+            fontSize: compactVertical ? 9.6 : 10.6,
+            lineHeight: 1.3,
+          }}
+        >
+          {modLines.map((l, i) => (
+            <div key={i} style={{ color: l.color }}>
+              {l.text}
+            </div>
+          ))}
+        </div>
+      )}
 
       {actions && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flexShrink: 0 }}>{actions}</div>}
     </div>

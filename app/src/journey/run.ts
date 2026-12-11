@@ -21,7 +21,7 @@ import type {
 import { RUN_VERSION } from './types.ts';
 import { makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
-import { canAddMod, cardOf, cardView, cloneCard, isExtraDeck, modOffers, modifyLine, modValue, rollDebuff, variantKey } from './cards.ts';
+import { canAddMod, cardOf, cardView, cloneCard, isExtraDeck, modOffers, duelModLine, modValue, rollDebuff, variantKey } from './cards.ts';
 import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
 import { planEnemy, enemyDef } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
@@ -228,7 +228,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
         code,
         base: c.base,
         mods: c.mods.map((m) => [m.id, modValue(data, m)] as [string, number]),
-        lines: c.mods.map((m) => modifyLine(data, m, opts.language)),
+        lines: c.mods.map((m) => duelModLine(data, c.base, m, opts.language)),
         stats: { atk: view.atk - orig.atk, def: view.def - orig.def, level: view.level - orig.level },
       });
     }
