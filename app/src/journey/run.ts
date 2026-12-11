@@ -274,10 +274,11 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
 export type JourneyDuelPayload = ReturnType<typeof buildDuelPayload>;
 
 /** Call (and save the result) right before launchDuel. */
-export function markDuelStarted(src: JourneyRun): JourneyRun {
+export function markDuelStarted(src: JourneyRun, duelId?: string): JourneyRun {
   const run = clone(src);
   expect(run, 'duel');
   run.pendingDuel = true;
+  run.pendingDuelId = duelId;
   return run;
 }
 
@@ -303,6 +304,21 @@ export function resolveAbandonedDuel(src: JourneyRun, now = new Date().toISOStri
   const run = clone(src);
   endRun(run, false, now);
   return run;
+}
+
+/**
+ * On app start with a duel still pending: `result` is what the duel wrote while the lobby
+ * was not running (the system may kill it to free memory). No result = abandoned.
+ */
+export function resolvePendingDuel(
+  src: JourneyRun,
+  data: JourneyData,
+  result: (DuelOutcome & { reason?: string }) | null,
+  now = new Date().toISOString(),
+): JourneyRun {
+  if (!src.pendingDuel || src.screen.type !== 'duel') return resolveAbandonedDuel(src, now);
+  if (!result || isLaunchFailure(result)) return resolveAbandonedDuel(src, now);
+  return applyDuelResult(src, data, result, now);
 }
 
 export interface DuelOutcome {
@@ -443,6 +459,9 @@ export function shopRemoveCard(src: JourneyRun, data: JourneyData, cardIndex: nu
   removeCards(data, run, [cardIndex]);
   run.gold -= price;
   s.removeUsed = true;
+  // an "add a mod" offer for a card that is now gone cannot be bought any more
+  const left = new Set(run.deck.map(variantKey));
+  s.modOffers = s.modOffers.filter((o) => left.has(o.key));
   return run;
 }
 

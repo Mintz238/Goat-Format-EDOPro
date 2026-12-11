@@ -291,6 +291,8 @@ export interface JourneyRun {
   screen: RunScreen;
   /** Set and saved just before launchDuel. Still set when the app starts = the duel was abandoned = run lost. */
   pendingDuel: boolean;
+  /** Names that duel to the app, so a result written while the lobby was killed can be matched. */
+  pendingDuelId?: string;
   stats: RunStats;
 }
 

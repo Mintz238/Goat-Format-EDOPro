@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppScreen,
   CharacterDef,
@@ -58,7 +58,7 @@ import {
   isLaunchFailure,
   loadRun as loadJourneyRun,
   markDuelStarted as markJourneyDuelStarted,
-  resolveAbandonedDuel,
+  resolvePendingDuel as resolvePendingJourneyDuel,
 } from './journey/run';
 
 export const App: React.FC = () => {
@@ -68,6 +68,8 @@ export const App: React.FC = () => {
   const [selectLang, setSelectLang] = useState<Language>('vi');
   const [screen, setScreen] = useState<AppScreen>('campaign');
   const [duelBusy, setDuelBusy] = useState<boolean>(false);
+  // duelBusy only changes at the next render; this blocks a second tap in the same one
+  const duelLock = useRef(false);
   const [launchingDuel, setLaunchingDuel] = useState<{
     character: CharacterDef;
     deckName: string;
@@ -214,16 +216,21 @@ export const App: React.FC = () => {
   };
 
   /**
-   * Opening a profile: a Journey duel that never reported back was abandoned (spec: run lost).
+   * Opening a profile: a Journey duel that never reported back was abandoned (spec: run lost),
+   * unless it did finish and left its result while the lobby was not running.
    * A run saved by an older version of the mode cannot be continued and is dropped.
    */
-  const openProfile = (prof0: ProfileData) => {
+  const openProfile = async (prof0: ProfileData) => {
     let prof = prof0;
     if (prof.journey?.run && !loadJourneyRun(prof.journey.run)) prof = { ...prof, journey: { ...prof.journey, run: null } };
     const run = prof.journey?.run;
-    if (run?.pendingDuel) {
-      const next = { ...prof, journey: commitJourneyRun(prof.journey, resolveAbandonedDuel(run)) };
-      void saveProfileNow(next);
+    if (run?.pendingDuel && journeyData) {
+      const result = run.pendingDuelId
+        ? await window.goatAPI.journeyDuelResult?.(prof.slot, run.pendingDuelId)
+        : null;
+      const resolved = resolvePendingJourneyDuel(run, journeyData, result ?? null);
+      const next = { ...prof, journey: commitJourneyRun(prof.journey, resolved) };
+      await saveProfileNow(next);
       setScreen('journey');
       return;
     }
@@ -234,29 +241,33 @@ export const App: React.FC = () => {
   const handleJourneyDuel = async () => {
     const run = activeProfile?.journey?.run;
     if (!activeProfile || !staticData || !journeyData || duelBusy || !run || run.screen.type !== 'duel') return;
-    const enemyId = run.screen.enemy.enemyId;
-    const lang = activeProfile.settings.language;
-    const payload = buildJourneyDuelPayload(run, journeyData, {
-      slot: activeProfile.slot,
-      language: lang,
-      playerName: activeProfile.name,
-      duelMat: activeProfile.settings.duelMat,
-    });
-    const started = markJourneyDuelStarted(run);
-    // saved before the duel opens: if the app dies mid-duel, the run is lost (spec)
-    let prof = await saveProfileNow({ ...activeProfile, journey: commitJourneyRun(activeProfile.journey, started) });
-    const character = staticData.campaign.characters.find((c) => c.id === enemyId);
-    setDuelBusy(true);
-    if (character) setLaunchingDuel({ character, deckName: lang === 'vi' ? 'Hành Trình' : 'Journey', matchMode: false });
-    audio.pauseBgm();
+    if (duelLock.current) return;
+    duelLock.current = true;
     try {
-      const result = await window.goatAPI.launchDuel(payload);
+      const enemyId = run.screen.enemy.enemyId;
+      const lang = activeProfile.settings.language;
+      const payload = buildJourneyDuelPayload(run, journeyData, {
+        slot: activeProfile.slot,
+        language: lang,
+        playerName: activeProfile.name,
+        duelMat: activeProfile.settings.duelMat,
+      });
+      const duelId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      const started = markJourneyDuelStarted(run, duelId);
+      // saved before the duel opens: if the app dies mid-duel, the run is lost (spec)
+      let prof = await saveProfileNow({ ...activeProfile, journey: commitJourneyRun(activeProfile.journey, started) });
+      const character = staticData.campaign.characters.find((c) => c.id === enemyId);
+      setDuelBusy(true);
+      if (character) setLaunchingDuel({ character, deckName: lang === 'vi' ? 'Hành Trình' : 'Journey', matchMode: false });
+      audio.pauseBgm();
+      const result = await window.goatAPI.launchDuel({ ...payload, duelId });
       const after = isLaunchFailure(result)
         ? cancelJourneyDuelStart(started)
         : applyJourneyDuelResult(started, journeyData, result);
       prof = await saveProfileNow({ ...prof, journey: commitJourneyRun(prof.journey, after) });
       if (!isLaunchFailure(result)) audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
     } finally {
+      duelLock.current = false;
       setDuelBusy(false);
       setLaunchingDuel(null);
       audio.resumeBgm();
@@ -352,7 +363,8 @@ export const App: React.FC = () => {
     colorTierOverride?: ColorTier,
     mysteryDeckId?: string | 'random'
   ) => {
-    if (!activeProfile || !activeDeck || !staticData || !idx || duelBusy) return;
+    if (!activeProfile || !activeDeck || !staticData || !idx || duelBusy || duelLock.current) return;
+    duelLock.current = true;
     setDuelBusy(true);
     setLaunchingDuel({ character, deckName: activeDeck.name, matchMode });
     audio.pauseBgm();
@@ -550,6 +562,7 @@ export const App: React.FC = () => {
         evolvedToTier,
       });
     } finally {
+      duelLock.current = false;
       setDuelBusy(false);
       setLaunchingDuel(null);
       audio.resumeBgm();

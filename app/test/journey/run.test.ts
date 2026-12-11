@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData, SEEDS, ID } from './helper.ts';
 import * as R from '../../src/journey/run.ts';
-import { cardOf, isExtraDeck, variantKey } from '../../src/journey/cards.ts';
+import { cardOf, isExtraDeck, modOffers, variantKey } from '../../src/journey/cards.ts';
+import { makeRng } from '../../src/journey/rng.ts';
 import type { JourneyRun } from '../../src/journey/types.ts';
 
 const d = loadData();
@@ -377,4 +378,31 @@ test('botDifficulty scales from early fights up to 10 on the final boss', () => 
       }
     }
   }
+});
+
+test('a duel that finished while the lobby was killed keeps its result', () => {
+  const pending = R.markDuelStarted(toFirstDuel(4), 'duel-1');
+  assert.equal(pending.pendingDuelId, 'duel-1');
+  const won = R.resolvePendingDuel(pending, d, { ...win(5000), reason: 'completed' }, NOW);
+  assert.equal(won.screen.type, 'reward');
+  assert.equal(won.pendingDuel, false);
+  assert.equal(won.lp, 5000);
+  for (const result of [null, { winner: 'surrender' as const, player_lp: 0 }]) {
+    assert.deepEqual(R.resolvePendingDuel(pending, d, result, NOW).screen, { type: 'over', won: false });
+  }
+  const notPending = toFirstDuel(4);
+  assert.equal(R.resolvePendingDuel(notPending, d, win(5000), NOW), notPending);
+});
+
+test('shop: removing the last copy of a card drops its "add a mod" offers', () => {
+  const base = R.newRun(d, 11, NOW);
+  const offers = modOffers(d, base.deck, 3, d.economy.mod_offers.tier_rates, makeRng(3));
+  const gone = base.deck.findIndex((c) => variantKey(c) === offers[0].key);
+  const deck = base.deck.filter((c, i) => variantKey(c) !== offers[0].key || i === gone);
+  const run: JourneyRun = { ...base, gold: 500, deck, screen: { type: 'shop', nodeId: '3-0', cards: [], modOffers: offers, modUsed: false, removeUsed: false } };
+  const after = R.shopRemoveCard(run, d, deck.findIndex((c) => variantKey(c) === offers[0].key));
+  assert.equal(after.screen.type, 'shop');
+  const left = after.screen.type === 'shop' ? after.screen.modOffers : [];
+  assert.ok(left.every((o) => o.key !== offers[0].key));
+  for (let i = 0; i < left.length; i++) assert.doesNotThrow(() => R.shopAddMod(after, d, i));
 });

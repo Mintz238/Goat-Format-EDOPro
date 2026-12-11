@@ -19,6 +19,7 @@ interface NativeBridge {
   deleteAllReplays(): boolean;
   openFolder(kind: string): boolean;
   launchDuel(payloadJson: string): void;
+  journeyDuelResult?(slot: number, duelId: string): string;
   playReplay(payloadJson: string): void;
   getVersionInfo?(): string;
   checkForUpdate?(): void;
@@ -80,6 +81,15 @@ export function installAndroidBridgeIfNeeded() {
         };
         bridge.launchDuel(JSON.stringify(payload));
       });
+    },
+    journeyDuelResult: async (slot, duelId): Promise<DuelResult | null> => {
+      if (typeof bridge.journeyDuelResult !== 'function') return null;
+      try {
+        const raw = bridge.journeyDuelResult(slot, duelId);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
     },
     playReplay: (payload): Promise<boolean> => {
       return new Promise((resolve) => {

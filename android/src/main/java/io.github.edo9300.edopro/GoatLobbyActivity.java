@@ -676,9 +676,15 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                         db.execSQL("UPDATE main.texts SET str" + (l + 1) + "=? WHERE id=?",
                                 new Object[]{lines.getString(l).replaceFirst("^[\\x{E000}-\\x{E003}]", ""), code});
 
+                    // run.cdb's alias is the original card (picture and bot), which hides a name the
+                    // card has through its own alias (A Legendary Ocean = "Umi"): Lua restores it.
+                    int nameAlias = 0;
+                    try (Cursor c = db.rawQuery("SELECT alias FROM src.datas WHERE id=?", new String[]{String.valueOf(base)})) {
+                        if (c.moveToFirst()) nameAlias = c.getInt(0);
+                    }
                     writeFileUtf8(new File(scriptDir, "c" + code + ".lua"),
                             "-- Journey variant (generated)\nlocal s,id=GetID()\nDuel.LoadScript(\"journey_mods.lua\")\n"
-                                    + "Journey.Variant(s," + base + ",{" + lua + "})\n");
+                                    + "Journey.Variant(s," + base + ",{" + lua + "}," + nameAlias + ")\n");
                 }
                 db.setTransactionSuccessful();
             } finally {
@@ -691,12 +697,24 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         new File(dir, "run.cdb-journal").delete();
     }
 
+    /** Where the running duel writes its result (null after the activity was recreated). */
+    private File pendingResultFile;
+
+    /** Names the duel a slot's journey_result file belongs to. */
+    private File journeyPendingFile(int slot) {
+        return new File(savesDir, "journey_pending_slot" + slot + ".json");
+    }
+
+    private File journeyResultFile(int slot) {
+        return new File(savesDir, "journey_result_slot" + slot + ".json");
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_DUEL) {
             String resultJson = "{\"winner\":\"surrender\",\"reason\":\"closed\",\"player_wins\":0,\"bot_wins\":0,\"player_lp\":0,\"bot_lp\":0,\"turns\":0,\"damage_dealt\":0,\"damage_taken\":0,\"max_single_hit\":0,\"replay_file\":\"\"}";
-            File resFile = new File(savesDir, "duel_result.json");
+            File resFile = pendingResultFile != null ? pendingResultFile : new File(savesDir, "duel_result.json");
             if (resFile.exists()) {
                 try {
                     String raw = readFileUtf8(resFile).trim();
@@ -946,14 +964,20 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 if (sideIds != null) for (int i = 0; i < sideIds.length(); i++) ydk.append(sideIds.getInt(i)).append("\r\n");
                 writeFileUtf8(playerYdk, ydk.toString());
 
-                File resultOut = new File(savesDir, "duel_result.json");
+                boolean journey = "journey".equals(p.optString("mode"));
+                File resultOut = journey ? journeyResultFile(slot) : new File(savesDir, "duel_result.json");
                 if (resultOut.exists()) resultOut.delete();
+                // written after the delete, so an older duel's result can never match this duel's id
+                if (journey) {
+                    writeFileUtf8(journeyPendingFile(slot),
+                            new JSONObject().put("duelId", p.optString("duelId")).toString());
+                }
+                pendingResultFile = resultOut;
 
                 int port = findFreePort(17911);
                 File matFile = new File(goatDir, "assets/mats/" + p.optString("duelMat", "classic_stone") + ".png");
                 File botDeck = resolveBotDeckFile(p.optString("botDeck", "bot_decks/anzu_strict.ydk"));
                 String lang = "en".equals(p.optString("language")) ? "en" : "vi";
-                boolean journey = "journey".equals(p.optString("mode"));
                 File journeyDir = new File(goatDir, "journey");
                 if (journey) {
                     botDeck = new File(journeyDir, "bot.ydk");
@@ -1013,6 +1037,24 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             } catch (Exception e) {
                 Log.e(TAG, "launchDuel failed", e);
                 runOnUiThread(() -> webView.evaluateJavascript("window.__onGoatDuelComplete && window.__onGoatDuelComplete({\"winner\":\"surrender\"});", null));
+            }
+        }
+
+        /**
+         * The result of Journey duel `duelId`, or "" when that duel never finished. Used when
+         * the system killed the lobby while the duel ran, so onActivityResult reached no page.
+         */
+        @JavascriptInterface
+        public String journeyDuelResult(int slot, String duelId) {
+            try {
+                File pending = journeyPendingFile(slot);
+                File result = journeyResultFile(slot);
+                if (duelId == null || duelId.isEmpty() || !pending.exists() || !result.exists()) return "";
+                if (!duelId.equals(new JSONObject(readFileUtf8(pending)).optString("duelId"))) return "";
+                return new JSONObject(readFileUtf8(result).trim()).toString();
+            } catch (Exception e) {
+                Log.w(TAG, "journeyDuelResult failed", e);
+                return "";
             }
         }
 

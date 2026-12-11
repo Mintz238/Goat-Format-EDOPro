@@ -427,7 +427,9 @@ declare global {
         allowForbidden: boolean;
         duelMat: string;
         autoSaveReplay?: boolean;
-      } | JourneyDuelPayload) => Promise<DuelResult>;
+      } | (JourneyDuelPayload & { duelId?: string })) => Promise<DuelResult>;
+      /** The stored result of a Journey duel that ended while the lobby was not running. */
+      journeyDuelResult?: (slot: number, duelId: string) => Promise<DuelResult | null>;
       listReplays: () => Promise<ReplayEntry[]>;
       playReplay: (payload: { file: string; language: Language }) => Promise<boolean>;
       deleteReplay: (file: string) => Promise<boolean>;

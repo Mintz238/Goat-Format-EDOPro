@@ -3,7 +3,7 @@
 --with modifiers. Each generated variant script is:
 --	local s,id=GetID()
 --	Duel.LoadScript("journey_mods.lua")
---	Journey.Variant(s,<original code>,{{"insight",1},{"power",500}})
+--	Journey.Variant(s,<original code>,{{"insight",1},{"power",500}},<original alias or 0>)
 --Stat modifiers (ATK/DEF/Level) are written straight into run.cdb, so Lua ignores them.
 --The list of modifiers and their texts is data/journey/modifiers.json.
 --Rules (docs/journey/DESIGN.md §4.4): beneficial effects are mandatory triggers, so
@@ -657,8 +657,20 @@ function J.Apply(c,base,mods)
 	end
 end
 
+--A card with an alias of its own (A Legendary Ocean = "Umi") must keep that name:
+--the variant's alias in run.cdb is the original card instead.
+--No range on purpose: the engine ignores ranged effects in the Deck, hand and while face-down.
+local function keep_name(c,alias)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_SINGLE)
+	e:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e:SetCode(EFFECT_CHANGE_CODE)
+	e:SetValue(alias)
+	c:RegisterEffect(e)
+end
+
 --Sets up the script table s of a variant of card `code`.
-function J.Variant(s,code,mods)
+function J.Variant(s,code,mods,alias)
 	local base=Duel.LoadCardScript(code)
 	--Static fields of the original (listed_names, material, ...) must be visible
 	--on the variant's metatable as well.
@@ -668,6 +680,7 @@ function J.Variant(s,code,mods)
 	s.journey_base=code
 	s.journey_mods=mods
 	s.initial_effect=function(c)
+		if alias and alias~=0 then keep_name(c,alias) end
 		J.Apply(c,base,mods)
 	end
 end
