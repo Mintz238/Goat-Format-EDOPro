@@ -29,7 +29,27 @@ test('mods only go on cards of their group and respect exclusions', () => {
   assert.ok(modFits(d, mod('forge'), ID.amplifier));
   assert.ok(!modFits(d, mod('forge'), ID.potOfGreed));
   assert.ok(!modFits(d, mod('sturdy'), ID.potOfGreed), 'Pot of Greed does not stay on the field');
-  assert.ok(modsForCard(d, ID.battleOx).every((m) => m.group === 'monster'));
+  assert.ok(modsForCard(d, ID.battleOx).every((m) => m.group === 'monster' || m.group === 'normal_monster'));
+  assert.ok(modsForCard(d, ID.battleOx).some((m) => m.group === 'normal_monster'));
+  assert.ok(!modsForCard(d, ID.summonedSkull).some((m) => m.group === 'flip_monster'));
+});
+
+test('card-type groups: Continuous, Field, Quick-Play/Trap, Flip, Ritual, Fusion, Spirit', () => {
+  const byName = (n: string) => [...d.cards.values()].find((c) => c.name_en === n)!.id;
+  const groups = (n: string) => new Set(modsForCard(d, byName(n)).map((m) => m.group));
+  assert.ok(groups('Swords of Revealing Light').has('spelltrap'));
+  assert.ok(groups('Call of the Haunted').has('continuous'), 'Continuous Trap');
+  assert.ok(groups('Call of the Haunted').has('quick'), 'Traps can be Chain Link 2');
+  assert.ok(groups('Mystical Space Typhoon').has('quick'), 'Quick-Play Spell');
+  assert.ok(!groups('Pot of Greed').has('quick'), 'Normal Spell');
+  assert.ok(groups('Mountain').has('field'));
+  assert.ok(!groups('Mountain').has('continuous'));
+  assert.ok(groups('Magician of Faith').has('flip_monster'));
+  assert.ok(groups('Relinquished').has('ritual_monster'));
+  assert.ok(groups('Thousand-Eyes Restrict').has('fusion_monster'));
+  assert.ok(groups('Asura Priest').has('spirit_monster'));
+  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 80);
+  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'debuff').length, 20);
 });
 
 test('Spirit monsters cap Restoration at tier C', () => {

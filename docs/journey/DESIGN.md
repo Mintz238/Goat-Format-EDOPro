@@ -282,7 +282,22 @@ Người dùng chốt ngày 2026-12-11 (spec trong bộ nhớ). Chia 3 commit:
      Rương Bị Nguyền (+100 vàng, 1 lá) và Giao Kèo Của Quỷ (+200 vàng/2 lá hoặc +60 vàng/1 lá).
    - Giao diện: dòng debuff màu đỏ, lá có debuff có dấu ☠ (viền đỏ nếu không có buff).
    - Đã thử trên bản debug cả 9 debuff trong trận thật, và trận tầng 1 với deck địch có debuff.
-3. **Mở rộng kho modify** (chưa làm): khoảng 80 buff + 20 debuff.
+3. **Mở rộng kho modify** (đã xong): 100 mod = 80 buff + 20 debuff.
+   - Nhóm mới theo loại lá (`modFits` xét bit loại): `continuous` (Phép/Bẫy liên tục), `field`, `quick`
+     (Phép nhanh và mọi Bẫy), `normal_monster`, `flip_monster`, `ritual_monster`, `fusion_monster`, `spirit_monster`.
+   - Buff mới (57): chiến đấu (`vampire`, `double_attack`, `rampage`, `pierce`…), khi bị phá/rời sân (`legacy`,
+     `homecoming`, `testament`…), toàn đội khi lá ngửa (`banner`, `kinship`, `command`, `drain`; liên tục `aura`,
+     `aegis`, `sentinel`; sân `homeland`; Normal `comrades`), sự kiện trong trận (lật, Ritual/Fusion Summon, Spirit
+     về tay), hiệu ứng ngẫu nhiên lên đối thủ sau khi lá giải quyết (`enfeeble`, `purge`, `sweep`, `exile`…),
+     **chuỗi**: `chain_insight`/`chain_renewal`/`chain_burn`/`chain_break`/`chain_harass` chỉ thưởng khi lá được
+     kích hoạt ở Chain Link 2 trở lên (`Duel.GetCurrentChain()` lúc giải quyết = số thứ tự link), và Phép trang bị
+     (`keen_edge`, `guard_plate`, `blood_blade`, `twin_blades` S).
+   - Debuff mới (11): `cowardly`, `reckless`, `toll`, `turncoat`, `decay`, `frozen`, `leak`, `tremor`, `attrition`,
+     `unstable` (liên tục/trang bị/sân), `windfall`.
+   - Đã thử trên bản debug: một trận với deck chứa biến thể của cả 100 mod (không lỗi Lua); trong trận: `aura`,
+     `homeland`, `sentinel`, chuỗi (link 2–3 rút lá/gây 500 sát thương, link 1 không thưởng), `attrition`,
+     `keen_edge` (trang bị), `double_attack`, `cowardly`, `frozen`, `toll`, `unstable`; bot cũng dùng được mod
+     (`harass`, `blessing`).
 
 ## 8. Thứ tự làm và điểm kiểm tra
 
@@ -299,7 +314,7 @@ Thứ tự 9 bước giữ nguyên. Thêm một **mốc kiểm tra trên máy th
 | 3b Lua (đủ bộ) | Đủ 23 mod, mỗi mod có một ván kiểm tra trên máy thật hoặc bằng puzzle |
 | 6 Logic run | Có unit test cho bản đồ, phần thưởng, LP địch, kinh tế (đã xong: 41 test, gồm chơi thử 200 run trọn vẹn) |
 | 7 Giao diện | Nút dưới Chiến dịch. Chơi hết một run 4-5 trận (đã xong: 2 run thắng trọn và 1 run thoát giữa trận trên bản debug) |
-| 7b Sửa modify | 3 commit ở mục "Bước 7b". Commit 1 đã thử trên bản debug: 1 điểm khởi đầu, thêm modify ở Nghỉ/shop/sự kiện, `rally`/`muster` không hỏi chọn lá. Commit 2: 9 debuff thử trong trận |
+| 7b Sửa modify | 3 commit ở mục "Bước 7b". Commit 1 đã thử trên bản debug: 1 điểm khởi đầu, thêm modify ở Nghỉ/shop/sự kiện, `rally`/`muster` không hỏi chọn lá. Commit 2: 9 debuff thử trong trận. Commit 3: 100 mod nạp không lỗi, các nhóm mới thử trong trận (đã xong) |
 | 8 Kiểm thử | Danh sách ở mục 9 |
 | 9 Phát hành | `ship_release.py` (gọi `gradlew.bat` bằng đường dẫn tuyệt đối) sau khi build lại native |
 

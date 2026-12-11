@@ -7,7 +7,14 @@ import type { Rng } from './rng.ts';
 const TYPE_MONSTER = 0x1;
 const TYPE_SPELL = 0x2;
 const TYPE_TRAP = 0x4;
+const TYPE_NORMAL = 0x10;
 const TYPE_FUSION = 0x40;
+const TYPE_RITUAL = 0x80;
+const TYPE_SPIRIT = 0x200;
+const TYPE_QUICKPLAY = 0x10000;
+const TYPE_CONTINUOUS = 0x20000;
+const TYPE_FIELD = 0x80000;
+const TYPE_FLIP = 0x200000;
 const TYPE_SYNCHRO = 0x2000;
 const TYPE_TOKEN = 0x4000;
 const TYPE_XYZ = 0x800000;
@@ -40,6 +47,7 @@ export function ruleId(data: JourneyData, id: number): number {
 export function modFits(data: JourneyData, mod: ModDef, id: number): boolean {
   const c = cardOf(data, id);
   const tags = tagsOf(data, id);
+  const has = (bits: number) => (c.type & bits) !== 0;
   let groupOk = false;
   switch (mod.group) {
     case 'monster':
@@ -53,6 +61,30 @@ export function modFits(data: JourneyData, mod: ModDef, id: number): boolean {
       break;
     case 'equip':
       groupOk = isSpellTrap(c) && tags.includes('equip');
+      break;
+    case 'continuous':
+      groupOk = isSpellTrap(c) && has(TYPE_CONTINUOUS);
+      break;
+    case 'field':
+      groupOk = has(TYPE_SPELL) && has(TYPE_FIELD);
+      break;
+    case 'quick': // cards that can be activated as Chain Link 2 or higher
+      groupOk = has(TYPE_TRAP) || (has(TYPE_SPELL) && has(TYPE_QUICKPLAY));
+      break;
+    case 'normal_monster':
+      groupOk = isMonster(c) && has(TYPE_NORMAL);
+      break;
+    case 'flip_monster':
+      groupOk = isMonster(c) && has(TYPE_FLIP);
+      break;
+    case 'ritual_monster':
+      groupOk = isMonster(c) && has(TYPE_RITUAL);
+      break;
+    case 'fusion_monster':
+      groupOk = isMonster(c) && has(TYPE_FUSION);
+      break;
+    case 'spirit_monster':
+      groupOk = isMonster(c) && has(TYPE_SPIRIT);
       break;
   }
   return groupOk && !mod.exclude.some((t) => tags.includes(t));
@@ -233,6 +265,10 @@ export function cardView(data: JourneyData, card: RunCard, lang: Lang): CardView
         break;
       case 'stat_def_down':
         if (def >= 0) def = Math.max(0, def - v);
+        break;
+      case 'stat_both':
+        if (atk >= 0) atk += v;
+        if (def >= 0) def += v;
         break;
       case 'level_down':
         level = Math.max(1, level - v);

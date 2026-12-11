@@ -115,6 +115,8 @@ lua "GoatDebug.place(OPP,5053103); GoatDebug.setatk(GoatDebug.card(OPP,'mzone',0
 Trong Main Phase của mình, cheat chạy ngay (phản hồi debug số 9, xem `engine/patches/ocgcore-debug-refresh.patch`).
 Lúc khác, cheat chạy ở lần adjust kế tiếp của engine (tức là sau thao tác kế tiếp).
 Các hàm có sẵn nằm trong `engine/debug/goat_debug.lua`. `ME` là mình, `OPP` là bot.
+Hiệu ứng kích hoạt "khi được triệu hồi" (vd. modify `toll`) **không** chạy với `give --to summon` (cheat chạy ngoài
+vòng xử lý trigger của engine). Muốn thử thì `give --to hand` rồi `summon`. Hiệu ứng liên tục và trạng thái vẫn đúng.
 
 **Lobby**
 ```

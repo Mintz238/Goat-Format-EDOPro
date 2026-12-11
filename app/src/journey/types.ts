@@ -8,7 +8,19 @@ export type Lang = 'vi' | 'en';
 
 // ---------------------------------------------------------------- static data
 
-export type ModGroup = 'monster' | 'spelltrap' | 'persistent' | 'equip';
+export type ModGroup =
+  | 'monster'
+  | 'spelltrap'
+  | 'persistent'
+  | 'equip'
+  | 'continuous'
+  | 'field'
+  | 'quick'
+  | 'normal_monster'
+  | 'flip_monster'
+  | 'ritual_monster'
+  | 'fusion_monster'
+  | 'spirit_monster';
 
 export interface ModLevel {
   v: number;
