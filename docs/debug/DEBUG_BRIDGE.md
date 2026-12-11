@@ -38,6 +38,9 @@ app tự sinh `run.cdb`, script biến thể và deck bot như khi trang web g�
 python tools/goat_debug.py journeyduel payload.json
 ```
 
+Sau khi cài lại APK, app giải nén lại `goat_data.zip` trong lúc cầu debug đã chạy. Đợi màn hình sảnh hiện hẳn
+(vài giây sau `start`) rồi mới mở trận, nếu không trận có thể đọc script cũ (vd `journey_mods.lua`).
+
 **Lá biến thể bằng tay**: `tools/journey_test_cdb.py` dựng `run.cdb` và script biến thể trên máy tính,
 đẩy lên máy, có thể kèm deck bot `bot_decks/journey_test.ydk` (tiện khi chỉ đổi mod để thử 3b):
 ```

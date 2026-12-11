@@ -105,6 +105,19 @@ Mã nguồn ở `engine/journey/journey_mods.lua` (vì `engine/runtime/` bị ig
 Nguyên tắc để WindBot và người chơi không phải trả lời câu hỏi mới:
 - Mod có lợi dùng **trigger bắt buộc** (`EFFECT_TYPE_TRIGGER_F`).
 - Chỉ `rally` và `muster` cần chọn lá. Hai mod này dùng `Duel.SelectMatchingCard` bình thường.
+- Khi hai trigger của cùng một lá xảy ra cùng lúc (vd `heal_on_summon` + `impact`), engine hỏi thứ tự như
+  luật thường. Tên hiệu ứng lấy từ `str<i>` của dòng biến thể trong `run.cdb` (i = vị trí mod trong danh sách),
+  Java ghi các dòng `lines` vào đó. Script gốc vẫn đọc chuỗi của nó theo mã gốc nên không bị ảnh hưởng.
+
+Ghi chú khi cài từng mod (bước 3b, đã thử cả 20 mod không phải chỉ số trên máy thật):
+- `recycle`: `IsAbleToDeck()` trả false khi lá còn đang chờ vào Mộ, nên gọi `CancelToGrave()` rồi
+  `SendtoDeck`; nếu không trả được thì `CancelToGrave(false)` để lá vào Mộ như thường. Luôn chạy sau cùng.
+- `steadfast`: thêm `EFFECT_FLAG_CANNOT_INACTIVATE` (giữ nguyên `flag2`). Trong ocgcore này
+  `Duel.IsChainNegatable` luôn trả true, nên đối thủ **vẫn kích hoạt được** lá vô hiệu (vd Seven Tools, vẫn trả
+  1000 LP) nhưng `NegateActivation` thất bại và lá của mình vẫn giải quyết. Đúng luật EDOPro hiện hành.
+- Phần thưởng rút bài không bao giờ bắt rút quá số lá còn trong Deck (không gây thua vì hết bài).
+- `retaliate`: chỉ tính khi lá bị phá trên sân bởi hiệu ứng của đối thủ (`rp` khác người điều khiển trước đó).
+- `upkeep`: trigger bắt buộc ở Standby của người điều khiển, lá phải ngửa.
 
 ### 4.5 WindBot (bước 4)
 Executor của WindBot thường so sánh `card.Id == CardId.X`, và với biến thể thì phép so sánh này sai.
@@ -155,7 +168,8 @@ Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại đ
 ```
 - **Trang web gán mã biến thể** (1900000001, 1900000002...) vì nó dựng danh sách deck của cả hai bên.
   Java kiểm tra mã > 1_900_000_000 và mã gốc tồn tại, sai thì báo trận lỗi (`winner: surrender`).
-- **Trang web viết sẵn các dòng `MODIFY:`** (theo ngôn ngữ đang dùng, từ `modifiers.json`).
+- **Trang web viết sẵn các dòng `MODIFY:`** (theo ngôn ngữ đang dùng, từ `modifiers.json`), **mỗi mod một dòng,
+  cùng thứ tự với `mods`**. Dòng thứ i còn được ghi vào `str<i>` làm tên hiệu ứng của mod (mục 4.4).
   Java không đọc `data/journey/` (thư mục này không có trên máy).
 - Java xóa rồi ghi lại `goatDir/journey/`:
   - `bot.ydk` từ `botDeckIds` (không dùng file trong `bot_decks/`).

@@ -74,11 +74,17 @@ def build(variants, lang, out_dir):
         for name, v in mods:
             if name in STAT:
                 col, sign = STAT[name]
-                d[col] = max(0, d[col] + sign * v)
+                if col == "level":  # low byte only; higher bytes hold Pendulum scales
+                    d[col] = (d[col] & ~0xff) | max(1, (d[col] & 0xff) - v)
+                elif d[col] >= 0:  # '?' ATK/DEF stays
+                    d[col] = max(0, d[col] + sign * v)
         dst.execute(f"insert into datas values ({','.join('?' * len(cols))})", [d[c] for c in cols])
         t = list(text)
         t[0] = code
-        t[2] = t[2].rstrip() + "\n" + "\n".join(modify_line(n, v) for n, v in mods)
+        lines = [modify_line(n, v) for n, v in mods]
+        t[2] = t[2].rstrip() + "\n" + "\n".join(lines)
+        for k, line in enumerate(lines[:16]):  # str<k+1>: description of the mod's own effects
+            t[3 + k] = line
         dst.execute(f"insert into texts values ({','.join('?' * len(t))})", t)
         lua_mods = ",".join(f'{{"{n}",{v}}}' for n, v in mods)
         with open(os.path.join(out_dir, "script", f"c{code}.lua"), "w", encoding="utf-8", newline="\n") as f:

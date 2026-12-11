@@ -658,6 +658,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                     for (int l = 0; lines != null && l < lines.length(); l++) text.append('\n').append(lines.getString(l));
                     if (text.length() > 0)
                         db.execSQL("UPDATE main.texts SET \"desc\"=rtrim(\"desc\")||? WHERE id=?", new Object[]{text.toString(), code});
+                    // str<i> = text of mods[i-1]: journey_mods.lua uses it as the description of the
+                    // modifier's own effects. The original script reads its strings from the original code.
+                    for (int l = 0; lines != null && l < lines.length() && l < 16; l++)
+                        db.execSQL("UPDATE main.texts SET str" + (l + 1) + "=? WHERE id=?", new Object[]{lines.getString(l), code});
 
                     writeFileUtf8(new File(scriptDir, "c" + code + ".lua"),
                             "-- Journey variant (generated)\nlocal s,id=GetID()\nDuel.LoadScript(\"journey_mods.lua\")\n"
