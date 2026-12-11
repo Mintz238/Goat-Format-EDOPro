@@ -1,0 +1,87 @@
+{
+  "_text": "{v} = value, {me}/{my} = owner of the buff, {foe}/{their} = the other side; a capital letter capitalises",
+  "tiers": [
+    { "vi": "Thường", "en": "Common" },
+    { "vi": "Hiếm", "en": "Rare" },
+    { "vi": "Cực hiếm", "en": "Epic" },
+    { "vi": "Huyền thoại", "en": "Legendary" }
+  ],
+  "hand_cap": { "more": 6, "fewer": 4 },
+  "rates": {
+    "start": [55, 30, 12, 3],
+    "enemy": [
+      { "to_floor": 8, "rates": [85, 15, 0, 0] },
+      { "to_floor": 16, "rates": [45, 40, 13, 2] },
+      { "to_floor": 24, "rates": [15, 40, 33, 12] }
+    ],
+    "reward": [
+      { "to_floor": 8, "rates": [55, 30, 12, 3] },
+      { "to_floor": 16, "rates": [35, 40, 20, 5] },
+      { "to_floor": 24, "rates": [20, 40, 28, 12] }
+    ]
+  },
+  "enemy_extra": { "fight": 0, "elite": 1, "boss": 2 },
+  "enemy_lp_factor": { "ids": ["B03", "B04", "S18"], "mult": 0.9 },
+  "shop": { "chance": 0.15, "price": [150, 220, 320, 450] },
+  "altar": {
+    "share_of_events": 0.2,
+    "choices": 3,
+    "lp_cost_percent": 30,
+    "cards_cost": 3,
+    "challenge_min_tier": 2,
+    "curse_min_tier": 2,
+    "sacrifice_min_tier": 1
+  },
+  "defs": [
+    { "id": "B01", "kind": "pool", "combine": "add", "values": [200, 300, 500, 800], "name_vi": "Suối nguồn", "name_en": "Wellspring", "text_vi": "Đầu lượt của {me}: {me} hồi {v} LP.", "text_en": "At the start of {my} turn: +{v} LP to {me}." },
+    { "id": "B02", "kind": "pool", "combine": "add", "values": [150, 250, 400, 600], "name_vi": "Tàn lửa", "name_en": "Embers", "text_vi": "Cuối lượt của {me}: {foe} mất {v} LP.", "text_en": "At the end of {my} turn: {v} damage to {foe}." },
+    { "id": "B03", "kind": "pool", "combine": "reduce", "values": [10, 15, 20, 30], "name_vi": "Giáp trận", "name_en": "War Plate", "text_vi": "{Me} nhận ít hơn {v}% sát thương chiến đấu.", "text_en": "Battle damage to {me} is {v}% lower." },
+    { "id": "B04", "kind": "pool", "combine": "reduce", "values": [40, 55, 70, 85], "name_vi": "Màn chắn", "name_en": "Spell Screen", "text_vi": "{Me} nhận ít hơn {v}% sát thương từ bài Phép.", "text_en": "Damage to {me} from Spell cards is {v}% lower." },
+    { "id": "B05", "kind": "pool", "combine": "add", "values": [200, 300, 400, 500], "name_vi": "Nhuệ khí", "name_en": "Fervor", "text_vi": "Quái của {me} thêm {v} công.", "text_en": "{My} monsters gain {v} ATK." },
+    { "id": "B06", "kind": "pool", "combine": "add", "values": [300, 500, 700, 1000], "name_vi": "Thành lũy", "name_en": "Rampart", "text_vi": "Quái thế thủ của {me} thêm {v} thủ.", "text_en": "{My} Defense Position monsters gain {v} DEF." },
+    { "id": "B07", "kind": "pool", "combine": "add", "values": [300, 400, 600, 800], "name_vi": "Xung phong", "name_en": "Charge", "text_vi": "Quái của {me} thêm {v} công khi tấn công.", "text_en": "{My} attacking monster gains {v} ATK." },
+    { "id": "B08", "kind": "pool", "combine": "add", "values": [300, 500, 800, 1200], "name_vi": "Chiến lợi phẩm", "name_en": "Spoils of War", "text_vi": "Quái của {me} phá quái trong chiến đấu: {me} hồi {v} LP.", "text_en": "Each monster {my} monsters destroy by battle: +{v} LP to {me}." },
+    { "id": "B09", "kind": "pool", "combine": "add", "values": [300, 400, 600, 900], "name_vi": "Dư chấn", "name_en": "Aftershock", "text_vi": "Quái của {me} phá quái trong chiến đấu: {foe} mất {v} LP.", "text_en": "Each monster {my} monsters destroy by battle: {v} damage to {foe}." },
+    { "id": "B10", "kind": "pool", "combine": "add", "values": [200, 300, 500, 800], "name_vi": "Báo thù", "name_en": "Vengeance", "text_vi": "Quái của {me} bị phá: {foe} mất {v} LP.", "text_en": "Each of {my} monsters destroyed: {v} damage to {foe}." },
+    { "id": "B11", "kind": "pool", "combine": "reduce", "values": [25, 35, 50, 70], "name_vi": "Hút máu", "name_en": "Lifesteal", "text_vi": "{Me} gây sát thương chiến đấu: {me} hồi {v}% lượng đó.", "text_en": "Battle damage dealt by {me} also restores {v}% of it to {me}." },
+    { "id": "B12", "kind": "pool", "combine": "add", "values": [1, 2, 3, 4], "name_vi": "Tiếp tế", "name_en": "Supplies", "text_vi": "Bài trên tay {me} lúc bắt đầu trận: thêm {v} lá.", "text_en": "{My} opening hand has {v} more cards." },
+    { "id": "B13", "kind": "pool", "combine": "add", "values": [2, 3, 5, 99], "forever": 99, "name_vi": "Quân tiếp viện", "name_en": "Reinforcements", "text_vi": "Trong {v} lượt đầu của {me}: mỗi lượt được Triệu hồi Thường thêm 1 lần.", "text_vi_forever": "Mỗi lượt {me} được Triệu hồi Thường thêm 1 lần.", "text_en": "In {my} first {v} turns: 1 extra Normal Summon per turn.", "text_en_forever": "1 extra Normal Summon for {me} every turn." },
+    { "id": "F01", "kind": "pool", "field": true, "combine": "increase", "values": [30, 50, 75, 100], "name_vi": "Lò lửa", "name_en": "Furnace", "text_vi": "Cả sân: sát thương hiệu ứng tăng {v}%.", "text_en": "Both sides: effect damage is {v}% higher." },
+    { "id": "F02", "kind": "pool", "field": true, "combine": "add", "values": [300, 500, 700, 1000], "name_vi": "Cuồng chiến", "name_en": "Frenzy", "text_vi": "Cả sân: quái thêm {v} công khi tấn công.", "text_en": "Both sides: attacking monsters gain {v} ATK." },
+    { "id": "F03", "kind": "pool", "field": true, "combine": "add", "values": [300, 500, 700, 1000], "name_vi": "Trọng lực", "name_en": "Gravity", "text_vi": "Cả sân: quái cấp 5 trở lên mất {v} công.", "text_en": "Both sides: Level 5 or higher monsters lose {v} ATK." },
+    { "id": "F04", "kind": "pool", "field": true, "combine": "add", "values": [200, 300, 450, 600], "name_vi": "Cổng đóng", "name_en": "Sealed Gate", "text_vi": "Cả sân: mỗi lần Triệu hồi Đặc biệt, người triệu hồi mất {v} LP.", "text_en": "Both sides: each Special Summon costs its player {v} LP." },
+
+    { "id": "H01", "kind": "harm", "combine": "add", "values": [100, 200, 300, 500], "name_vi": "Rỉ máu", "name_en": "Bleeding", "text_vi": "Đầu lượt của {me}: {me} mất {v} LP.", "text_en": "At the start of {my} turn: {v} damage to {me}." },
+    { "id": "H02", "kind": "harm", "combine": "add", "values": [200, 300, 400, 500], "name_vi": "Cùn gươm", "name_en": "Dull Blades", "text_vi": "Quái của {me} mất {v} công.", "text_en": "{My} monsters lose {v} ATK." },
+    { "id": "H03", "kind": "harm", "combine": "increase", "values": [15, 25, 35, 50], "name_vi": "Giáp mục", "name_en": "Rotten Armor", "text_vi": "{Me} nhận thêm {v}% sát thương chiến đấu.", "text_en": "Battle damage to {me} is {v}% higher." },
+    { "id": "H04", "kind": "harm", "combine": "add", "values": [1, 2, 3, 4], "name_vi": "Kiệt sức", "name_en": "Exhaustion", "text_vi": "Bài trên tay {me} lúc bắt đầu trận: bớt {v} lá.", "text_en": "{My} opening hand has {v} fewer cards." },
+    { "id": "H05", "kind": "harm", "combine": "reduce", "values": [30, 50, 70, 90], "name_vi": "Khô cạn", "name_en": "Drought", "text_vi": "LP mà {me} hồi được bị giảm {v}%.", "text_en": "{My} LP recovery is {v}% lower." },
+    { "id": "H06", "kind": "harm", "combine": "add", "values": [100, 150, 250, 350], "name_vi": "Phản phệ", "name_en": "Backfire", "text_vi": "Mỗi lần {me} kích hoạt Phép/Bẫy: {me} mất {v} LP.", "text_en": "Each Spell/Trap activated by {me}: {v} damage to {me}." },
+    { "id": "H07", "kind": "harm", "combine": "add", "values": [100, 200, 300, 450], "name_vi": "Tang tóc", "name_en": "Mourning", "text_vi": "Quái của {me} bị phá: {me} mất {v} LP.", "text_en": "Each of {my} monsters destroyed: {v} damage to {me}." },
+
+    { "id": "S01", "kind": "signature", "enemy": "anzu", "combine": "add", "values": [300, 500, 700, 1000], "name_vi": "Thánh ca", "name_en": "Hymn", "text_vi": "Quái Tiên của {me} bị phá trong chiến đấu: {me} hồi {v} LP.", "text_en": "Each of {my} Fairy monsters destroyed by battle: +{v} LP to {me}." },
+    { "id": "S02", "kind": "signature", "enemy": "ryuzaki", "combine": "add", "values": [200, 300, 400, 600], "name_vi": "Giẫm đạp", "name_en": "Stampede", "text_vi": "Khủng long của {me} đánh quái thế thủ gây xuyên giáp, thêm {v} sát thương.", "text_en": "{My} Dinosaurs pierce Defense Position monsters and deal {v} extra damage." },
+    { "id": "S03", "kind": "signature", "enemy": "honda", "combine": "add", "values": [200, 300, 500, 700], "name_vi": "Sát cánh", "name_en": "Side by Side", "text_vi": "Khi {me} có từ 2 quái: quái của {me} thêm {v} công lúc tấn công.", "text_en": "With 2+ monsters on {my} side: {my} attacking monster gains {v} ATK." },
+    { "id": "S04", "kind": "signature", "enemy": "mokuba", "combine": "add", "values": [400, 600, 800, 1100], "name_vi": "Vảy rồng", "name_en": "Dragon Scales", "text_vi": "Quái Rồng thế thủ của {me} thêm {v} thủ.", "text_en": "{My} Defense Position Dragons gain {v} DEF." },
+    { "id": "S05", "kind": "signature", "enemy": "haga", "combine": "add", "values": [200, 300, 500, 700], "name_vi": "Tơ độc", "name_en": "Venom Web", "text_vi": "Quái {foe} vừa triệu hồi mất {v} công.", "text_en": "Monsters summoned by {foe} lose {v} ATK." },
+    { "id": "S06", "kind": "signature", "enemy": "kajiki", "field": true, "combine": "add", "values": [200, 300, 500, 700], "name_vi": "Thủy triều", "name_en": "High Tide", "text_vi": "Cả sân: quái không phải thuộc tính Nước mất {v} công.", "text_en": "Both sides: non-WATER monsters lose {v} ATK." },
+    { "id": "S07", "kind": "signature", "enemy": "bonz", "combine": "add", "values": [200, 300, 450, 600], "name_vi": "Tử khí", "name_en": "Grave Miasma", "text_vi": "{Me} triệu hồi đặc biệt từ mộ: {foe} mất {v} LP.", "text_en": "Each of {my} Special Summons from the GY: {v} damage to {foe}." },
+    { "id": "S08", "kind": "signature", "enemy": "panik", "combine": "add", "values": [500, 700, 1000, 1400], "name_vi": "Bóng tối", "name_en": "Darkness", "text_vi": "Quái {foe} đánh vào quái úp của {me} mất {v} công.", "text_en": "A monster attacking {my} face-down monster loses {v} ATK." },
+    { "id": "S09", "kind": "signature", "enemy": "mai", "combine": "add", "values": [200, 300, 450, 600], "name_vi": "Gió lốc", "name_en": "Cyclone", "text_vi": "Phép/Bẫy của {foe} bị phá: {foe} mất {v} LP.", "text_en": "Each Spell/Trap destroyed on {their} side: {v} damage to {foe}." },
+    { "id": "S10", "kind": "signature", "enemy": "keith", "combine": "add", "values": [200, 300, 450, 600], "name_vi": "Phế liệu", "name_en": "Scrap", "text_vi": "Lần đầu mỗi lượt quái Máy của {me} bị phá: {foe} mất {v} LP.", "text_en": "The first time each turn {my} Machine is destroyed: {v} damage to {foe}." },
+    { "id": "S11", "kind": "signature", "enemy": "rebecca", "combine": "increase", "values": [30, 45, 60, 80], "name_vi": "Khuếch đại", "name_en": "Amplify", "text_vi": "Sát thương hiệu ứng {me} gây ra tăng {v}%.", "text_en": "Effect damage dealt by {me} is {v}% higher." },
+    { "id": "S12", "kind": "signature", "enemy": "duke", "combine": "add", "values": [300, 450, 650, 900], "name_vi": "Xúc xắc quỷ", "name_en": "Devil's Dice", "text_vi": "Đầu lượt {foe} tung xúc xắc, ra 1-2 thì {foe} mất {v} LP.", "text_en": "At the start of {their} turn a die is rolled: on 1-2, {v} damage to {foe}." },
+    { "id": "S13", "kind": "signature", "enemy": "jonouchi", "combine": "add", "values": [300, 500, 700, 1000], "name_vi": "Vận đỏ", "name_en": "Lucky Streak", "text_vi": "Đầu lượt {me} tung xu, ngửa thì quái của {me} thêm {v} công đến hết lượt.", "text_en": "At the start of {my} turn a coin is tossed: on heads {my} monsters gain {v} ATK this turn." },
+    { "id": "S14", "kind": "signature", "enemy": "espa_roba", "combine": "add", "values": [200, 300, 450, 600], "name_vi": "Đọc ý nghĩ", "name_en": "Mind Reading", "text_vi": "{Foe} kích hoạt Bẫy: {foe} mất {v} LP.", "text_en": "Each of {their} Trap activations: {v} damage to {foe}." },
+    { "id": "S15", "kind": "signature", "enemy": "bakura", "combine": "add", "values": [100, 200, 250, 350], "name_vi": "Oán linh", "name_en": "Vengeful Spirits", "text_vi": "Quái của {foe} vào mộ: {foe} mất {v} LP.", "text_en": "Each of {their} monsters sent to the GY: {v} damage to {foe}." },
+    { "id": "S16", "kind": "signature", "enemy": "strings", "combine": "add", "values": [300, 500, 700, 900], "name_vi": "Chất nhờn", "name_en": "Slime", "text_vi": "Quái của {foe} giao chiến xong mất {v} công.", "text_en": "{Their} monsters lose {v} ATK after battling." },
+    { "id": "S17", "kind": "signature", "enemy": "odion", "combine": "add", "values": [200, 300, 450, 600], "name_vi": "Lăng mộ", "name_en": "Mausoleum", "text_vi": "{Me} kích hoạt Bẫy: {foe} mất {v} LP.", "text_en": "Each Trap activated by {me}: {v} damage to {foe}." },
+    { "id": "S18", "kind": "signature", "enemy": "ishizu", "combine": "reduce", "values": [10, 15, 20, 30], "name_vi": "Thánh địa", "name_en": "Sanctuary", "text_vi": "{Me} nhận ít hơn {v}% sát thương chiến đấu.", "text_en": "Battle damage to {me} is {v}% lower." },
+    { "id": "S19", "kind": "signature", "enemy": "arkana", "combine": "add", "values": [100, 200, 300, 450], "name_vi": "Hắc thuật", "name_en": "Black Arts", "text_vi": "{Me} kích hoạt Phép: {foe} mất {v} LP.", "text_en": "Each Spell activated by {me}: {v} damage to {foe}." },
+    { "id": "S20", "kind": "signature", "enemy": "paradox", "combine": "add", "values": [1, 2, 2, 3], "name_vi": "Mê cung", "name_en": "Labyrinth", "text_vi": "Quái cấp 5 trở lên trên tay {me} giảm {v} cấp.", "text_en": "Level 5 or higher monsters in {my} hand have {v} lower Level." },
+    { "id": "S21", "kind": "signature", "enemy": "kaiba", "combine": "add", "values": [300, 500, 700, 900], "name_vi": "Uy áp Long Thần", "name_en": "Dragon's Majesty", "text_vi": "Quái cấp 5 trở lên của {me} ra sân: {foe} mất {v} LP.", "text_en": "Each Level 5 or higher monster summoned by {me}: {v} damage to {foe}." },
+    { "id": "S22", "kind": "signature", "enemy": "yugi", "combine": "add", "values": [1, 2, 3, 4], "name_vi": "Trái tim của bài", "name_en": "Heart of the Cards", "text_vi": "Lần đầu {me} xuống dưới nửa LP: {me} rút {v} lá.", "text_en": "The first time {my} LP drops below half: {v} extra cards for {me}." },
+    { "id": "S23", "kind": "signature", "enemy": "pegasus", "combine": "add", "values": [500, 700, 1000, 1500], "name_vi": "Mắt ngàn năm", "name_en": "Millennium Eye", "text_vi": "Đầu lượt {foe}: 1 quái ngẫu nhiên của {foe} mất {v} công đến hết lượt.", "text_en": "At the start of {their} turn: a random one of {their} monsters loses {v} ATK this turn." },
+    { "id": "S24", "kind": "signature", "enemy": "marik", "combine": "add", "values": [100, 200, 300, 500], "name_vi": "Trò chơi bóng tối", "name_en": "Shadow Game", "text_vi": "Đầu lượt {foe}: {foe} mất {v} LP.", "text_en": "At the start of {their} turn: {v} damage to {foe}." }
+  ]
+}

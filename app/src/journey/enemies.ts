@@ -1,14 +1,22 @@
 // Enemies: who you fight on a node, their LP and deck (Elite/Boss get modded cards).
 
-import type { EnemyDef, EnemyPlan, FightKind, JourneyData, RunCard } from './types.ts';
+import type { EnemyDef, EnemyPlan, FightKind, JourneyData, MapNode, RunCard } from './types.ts';
 import type { Rng } from './rng.ts';
 import { canGetAnyMod, rollDebuff, rollNewMod } from './cards.ts';
+import { enemyEnv } from './env.ts';
 
 /** 2000 + 1000 × (floor − 1), ×1.5 Elite, ×2 Boss, capped at 32000. */
 export function enemyLp(data: JourneyData, kind: FightKind, floor: number): number {
   const e = data.economy.enemy_lp;
   const mult = kind === 'elite' ? e.elite_mult : kind === 'boss' ? e.boss_mult : 1;
   return Math.min(e.max, Math.round((e.base + e.per_floor * (floor - 1)) * mult));
+}
+
+/** Enemies whose buffs reduce damage get a bit less LP, so the duel does not drag. */
+export function buffedLp(data: JourneyData, kind: FightKind, floor: number, env: { id: string }[]): number {
+  const f = data.env.enemy_lp_factor;
+  const lp = enemyLp(data, kind, floor);
+  return env.some((x) => f.ids.includes(x.id)) ? Math.round(lp * f.mult) : lp;
 }
 
 export function enemyDef(data: JourneyData, id: string): EnemyDef {
@@ -30,10 +38,61 @@ export function deckKeyFor(data: JourneyData, enemy: EnemyDef, floor: number): s
   return last; // above the last range: hardest list
 }
 
-export function planEnemy(data: JourneyData, kind: FightKind, floor: number, used: string[], rng: Rng): EnemyPlan {
+const isFight = (kind: string): kind is FightKind => kind === 'fight' || kind === 'elite' || kind === 'boss';
+
+/**
+ * Rolls who waits on every fight node, with their buffs, so the player can see them on the map.
+ * No enemy repeats along a path while the pool has others left.
+ */
+export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng) {
+  const seen = new Map<string, Set<string>>(); // node id -> enemies met on some path up to and including it
+  let previous: MapNode[] = [];
+  for (const nodes of map) {
+    for (const n of nodes) {
+      const parents = previous.filter((p) => p.next.includes(n.id));
+      const met = new Set(parents.flatMap((p) => [...seen.get(p.id)!]));
+      if (isFight(n.kind)) {
+        const pool = data.enemies.pools[n.kind];
+        let fresh = pool.filter((id) => !met.has(id));
+        if (!fresh.length) fresh = pool.filter((id) => !parents.some((p) => p.foe?.enemyId === id));
+        const enemyId = rng.pick(fresh.length ? fresh : pool);
+        n.foe = { enemyId, env: enemyEnv(data, enemyId, n.kind, n.floor, rng) };
+        met.add(enemyId);
+      }
+      seen.set(n.id, met);
+    }
+    previous = nodes;
+  }
+}
+
+/**
+ * After a fight starts: nodes further up that hold an enemy already met get a new one (and new buffs),
+ * as long as the pool has someone else. The map keeps showing what the player will really face.
+ */
+export function refreshFoes(data: JourneyData, map: MapNode[][], fromFloor: number, used: string[], rng: Rng) {
+  for (const n of map.slice(fromFloor).flat()) {
+    if (!n.foe || !isFight(n.kind) || !used.includes(n.foe.enemyId)) continue;
+    const fresh = data.enemies.pools[n.kind].filter((id) => !used.includes(id));
+    if (!fresh.length) continue;
+    const enemyId = rng.pick(fresh);
+    n.foe = { enemyId, env: enemyEnv(data, enemyId, n.kind, n.floor, rng) };
+  }
+}
+
+/** The enemy of a fight: `foe` as rolled on the map, or a fresh one (extraEnv random buffs, default by kind). */
+export function planEnemy(
+  data: JourneyData,
+  kind: FightKind,
+  floor: number,
+  used: string[],
+  rng: Rng,
+  foe?: MapNode['foe'],
+  extraEnv?: number,
+): EnemyPlan {
   const pool = data.enemies.pools[kind];
   const fresh = pool.filter((id) => !used.includes(id));
-  const enemy = enemyDef(data, rng.pick(fresh.length ? fresh : pool));
+  const enemy = enemyDef(data, foe?.enemyId ?? rng.pick(fresh.length ? fresh : pool));
+  const env = foe?.env ?? enemyEnv(data, enemy.id, kind, floor, rng, extraEnv);
   const main: RunCard[] = enemy.decks[deckKeyFor(data, enemy, floor)].map((base) => ({ base, mods: [] }));
   const extra: RunCard[] = enemy.extra.map((base) => ({ base, mods: [] }));
 
@@ -91,5 +150,5 @@ export function planEnemy(data: JourneyData, kind: FightKind, floor: number, use
       done++;
     }
   }
-  return { enemyId: enemy.id, kind, floor, lp: enemyLp(data, kind, floor), main, extra };
+  return { enemyId: enemy.id, kind, floor, lp: buffedLp(data, kind, floor, env), main, extra, env };
 }

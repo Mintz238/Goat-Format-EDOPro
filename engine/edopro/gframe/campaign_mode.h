@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 #include "cli_args.h"
 #include "text_types.h"
 
@@ -33,6 +34,11 @@ struct CampaignLaunchConfig {
 	bool no_check_deck{ false };      // skip banlist, copy limit and deck size checks
 	epro::path_string extra_cdb;      // per-run card database (enhanced cards)
 	epro::path_string extra_script_dir; // per-run generated scripts, searched first
+	// Environment buffs: rule cards (rows of extra_cdb) kept outside the field, and opening hand changes.
+	std::vector<uint32_t> player_rule_cards;
+	std::vector<uint32_t> bot_rule_cards;
+	int player_hand_bonus{ 0 };       // added to the human's opening hand, may be negative
+	int bot_hand_bonus{ 0 };
 	// Goat Pro debug APK only: adb debug bridge (see goat_debug.h).
 	bool debug_bridge{ false };
 	uint16_t debug_bridge_port{ 17990 };

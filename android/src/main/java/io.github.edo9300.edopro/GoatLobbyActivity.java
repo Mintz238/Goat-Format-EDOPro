@@ -582,6 +582,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
     }
 
     static final int JOURNEY_VARIANT_BASE = 1900000000;
+    static final int JOURNEY_RULE_BASE = 1950000000;
 
     /**
      * Journey duel files (docs/journey/DESIGN.md §4, §6), rebuilt for every duel:
@@ -592,6 +593,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
      * Payload: variants [{code, base, mods: [[id, value], ...], lines: [<U+E000 + rarity tier><effect text>, ...]}],
      * botDeckIds {main: [...], extra: [...]}. The page assigns the codes (1900000001, ...) and
      * uses them in mainIds/extraIds and botDeckIds.
+     *
+     * Environment buffs (docs/journey/ENVIRONMENT_PLAN.md): playerRules / botRules
+     * [{code, env, value, name, text}] each become a rule card (a row of run.cdb plus a script
+     * calling JourneyEnv.Rule) that the duel keeps outside the field for that side.
      */
     private void prepareJourneyDuel(JSONObject p, String lang, File dir, File botYdk) throws Exception {
         deleteRecursive(dir);
@@ -686,6 +691,8 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                             "-- Journey variant (generated)\nlocal s,id=GetID()\nDuel.LoadScript(\"journey_mods.lua\")\n"
                                     + "Journey.Variant(s," + base + ",{" + lua + "}," + nameAlias + ")\n");
                 }
+                writeJourneyRules(db, scriptDir, p.optJSONArray("playerRules"));
+                writeJourneyRules(db, scriptDir, p.optJSONArray("botRules"));
                 db.setTransactionSuccessful();
             } finally {
                 db.endTransaction();
@@ -695,6 +702,32 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             db.close();
         }
         new File(dir, "run.cdb-journal").delete();
+    }
+
+    /** One rule card per environment buff: the card panel shows name and text, the script applies it. */
+    private void writeJourneyRules(SQLiteDatabase db, File scriptDir, JSONArray rules) throws Exception {
+        for (int i = 0; rules != null && i < rules.length(); i++) {
+            JSONObject r = rules.getJSONObject(i);
+            int code = r.getInt("code");
+            String env = r.getString("env");
+            if (code <= JOURNEY_RULE_BASE || !env.matches("[A-Za-z0-9_]{1,32}"))
+                throw new IllegalArgumentException("bad rule " + r);
+            db.execSQL("INSERT INTO main.datas (id,ot,alias,setcode,type,atk,def,level,race,attribute,category) "
+                    + "VALUES (?,3,0,0,0,0,0,0,0,0,0)", new Object[]{code});
+            // str1 names the buff where the duel asks which effect to use (extra Normal Summon).
+            db.execSQL("INSERT INTO main.texts (id,name,\"desc\",str1) VALUES (?,?,?,?)",
+                    new Object[]{code, r.getString("name"), r.getString("text"), r.getString("name")});
+            writeFileUtf8(new File(scriptDir, "c" + code + ".lua"),
+                    "-- Journey environment rule (generated)\nlocal s,id=GetID()\nDuel.LoadScript(\"journey_env.lua\")\n"
+                            + "JourneyEnv.Rule(s,\"" + env + "\"," + r.getInt("value") + ")\n");
+        }
+    }
+
+    /** The rule card codes of one side, for duel_launch.json. */
+    private static JSONArray ruleCodes(JSONArray rules) throws Exception {
+        JSONArray codes = new JSONArray();
+        for (int i = 0; rules != null && i < rules.length(); i++) codes.put(rules.getJSONObject(i).getInt("code"));
+        return codes;
     }
 
     /** Where the running duel writes its result (null after the activity was recreated). */
@@ -1007,6 +1040,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 if (p.has("extraCdb")) launchCfg.put("extra_cdb", p.optString("extraCdb", ""));
                 if (p.has("extraScriptDir")) launchCfg.put("extra_script_dir", p.optString("extraScriptDir", ""));
                 if (journey) {
+                    launchCfg.put("player_rule_cards", ruleCodes(p.optJSONArray("playerRules")));
+                    launchCfg.put("bot_rule_cards", ruleCodes(p.optJSONArray("botRules")));
+                    launchCfg.put("player_hand_bonus", p.optInt("playerHandBonus", 0));
+                    launchCfg.put("bot_hand_bonus", p.optInt("botHandBonus", 0));
                     // Variants live only in this duel's run.cdb, so a replay could not be watched later.
                     launchCfg.put("no_check_deck", true);
                     launchCfg.put("auto_save_replay", false);

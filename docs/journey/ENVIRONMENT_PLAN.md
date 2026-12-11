@@ -1,7 +1,14 @@
 # Journey: kế hoạch Buff môi trường
 
-Ngày lập: 2026-12-11. Trạng thái: **chờ duyệt, chưa viết code**.
+Ngày lập: 2026-12-11. Trạng thái: **bước 0–4 đã làm xong và thử trên LDPlayer (bản debug); bước 5 chờ chơi thử**.
 Mọi con số là đề xuất ban đầu, sẽ chỉnh sau khi chơi thử.
+
+Khác với kế hoạch bên dưới:
+
+- Lá bài thêm/bớt lúc đầu trận (Tiếp tế, Kiệt sức) do C++ xử lý (`player_hand_bonus`, `bot_hand_bonus`), không qua Lua.
+- Mô tả buff trong trận nằm ở panel thẻ bên trái khi không chọn lá nào (chạm thanh LP để hiện lại). Danh sách dài thì tự cuộn.
+- Mọi buff "đầu lượt/cuối lượt" cùng một phase chạy chung một hiệu ứng, nếu không game bắt người chơi chọn thứ tự mỗi lượt.
+- Địch trên các ô chưa tới có thể đổi sau khi bạn đấu một địch, để không gặp lại một người trên cùng đường đi.
 
 ## 1. Luật chơi
 

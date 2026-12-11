@@ -61,36 +61,98 @@ export interface FloorSpec {
   types: Partial<Record<NodeKind, number>>;
 }
 
+export interface FloorRates {
+  to_floor: number;
+  rates: number[]; // per environment tier 0..3
+}
+
+/** One environment buff (data/journey/environments.json). */
+export interface EnvDef {
+  id: string;
+  kind: 'pool' | 'harm' | 'signature';
+  /** signature: the enemy who always has it */
+  enemy?: string;
+  /** affects both sides */
+  field?: boolean;
+  /** how duplicates combine: numbers add, percentages multiply */
+  combine: 'add' | 'reduce' | 'increase';
+  values: number[]; // per tier 0..3
+  /** a value this high means "for the whole duel" */
+  forever?: number;
+  name_vi: string;
+  name_en: string;
+  text_vi: string;
+  text_en: string;
+  text_vi_forever?: string;
+  text_en_forever?: string;
+}
+
+export interface EnvFile {
+  tiers: { vi: string; en: string }[];
+  hand_cap: { more: number; fewer: number };
+  rates: { start: number[]; enemy: FloorRates[]; reward: FloorRates[] };
+  enemy_extra: Record<FightKind, number>;
+  enemy_lp_factor: { ids: string[]; mult: number };
+  shop: { chance: number; price: number[] };
+  altar: {
+    share_of_events: number;
+    choices: number;
+    lp_cost_percent: number;
+    cards_cost: number;
+    challenge_min_tier: number;
+    curse_min_tier: number;
+    sacrifice_min_tier: number;
+  };
+  defs: EnvDef[];
+}
+
+/** One owned buff; tier is 0..3. */
+export interface EnvInst {
+  id: string;
+  tier: number;
+}
+
 export interface EconomyFile {
+  /** LP and max LP at the start of a run */
   player_lp_start: number;
-  player_lp_max: number;
   enemy_lp: { base: number; per_floor: number; elite_mult: number; boss_mult: number; max: number };
+  /** copies of a picked card: copies_per_pick, copies_early on early fight floors, copies_owned if already in the deck */
   copies_per_pick: number;
+  copies_early: { to_floor: number; copies: number };
+  copies_owned: number;
   reward_choices: number;
   reward_slots: { top_similar: number; random_rank_range: [number, number] };
   tier_rates: Record<RewardSource, Record<Tier, number>>;
+  /** fight rewards from this floor on */
+  tier_rates_late: { from_floor: number; fight: Record<Tier, number> };
   gold: { start: number } & Record<FightKind, [number, number]>;
   shop: {
     card_price: Partial<Record<Tier, number>>;
     add_mod_price: Record<Tier, number>;
     remove_card: number;
-    heal: { lp: number; price: number };
+    heal: { pct: number; price: number };
+    /** max LP for sale, once per visit; the price rises with every purchase of the run */
+    lp: { amounts: { to_floor: number; lp: number }[]; price: number; price_step: number };
     cards_offered: number;
     sells_tier_s: boolean;
   };
   fusion_shop: { bundles_offered: number; fusion_price: number; ritual_price: number };
-  rest: { heal_lp: number; or_add_mod: boolean };
+  rest: { heal_pct: number; or_add_mod: boolean };
+  /** extra max LP for beating the elite on these floors */
+  elite_bonus: { floors: number[]; lp: number };
   mod_offers: { count: number; tier_rates: Record<Tier, number> };
   map: { floors: FloorSpec[]; max_edges_per_node: number; allow_crossing_links: boolean };
 }
 
 export interface EventEffect {
   duplicate_card?: number;
-  lose_lp?: number;
+  /** percent of max LP */
+  lose_pct?: number;
   reward_tier?: Tier;
   remove_card?: number;
   gain_gold?: number;
-  heal_lp?: number;
+  /** percent of max LP */
+  heal_pct?: number;
   add_mod_random?: number;
   add_mod_choose?: number;
   random_card?: number;
@@ -169,6 +231,8 @@ export interface JourneyData {
   templates: TemplateDeck[];
   bundles: BundlesFile;
   tags: Record<string, string[]>;
+  env: EnvFile;
+  envDefs: Map<string, EnvDef>;
   cards: Map<number, JCard>;
   mods: Map<string, ModDef>;
 }
@@ -193,6 +257,8 @@ export interface MapNode {
   index: number;
   kind: NodeKind;
   next: string[];
+  /** fight/elite/boss: who waits there and their buffs, rolled with the map */
+  foe?: { enemyId: string; env: EnvInst[] };
 }
 
 export interface EnemyPlan {
@@ -202,6 +268,7 @@ export interface EnemyPlan {
   lp: number;
   main: RunCard[];
   extra: RunCard[];
+  env: EnvInst[];
 }
 
 export interface Offer {
@@ -250,10 +317,22 @@ export interface EventOutcome {
 
 export type RunScreen =
   | { type: 'map' }
-  | { type: 'duel'; nodeId: string; enemy: EnemyPlan }
+  | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[] }
+  | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean }
+  | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar'; offers: EnvInst[] }
+  | { type: 'altar'; nodeId: string; curse: { buff: EnvInst; harm: EnvInst } }
   | { type: 'reward'; nodeId: string; source: RewardSource; offers: Offer[] }
   | { type: 'rest'; nodeId: string; offers: ModOffer[] }
-  | { type: 'shop'; nodeId: string; cards: Offer[]; removeUsed: boolean; modOffers: ModOffer[]; modUsed: boolean }
+  | {
+      type: 'shop';
+      nodeId: string;
+      cards: Offer[];
+      removeUsed: boolean;
+      modOffers: ModOffer[];
+      modUsed: boolean;
+      envOffer: { env: EnvInst; price: number; sold: boolean } | null;
+      lpUsed: boolean;
+    }
   | { type: 'fusion_shop'; nodeId: string; bundles: BundleOffer[] }
   | { type: 'event'; nodeId: string; eventId: string; choice: number | null; pick: EventPick | null; outcome: EventOutcome | null }
   | { type: 'over'; won: boolean };
@@ -271,7 +350,7 @@ export interface RunStats {
 }
 
 /** Saved runs of another version are dropped (see run.ts loadRun). */
-export const RUN_VERSION = 2;
+export const RUN_VERSION = 3;
 
 export interface JourneyRun {
   version: typeof RUN_VERSION;
@@ -283,6 +362,11 @@ export interface JourneyRun {
   at: string | null; // current node id (null before the first node)
   path: string[];
   lp: number;
+  /** recovery stops here; raised by shop purchases and the two forced elites */
+  maxLp: number;
+  lpBought: number;
+  /** the player's environment buffs (and curses), kept for the whole run */
+  env: EnvInst[];
   gold: number;
   deck: RunCard[]; // main and extra together; split by card type when a duel starts
   picks: number; // reward cards taken so far (0 = rewards come from random templates)

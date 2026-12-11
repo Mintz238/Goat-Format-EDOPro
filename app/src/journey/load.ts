@@ -5,6 +5,7 @@ import type {
   BundlesFile,
   EconomyFile,
   EnemiesFile,
+  EnvFile,
   EventDef,
   JCard,
   JourneyData,
@@ -21,6 +22,7 @@ export interface JourneyRawData {
   templates: TemplateDeck[];
   bundles: BundlesFile;
   tags: Record<string, string[]>;
+  env: EnvFile;
 }
 
 export function buildJourneyData(raw: JourneyRawData, catalogCards: readonly JCard[]): JourneyData {
@@ -30,6 +32,7 @@ export function buildJourneyData(raw: JourneyRawData, catalogCards: readonly JCa
     ...raw,
     cards,
     mods: new Map(raw.modifiers.modifiers.map((m) => [m.id, m])),
+    envDefs: new Map(raw.env.defs.map((d) => [d.id, d])),
   };
 }
 

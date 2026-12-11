@@ -1,6 +1,5 @@
 {
- "player_lp_start": 8000,
- "player_lp_max": 16000,
+ "player_lp_start": 4000,
  "enemy_lp": {
   "base": 2000,
   "per_floor": 600,
@@ -9,6 +8,11 @@
   "max": 32000
  },
  "copies_per_pick": 2,
+ "copies_early": {
+  "to_floor": 8,
+  "copies": 3
+ },
+ "copies_owned": 1,
  "reward_choices": 3,
  "reward_slots": {
   "top_similar": 2,
@@ -43,15 +47,24 @@
    "S": 0
   }
  },
+ "tier_rates_late": {
+  "from_floor": 13,
+  "fight": {
+   "C": 57,
+   "B": 35,
+   "A": 5,
+   "S": 3
+  }
+ },
  "gold": {
-  "start": 50,
+  "start": 100,
   "fight": [
-   50,
-   70
+   60,
+   80
   ],
   "elite": [
-   110,
-   140
+   150,
+   180
   ],
   "boss": [
    0,
@@ -72,8 +85,26 @@
   },
   "remove_card": 75,
   "heal": {
-   "lp": 2000,
+   "pct": 25,
    "price": 60
+  },
+  "lp": {
+   "amounts": [
+    {
+     "to_floor": 8,
+     "lp": 2000
+    },
+    {
+     "to_floor": 16,
+     "lp": 2500
+    },
+    {
+     "to_floor": 24,
+     "lp": 3000
+    }
+   ],
+   "price": 80,
+   "price_step": 40
   },
   "cards_offered": 5,
   "sells_tier_s": false
@@ -84,8 +115,15 @@
   "ritual_price": 170
  },
  "rest": {
-  "heal_lp": 3000,
+  "heal_pct": 40,
   "or_add_mod": true
+ },
+ "elite_bonus": {
+  "floors": [
+   8,
+   16
+  ],
+  "lp": 2000
  },
  "mod_offers": {
   "count": 3,

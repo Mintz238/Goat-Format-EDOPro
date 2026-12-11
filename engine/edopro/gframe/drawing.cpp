@@ -922,7 +922,86 @@ void Game::DrawGUI() {
 	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel && wInfos && wInfos->isVisible() && wInfos->getActiveTab() == 0 && cardInfoBg) {
 		const auto cardRect = cardInfoBg->getAbsolutePosition();
 		const bool isVi = CampaignMode::GetLanguage() == "vi";
-		if(showingcard == 0) {
+		const auto& ruleCfg = CampaignMode::Config();
+		if(showingcard == 0 && CampaignMode::IsJourneyMode() && textFont
+			&& (!ruleCfg.player_rule_cards.empty() || !ruleCfg.bot_rule_cards.empty())) {
+			// Goat Pro Journey: while no card is selected the panel lists both sides' environment buffs.
+			driver->draw2DRectangle(cardRect, irr::video::SColor(0xf41d1711), irr::video::SColor(0xf41d1711), irr::video::SColor(0xf80c0907), irr::video::SColor(0xf80c0907));
+			driver->draw2DRectangleOutline(cardRect, irr::video::SColor(0xffa67e30));
+			const int left = cardRect.UpperLeftCorner.X + Scale(10);
+			const int right = cardRect.LowerRightCorner.X - Scale(10);
+			const irr::core::recti view(cardRect.UpperLeftCorner.X, cardRect.UpperLeftCorner.Y + Scale(6),
+				cardRect.LowerRightCorner.X, cardRect.LowerRightCorner.Y - Scale(6));
+			const int lineH = static_cast<int>(textFont->getDimensionustring(L"Ag").Height) + Scale(1);
+			// laid out twice: once to measure, once to draw at the scroll position
+			bool drawing = false;
+			int y = 0;
+			auto put = [&](const std::wstring& text, irr::video::SColor color, int indent) {
+				if(text.empty())
+					return;
+				if(drawing && y + lineH > view.UpperLeftCorner.Y && y < view.LowerRightCorner.Y) {
+					const irr::core::recti rc(left + indent, y, right, y + lineH);
+					textFont->drawustring(text, rc, color, false, true, &view);
+				}
+				y += lineH;
+			};
+			auto wrap = [&](const std::wstring& text, irr::video::SColor color, int indent) {
+				std::wstring current;
+				for(size_t pos = 0; pos < text.size();) {
+					size_t end = text.find(L' ', pos);
+					if(end == std::wstring::npos)
+						end = text.size();
+					const auto word = text.substr(pos, end - pos);
+					const auto next = current.empty() ? word : current + L" " + word;
+					if(!current.empty() && static_cast<int>(textFont->getDimensionustring(next.c_str()).Width) > right - left - indent) {
+						put(current, color, indent);
+						current = word;
+					} else
+						current = next;
+					pos = end + 1;
+				}
+				put(current, color, indent);
+			};
+			auto section = [&](const wchar_t* title, irr::video::SColor titleColor, const std::vector<uint32_t>& codes) {
+				if(codes.empty())
+					return;
+				put(title, titleColor, 0);
+				for(const auto code : codes) {
+					std::wstring name{ gDataManager->GetName(code) };
+					std::wstring desc{ gDataManager->GetText(code) };
+					// the text starts with U+E000 + rarity tier (0..3), like modifier lines
+					irr::video::SColor color(0xffd2e0f0);
+					if(!desc.empty() && desc[0] >= 0xE000 && desc[0] <= 0xE003) {
+						static const irr::u32 tiers[4] = { 0xffd2e0f0, 0xff5cb8ff, 0xffd082ff, 0xffffe066 };
+						color = irr::video::SColor(tiers[desc[0] - 0xE000]);
+						desc.erase(0, 1);
+					}
+					wrap(name, color, Scale(4));
+					wrap(desc, irr::video::SColor(0xffd4c4a8), Scale(14));
+				}
+				y += Scale(6);
+			};
+			auto layout = [&] {
+				section(isVi ? L"MÔI TRƯỜNG CỦA BẠN" : L"YOUR ENVIRONMENT", irr::video::SColor(0xff7ee08a), ruleCfg.player_rule_cards);
+				section(isVi ? L"MÔI TRƯỜNG CỦA ĐỊCH" : L"ENEMY ENVIRONMENT", irr::video::SColor(0xffff8a8a), ruleCfg.bot_rule_cards);
+			};
+			const int top = cardRect.UpperLeftCorner.Y + Scale(8);
+			y = top;
+			layout();
+			// longer than the panel: scroll down slowly, resting at both ends
+			const int over = y - Scale(6) - view.LowerRightCorner.Y;
+			int offset = 0;
+			if(over > 0) {
+				const uint32_t holdMs = 3000;
+				const uint32_t moveMs = std::max<uint32_t>(1, static_cast<uint32_t>(over) * 1000u / std::max(1, Scale(30)));
+				const uint32_t t = device->getTimer()->getTime() % (moveMs + holdMs * 2);
+				if(t > holdMs)
+					offset = t >= holdMs + moveMs ? over : static_cast<int>(static_cast<uint64_t>(over) * (t - holdMs) / moveMs);
+			}
+			drawing = true;
+			y = top - offset;
+			layout();
+		} else if(showingcard == 0) {
 			// Idle Stone Tablet when no card is selected (replaces plain black void)
 			driver->draw2DRectangle(cardRect, irr::video::SColor(0xec1d1711), irr::video::SColor(0xec1d1711), irr::video::SColor(0xf40c0907), irr::video::SColor(0xf40c0907));
 			driver->draw2DRectangleOutline(cardRect, irr::video::SColor(0xffa67e30));

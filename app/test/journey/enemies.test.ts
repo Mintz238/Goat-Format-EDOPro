@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData, SEEDS } from './helper.ts';
 import { makeRng } from '../../src/journey/rng.ts';
-import { enemyLp, planEnemy, deckKeyFor, enemyDef } from '../../src/journey/enemies.ts';
+import { buffedLp, enemyLp, planEnemy, deckKeyFor, enemyDef } from '../../src/journey/enemies.ts';
 import { isDebuff, modTier, tierRank } from '../../src/journey/cards.ts';
 
 const d = loadData();
@@ -61,7 +61,7 @@ test('Elite and Boss get the configured number of modded cards, buffs only', () 
         assert.ok(same.every((x) => JSON.stringify(x.mods) === JSON.stringify(c.mods)));
         assert.ok(!c.mods.some((m) => isDebuff(d, m)));
       }
-      assert.equal(plan.lp, enemyLp(d, kind, plan.floor));
+      assert.equal(plan.lp, buffedLp(d, kind, plan.floor, plan.env));
     }
   }
 });

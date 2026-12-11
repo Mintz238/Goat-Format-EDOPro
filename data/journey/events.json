@@ -28,10 +28,10 @@
   "text_en": "A voice whispers: 'Pay with your life, receive power.'",
   "choices": [
    {
-    "vi": "Mất 1500 LP: chọn 1 trong 3 lá hạng A.",
-    "en": "Lose 1500 LP: choose 1 of 3 tier-A cards.",
+    "vi": "Mất 15% LP tối đa: chọn 1 trong 3 lá hạng A.",
+    "en": "Lose 15% of max LP: choose 1 of 3 tier-A cards.",
     "effect": {
-     "lose_lp": 1500,
+     "lose_pct": 15,
      "reward_tier": "A"
     }
    },
@@ -72,10 +72,10 @@
   "text_en": "The clear spring water glows softly.",
   "choices": [
    {
-    "vi": "Uống: hồi 2000 LP.",
-    "en": "Drink: gain 2000 LP.",
+    "vi": "Uống: hồi 25% LP tối đa.",
+    "en": "Drink: gain 25% of max LP.",
     "effect": {
-     "heal_lp": 2000
+     "heal_pct": 25
     }
    },
    {
@@ -126,10 +126,10 @@
     }
    },
    {
-    "vi": "Để yên: hồi 1000 LP.",
-    "en": "Let it rest: gain 1000 LP.",
+    "vi": "Để yên: hồi 12% LP tối đa.",
+    "en": "Let it rest: gain 12% of max LP.",
     "effect": {
-     "heal_lp": 1000
+     "heal_pct": 12
     }
    }
   ]
@@ -215,11 +215,11 @@
   "text_en": "The ghost of a legendary duelist offers its wisdom.",
   "choices": [
    {
-    "vi": "Mất 800 LP: thêm 1 modify (chọn 1 trong 3).",
-    "en": "Lose 800 LP: add a modifier (choose 1 of 3).",
+    "vi": "Mất 8% LP tối đa: thêm 1 modify (chọn 1 trong 3).",
+    "en": "Lose 8% of max LP: add a modifier (choose 1 of 3).",
     "effect": {
      "add_mod_choose": 1,
-     "lose_lp": 800
+     "lose_pct": 8
     }
    },
    {

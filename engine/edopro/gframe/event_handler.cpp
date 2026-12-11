@@ -1680,6 +1680,9 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				hovered_card = mcard;
 			}
 			if(mplayer != hovered_player) {
+				// Goat Pro Journey: touching a player's LP puts the environment list back in the card panel.
+				if(mplayer < 2 && CampaignMode::IsJourneyMode())
+					mainGame->ClearCardInfo(0);
 				if(mplayer < 2) {
 					std::wstring player_name;
 					auto& self = mainGame->dInfo.isTeam1 ? mainGame->dInfo.selfnames : mainGame->dInfo.opponames;

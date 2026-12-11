@@ -81,6 +81,10 @@ bool CampaignMode::InitFromCli(const args_t& args) {
 		g_cfg.extra_script_dir = Utils::ToPathString(j.value("extra_script_dir", ""));
 		if(!g_cfg.extra_script_dir.empty() && g_cfg.extra_script_dir.back() != EPRO_TEXT('/'))
 			g_cfg.extra_script_dir.push_back(EPRO_TEXT('/'));
+		g_cfg.player_rule_cards = j.value("player_rule_cards", std::vector<uint32_t>{});
+		g_cfg.bot_rule_cards = j.value("bot_rule_cards", std::vector<uint32_t>{});
+		g_cfg.player_hand_bonus = j.value("player_hand_bonus", 0);
+		g_cfg.bot_hand_bonus = j.value("bot_hand_bonus", 0);
 		g_cfg.debug_bridge = j.value("debug_bridge", false);
 		g_cfg.debug_bridge_port = static_cast<uint16_t>(j.value("debug_bridge_port", 17990));
 		g_cfg.debug_dir = j.value("debug_dir", "");

@@ -4,6 +4,7 @@
 
 import type {
   EnemyPlan,
+  EnvInst,
   EventEffect,
   EventOutcome,
   FightKind,
@@ -14,6 +15,7 @@ import type {
   Lang,
   MapNode,
   ModOffer,
+  RewardSource,
   RunCard,
   RunScreen,
   Tier,
@@ -23,8 +25,10 @@ import { makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
 import { canAddMod, cardOf, cardView, cloneCard, isExtraDeck, modOffers, duelModLine, modValue, rollDebuff, variantKey } from './cards.ts';
 import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
-import { planEnemy, enemyDef } from './enemies.ts';
+import { assignFoes, planEnemy, enemyDef, refreshFoes } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
+import { harmIds, handBonus, poolIds, ratesOn, rollEnvs, rollEnvTier, ruleCards } from './env.ts';
+import { ruleId } from './cards.ts';
 
 export const VARIANT_BASE = 1_900_000_000;
 /** The engine needs at least one Main Deck card. */
@@ -53,8 +57,18 @@ function expect<T extends RunScreen['type']>(run: JourneyRun, type: T): Extract<
   return run.screen as Extract<RunScreen, { type: T }>;
 }
 
-function heal(data: JourneyData, run: JourneyRun, amount: number) {
-  run.lp = Math.min(data.economy.player_lp_max, run.lp + amount);
+function heal(run: JourneyRun, amount: number) {
+  run.lp = Math.min(run.maxLp, run.lp + amount);
+}
+
+/** `pct` percent of the run's max LP. */
+export function lpShare(run: JourneyRun, pct: number): number {
+  return Math.floor((run.maxLp * pct) / 100);
+}
+
+function raiseMaxLp(run: JourneyRun, amount: number) {
+  run.maxLp += amount;
+  run.lp += amount;
 }
 
 function mainCount(data: JourneyData, deck: RunCard[]): number {
@@ -96,6 +110,8 @@ function endRun(run: JourneyRun, won: boolean, now: string) {
 export function newRun(data: JourneyData, seed: number, now = new Date().toISOString()): JourneyRun {
   const rng = makeRng(seed);
   const map = generateMap(data.economy, rng);
+  assignFoes(data, map, rng);
+  const slots = rollEnvs(poolIds(data), 3, data.env.rates.start, rng).map((env) => ({ env, rerolled: false }));
   return {
     version: RUN_VERSION,
     seed,
@@ -105,12 +121,15 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
     at: null,
     path: [],
     lp: data.economy.player_lp_start,
+    maxLp: data.economy.player_lp_start,
+    lpBought: 0,
+    env: [],
     gold: data.economy.gold.start,
     deck: [...data.starter.main, ...data.starter.extra].map((base) => ({ base, mods: [] })),
     picks: 0,
     usedEnemies: [],
     usedEvents: [],
-    screen: { type: 'map' },
+    screen: { type: 'start_env', slots },
     pendingDuel: false,
     stats: {
       fightsWon: 0,
@@ -124,6 +143,26 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
       modsAdded: 0,
     },
   };
+}
+
+/** Rolls one of the starting buffs again; each of the three can be rolled again once. */
+export function startReroll(src: JourneyRun, data: JourneyData, slot: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'start_env');
+  const cur = s.slots[slot] ?? fail(`no slot ${slot}`);
+  if (cur.rerolled) fail('this buff was already rolled again');
+  const taken = new Set(s.slots.map((x) => x.env.id));
+  const [env] = withRng(run, (rng) => rollEnvs(poolIds(data).filter((id) => !taken.has(id)), 1, data.env.rates.start, rng));
+  s.slots[slot] = { env, rerolled: true };
+  return run;
+}
+
+export function startPick(src: JourneyRun, slot: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'start_env');
+  run.env.push((s.slots[slot] ?? fail(`no slot ${slot}`)).env);
+  run.screen = { type: 'map' };
+  return run;
 }
 
 /** A saved run of an older version cannot be continued: it is dropped (not counted in the records). */
@@ -148,8 +187,9 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
       case 'fight':
       case 'elite':
       case 'boss': {
-        const enemy = planEnemy(data, node.kind, node.floor, run.usedEnemies, rng);
+        const enemy = planEnemy(data, node.kind, node.floor, run.usedEnemies, rng, node.foe);
         run.usedEnemies.push(enemy.enemyId);
+        refreshFoes(data, run.map, node.floor, run.usedEnemies, rng);
         run.screen = { type: 'duel', nodeId: node.id, enemy };
         break;
       }
@@ -158,13 +198,18 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
         break;
       case 'shop': {
         const cards = shopStock(data, run.deck, run.picks, rng);
-        run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers: rollModOffers(data, run.deck, rng), modUsed: false };
+        const modOffers = rollModOffers(data, run.deck, rng);
+        run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers, modUsed: false, envOffer: shopEnvOffer(data, node.floor, rng), lpUsed: false };
         break;
       }
       case 'fusion_shop':
         run.screen = { type: 'fusion_shop', nodeId: node.id, bundles: bundleStock(data, rng) };
         break;
       case 'event': {
+        if (rng.next() < data.env.altar.share_of_events) {
+          run.screen = { type: 'altar', nodeId: node.id, curse: rollCurse(data, node.floor, rng) };
+          break;
+        }
         const fresh = data.events.filter((e) => !run.usedEvents.includes(e.id));
         const ev = rng.pick(fresh.length ? fresh : data.events);
         run.usedEvents.push(ev.id);
@@ -183,9 +228,93 @@ export function leaveNode(src: JourneyRun): JourneyRun {
   if (t === 'event') {
     const s = expect(run, 'event');
     if (s.pick) fail('the event is waiting for a card choice');
-  } else if (t !== 'rest' && t !== 'shop' && t !== 'fusion_shop') {
+  } else if (t !== 'rest' && t !== 'shop' && t !== 'fusion_shop' && t !== 'altar') {
     fail(`cannot leave screen ${t}`);
   }
+  run.screen = { type: 'map' };
+  return run;
+}
+
+// ---------------------------------------------------------------- environment buffs
+
+const floorOf = (run: JourneyRun, nodeId: string) => findNode(run.map, nodeId)?.floor ?? 1;
+
+function shopEnvOffer(data: JourneyData, floor: number, rng: Rng) {
+  if (rng.next() >= data.env.shop.chance) return null;
+  const [env] = rollEnvs(poolIds(data), 1, ratesOn(data.env.rates.reward, floor), rng);
+  return { env, price: data.env.shop.price[env.tier], sold: false };
+}
+
+/** The altar's curse: a high buff together with a harmful one a tier lower. */
+function rollCurse(data: JourneyData, floor: number, rng: Rng): { buff: EnvInst; harm: EnvInst } {
+  const tier = rollEnvTier(ratesOn(data.env.rates.reward, floor), rng, data.env.altar.curse_min_tier);
+  return {
+    buff: { id: rng.pick(poolIds(data)), tier },
+    harm: { id: rng.pick(harmIds(data)), tier: Math.max(0, tier - 1) },
+  };
+}
+
+/** "Choose 1 of 3" buffs of at least `minTier`. */
+function envPick(data: JourneyData, run: JourneyRun, rng: Rng, nodeId: string, source: 'elite' | 'altar', minTier: number): RunScreen {
+  const rates = ratesOn(data.env.rates.reward, floorOf(run, nodeId));
+  return { type: 'env_pick', nodeId, source, offers: rollEnvs(poolIds(data), data.env.altar.choices, rates, rng, minTier) };
+}
+
+/** Take buff `index` of an "choose 1 of 3" screen, or none (null). */
+export function pickEnv(src: JourneyRun, index: number | null): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'env_pick');
+  if (index !== null) run.env.push(s.offers[index] ?? fail(`no buff ${index}`));
+  run.screen = { type: 'map' };
+  return run;
+}
+
+// ---------------------------------------------------------------- altar
+
+/** LP the altar takes: a share of the current LP (never the last point). */
+export function altarLpCost(run: JourneyRun, data: JourneyData): number {
+  return Math.min(run.lp - 1, Math.floor((run.lp * data.env.altar.lp_cost_percent) / 100));
+}
+
+export function altarSacrificeLp(src: JourneyRun, data: JourneyData): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'altar');
+  run.lp -= altarLpCost(run, data);
+  run.screen = withRng(run, (rng) => envPick(data, run, rng, s.nodeId, 'altar', data.env.altar.sacrifice_min_tier));
+  return run;
+}
+
+/** Give up cards for a buff: `cards` are deck indices, either cards_cost of them or one modified card. */
+export function altarSacrificeCards(src: JourneyRun, data: JourneyData, cards: number[]): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'altar');
+  const unique = new Set(cards).size === cards.length;
+  const oneModded = cards.length === 1 && (run.deck[cards[0]]?.mods.length ?? 0) > 0;
+  if (!unique || !(oneModded || cards.length === data.env.altar.cards_cost)) {
+    fail(`give ${data.env.altar.cards_cost} cards or 1 modified card`);
+  }
+  removeCards(data, run, cards);
+  run.screen = withRng(run, (rng) => envPick(data, run, rng, s.nodeId, 'altar', data.env.altar.sacrifice_min_tier));
+  return run;
+}
+
+/** A duel against an elite with one more buff; winning gives a high buff, losing ends the run. */
+export function altarChallenge(src: JourneyRun, data: JourneyData): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'altar');
+  withRng(run, (rng) => {
+    const enemy = planEnemy(data, 'elite', floorOf(run, s.nodeId), run.usedEnemies, rng, undefined, data.env.enemy_extra.elite + 1);
+    run.usedEnemies.push(enemy.enemyId);
+    refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng);
+    run.screen = { type: 'duel', nodeId: s.nodeId, enemy, challenge: true };
+  });
+  return run;
+}
+
+export function altarCurse(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'altar');
+  run.env.push(s.curse.buff, s.curse.harm);
   run.screen = { type: 'map' };
   return run;
 }
@@ -242,6 +371,8 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
   };
   const player = split(run.deck);
   const bot = split([...enemy.main, ...enemy.extra]);
+  const playerRules = ruleCards(data, run.env, 'player', opts.language);
+  const botRules = ruleCards(data, enemy.env, 'enemy', opts.language, playerRules.length);
   const def = enemyDef(data, enemy.enemyId);
   const progress = Math.max(0, Math.min(1, (enemy.floor - 1) / Math.max(1, lastFloor(run.map) - 1)));
   const autoDifficulty =
@@ -267,7 +398,11 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     botDeckIds: bot,
     playerLp: run.lp,
     botLp: enemy.lp,
-    playerLpCap: data.economy.player_lp_max,
+    playerLpCap: run.maxLp,
+    playerRules,
+    botRules,
+    playerHandBonus: handBonus(data, run.env),
+    botHandBonus: handBonus(data, enemy.env),
   };
 }
 
@@ -341,7 +476,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     endRun(run, false, now);
     return run;
   }
-  run.lp = Math.max(1, Math.min(data.economy.player_lp_max, result.player_lp));
+  run.lp = Math.max(1, Math.min(run.maxLp, result.player_lp));
   const kind: FightKind = s.enemy.kind;
   if (kind === 'fight') run.stats.fightsWon++;
   else if (kind === 'elite') run.stats.elitesWon++;
@@ -355,19 +490,37 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
       endRun(run, true, now);
       return;
     }
-    run.screen = { type: 'reward', nodeId: s.nodeId, source: kind, offers: rewardOffers(data, run.deck, run.picks, kind, rng) };
+    if (kind === 'elite') {
+      const bonus = data.economy.elite_bonus;
+      if (!s.challenge && bonus.floors.includes(s.enemy.floor)) raiseMaxLp(run, bonus.lp);
+      // elites give a buff instead of a card
+      run.screen = envPick(data, run, rng, s.nodeId, s.challenge ? 'altar' : 'elite', s.challenge ? data.env.altar.challenge_min_tier : 0);
+      return;
+    }
+    const offers = rewardOffers(data, run.deck, run.picks, kind, rng, undefined, s.enemy.floor);
+    run.screen = { type: 'reward', nodeId: s.nodeId, source: kind, offers };
   });
   return run;
 }
 
 // ---------------------------------------------------------------- rewards
 
-/** Take reward `index`: copies_per_pick copies go into the deck. */
+/** Copies the player gets for picking `card` as a fight reward, an event reward or in a shop. */
+export function pickCopies(run: JourneyRun, data: JourneyData, card: RunCard, source: RewardSource | 'shop'): number {
+  const eco = data.economy;
+  if (source === 'event') return eco.copies_per_pick;
+  const id = ruleId(data, card.base);
+  if (run.deck.some((c) => ruleId(data, c.base) === id)) return eco.copies_owned;
+  if (source !== 'shop' && currentFloor(run) <= eco.copies_early.to_floor) return eco.copies_early.copies;
+  return eco.copies_per_pick;
+}
+
+/** Take reward `index`: pickCopies copies go into the deck. */
 export function takeReward(src: JourneyRun, data: JourneyData, index: number): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'reward');
   const offer = s.offers[index] ?? fail(`no reward ${index}`);
-  addCards(run, Array.from({ length: data.economy.copies_per_pick }, () => offer.card));
+  addCards(run, Array.from({ length: pickCopies(run, data, offer.card, s.source) }, () => offer.card));
   run.picks++;
   run.screen = { type: 'map' };
   return run;
@@ -406,7 +559,7 @@ function applyModOffer(run: JourneyRun, offer: ModOffer): RunCard {
 export function restHeal(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
   expect(run, 'rest');
-  heal(data, run, data.economy.rest.heal_lp);
+  heal(run, lpShare(run, data.economy.rest.heal_pct));
   run.screen = { type: 'map' };
   return run;
 }
@@ -430,7 +583,7 @@ export function shopBuyCard(src: JourneyRun, data: JourneyData, index: number): 
   if (run.gold < offer.price) fail('not enough gold');
   run.gold -= offer.price;
   offer.sold = true;
-  addCards(run, Array.from({ length: data.economy.copies_per_pick }, () => offer.card));
+  addCards(run, Array.from({ length: pickCopies(run, data, offer.card, 'shop') }, () => offer.card));
   run.picks++;
   return run;
 }
@@ -468,11 +621,44 @@ export function shopRemoveCard(src: JourneyRun, data: JourneyData, cardIndex: nu
 export function shopHeal(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
   expect(run, 'shop');
-  const { lp, price } = data.economy.shop.heal;
+  const { pct, price } = data.economy.shop.heal;
   if (run.gold < price) fail('not enough gold');
-  if (run.lp >= data.economy.player_lp_max) fail('LP already at the maximum');
+  if (run.lp >= run.maxLp) fail('LP already at the maximum');
   run.gold -= price;
-  heal(data, run, lp);
+  heal(run, lpShare(run, pct));
+  return run;
+}
+
+/** Max LP for sale in the shop on this floor, and its price now. */
+export function lpOffer(run: JourneyRun, data: JourneyData): { lp: number; price: number } {
+  const spec = data.economy.shop.lp;
+  const floor = currentFloor(run);
+  const amount = spec.amounts.find((a) => floor <= a.to_floor) ?? spec.amounts[spec.amounts.length - 1];
+  return { lp: amount.lp, price: spec.price + spec.price_step * run.lpBought };
+}
+
+export function shopBuyLp(src: JourneyRun, data: JourneyData): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'shop');
+  if (s.lpUsed) fail('max LP was already bought in this shop');
+  const { lp, price } = lpOffer(run, data);
+  if (run.gold < price) fail('not enough gold');
+  run.gold -= price;
+  raiseMaxLp(run, lp);
+  run.lpBought++;
+  s.lpUsed = true;
+  return run;
+}
+
+export function shopBuyEnv(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'shop');
+  const offer = s.envOffer ?? fail('this shop sells no buff');
+  if (offer.sold) fail('already sold');
+  if (run.gold < offer.price) fail('not enough gold');
+  run.gold -= offer.price;
+  offer.sold = true;
+  run.env.push(offer.env);
   return run;
 }
 
@@ -492,7 +678,7 @@ export function buyBundle(src: JourneyRun, data: JourneyData, index: number): Jo
 
 /** Why a choice cannot be taken now, or null when it can. */
 export function eventChoiceBlocked(run: JourneyRun, data: JourneyData, effect: EventEffect): string | null {
-  if (effect.lose_lp && run.lp <= effect.lose_lp) return 'lp';
+  if (effect.lose_pct && run.lp <= lpShare(run, effect.lose_pct)) return 'lp';
   if (effect.coin && run.gold < effect.coin.cost_gold) return 'gold';
   if (effect.remove_card && mainCount(data, run.deck) - effect.remove_card < MIN_MAIN_DECK) return 'deck';
   if ((effect.add_mod_choose || effect.add_mod_random) && !run.deck.some((c) => canAddMod(data, c))) return 'mod';
@@ -515,8 +701,8 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
   const lp0 = run.lp;
   const gold0 = run.gold;
 
-  if (effect.lose_lp) run.lp = Math.max(1, run.lp - effect.lose_lp);
-  if (effect.heal_lp) heal(data, run, effect.heal_lp);
+  if (effect.lose_pct) run.lp = Math.max(1, run.lp - lpShare(run, effect.lose_pct));
+  if (effect.heal_pct) heal(run, lpShare(run, effect.heal_pct));
   if (effect.gain_gold && !effect.remove_card) run.gold += effect.gain_gold;
   withRng(run, (rng) => {
     if (effect.coin) {

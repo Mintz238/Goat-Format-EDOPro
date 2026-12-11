@@ -20,6 +20,7 @@ export function loadData(): JourneyData {
     templates: read('journey/templates.json'),
     bundles: read('journey/fusion_bundles.json'),
     tags: read('journey/card_tags.json'),
+    env: read('journey/environments.json'),
   };
   cached = buildJourneyData(raw, read('catalog.json').cards);
   return cached;

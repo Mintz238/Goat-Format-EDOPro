@@ -3,7 +3,8 @@ import { CardEntry, CharacterDef, Language, ProfileData } from '../types';
 import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
-import type { JourneyData, JourneyRun, MapNode, ModOffer, NodeKind, RunCard, Tier } from '../journey/types';
+import { TIERS, type EnvInst, type JourneyData, type JourneyRun, type MapNode, type ModOffer, type NodeKind, type RunCard, type Tier } from '../journey/types';
+import { combineEnv, envDef, envText } from '../journey/env';
 import { cardView, groupDeck, hasDebuff, isDebuff, modifyLine, modTier, variantKey } from '../journey/cards';
 import * as R from '../journey/run';
 import { bundleCards } from '../journey/rewards';
@@ -16,7 +17,7 @@ const TX = {
   vi: {
     title: 'HÀNH TRÌNH',
     intro:
-      'Chế độ roguelike: bắt đầu với bộ bài 25 lá riêng, đi qua bản đồ nhiều nhánh, thắng trận để nhận lá bài cường hóa. Thua một trận là mất cả hành trình. LP mang qua các trận.',
+      'Chế độ roguelike: bắt đầu với bộ bài 25 lá riêng và một buff môi trường, đi qua bản đồ nhiều nhánh, thắng trận để nhận lá bài cường hóa. Mỗi đối thủ có môi trường riêng. Thua một trận là mất cả hành trình. LP mang qua các trận.',
     start: 'Bắt đầu hành trình',
     records: 'Kỷ lục',
     runs: 'Số lần đi',
@@ -96,11 +97,33 @@ const TX = {
     main: 'Bộ chính',
     extra: 'Bộ phụ',
     noMods: 'Chưa cường hóa',
+    startEnvTitle: 'Chọn buff môi trường khởi đầu',
+    startEnvHint: 'Mỗi ô được đổi một lần. Buff giữ suốt hành trình.',
+    reroll: '⟳ Đổi',
+    envPickTitle: 'Chọn 1 buff môi trường',
+    skip: 'Bỏ qua',
+    yourEnv: 'Môi trường của bạn',
+    foeEnv: 'Môi trường của đối thủ',
+    noEnv: 'Chưa có buff nào.',
+    envButton: 'Buff',
+    go: 'Đi tới',
+    maxLpUp: (n: number) => `+${n} LP tối đa`,
+    envForSale: 'Buff đang bán',
+    altarTitle: 'Bàn thờ',
+    altarText: 'Một bàn thờ cổ ban sức mạnh cho ai chịu trả giá.',
+    altarLp: (n: number) => `Hiến ${n} LP`,
+    altarCards: (n: number) => `Hiến ${n} lá, hoặc 1 lá có modify`,
+    altarPickCards: (n: number) => `Chọn ${n} lá, hoặc 1 lá có modify, để hiến`,
+    altarPickFrom: (tier: string) => `Chọn 1 trong 3 buff, từ bậc ${tier}`,
+    altarChallenge: 'Thử thách: đấu một Tinh anh mạnh hơn',
+    altarChallengeNote: 'thua là hết hành trình',
+    altarCurse: 'Nhận lời nguyền (cả hai)',
+    challengeTag: 'Thử thách',
   },
   en: {
     title: 'JOURNEY',
     intro:
-      'Roguelike mode: start with your own 25-card deck, travel a branching map and win duels to earn enhanced cards. Lose one duel and the whole journey ends. LP carries over between duels.',
+      'Roguelike mode: start with your own 25-card deck and one environment buff, travel a branching map and win duels to earn enhanced cards. Every opponent has an environment of their own. Lose one duel and the whole journey ends. LP carries over between duels.',
     start: 'Start a journey',
     records: 'Records',
     runs: 'Runs',
@@ -180,6 +203,28 @@ const TX = {
     main: 'Main Deck',
     extra: 'Extra Deck',
     noMods: 'Not enhanced',
+    startEnvTitle: 'Choose a starting environment buff',
+    startEnvHint: 'Each slot can be rolled again once. The buff stays for the whole journey.',
+    reroll: '⟳ Reroll',
+    envPickTitle: 'Choose 1 environment buff',
+    skip: 'Skip',
+    yourEnv: 'Your environment',
+    foeEnv: "Opponent's environment",
+    noEnv: 'No buffs yet.',
+    envButton: 'Buffs',
+    go: 'Go there',
+    maxLpUp: (n: number) => `+${n} max LP`,
+    envForSale: 'Buff for sale',
+    altarTitle: 'Altar',
+    altarText: 'An old altar grants power to whoever pays its price.',
+    altarLp: (n: number) => `Offer ${n} LP`,
+    altarCards: (n: number) => `Offer ${n} cards, or 1 modified card`,
+    altarPickCards: (n: number) => `Choose ${n} cards, or 1 modified card, to offer`,
+    altarPickFrom: (tier: string) => `Choose 1 of 3 buffs, ${tier} or better`,
+    altarChallenge: 'Challenge: duel a stronger Elite',
+    altarChallengeNote: 'losing ends the journey',
+    altarCurse: 'Accept the curse (both)',
+    challengeTag: 'Challenge',
   },
 };
 
@@ -347,11 +392,75 @@ const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; 
   </div>
 );
 
+// ---------------------------------------------------------------- environment buffs
+
+const envColor = (tier: number) => TIER_COLOR[TIERS[tier]];
+
+/** One buff: name in its tier colour, tier word and effect worded for its owner. Harmful ones are marked. */
+const EnvCard: React.FC<{
+  data: JourneyData;
+  env: { id: string; value: number; tier: number; count?: number };
+  owner: 'player' | 'enemy';
+  lang: Language;
+  children?: React.ReactNode;
+}> = ({ data, env, owner, lang, children }) => {
+  const harm = envDef(data, env.id).kind === 'harm';
+  const { name, text } = envText(data, env, owner, lang);
+  return (
+    <div
+      className="stone-panel"
+      data-env={env.id}
+      style={{ border: `2px solid ${envColor(env.tier)}`, padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}
+    >
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
+        <span style={{ fontSize: 12.5, fontWeight: 900, color: envColor(env.tier) }}>
+          {harm ? '☠ ' : ''}
+          {name}
+          {env.count && env.count > 1 ? ` ×${env.count}` : ''}
+        </span>
+        <span style={{ fontSize: 9.5, color: '#c9b79a', whiteSpace: 'nowrap' }}>{data.env.tiers[env.tier][lang]}</span>
+      </div>
+      <div style={{ fontSize: 11, lineHeight: 1.35, color: harm ? DEBUFF_TEXT : '#e8dcc6' }}>{text}</div>
+      {children}
+    </div>
+  );
+};
+
+/** One owned or offered buff, before any combining. */
+const instView = (data: JourneyData, e: EnvInst) => ({ id: e.id, tier: e.tier, value: envDef(data, e.id).values[e.tier] });
+
+/** A side's buffs, duplicates combined. */
+const EnvList: React.FC<{ data: JourneyData; list: EnvInst[]; owner: 'player' | 'enemy'; lang: Language; title: string; empty: string }> = ({
+  data,
+  list,
+  owner,
+  lang,
+  title,
+  empty,
+}) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 5, width: '100%' }}>
+    <div style={{ fontSize: 11.5, fontWeight: 800, color: owner === 'player' ? '#7ee08a' : '#ff8a8a' }}>{title}</div>
+    {list.length === 0 && <div style={{ fontSize: 11, color: '#c9b79a' }}>{empty}</div>}
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 6 }}>
+      {combineEnv(data, list).map((c) => (
+        <EnvCard key={c.id} data={data} env={c} owner={owner} lang={lang} />
+      ))}
+    </div>
+  </div>
+);
+
+/** Cards side by side, for "choose one" screens. */
+const ChoiceRow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'stretch', width: '100%', maxWidth: 780 }}>{children}</div>
+);
+
 // ---------------------------------------------------------------- deck picker / mod offers
 
 interface PickRequest {
   count: number;
   title: string;
+  /** when the selection may be confirmed (default: exactly `count` cards) */
+  ready?: (indices: number[]) => boolean;
   onConfirm: (indices: number[]) => void;
 }
 
@@ -561,7 +670,7 @@ const OfferModal: React.FC<{
 
 // ---------------------------------------------------------------- map
 
-const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => void }> = ({ run, t, onEnter }) => {
+const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => void; onPreview: (node: MapNode) => void }> = ({ run, t, onEnter, onPreview }) => {
   const floors = run.map.length;
   const scrollRef = useRef<HTMLDivElement>(null);
   const pos = (n: MapNode) => {
@@ -619,10 +728,12 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
           <button
             key={n.id}
             data-node={n.id}
-            disabled={!can}
+            disabled={!can && !n.foe}
             onClick={() => {
               audio.playSfx('click');
-              onEnter(n.id);
+              // a duel node shows who waits there first
+              if (n.foe) onPreview(n);
+              else onEnter(n.id);
             }}
             title={t.kinds[n.kind]}
             style={{
@@ -636,7 +747,7 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              cursor: can ? 'pointer' : 'default',
+              cursor: can || n.foe ? 'pointer' : 'default',
               border: `2px solid ${here ? '#ffffff' : done ? '#ffd86b' : can ? '#9ed6ff' : '#5b4628'}`,
               background: done
                 ? 'radial-gradient(circle, #6b4c14 0%, #2a1c07 100%)'
@@ -687,6 +798,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   const [sel, setSel] = useState(0);
   /** card shown in the left column of the deck and picker dialogs */
   const [deckFocus, setDeckFocus] = useState<RunCard | null>(null);
+  const [preview, setPreview] = useState<MapNode | null>(null);
+  const [showEnv, setShowEnv] = useState(false);
 
   const act = (fn: () => JourneyRun | null, sfx: Parameters<typeof audio.playSfx>[0] = 'confirm') => {
     try {
@@ -720,6 +833,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   useEffect(() => {
     setFocus(null);
     setSel(0);
+    setPreview(null);
   }, [screenKey]);
 
   const focusEntry = useMemo(() => (focus ? moddedEntry(data, idx, focus) : null), [focus, data, idx]);
@@ -771,11 +885,118 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   // ---------------- screens
   let body: React.ReactNode = null;
 
-  if (s.type === 'map') {
+  if (s.type === 'start_env') {
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: 14, overflowY: 'auto' }}>
+        <div className="gold-title" style={{ fontSize: 16 }}>
+          {t.startEnvTitle}
+        </div>
+        <div style={{ fontSize: 11, color: '#d8c2a8' }}>{t.startEnvHint}</div>
+        <ChoiceRow>
+          {s.slots.map((slot, i) => (
+            <div key={i} style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ flex: 1, display: 'grid' }}>
+                <EnvCard data={data} env={instView(data, slot.env)} owner="player" lang={lang} />
+              </div>
+              <button className="btn-gold" data-journey={`start-env-${i}`} style={{ fontSize: 13 }} onClick={() => act(() => R.startPick(run, i))}>
+                {t.choose}
+              </button>
+              <button
+                className="btn-stone"
+                data-journey={`start-reroll-${i}`}
+                style={{ fontSize: 11 }}
+                disabled={slot.rerolled}
+                onClick={() => act(() => R.startReroll(run, data, i), 'click')}
+              >
+                {t.reroll}
+              </button>
+            </div>
+          ))}
+        </ChoiceRow>
+      </div>
+    );
+  } else if (s.type === 'env_pick') {
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 14, height: '100%' }}>
+        <div className="gold-title" style={{ fontSize: 16 }}>
+          {t.envPickTitle}
+        </div>
+        <ChoiceRow>
+          {s.offers.map((o, i) => (
+            <div key={i} style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ flex: 1, display: 'grid' }}>
+                <EnvCard data={data} env={instView(data, o)} owner="player" lang={lang} />
+              </div>
+              <button className="btn-gold" data-journey={`env-pick-${i}`} style={{ fontSize: 13 }} onClick={() => act(() => R.pickEnv(run, i))}>
+                {t.choose}
+              </button>
+            </div>
+          ))}
+        </ChoiceRow>
+        <button className="btn-stone" data-journey="env-skip" onClick={() => act(() => R.pickEnv(run, null), 'click')}>
+          {t.skip}
+        </button>
+      </div>
+    );
+  } else if (s.type === 'altar') {
+    const altar = data.env.altar;
+    const cost = R.altarLpCost(run, data);
+    const tierName = (tier: number) => data.env.tiers[tier][lang].toLowerCase();
+    const option: React.CSSProperties = { padding: '9px 12px', fontSize: 13, textAlign: 'left' };
+    const note: React.CSSProperties = { display: 'block', fontSize: 10.5, color: '#c9b79a', fontWeight: 400 };
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 14, overflowY: 'auto' }}>
+        <div className="gold-title" style={{ fontSize: 18 }}>
+          ⛩ {t.altarTitle}
+        </div>
+        <div style={{ fontSize: 12.5, color: '#e8dcc6', fontStyle: 'italic' }}>{t.altarText}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 'min(100%, 560px)' }}>
+          <button className="btn-stone" data-journey="altar-lp" style={option} disabled={cost <= 0} onClick={() => act(() => R.altarSacrificeLp(run, data))}>
+            {t.altarLp(cost)}
+            <span style={note}>{t.altarPickFrom(tierName(altar.sacrifice_min_tier))}</span>
+          </button>
+          <button
+            className="btn-stone"
+            data-journey="altar-cards"
+            style={option}
+            onClick={() =>
+              openPicker({
+                count: altar.cards_cost,
+                title: t.altarPickCards(altar.cards_cost),
+                ready: (ids) => ids.length === altar.cards_cost || (ids.length === 1 && run.deck[ids[0]].mods.length > 0),
+                onConfirm: (ids) => act(() => R.altarSacrificeCards(run, data, ids)),
+              })
+            }
+          >
+            {t.altarCards(altar.cards_cost)}
+            <span style={note}>{t.altarPickFrom(tierName(altar.sacrifice_min_tier))}</span>
+          </button>
+          <button className="btn-stone" data-journey="altar-challenge" style={option} onClick={() => act(() => R.altarChallenge(run, data))}>
+            {t.altarChallenge}
+            <span style={note}>
+              {t.altarPickFrom(tierName(altar.challenge_min_tier))}; {t.altarChallengeNote}
+            </span>
+          </button>
+          <div className="stone-panel" style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              <EnvCard data={data} env={instView(data, s.curse.buff)} owner="player" lang={lang} />
+              <EnvCard data={data} env={instView(data, s.curse.harm)} owner="player" lang={lang} />
+            </div>
+            <button className="btn-stone" data-journey="altar-curse" style={{ fontSize: 13 }} onClick={() => act(() => R.altarCurse(run))}>
+              {t.altarCurse}
+            </button>
+          </div>
+        </div>
+        <button className="btn-gold" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
+          {t.leave} →
+        </button>
+      </div>
+    );
+  } else if (s.type === 'map') {
     body = (
       <>
         <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center', marginTop: 4 }}>{t.chooseNode}</div>
-        <MapBoard run={run} t={t} onEnter={(id) => act(() => R.enterNode(run, data, id), 'click')} />
+        <MapBoard run={run} t={t} onEnter={(id) => act(() => R.enterNode(run, data, id), 'click')} onPreview={setPreview} />
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', fontSize: 10.5, color: '#c9b79a', paddingBottom: 4 }}>
           {(Object.keys(NODE_ICON) as NodeKind[]).map((k) => (
             <span key={k}>
@@ -792,7 +1013,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 14, overflowY: 'auto' }}>
         <span className={`pill ${s.enemy.kind === 'fight' ? 'pill-blue' : s.enemy.kind === 'elite' ? 'pill-red' : 'pill-gold'}`}>
-          {NODE_ICON[s.enemy.kind]} {t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
+          {NODE_ICON[s.enemy.kind]} {s.challenge ? t.challengeTag : t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <img
@@ -817,6 +1038,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         <button className="btn-gold" data-journey="duel" disabled={duelBusy} style={{ fontSize: 16, padding: '10px 40px' }} onClick={onStartDuel}>
           {t.enterDuel}
         </button>
+        <EnvList data={data} list={s.enemy.env} owner="enemy" lang={lang} title={t.foeEnv} empty={t.noEnv} />
+        <EnvList data={data} list={run.env} owner="player" lang={lang} title={t.yourEnv} empty={t.noEnv} />
         {modded.length > 0 && (
           <div className="stone-panel" style={{ padding: '8px 10px', width: '100%' }}>
             <div style={{ fontSize: 11.5, color: '#ffb0b0', fontWeight: 800, marginBottom: 6 }}>{t.moddedCards}</div>
@@ -840,7 +1063,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
             {cur && (
               <button className="btn-gold" data-journey="reward-take" style={{ fontSize: 12 }} onClick={() => act(() => R.takeReward(run, data, s.offers.indexOf(cur)))}>
-                {t.takeCard} ({t.copies(data.economy.copies_per_pick)})
+                {t.takeCard} ({t.copies(R.pickCopies(run, data, cur.card, s.source))})
               </button>
             )}
           </DetailPane>
@@ -888,10 +1111,10 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             className="btn-gold"
             data-journey="rest-heal"
             style={{ padding: '12px 22px', fontSize: 14 }}
-            disabled={run.lp >= data.economy.player_lp_max}
+            disabled={run.lp >= run.maxLp}
             onClick={() => act(() => R.restHeal(run, data))}
           >
-            ❤ {t.restHeal(data.economy.rest.heal_lp)}
+            ❤ {t.restHeal(R.lpShare(run, data.economy.rest.heal_pct))}
           </button>
           <button
             className="btn-gold"
@@ -907,6 +1130,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     );
   } else if (s.type === 'shop') {
     const cur = s.cards[sel] ?? s.cards[0];
+    const lpSale = R.lpOffer(run, data);
     const minModPrice = Math.min(...s.modOffers.map((o) => R.modOfferPrice(data, o)));
     body = (
       <Split
@@ -920,7 +1144,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 disabled={cur.sold || run.gold < cur.price}
                 onClick={() => act(() => R.shopBuyCard(run, data, s.cards.indexOf(cur)))}
               >
-                {cur.sold ? t.sold : `${t.buy} ${cur.price}💰 (${t.copies(data.economy.copies_per_pick)})`}
+                {cur.sold ? t.sold : `${t.buy} ${cur.price}💰 (${t.copies(R.pickCopies(run, data, cur.card, 'shop'))})`}
               </button>
             )}
           </DetailPane>
@@ -958,6 +1182,22 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             </div>
           ))}
         </div>
+        {s.envOffer && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--gold-bright)' }}>{t.envForSale}:</div>
+            <EnvCard data={data} env={instView(data, s.envOffer.env)} owner="player" lang={lang}>
+              <button
+                className="btn-gold"
+                data-journey="shop-env"
+                style={{ fontSize: 11.5, alignSelf: 'flex-start', padding: '4px 14px' }}
+                disabled={s.envOffer.sold || run.gold < s.envOffer.price}
+                onClick={() => act(() => R.shopBuyEnv(run))}
+              >
+                {s.envOffer.sold ? t.sold : `${t.buy} ${s.envOffer.price}💰`}
+              </button>
+            </EnvCard>
+          </div>
+        )}
         <div className="stone-panel" style={{ padding: '6px 8px', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--gold-bright)' }}>{t.services}:</span>
           <button
@@ -988,10 +1228,19 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             className="btn-stone"
             style={{ fontSize: 11, padding: '5px 8px' }}
             data-journey="shop-heal"
-            disabled={run.gold < heal.price || run.lp >= data.economy.player_lp_max}
+            disabled={run.gold < heal.price || run.lp >= run.maxLp}
             onClick={() => act(() => R.shopHeal(run, data))}
           >
-            ❤ {t.healLp(heal.lp)} ({heal.price}💰)
+            ❤ {t.healLp(R.lpShare(run, heal.pct))} ({heal.price}💰)
+          </button>
+          <button
+            className="btn-stone"
+            style={{ fontSize: 11, padding: '5px 8px' }}
+            data-journey="shop-lp"
+            disabled={s.lpUsed || run.gold < lpSale.price}
+            onClick={() => act(() => R.shopBuyLp(run, data))}
+          >
+            ⬆ {t.maxLpUp(lpSale.lp)} ({lpSale.price}💰, {t.oncePerVisit})
           </button>
           <div style={{ flex: 1 }} />
           <button className="btn-gold" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
@@ -1173,10 +1422,10 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0, minHeight: 0 }}>
         <div className="stone-panel" style={{ padding: '5px 9px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <span className="gold-title" style={{ fontSize: 13, ...nowrap }} title={t.title}>
-            🧭 {t.title}
+            🧭
           </span>
           <span className="pill pill-green" style={nowrap} data-journey-lp={run.lp}>
-            ❤ {run.lp}/{data.economy.player_lp_max}
+            ❤ {run.lp}/{run.maxLp}
           </span>
           <span className="pill pill-gold" style={nowrap} data-journey-gold={run.gold}>
             💰 {run.gold}
@@ -1185,6 +1434,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             {t.floor} {floor}/{run.map.length}
           </span>
           <div style={{ flex: 1 }} />
+          <button className="btn-stone" data-journey="env" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowEnv(true)}>
+            ✦ {t.envButton} ({run.env.length})
+          </button>
           <button className="btn-stone" data-journey="deck" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => {
               setDeckFocus(null);
               setShowDeck(true);
@@ -1239,7 +1491,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 <button
                   className="btn-gold"
                   data-journey="pick-confirm"
-                  disabled={picked.length !== pick.count}
+                  disabled={pick.ready ? !pick.ready(picked) : picked.length !== pick.count}
                   onClick={() => {
                     const req = pick;
                     setPick(null);
@@ -1282,6 +1534,62 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           </Split>
         </Modal>
       )}
+
+      {showEnv && (
+        <Modal
+          title={t.yourEnv}
+          footer={
+            <button className="btn-gold" data-journey="env-close" onClick={() => setShowEnv(false)}>
+              {t.close}
+            </button>
+          }
+        >
+          <EnvList data={data} list={run.env} owner="player" lang={lang} title="" empty={t.noEnv} />
+        </Modal>
+      )}
+
+      {preview?.foe &&
+        (() => {
+          const def = enemyDef(data, preview.foe.enemyId);
+          const reachable = R.availableNodes(run).some((n) => n.id === preview.id);
+          return (
+            <Modal
+              title={`${NODE_ICON[preview.kind]} ${t.kinds[preview.kind]} — ${t.floor} ${preview.floor}`}
+              width={560}
+              footer={
+                <>
+                  <button className="btn-stone" data-journey="preview-close" onClick={() => setPreview(null)}>
+                    {t.close}
+                  </button>
+                  {reachable && (
+                    <button
+                      className="btn-gold"
+                      data-journey="preview-go"
+                      onClick={() => {
+                        setPreview(null);
+                        act(() => R.enterNode(run, data, preview.id), 'click');
+                      }}
+                    >
+                      {t.go} →
+                    </button>
+                  )}
+                </>
+              }
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <img
+                    src={`goat://characters/${def.id}.png`}
+                    alt=""
+                    style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', border: '2px solid #ffd86b' }}
+                  />
+                  <div style={{ fontSize: 17, fontWeight: 900, color: '#ffe6b8' }}>{lang === 'vi' ? def.name_vi : def.name_en}</div>
+                </div>
+                <EnvList data={data} list={preview.foe.env} owner="enemy" lang={lang} title={t.foeEnv} empty={t.noEnv} />
+              </div>
+            </Modal>
+          );
+        })()}
 
       {offerReq && (
         <OfferModal

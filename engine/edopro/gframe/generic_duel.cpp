@@ -613,6 +613,14 @@ void GenericDuel::TPResult(DuelPlayer* dp, uint8_t tp) {
 		if(cfg.bot_lp > 0)
 			bot.startingLP = static_cast<uint32_t>(cfg.bot_lp);
 		human.lpCap = cfg.player_lp_cap;
+		// the opening hand never drops below one card
+		const auto opening = [this](int bonus) {
+			return static_cast<uint32_t>(std::max(1, static_cast<int>(host_info.start_hand) + bonus));
+		};
+		if(cfg.player_hand_bonus != 0)
+			human.startingDrawCount = opening(cfg.player_hand_bonus);
+		if(cfg.bot_hand_bonus != 0)
+			bot.startingDrawCount = opening(cfg.bot_hand_bonus);
 	}
 	pduel = mainGame->SetupDuel({ { seed[0], seed[1], seed[2], seed[3] }, opt, team_home, team_opp });
 	if(!host_info.no_shuffle_deck) {
@@ -659,6 +667,20 @@ void GenericDuel::TPResult(DuelPlayer* dp, uint8_t tp) {
 	for(auto it = extracards.crbegin(), end = extracards.crend(); it != end; ++it) {
 		card_info.code = *it;
 		pduel->DuelNewCard(&card_info);
+	}
+	if(CampaignMode::IsActive()) {
+		// Goat Pro Journey: environment rule cards, owned by the side they belong to.
+		const auto& cfg = CampaignMode::Config();
+		const uint8_t human_team = (!players.home.empty() && players.home.front().player == host_player) ? 0 : 1;
+		auto add_rules = [this](const std::vector<uint32_t>& codes, uint8_t team) {
+			OCG_NewCardInfo rule = { team, 0, 0, team, 0, 0, POS_FACEDOWN_DEFENSE };
+			for(const auto code : codes) {
+				rule.code = code;
+				pduel->DuelNewCard(&rule);
+			}
+		};
+		add_rules(cfg.player_rule_cards, human_team);
+		add_rules(cfg.bot_rule_cards, static_cast<uint8_t>(1 - human_team));
 	}
 	for(size_t j = 0; j < players.home.size(); j++) {
 		auto& dueler = players.home[j];

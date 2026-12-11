@@ -53,8 +53,10 @@ export function rewardTemplates(data: JourneyData, deck: RunCard[], picks: numbe
   return out;
 }
 
-export function rollTier(data: JourneyData, source: RewardSource, rng: Rng): Tier {
-  return (rng.weighted(data.economy.tier_rates[source]) ?? 'C') as Tier;
+export function rollTier(data: JourneyData, source: RewardSource, rng: Rng, floor = 1): Tier {
+  const late = data.economy.tier_rates_late;
+  const rates = source === 'fight' && floor >= late.from_floor ? late.fight : data.economy.tier_rates[source];
+  return (rng.weighted(rates) ?? 'C') as Tier;
 }
 
 /** A main-deck card from the template that can carry a mod and is not in `avoid`. */
@@ -89,12 +91,13 @@ export function rewardOffers(
   source: RewardSource,
   rng: Rng,
   forcedTier?: Tier,
+  floor = 1,
 ): Offer[] {
   const templates = rewardTemplates(data, deck, picks, rng);
   const avoid = new Set<number>();
   const out: Offer[] = [];
   for (const tpl of templates) {
-    const tier = forcedTier ?? rollTier(data, source, rng);
+    const tier = forcedTier ?? rollTier(data, source, rng, floor);
     const offer = makeOffer(data, tpl, tier, avoid, rng) ?? anyTemplateOffer(data, tier, avoid, rng);
     if (offer) out.push(offer);
   }
