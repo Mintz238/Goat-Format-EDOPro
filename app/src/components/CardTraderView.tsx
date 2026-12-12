@@ -18,7 +18,7 @@ interface Props {
 }
 
 const REFRESH_INTERVAL_MS = 30 * 60 * 1000;
-const ROLL_COST_DP = 200;
+const ROLL_COST_DP = 500;
 
 function rollTenOfferItems(pool: CardEntry[]): TraderOfferItem[] {
   const copy = [...pool];

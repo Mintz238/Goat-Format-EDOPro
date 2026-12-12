@@ -65,11 +65,16 @@ case("C01", 1, "T.use(%d)\n" % TIME_WIZARD + e("Time Wizard: foes destroyed", N(
 case("C01", 1, "T.use(%d)\n" % BARREL + e("Barrel Dragon: target destroyed", N(1, "MZONE"), 0),
      [field(0, BARREL), field(1, GEMINI)])
 
-# C02: draws; pieces cannot be summoned
-DESTINY_DECK = [MOKEY] * 15 + list(EXODIA)
-case("C02", 2, NEXT_TURN * 4 + e("pieces after 3 draws", pieces_in_hand(0) + ">=1", "true"), decks=[DESTINY_DECK, [MOKEY] * 20])
-case("C02", 1, NEXT_TURN * 2 + e("a piece every draw", pieces_in_hand(0) + ">=1", "true"), decks=[DESTINY_DECK, [MOKEY] * 20])
-case("C02", 2, e("cannot summon a piece", "T.find(0,LOCATION_HAND,%d):IsSummonable(true,nil) and 1 or 0" % EXODIA[1], 0)
+# C02: every v-th Draw Phase the deepest piece of Exodia goes to the top of the Deck.
+# Two pieces are put at the bottom, the second one under the first: that one is the deepest.
+# No opening hand here; player 0 draws on turn 1 (before BURY runs): NEXT_TURN = 2 draws, NEXT_TURN * 2 = 3.
+HEAD, ARM = EXODIA[0], EXODIA[1]
+BURY = "T.run(function() for _,code in ipairs({%d,%d}) do Duel.SendtoDeck(Duel.CreateToken(0,code),0,SEQ_DECKBOTTOM,REASON_RULE) end end)\n" % (HEAD, ARM)
+case("C02", 3, BURY + NEXT_TURN + e("no piece after 2 draws", pieces_in_hand(0), 0), decks=[[MOKEY] * 20, [MOKEY] * 20])
+case("C02", 3, BURY + NEXT_TURN * 2 + e("the deepest piece on the 3rd draw", "T.n(0,LOCATION_HAND,%d)" % ARM, 1)
+     + e("only that piece", "T.n(0,LOCATION_HAND,%d)" % HEAD, 0), decks=[[MOKEY] * 20, [MOKEY] * 20])
+case("C02", 1, BURY + NEXT_TURN * 2 + e("a piece on each draw after the bury", pieces_in_hand(0), 2), decks=[[MOKEY] * 20, [MOKEY] * 20])
+case("C02", 3, e("cannot summon a piece", "T.find(0,LOCATION_HAND,%d):IsSummonable(true,nil) and 1 or 0" % EXODIA[1], 0)
      + e("cannot set a piece", "T.find(0,LOCATION_HAND,%d):IsMSetable(true,nil) and 1 or 0" % EXODIA[1], 0),
      [hand(0, EXODIA[1])])
 

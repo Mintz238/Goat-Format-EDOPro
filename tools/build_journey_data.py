@@ -984,7 +984,7 @@ SPECIAL_ENEMIES = {
             ["Call of the Haunted", 1], ["Mirror Force", 1], ["Dust Tornado", 1],
         ],
     },
-    # C02: every draw is the card she needs; every 4th turn a piece of Exodia
+    # C02: every 3rd Draw Phase the deepest piece of Exodia in her Deck moves to the top
     "ishizu_oracle": {
         "art": "ishizu", "name_en": "Ishizu, the Oracle", "name_vi": "Ishizu Nhà Tiên Tri", "bot_ai": "GoatFairy",
         "ace_card": "Exodia the Forbidden One",

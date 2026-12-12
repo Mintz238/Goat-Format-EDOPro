@@ -651,27 +651,11 @@ RULES.C01=function(c,p,v)
 	end,function(e,tp,eg,ep,ev,re,r,rp) return rp==p or tossed_for(re)==DICE_JAR end)
 end
 
---C02: the Draw Phase draw is the card the owner needs most; every v-th of those draws is a
---missing piece of Exodia. The owner cannot Summon or Set the pieces (the bot would).
+--C02: every v-th Draw Phase of the owner, the deepest piece of Exodia in the owner's Deck moves
+--to the top (every other card goes down one place), so that is the card drawn. The owner cannot
+--Summon or Set the pieces (the bot would).
 local EXODIA={33396948,7902349,70903634,44519536,8124921}
 local function exodia_piece(tc) return tc:IsCode(table.unpack(EXODIA)) end
-local function most_needed(p,deck)
-	local others=deck:Filter(function(tc) return not exodia_piece(tc) end,nil)
-	if #others==0 then return nil end
-	local has_monster=Duel.GetFieldGroupCount(p,LOCATION_MZONE,0)>0
-		or Duel.IsExistingMatchingCard(function(tc) return tc:IsMonster() and not exodia_piece(tc) end,p,LOCATION_HAND,0,1,nil)
-	if not has_monster then
-		--a wall: the monster with the highest DEF
-		local best,def=nil,-1
-		for tc in aux.Next(others) do
-			if tc:IsMonster() and tc:GetDefense()>def then best,def=tc,tc:GetDefense() end
-		end
-		if best then return best end
-	end
-	local st=others:Filter(Card.IsSpellTrap,nil)
-	if #st>0 then return st:RandomSelect(p,1):GetFirst() end
-	return nil
-end
 RULES.C02=function(c,p,v)
 	for _,code in ipairs({EFFECT_CANNOT_SUMMON,EFFECT_CANNOT_MSET}) do
 		local e=Effect.CreateEffect(c)
@@ -685,12 +669,13 @@ RULES.C02=function(c,p,v)
 	local draws=0
 	on(c,p,EVENT_PREDRAW,function()
 		draws=draws+1
-		local deck=Duel.GetFieldGroup(p,LOCATION_DECK,0)
-		if #deck<2 then return end
-		local pick=nil
-		if draws%v==0 then pick=deck:Filter(exodia_piece,nil):GetFirst() end
-		pick=pick or most_needed(p,deck)
-		if pick then Duel.MoveSequence(pick,SEQ_DECKTOP) end
+		if draws%v~=0 then return end
+		--Deck sequence 0 is the bottom card
+		local deepest=nil
+		for tc in aux.Next(Duel.GetMatchingGroup(exodia_piece,p,LOCATION_DECK,0,nil)) do
+			if not deepest or tc:GetSequence()<deepest:GetSequence() then deepest=tc end
+		end
+		if deepest then Duel.MoveSequence(deepest,SEQ_DECKTOP) end
 	end,function() return Duel.GetTurnPlayer()==p end)
 end
 
