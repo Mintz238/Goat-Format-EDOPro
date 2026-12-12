@@ -874,10 +874,13 @@ void ClientField::GetCardDrawCoordinates(ClientCard* pcard, irr::core::vector3df
 			if(!pcard->is_hovered)
 				return;
 			if(gGameConfig->topdown_view) {
+				// Goat: the hand rests partly below the screen edge, so a
+				// hovered/tapped card rises far enough to be seen whole.
+				static constexpr auto hover_lift = 0.34f;
 				if(controler == 0)
-					t->Y -= 0.2f;
+					t->Y -= hover_lift;
 				else
-					t->Y += 0.2f;
+					t->Y += hover_lift;
 				return;
 			}
 			t->Y -= 0.16f;
@@ -910,11 +913,12 @@ void ClientField::GetCardDrawCoordinates(ClientCard* pcard, irr::core::vector3df
 		};
 		auto SetYCoord = [&] {
 			if(gGameConfig->topdown_view) {
-				static constexpr auto base_y = 2.5f;
-				if(controler == 0)
-					t->Y = base_y;
-				else
-					t->Y = base_y * -1.0f;
+				// Goat: both hands sit low, past the Spell/Trap row (field
+				// Y 2.0..3.2), so the S/T zones stay visible and tappable.
+				// Was 2.5 / -2.5, which covered the S/T row on both sides.
+				static constexpr auto self_y = 3.06f;
+				static constexpr auto oppo_y = -2.96f;
+				t->Y = (controler == 0) ? self_y : oppo_y;
 				return;
 			}
 			if(controler == 0)
