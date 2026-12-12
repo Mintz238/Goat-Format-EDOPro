@@ -18,6 +18,9 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
   const t = UI_TEXT[lang];
   const vp = useViewportScale(s.aspectRatio, s.safeArea);
   const currentRatio: AspectRatioPreset = s.aspectRatio || 'auto';
+  const [logText, setLogText] = React.useState<string | null>(null);
+  const [logNote, setLogNote] = React.useState('');
+  const canLog = typeof window.goatAPI.getDebugLog === 'function';
 
   return (
     <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', height: '100%' }}>
@@ -220,6 +223,40 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
             {t.openBgmFolder}
           </button>
         </div>
+        {canLog && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #352918', paddingTop: 12 }}>
+            <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{t.logTitle}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t.logHint}</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                className="btn-stone"
+                onClick={async () => {
+                  audio.playSfx('click');
+                  if (logText !== null) { setLogText(null); return; }
+                  setLogText((await window.goatAPI.getDebugLog?.()) || t.logEmpty);
+                }}
+              >
+                {logText !== null ? t.logHide : t.logShow}
+              </button>
+              <button
+                className="btn-gold"
+                onClick={async () => {
+                  audio.playSfx('confirm');
+                  const name = await window.goatAPI.exportDebugLog?.();
+                  setLogNote(name ? t.logExported + name : t.logExportFailed);
+                }}
+              >
+                {t.logExport}
+              </button>
+              {logNote && <span style={{ fontSize: 12, color: 'var(--gold-bright)' }}>{logNote}</span>}
+            </div>
+            {logText !== null && (
+              <pre style={{ margin: 0, maxHeight: 220, overflow: 'auto', fontSize: 10, lineHeight: 1.35, background: '#0d0a06', border: '1px solid #352918', padding: 8, whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'text' }}>
+                {logText.split('\n').slice(-250).join('\n')}
+              </pre>
+            )}
+          </div>
+        )}
       </div>
 
       <GiftcodeBar

@@ -220,6 +220,11 @@ public final class GoatWindBotRunner {
             }
             int code = p.waitFor();
             activeProcesses.remove(p);
+            try (PrintWriter exitOut = new PrintWriter(new OutputStreamWriter(new FileOutputStream(logFile, true), StandardCharsets.UTF_8), true)) {
+                // 137 = SIGKILL (Android killed it, usually low memory), 134 = abort, 139 = crash in native code
+                exitOut.println("[exit=" + code + (stopping ? " (app stopped the bot)" : "") + " at "
+                        + new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date()) + "]");
+            } catch (Exception ignored) {}
             for (String tl : tailLines) {
                 outBuf.append(tl).append('\n');
             }
@@ -242,6 +247,14 @@ public final class GoatWindBotRunner {
         new Thread(() -> {
             File goatDir = new File(ctx.getFilesDir(), "GoatPro");
             File logFile = new File(goatDir, "windbot_last.log");
+            try {
+                // keep the run before this one: the lobby's log export shows both
+                File prev = new File(goatDir, "windbot_prev.log");
+                if (logFile.exists() && logFile.length() > 0) {
+                    if (prev.exists()) prev.delete();
+                    logFile.renameTo(prev);
+                }
+            } catch (Exception ignored) {}
             File wbRt = new File(goatDir, "windbot_rt");
             File assetDir = new File(goatDir, "WindBot");
             File appDll = new File(wbRt, "WindBotAndroid.dll");

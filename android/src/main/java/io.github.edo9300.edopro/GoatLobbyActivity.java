@@ -553,6 +553,50 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         return new String(bos.toByteArray(), StandardCharsets.UTF_8);
     }
 
+    /** Last `maxLines` lines of a text file (the whole file when shorter); "" when it does not exist. */
+    private static String tailOfFile(File f, int maxLines) {
+        try {
+            if (!f.exists()) return "";
+            String[] lines = readFileUtf8(f).split("\r?\n");
+            int from = Math.max(0, lines.length - maxLines);
+            StringBuilder sb = new StringBuilder();
+            for (int i = from; i < lines.length; i++) sb.append(lines[i]).append('\n');
+            return sb.toString();
+        } catch (Exception e) {
+            return "(cannot read " + f.getName() + ": " + e.getMessage() + ")\n";
+        }
+    }
+
+    private String buildDebugLog() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Goat Pro log  ").append(new java.util.Date()).append('\n');
+        sb.append("Model=").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+                .append(" SDK=").append(Build.VERSION.SDK_INT).append('\n');
+        try {
+            sb.append("Version=").append(updater.getInstalledInfo(goatDir)).append('\n');
+        } catch (Exception ignored) {}
+        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        if (am != null) {
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            sb.append("RAM free=").append(mi.availMem / (1024 * 1024)).append("MB of ").append(mi.totalMem / (1024 * 1024))
+                    .append("MB lowMemory=").append(mi.lowMemory).append('\n');
+        }
+        String[][] parts = {
+                {"windbot_last.log (latest WindBot run; look at the last lines and [exit=...])", "windbot_last.log", "300"},
+                {"windbot_prev.log (WindBot run before that)", "windbot_prev.log", "120"},
+                {"WindBot/crash.log (WindBot caught an error)", "WindBot/crash.log", "80"},
+                {"error.log (engine / Lua)", "error.log", "120"},
+        };
+        for (String[] part : parts) {
+            String body = tailOfFile(new File(goatDir, part[1]), Integer.parseInt(part[2]));
+            sb.append("\n===== ").append(part[0]).append(" =====\n");
+            sb.append(body.isEmpty() ? "(none)\n" : body);
+        }
+        String out = sb.toString();
+        return out.length() > 200000 ? out.substring(out.length() - 200000) : out;
+    }
+
     private static void writeFileUtf8(File f, String content) throws IOException {
         File parent = f.getParentFile();
         if (parent != null) parent.mkdirs();
@@ -1120,6 +1164,43 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             } catch (Exception e) {
                 Log.e(TAG, "playReplay failed", e);
                 runOnUiThread(() -> webView.evaluateJavascript("window.__onGoatReplayComplete && window.__onGoatReplayComplete(false);", null));
+            }
+        }
+
+        /** Latest WindBot / engine logs as one text (tails only), for the Settings log viewer. */
+        @JavascriptInterface
+        public String getDebugLog() {
+            return buildDebugLog();
+        }
+
+        /** Writes the same text to Download/GoatPro_log_<time>.txt; returns the file name or "" on failure. */
+        @JavascriptInterface
+        public String exportDebugLog() {
+            try {
+                String name = "GoatPro_log_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new java.util.Date()) + ".txt";
+                byte[] data = buildDebugLog().getBytes(StandardCharsets.UTF_8);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues cv = new android.content.ContentValues();
+                    cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (uri == null) return "";
+                    try (java.io.OutputStream os = getContentResolver().openOutputStream(uri)) {
+                        if (os == null) return "";
+                        os.write(data);
+                    }
+                } else {
+                    File dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                    dir.mkdirs();
+                    try (FileOutputStream os = new FileOutputStream(new File(dir, name))) {
+                        os.write(data);
+                    }
+                }
+                return name;
+            } catch (Exception e) {
+                Log.w(TAG, "exportDebugLog failed", e);
+                return "";
             }
         }
 

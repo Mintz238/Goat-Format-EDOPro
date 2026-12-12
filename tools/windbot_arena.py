@@ -174,6 +174,21 @@ def journey_mods():
     return _mods_cache
 
 
+ENV_COUNT = 0
+
+
+def group_fits(group, d):
+    """Approximation of app/src/journey/cards.ts modFits (type bits only; the 'persistent' tag group is skipped)."""
+    t = d["type"]
+    mon, st = bool(t & 1), bool(t & 6)
+    return {"monster": mon, "spelltrap": st, "tribute_monster": mon and (d["level"] & 255) >= 5 and not t & 0x80,
+            "equip": bool(t & 2) and bool(t & 0x40000), "continuous": st and bool(t & 0x20000),
+            "field": bool(t & 2) and bool(t & 0x80000), "quick": bool(t & 4) or bool(t & 2 and t & 0x10000),
+            "normal_monster": mon and bool(t & 0x10), "flip_monster": mon and bool(t & 0x200000),
+            "ritual_monster": mon and bool(t & 0x80), "fusion_monster": mon and bool(t & 0x40),
+            "spirit_monster": mon and bool(t & 0x200)}.get(group, False)
+
+
 def make_variants(deck_a, deck_b, seed, percent, tmp):
     """Journey variants for one game, built like GoatLobbyActivity.prepareJourneyDuel: an extra cdb (id = 1900000001+,
     alias = original, stat mods applied), the `row`/`variant` scenario lines and two rewritten ydks.
@@ -199,10 +214,13 @@ def make_variants(deck_a, deck_b, seed, percent, tmp):
             group = "monster" if d["type"] & 1 else "spelltrap"
             if d["type"] & 0x800:  # field spells etc. keep it simple
                 pass
-            options = [m for m in journey_mods() if m["group"] == group and not (m["exclude"] and (d["atk"] < 0 or not d["type"] & 1))]
+            options = [m for m in journey_mods() if group_fits(m["group"], d) and not (m["exclude"] and (d["atk"] < 0 or not d["type"] & 1))]
             if not options:
                 continue
             mods = []
+            extras = [o for o in options if o["group"] not in ("monster", "spelltrap")]
+            if extras and rng.random() < 0.7:  # the special groups are the rare ones: roll them more often
+                options = extras
             for m in rng.sample(options, min(len(options), rng.choice((1, 1, 2, 3)))):
                 if m["kind"] == "debuff" and rng.random() < 0.7:
                     continue
@@ -237,6 +255,23 @@ def make_variants(deck_a, deck_b, seed, percent, tmp):
         with open(path, "w", newline="\n") as f:
             f.write("#main\n" + "".join(f"{c}\n" for c in new_main) + "#extra\n" + "".join(f"{c}\n" for c in extra) + "!side\n")
         out.append(path)
+    if ENV_COUNT:  # environment rule cards, exactly as the app builds them (cdb row + generated script + `rule`)
+        envs = [e for e in json.load(open(os.path.join(ROOT, "data", "journey", "environments.json"), encoding="utf8"))["defs"]
+                if not e.get("retired")]
+        n = 0
+        for player in (0, 1):
+            for e in rng.sample(envs, ENV_COUNT):
+                n += 1
+                code = 1950000000 + n
+                value = rng.choice(e["values"]) if e.get("values") else 0
+                run.execute(f"insert into datas values ({','.join('?' * len(cols))})",
+                            [code if c == "id" else (2 if c == "type" else 0) for c in cols])
+                t = list(src.execute("select * from texts limit 1").fetchone())
+                t[0] = code
+                run.execute(f"insert into texts values ({','.join('?' * len(t))})", t)
+                scenario.append(f"row {code} 0 0 2 0 0 0 0 0")
+                scenario.append(f"rulecard {code} {e['id']} {value}")
+                scenario.append(f"rule {player} {code}")
     run.commit()
     run.close()
     src.close()
@@ -419,6 +454,7 @@ def main():
     r.add_argument("--keep-logs", action="store_true")
     r.add_argument("--mirror", action="store_true", help="each deck plays itself")
     r.add_argument("--vs", help="folder with another WindBotAndroid.exe build: bot A is the current build, bot B this one")
+    r.add_argument("--env", type=int, default=0, help="with --journey: random environment rule cards per side")
     r.add_argument("--journey", type=int, default=0, help="percent of each deck's distinct cards turned into Journey variants with random mods")
     d = sub.add_parser("duel")
     d.add_argument("a")
@@ -433,6 +469,8 @@ def main():
     rp = sub.add_parser("report")
     rp.add_argument("file")
     a = ap.parse_args()
+    global ENV_COUNT
+    ENV_COUNT = getattr(a, "env", 0)
     {"build": lambda _: build(), "run": cmd_run, "duel": cmd_duel, "report": cmd_report,
      "gen": lambda a: print(len(gen_decks(a.count, a.seed)), "decks in", os.path.join(DATA, "random"))}[a.cmd](a)
 

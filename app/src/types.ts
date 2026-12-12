@@ -442,6 +442,10 @@ declare global {
       deleteReplay: (file: string) => Promise<boolean>;
       deleteAllReplays: () => Promise<boolean>;
       openFolder: (kind: 'bgm' | 'replays') => Promise<boolean>;
+      /** Latest WindBot/engine logs as text (Android only). */
+      getDebugLog?: () => Promise<string>;
+      /** Saves those logs to Download/GoatPro_log_*.txt; resolves with the file name, '' on failure. */
+      exportDebugLog?: () => Promise<string>;
       getVersionInfo?: () => Promise<InstalledVersionInfo>;
       checkForUpdate?: () => Promise<UpdateCheckResult>;
       startUpdate?: (

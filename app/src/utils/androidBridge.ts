@@ -18,6 +18,8 @@ interface NativeBridge {
   deleteReplay(fileName: string): boolean;
   deleteAllReplays(): boolean;
   openFolder(kind: string): boolean;
+  getDebugLog?(): string;
+  exportDebugLog?(): string;
   launchDuel(payloadJson: string): void;
   journeyDuelResult?(slot: number, duelId: string): string;
   playReplay(payloadJson: string): void;
@@ -72,6 +74,12 @@ export function installAndroidBridgeIfNeeded() {
     },
     openFolder: async (kind): Promise<boolean> => {
       return bridge.openFolder(kind);
+    },
+    getDebugLog: async (): Promise<string> => {
+      return typeof bridge.getDebugLog === 'function' ? bridge.getDebugLog() : '';
+    },
+    exportDebugLog: async (): Promise<string> => {
+      return typeof bridge.exportDebugLog === 'function' ? bridge.exportDebugLog() : '';
     },
     launchDuel: (payload): Promise<DuelResult> => {
       return new Promise((resolve) => {
