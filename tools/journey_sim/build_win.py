@@ -51,7 +51,7 @@ def main():
     if failed:
         sys.exit("\n".join(failed)[:6000])
     out = os.path.join(BUILD, "journey_sim.exe")
-    r = subprocess.run(base[:5] + ["-o", out] + [o for o, _, _ in done], capture_output=True, text=True)
+    r = subprocess.run(base[:len(zig()) + 3] + ["-o", out] + [o for o, _, _ in done], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[:6000])
     print("built", out)

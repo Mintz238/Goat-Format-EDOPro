@@ -8,6 +8,16 @@ using WindBot.Game.AI;
 
 namespace WindBot.Game.AI
 {
+    /// <summary>What the engine is asking the bot right now (set by GameAI before it consults the executors).</summary>
+    public enum SelectContext
+    {
+        None,
+        Idle,       // main phase command
+        Battle,     // battle phase command
+        Chain,      // may respond / trigger
+        EffectYn    // "activate this effect?" question
+    }
+
     public abstract class Executor
     {
         public string Deck { get; set; }
@@ -15,6 +25,8 @@ namespace WindBot.Game.AI
         public IList<CardExecutor> Executors { get; private set; }
         public GameAI AI { get; private set; }
         public AIUtil Util { get; private set; }
+
+        public SelectContext Context { get; set; }
 
         protected ExecutorType Type { get; private set; }
         protected ClientCard Card { get; private set; }
@@ -162,6 +174,15 @@ namespace WindBot.Game.AI
         public virtual IList<ClientCard> OnSelectCard(IList<ClientCard> cards, int min, int max, long hint, bool cancelable)
         {
             // For overriding
+            return null;
+        }
+
+        /// <summary>
+        /// Called when the engine asks for cards and nobody queued a choice with AI.SelectCard():
+        /// return a smarter pick than "the first ones", or null to keep that.
+        /// </summary>
+        public virtual IList<ClientCard> OnSelectCardFallback(IList<ClientCard> cards, int min, int max, long hint, bool cancelable)
+        {
             return null;
         }
 

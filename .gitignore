@@ -36,7 +36,8 @@ tools/bin/
 engine/edopro/bin/
 engine/edopro/obj/
 engine/edopro/subprojects/
-engine/windbot/net8/
+engine/windbot/net8/bin/
+engine/windbot/net8/obj/
 engine/windbot/bin/
 engine/windbot/obj/
 engine/runtime/*
@@ -53,3 +54,5 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+tools/windbot_arena_data/

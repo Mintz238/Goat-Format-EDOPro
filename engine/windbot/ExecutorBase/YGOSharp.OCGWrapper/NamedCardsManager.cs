@@ -34,17 +34,28 @@ namespace YGOSharp.OCGWrapper
                 {
                     connection.Open();
 
-                    using (IDbCommand command = new SqliteCommand(
-                        "SELECT datas.id, ot, alias, setcode, type, level, race, attribute, atk, def, texts.name, texts.desc"
-                        + " FROM datas INNER JOIN texts ON datas.id = texts.id",
-                        connection))
+                    // The Goat Pro databases also carry the EDOPro "category" column; plain
+                    // YGOPro ones do not, so fall back to the old query.
+                    const string baseColumns = "SELECT datas.id, ot, alias, setcode, type, level, race, attribute, atk, def, texts.name, texts.desc";
+                    const string tables = " FROM datas INNER JOIN texts ON datas.id = texts.id";
+                    IDbCommand command;
+                    IDataReader reader;
+                    try
                     {
-                        using (IDataReader reader = command.ExecuteReader())
+                        command = new SqliteCommand(baseColumns + ", datas.category" + tables, connection);
+                        reader = command.ExecuteReader();
+                    }
+                    catch (Exception)
+                    {
+                        command = new SqliteCommand(baseColumns + tables, connection);
+                        reader = command.ExecuteReader();
+                    }
+                    using (command)
+                    using (reader)
+                    {
+                        while (reader.Read())
                         {
-                            while (reader.Read())
-                            {
-                                LoadCard(reader);
-                            }
+                            LoadCard(reader);
                         }
                     }
                 }

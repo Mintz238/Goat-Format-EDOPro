@@ -36,6 +36,8 @@ namespace YGOSharp.OCGWrapper
         public ulong Race { get; private set; }
         public int Attack { get; private set; }
         public int Defense { get; private set; }
+        // datas.category: the EDOPro deck-editor category bits (1 << (string id - 1100), see strings.conf)
+        public uint Category { get; private set; }
 
         internal CardData Data { get; private set; }
 
@@ -85,6 +87,9 @@ namespace YGOSharp.OCGWrapper
             Attribute = (uint)reader.GetInt64(7);
             Attack = reader.GetInt32(8);
             Defense = reader.GetInt32(9);
+
+            if (reader.FieldCount > 12 && !reader.IsDBNull(12))
+                Category = (uint)reader.GetInt64(12);
 
             if (HasType(CardType.Link))
             {

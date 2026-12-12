@@ -227,6 +227,7 @@ namespace WindBot.Game
         /// <returns>A new BattlePhaseAction containing the action to do.</returns>
         public BattlePhaseAction OnSelectBattleCmd(BattlePhase battle)
         {
+            Executor.Context = SelectContext.Battle;
             foreach (CardExecutor exec in Executor.Executors)
             {
                 if (exec.Type == ExecutorType.GoToMainPhase2 && battle.CanMainPhaseTwo && exec.Func()) // check if should enter main phase 2 directly
@@ -367,6 +368,11 @@ namespace WindBot.Game
             if (selector != null)
                 return selector.Select(cards, min, max);
 
+            // Nobody chose: let the executor pick something sensible for this kind of question.
+            result = Executor.OnSelectCardFallback(cards, min, max, hint, cancelable);
+            if (result != null)
+                return result;
+
             // Always select the first available cards and choose the minimum.
             IList<ClientCard> selected = new List<ClientCard>();
 
@@ -390,6 +396,7 @@ namespace WindBot.Game
         /// <returns>Index of the activated card or -1.</returns>
         public int OnSelectChain(IList<ClientCard> cards, IList<long> descs, bool forced, int timing = -1)
         {
+            Executor.Context = SelectContext.Chain;
             Executor.OnSelectChain(cards);
             foreach (CardExecutor exec in Executor.Executors)
             {
@@ -461,6 +468,7 @@ namespace WindBot.Game
         /// <returns>True for yes, false for no.</returns>
         public bool OnSelectEffectYn(ClientCard card, long desc)
         {
+            Executor.Context = SelectContext.EffectYn;
             foreach (CardExecutor exec in Executor.Executors)
             {
                 if (ShouldExecute(exec, card, ExecutorType.Activate, desc))
@@ -476,6 +484,7 @@ namespace WindBot.Game
         /// <returns>A new MainPhaseAction containing the action to do.</returns>
         public MainPhaseAction OnSelectIdleCmd(MainPhase main)
         {
+            Executor.Context = SelectContext.Idle;
             CheckSurrender();
             foreach (CardExecutor exec in Executor.Executors)
             {

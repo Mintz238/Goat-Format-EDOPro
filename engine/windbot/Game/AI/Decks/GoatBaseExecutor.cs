@@ -8,7 +8,7 @@ using WindBot.Game.AI;
 
 namespace WindBot.Game.AI.Decks
 {
-    public abstract class GoatBaseExecutor : DefaultExecutor
+    public abstract partial class GoatBaseExecutor : DefaultExecutor
     {
         protected int Difficulty { get; }
 
@@ -172,7 +172,7 @@ namespace WindBot.Game.AI.Decks
             public const int SecretBarrel = 27053506;
             public const int JustDesserts = 24068492;
             public const int TimeSeal = 35316708;
-            public const int DropOff = 54913680;
+            public const int DropOff = 55773067;
             public const int CompulsoryEvacuationDevice = 94192409;
 
             // Additional Bosses & Meta Engines
@@ -187,7 +187,7 @@ namespace WindBot.Game.AI.Decks
             public const int DarkBladeTheDragonKnight = 86805855;
             public const int ReaperOnTheNightmare = 85684223;
             public const int GravekeepersSpy = 24317029;
-            public const int DesLacooda = 28720123;
+            public const int DesLacooda = 2326738;
             public const int ApprenticeMagician = 9156135;
             public const int MagicalMerchant = 32362575;
             public const int ArmedDragonLV5 = 46384672;
@@ -231,7 +231,7 @@ namespace WindBot.Game.AI.Decks
             public const int CyberJar = 34124316;
             public const int MorphingJar = 33508719;
             public const int OldVindictiveMagician = 45141844;
-            public const int NightAssailant = 16226796;
+            public const int NightAssailant = 16226786;
             public const int MaskOfDarkness = 28933734;
             public const int Dekoichi = 87621407;
             public const int StealthBird = 3510565;
@@ -399,6 +399,9 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.InjectionFairyLily, LilyEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.MaraudingCaptain);
 
+            // 7b. Draw / search / revive effects of cards without an executor of their own
+            AddEarlyGenericExecutors();
+
             // 8. Normal Summon & Flip Set
             AddExecutor(ExecutorType.MonsterSet, FlipSetCheck);
             AddExecutor(ExecutorType.Summon, GenericGoatSummon);
@@ -509,6 +512,9 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.TrapDustshoot);
             AddExecutor(ExecutorType.Activate, GoatCardId.MystikWok, MystikWokEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.ZeroGravity, ZeroGravityEffect);
+
+            // 13. Everything else (cards without an executor of their own)
+            AddLateGenericExecutors();
         }
 
         // --- Helpers ---

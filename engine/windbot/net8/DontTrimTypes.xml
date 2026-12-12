@@ -1,0 +1,38 @@
+<linker>
+  <assembly fullname="ExecutorBase">
+    <type fullname="WindBot.Game.AI.DialogsData" preserve="all"/>
+  </assembly>
+  <assembly fullname="Windbot">
+    <type fullname="WindBot.Game.AI.Decks.GoatBaseExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatFairyExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatDinoExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatInsectExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatWaterExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatHarpieExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatMachineExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatJonouchiExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatPegasusExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatBakuraExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatMarikExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatKaibaExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatYugiExecutor" preserve="methods"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatControlExecutor" preserve="methods"/>
+  </assembly>
+  <assembly fullname="WindBotAndroid">
+    <type fullname="WindBot.Game.AI.DialogsData" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatBaseExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatFairyExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatDinoExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatInsectExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatWaterExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatHarpieExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatMachineExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatJonouchiExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatPegasusExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatBakuraExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatMarikExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatKaibaExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatYugiExecutor" preserve="all"/>
+    <type fullname="WindBot.Game.AI.Decks.GoatControlExecutor" preserve="all"/>
+  </assembly>
+</linker>
