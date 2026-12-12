@@ -89,8 +89,8 @@ export const OpponentInspectModal: React.FC<Props> = ({
         className="stone-panel gold-frame"
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: '92vw',
-          height: '88vh',
+          width: '92%',
+          height: '88%',
           padding: 12,
           display: 'flex',
           flexDirection: 'column',

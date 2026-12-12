@@ -10,6 +10,7 @@ import * as R from '../journey/run';
 import { bundleCards } from '../journey/rewards';
 import { enemyDef } from '../journey/enemies';
 import { newSeed } from '../journey/rng';
+import { missingPic } from '../utils/missingPic';
 
 // ---------------------------------------------------------------- text
 
@@ -260,7 +261,7 @@ const TX = {
 
 type Text = typeof TX.vi;
 
-const NODE_ICON: Record<NodeKind, string> = {
+export const NODE_ICON: Record<NodeKind, string> = {
   fight: '⚔',
   elite: '💀',
   boss: '👑',
@@ -270,7 +271,7 @@ const NODE_ICON: Record<NodeKind, string> = {
   fusion_shop: '🌀',
 };
 
-const TIER_COLOR: Record<Tier, string> = { C: '#b9c4cf', B: '#6fc3ff', A: '#d58cff', S: '#ffcf4a' };
+export const TIER_COLOR: Record<Tier, string> = { C: '#b9c4cf', B: '#6fc3ff', A: '#d58cff', S: '#ffcf4a' };
 const BUFF_TEXT = '#bfe6c8';
 const DEBUFF_TEXT = '#ff9a9a';
 
@@ -283,7 +284,7 @@ const choiceBorder = (selected: boolean, tier: Tier): React.CSSProperties =>
 // ---------------------------------------------------------------- helpers
 
 /** Catalog entry with the run card's stats, for CardDetailPanel. */
-function moddedEntry(data: JourneyData, idx: CatalogIndex, card: RunCard): CardEntry | null {
+export function moddedEntry(data: JourneyData, idx: CatalogIndex, card: RunCard): CardEntry | null {
   const entry = idx.byId.get(card.base);
   if (!entry) return null;
   // no banlist in Journey: never show a limit badge
@@ -325,7 +326,7 @@ const TierBadge: React.FC<{ tier: Tier }> = ({ tier }) => (
 );
 
 /** A card picture with copy count and tier. */
-const RunCardTile: React.FC<{
+export const RunCardTile: React.FC<{
   data: JourneyData;
   card: RunCard;
   size?: number;
@@ -354,7 +355,7 @@ const RunCardTile: React.FC<{
         background: '#0c0907',
       }}
     >
-      <img src={`goat://pics/${card.base}.jpg`} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      <img src={`goat://pics/${card.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       {tier && (
         <div style={{ position: 'absolute', top: 2, left: 2 }}>
           <TierBadge tier={tier} />
@@ -484,6 +485,25 @@ const ChoiceRow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'stretch', width: '100%', maxWidth: 780 }}>{children}</div>
 );
 
+/** The screen's main button(s): stays at the bottom of a scrolling screen, so it is never pushed out of sight. */
+const StickyBar: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div
+    style={{
+      position: 'sticky',
+      bottom: 0,
+      zIndex: 2,
+      alignSelf: 'stretch',
+      display: 'flex',
+      justifyContent: 'center',
+      gap: 8,
+      padding: '10px 0 8px',
+      background: 'linear-gradient(180deg, rgba(16, 12, 9, 0) 0%, rgba(16, 12, 9, 0.94) 40%)',
+    }}
+  >
+    {children}
+  </div>
+);
+
 // ---------------------------------------------------------------- deck picker / mod offers
 
 interface PickRequest {
@@ -575,11 +595,15 @@ const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React
         padding: fill ? '8px 10px' : '12px 14px',
       }}
     >
-      <div className="gold-title" style={{ fontSize: 14, flexShrink: 0 }}>
-        {title}
+      {/* full-height dialogs keep their buttons in the title row: the body gets the height */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, minWidth: 0 }}>
+        <div className="gold-title" style={{ fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {title}
+        </div>
+        {fill && footer && <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>{footer}</div>}
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: fill ? 'hidden' : 'auto', display: fill ? 'flex' : 'block' }}>{children}</div>
-      {footer && <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>{footer}</div>}
+      {!fill && footer && <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>{footer}</div>}
     </div>
   </div>
 );
@@ -976,54 +1000,58 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     const altar = data.env.altar;
     const cost = R.altarLpCost(run, data);
     const tierName = (tier: number) => data.env.tiers[tier][lang].toLowerCase();
-    const option: React.CSSProperties = { padding: '9px 12px', fontSize: 13, textAlign: 'left' };
+    const option: React.CSSProperties = { padding: '8px 11px', fontSize: 12.5, textAlign: 'left' };
     const note: React.CSSProperties = { display: 'block', fontSize: 10.5, color: '#c9b79a', fontWeight: 400 };
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 14, overflowY: 'auto' }}>
-        <div className="gold-title" style={{ fontSize: 18 }}>
-          ⛩ {t.altarTitle}
-        </div>
-        <div style={{ fontSize: 12.5, color: '#e8dcc6', fontStyle: 'italic' }}>{t.altarText}</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 'min(100%, 560px)' }}>
-          <button className="btn-stone" data-journey="altar-lp" style={option} disabled={cost <= 0} onClick={() => act(() => R.altarSacrificeLp(run, data))}>
-            {t.altarLp(cost)}
-            <span style={note}>{t.altarPickFrom(tierName(altar.sacrifice_min_tier))}</span>
-          </button>
-          <button
-            className="btn-stone"
-            data-journey="altar-cards"
-            style={option}
-            onClick={() =>
-              openPicker({
-                count: altar.cards_cost,
-                title: t.altarPickCards(altar.cards_cost),
-                ready: (ids) => ids.length === altar.cards_cost || (ids.length === 1 && run.deck[ids[0]].mods.length > 0),
-                onConfirm: (ids) => act(() => R.altarSacrificeCards(run, data, ids)),
-              })
-            }
-          >
-            {t.altarCards(altar.cards_cost)}
-            <span style={note}>{t.altarPickFrom(tierName(altar.sacrifice_min_tier))}</span>
-          </button>
-          <button className="btn-stone" data-journey="altar-challenge" style={option} onClick={() => act(() => R.altarChallenge(run, data))}>
-            {t.altarChallenge}
-            <span style={note}>
-              {t.altarPickFrom(tierName(altar.challenge_min_tier))}; {t.altarChallengeNote}
-            </span>
-          </button>
-          <div className="stone-panel" style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-              <EnvCard data={data} env={instView(data, s.curse.buff)} owner="player" lang={lang} />
-              <EnvCard data={data} env={instView(data, s.curse.harm)} owner="player" lang={lang} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', minHeight: '100%', flexShrink: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="gold-title" style={{ fontSize: 17 }}>
+              ⛩ {t.altarTitle}
             </div>
+            <div style={{ fontSize: 12, color: '#e8dcc6', fontStyle: 'italic' }}>{t.altarText}</div>
+          </div>
+          <button className="btn-gold" data-journey="leave" style={{ flexShrink: 0 }} onClick={() => act(() => R.leaveNode(run), 'click')}>
+            {t.leave} →
+          </button>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, alignItems: 'start' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <button className="btn-stone" data-journey="altar-lp" style={option} disabled={cost <= 0} onClick={() => act(() => R.altarSacrificeLp(run, data))}>
+              {t.altarLp(cost)}
+              <span style={note}>{t.altarPickFrom(tierName(altar.sacrifice_min_tier))}</span>
+            </button>
+            <button
+              className="btn-stone"
+              data-journey="altar-cards"
+              style={option}
+              onClick={() =>
+                openPicker({
+                  count: altar.cards_cost,
+                  title: t.altarPickCards(altar.cards_cost),
+                  ready: (ids) => ids.length === altar.cards_cost || (ids.length === 1 && run.deck[ids[0]].mods.length > 0),
+                  onConfirm: (ids) => act(() => R.altarSacrificeCards(run, data, ids)),
+                })
+              }
+            >
+              {t.altarCards(altar.cards_cost)}
+              <span style={note}>{t.altarPickFrom(tierName(altar.sacrifice_min_tier))}</span>
+            </button>
+            <button className="btn-stone" data-journey="altar-challenge" style={option} onClick={() => act(() => R.altarChallenge(run, data))}>
+              {t.altarChallenge}
+              <span style={note}>
+                {t.altarPickFrom(tierName(altar.challenge_min_tier))}; {t.altarChallengeNote}
+              </span>
+            </button>
+          </div>
+          <div className="stone-panel" style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <EnvCard data={data} env={instView(data, s.curse.buff)} owner="player" lang={lang} />
+            <EnvCard data={data} env={instView(data, s.curse.harm)} owner="player" lang={lang} />
             <button className="btn-stone" data-journey="altar-curse" style={{ fontSize: 13 }} onClick={() => act(() => R.altarCurse(run))}>
               {t.altarCurse}
             </button>
           </div>
         </div>
-        <button className="btn-gold" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
-          {t.leave} →
-        </button>
       </div>
     );
   } else if (s.type === 'map') {
@@ -1285,7 +1313,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     );
   } else if (s.type === 'fusion_shop') {
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12, overflowY: 'auto' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 12px 0', minHeight: '100%', flexShrink: 0 }}>
         <div className="gold-title" style={{ fontSize: 16 }}>
           🌀 {t.fusionTitle}
         </div>
@@ -1314,23 +1342,22 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             );
           })}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <StickyBar>
           <button className="btn-gold" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
             {t.leave} →
           </button>
-        </div>
+        </StickyBar>
       </div>
     );
   } else if (s.type === 'event') {
     const ev = data.events.find((e) => e.id === s.eventId)!;
     const out = s.outcome;
     body = (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 16, overflowY: 'auto' }}>
-        <div style={{ fontSize: 40 }}>❓</div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 9, padding: '12px 14px 0', minHeight: '100%', flexShrink: 0 }}>
         <div className="gold-title" style={{ fontSize: 18 }}>
-          {lang === 'vi' ? ev.name_vi : ev.name_en}
+          ❓ {lang === 'vi' ? ev.name_vi : ev.name_en}
         </div>
-        <div style={{ fontSize: 13.5, color: '#e8dcc6', fontStyle: 'italic', textAlign: 'center' }}>{lang === 'vi' ? ev.text_vi : ev.text_en}</div>
+        <div style={{ fontSize: 13, color: '#e8dcc6', fontStyle: 'italic', textAlign: 'center' }}>{lang === 'vi' ? ev.text_vi : ev.text_en}</div>
         {s.choice === null ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 'min(100%, 520px)' }}>
             {ev.choices.map((c, i) => {
@@ -1435,9 +1462,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 )}
               </div>
             )}
-            <button className="btn-gold" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
-              {t.eventContinue} →
-            </button>
+            <StickyBar>
+              <button className="btn-gold" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
+                {t.eventContinue} →
+              </button>
+            </StickyBar>
           </>
         )}
       </div>

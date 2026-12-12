@@ -2,6 +2,7 @@ import React from 'react';
 import { CardEntry, Finish, Language, Rarity } from '../types';
 import { getCardLimit } from '../utils/deckRules';
 import { getArtRarity, getCardSparkleVariant, getShimmerJitterVars, isSparkleRarity } from '../utils/rarity';
+import { missingPic } from '../utils/missingPic';
 
 interface Props {
   card: CardEntry;
@@ -69,7 +70,7 @@ export const CardTile: React.FC<Props> = ({
         }
       }}
     >
-      <img src={`goat://pics/${displayId}.jpg`} loading="lazy" alt={card.name_en} draggable={false} />
+      <img src={`goat://pics/${displayId}.jpg`} loading="lazy" alt="" draggable={false} onError={missingPic} />
       {limit < 3 && <div className={`ban-orb ban-${limit}`}>{limit === 0 ? '' : limit}</div>}
       {!hideTierBadge && <div className={`badge-tier badge-tier-${tier}`}>{tier}</div>}
       {deckQty !== undefined && (

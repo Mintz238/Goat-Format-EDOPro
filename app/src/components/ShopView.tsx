@@ -8,6 +8,7 @@ import { computePackDropRates, getCardSparkleVariant, getShimmerJitterVars, isSp
 import { CardTile } from './CardTile';
 import { CardDetailPanel } from './CardDetailPanel';
 import { audio } from '../utils/audio';
+import { missingPic } from '../utils/missingPic';
 
 interface PackRipState {
   pack: PackDef;
@@ -377,8 +378,8 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
             className="stone-panel gold-frame"
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: '95vw',
-              height: '92vh',
+              width: '95%',
+              height: '92%',
               padding: 10,
               display: 'flex',
               flexDirection: 'column',
@@ -386,18 +387,15 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
               overflow: 'hidden',
             }}
           >
-            {/* Modal Top Header */}
+            {/* Modal Top Header: name on one line, buy buttons and close on the right */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              <div style={{ minWidth: 0 }}>
-                <div className="gold-title" style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  [{inspectPack.code}] {inspectPack.name_en}
-                  {lang === 'vi' && <span style={{ color: '#d8ccb4', fontWeight: 600, fontSize: 12 }}> — {inspectPack.name_vi}</span>}
-                </div>
-                <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-                  {t.packDropRates} • Alt-Art: {Math.round(inspectPack.alt_art_chance * 100)}%
-                  <span className="pill pill-gold" style={{ marginLeft: 8, fontSize: 9.5, padding: '1px 6px' }}>
-                    ★ {t.packPityRule}
-                  </span>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div
+                  className="gold-title"
+                  style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                  title={`[${inspectPack.code}] ${inspectPack.name_en} — ${inspectPack.name_vi}`}
+                >
+                  [{inspectPack.code}] {lang === 'vi' ? inspectPack.name_vi : inspectPack.name_en}
                 </div>
               </div>
 
@@ -433,10 +431,10 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
             </div>
 
             {/* Tier Filter & Drop Rate Bar */}
-            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', flexShrink: 0 }}>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'nowrap', overflowX: 'auto', flexShrink: 0, paddingBottom: 1 }}>
               <button
                 className={tierFilter === 'ALL' ? 'btn-gold' : 'btn-stone'}
-                style={{ fontSize: 10.5, padding: '3px 8px' }}
+                style={{ fontSize: 10.5, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}
                 onClick={() => setTierFilter('ALL')}
               >
                 {t.allTiers} ({inspectPack.card_count})
@@ -457,6 +455,8 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                       padding: '3px 8px',
                       borderRadius: 4,
                       cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
                       color: active ? '#110d07' : meta.color,
                       background: active ? meta.color : meta.bg,
                       border: `1px solid ${meta.border}`,
@@ -466,71 +466,43 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                   </button>
                 );
               })}
-              <span
-                className="pill"
-                style={{
-                  fontSize: 10,
-                  padding: '2px 7px',
-                  borderColor: '#5c4b2d',
-                  color: '#a9efbd',
-                }}
-              >
-                {lang === 'vi' ? 'Tổng: 100.0%' : 'Total: 100.0%'}
-              </span>
             </div>
 
             {/* 2-Column Body: Left Master Duel CardDetailPanel + Right Pack Card Grid */}
-            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '245px 1fr', gap: 8, overflow: 'hidden', minHeight: 0 }}>
+            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '215px 1fr', gap: 8, overflow: 'hidden', minHeight: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minHeight: 0 }}>
+              <div style={{ flex: 1, minHeight: 0, display: 'grid' }}>
               <CardDetailPanel
                 card={selectedCard?.card || null}
                 rarityOverride={selectedCard?.rarity}
                 language={lang}
                 allowForbidden={allowForbidden}
-                actions={
-                  selectedCard && (
-                    <div
-                      style={{
-                        width: '100%',
-                        background: 'rgba(12, 9, 7, 0.92)',
-                        border: '1px solid #4d3b1f',
-                        borderRadius: 5,
-                        padding: '6px 8px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 3,
-                        fontSize: 10.5,
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#dcd0b8' }}>
-                        <span>{t.dropRatePerDraw}:</span>
-                        <strong style={{ color: '#ffe07d' }}>
-                          {fmtPct(inspectDropSummary.perCardSlotPct[selectedCard.card.id] || 0)}
-                        </strong>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#dcd0b8' }}>
-                        <span>{t.dropRatePerPack}:</span>
-                        <strong style={{ color: '#8ef5aa' }}>
-                          {fmtPct(inspectDropSummary.perCardPackChance[selectedCard.card.id] || 0)}
-                        </strong>
-                      </div>
-                      {selectedCard.card.alt_ids && selectedCard.card.alt_ids.length > 0 && (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#e6b8ff' }}>
-                          <span>Alt-Art Roll:</span>
-                          <strong>{Math.round(inspectPack.alt_art_chance * 100)}%</strong>
-                        </div>
-                      )}
-                    </div>
-                  )
-                }
+                compactVertical
               />
+              </div>
+              <div style={{ flexShrink: 0, fontSize: 9.5, lineHeight: 1.35, color: 'var(--text-muted)', background: 'rgba(12, 9, 7, 0.92)', border: '1px solid #4d3b1f', borderRadius: 5, padding: '4px 7px' }}>
+                {selectedCard && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: 10.5, color: '#dcd0b8' }}>
+                    <span>
+                      {t.dropRatePerDraw}: <strong style={{ color: '#ffe07d' }}>{fmtPct(inspectDropSummary.perCardSlotPct[selectedCard.card.id] || 0)}</strong>
+                    </span>
+                    <span>
+                      {t.dropRatePerPack}: <strong style={{ color: '#8ef5aa' }}>{fmtPct(inspectDropSummary.perCardPackChance[selectedCard.card.id] || 0)}</strong>
+                    </span>
+                  </div>
+                )}
+                <div>Alt-Art: <strong style={{ color: '#e6b8ff' }}>{Math.round(inspectPack.alt_art_chance * 100)}%</strong></div>
+                <div style={{ color: '#ffe08a' }}>★ {t.packPityRule}</div>
+              </div>
+              </div>
 
               <div className="stone-panel scroll-pane" style={{ padding: 8 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(66px, 1fr))', gap: 6 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(58px, 1fr))', gap: 6 }}>
                   {inspectedCards.map(({ card, rarity }, cIdx) => {
                     const owned = getOwnedCountForCard(card, profile.inventory);
                     const pct = inspectDropSummary.perCardSlotPct[card.id] || 0;
                     return (
-                      <div key={card.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <div key={card.id} style={{ display: 'flex', flexDirection: 'column', gap: 2, ...(owned === 0 ? { opacity: 0.62, filter: 'grayscale(0.55)' } : null) }}>
                         <CardTile
                           card={card}
                           rarityOverride={rarity}
@@ -538,7 +510,6 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                           language={lang}
                           jitterIndex={cIdx}
                           count={owned > 0 ? owned : undefined}
-                          dimmed={owned === 0}
                           selected={selectedCard?.card.id === card.id}
                           onClick={() => {
                             audio.playSfx('click');
@@ -573,7 +544,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
               padding: '20px 28px',
               textAlign: 'center',
               maxWidth: 420,
-              width: '90vw',
+              width: '90%',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -671,7 +642,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
 
         return (
           <div className="modal-backdrop">
-            <div className="stone-panel gold-frame" style={{ width: '94vw', maxWidth: 980, maxHeight: '90vh', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="stone-panel gold-frame" style={{ width: '94%', maxWidth: 980, maxHeight: '90%', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -706,7 +677,12 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
               </div>
 
               <div className="scroll-pane">
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 10, padding: 3 }}>
+                {visiblePulls.length === 0 && (
+                  <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+                    {lang === 'vi' ? 'Chưa lật được lá S trở lên nào. Bấm "Lật Tất Cả" hoặc xem tất cả.' : 'No S-or-better card revealed yet. Tap "Reveal All" or show all.'}
+                  </div>
+                )}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))', gap: 8, padding: 3 }}>
                   {visiblePulls.map(({ pull, idxPos }) => {
                     const isFaceUp = flipped[idxPos];
                     const card = idx.byId.get(pull.baseId);
@@ -757,7 +733,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                                     ...(isSparkleRarity(r) ? getShimmerJitterVars(pull.id, idxPos) : undefined),
                                   }}
                                 >
-                                  <img src={`goat://pics/${pull.id}.jpg`} alt={card.name_en} />
+                                  <img src={`goat://pics/${pull.id}.jpg`} alt="" onError={missingPic} />
                                   <div className={`badge-tier badge-tier-${r}`}>{r}</div>
                                   {pull.isAltArt && <div className="badge-alt">{t.altArtTag}</div>}
                                   {pull.isNew && (

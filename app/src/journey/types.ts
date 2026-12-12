@@ -391,6 +391,16 @@ export interface RunStats {
   goldEarned: number;
   cardsAdded: number;
   modsAdded: number;
+  /** duels played (wins and the final loss); added later, so older runs may lack it */
+  duels?: number;
+  /** biggest single hit in any duel of the run */
+  maxHit?: number;
+  /** enemies beaten, in order */
+  beaten?: string[];
+  /** the enemy who won the duel that ended the run */
+  lostTo?: string;
+  /** how a lost run ended when no duel was lost: the player gave up / the duel was abandoned */
+  ended?: 'gaveup' | 'abandoned';
 }
 
 /** Saved runs of another version are dropped (see run.ts loadRun). */
@@ -424,6 +434,58 @@ export interface JourneyRun {
   stats: RunStats;
 }
 
+/** One finished run, kept for the profile screen. */
+export interface JourneyRunSummary {
+  seed: number;
+  startedAt: string;
+  endedAt: string;
+  won: boolean;
+  end: 'win' | 'duel' | 'gaveup' | 'abandoned';
+  floor: number;
+  floors: number;
+  /** lost: who ended the run; won: the last boss beaten */
+  foe?: string;
+  fights: number;
+  elites: number;
+  bosses: number;
+  turns: number;
+  damageDealt: number;
+  damageTaken: number;
+  gold: number;
+  goldLeft: number;
+  cardsAdded: number;
+  modsAdded: number;
+  maxHit: number;
+  lp: number;
+  maxLp: number;
+  deckSize: number;
+  /** deck cards that carry at least one mod */
+  modded: number;
+  env: EnvInst[];
+  /** the cards with the most mods (up to 5) */
+  top: RunCard[];
+  /** map nodes visited, by kind */
+  nodes: Partial<Record<NodeKind, number>>;
+}
+
+export interface JourneyTotals {
+  floors: number;
+  duels: number;
+  fights: number;
+  elites: number;
+  bosses: number;
+  turns: number;
+  damageDealt: number;
+  damageTaken: number;
+  gold: number;
+  cards: number;
+  mods: number;
+  maxHit: number;
+  nodes: Partial<Record<NodeKind, number>>;
+  /** wall-clock time from start to end of every run */
+  playMs: number;
+}
+
 export interface JourneyRecords {
   runs: number;
   wins: number;
@@ -431,7 +493,31 @@ export interface JourneyRecords {
   bestFloor: number;
   bestWinLp: number;
   mostFightsWon: number;
+  // everything below was added later: profiles from before keep only the counts above
+  totals?: JourneyTotals;
+  /** newest first, at most JOURNEY_HISTORY_MAX */
+  history?: JourneyRunSummary[];
+  /** per enemy: duels won against them / runs they ended */
+  enemies?: Record<string, { beaten: number; lostTo: number }>;
+  /** per buff or curse held at the end of a run */
+  sigils?: Record<string, { runs: number; wins: number; floors: number }>;
+  /** mods on the final deck (buffs and debuffs), counted per copy */
+  mods?: Record<string, number>;
+  /** cards in the final deck: runs they were in / runs won */
+  cards?: Record<string, { runs: number; wins: number }>;
+  /** lost runs by the floor they ended on */
+  deaths?: Record<string, number>;
+  ends?: { duel: number; gaveup: number; abandoned: number };
+  streak?: number;
+  bestStreak?: number;
+  /** fewest duel turns in a won run */
+  fastestWinTurns?: number;
+  mostDamage?: number;
+  biggestDeck?: number;
+  mostMods?: number;
 }
+
+export const JOURNEY_HISTORY_MAX = 30;
 
 /** Stored as ProfileData.journey. */
 export interface JourneyProfile {

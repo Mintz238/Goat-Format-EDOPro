@@ -4,6 +4,7 @@ import { UI_TEXT } from '../i18n';
 import { CatalogIndex } from '../utils/deckRules';
 import { COLOR_TIERS, getNextRankDef, getProfileRp, MAX_RANK, MilestoneRewardGrant } from '../utils/rankSystem';
 import { audio } from '../utils/audio';
+import { missingPic } from '../utils/missingPic';
 
 export interface DpBreakdownLine {
   label_vi: string;
@@ -168,8 +169,8 @@ export const PostDuelModal: React.FC<Props> = ({
       <div
         className="stone-panel gold-frame"
         style={{
-          width: 'min(760px, 95vw)',
-          maxHeight: '92vh',
+          width: 'min(760px, 95%)',
+          maxHeight: '92%',
           padding: 14,
           display: 'flex',
           flexDirection: 'column',
@@ -382,7 +383,7 @@ export const PostDuelModal: React.FC<Props> = ({
                   {prizeCards.map((pc, pi) => (
                     <div key={`${pc.id}_${pi}`} style={{ display: 'flex', gap: 7, alignItems: 'center', minWidth: 0 }}>
                       <div className={`card-tile tier-${pc.rarity}`} style={{ width: 40, flexShrink: 0 }}>
-                        <img src={`goat://pics/${pc.id}.jpg`} alt="Prize" />
+                        <img src={`goat://pics/${pc.id}.jpg`} alt="" onError={missingPic} />
                         <div className={`badge-tier badge-tier-${pc.rarity}`}>{pc.rarity}</div>
                       </div>
                       <div style={{ minWidth: 0, flex: 1 }}>

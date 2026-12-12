@@ -458,6 +458,51 @@ test('records are counted once per run; giving up a run is a loss', () => {
   assert.deepEqual([prof.records.runs, prof.records.losses], [2, 2]);
 });
 
+test('a finished run is kept in the history with who ended it, and feeds the profile totals', () => {
+  let prof = R.emptyJourneyProfile();
+  const run = start(13);
+  const node = run.map[0][0];
+  const foe = node.foe!.enemyId;
+  const lost = R.applyDuelResult(R.enterNode(run, d, node.id), d, { winner: 'bot', player_lp: 0, turns: 7, max_single_hit: 2500 }, NOW);
+  prof = R.commitRun(prof, lost, NOW);
+  const rec = prof.records;
+  assert.equal(rec.history?.length, 1);
+  const h = rec.history![0];
+  assert.deepEqual([h.won, h.end, h.foe, h.floor, h.maxHit, h.turns], [false, 'duel', foe, 1, 2500, 7]);
+  assert.equal(h.floors, run.map.length);
+  assert.deepEqual(rec.enemies?.[foe], { beaten: 0, lostTo: 1 });
+  assert.deepEqual(rec.deaths, { '1': 1 });
+  assert.deepEqual(rec.ends, { duel: 1, gaveup: 0, abandoned: 0 });
+  assert.equal(rec.totals?.duels, 1);
+  assert.equal(rec.totals?.nodes[node.kind], 1);
+  assert.equal(rec.streak, 0);
+  // giving up and abandoning are told apart
+  prof = R.commitRun(prof, R.newRun(d, 14, NOW), NOW);
+  prof = R.commitRun(prof, null, NOW);
+  assert.equal(prof.records.history![0].end, 'gaveup');
+  const third = start(15);
+  const pending = R.markDuelStarted(R.enterNode(third, d, third.map[0][0].id), 'x');
+  prof = R.commitRun(prof, R.resolveAbandonedDuel(pending, NOW), NOW);
+  assert.equal(prof.records.history![0].end, 'abandoned');
+  assert.deepEqual(prof.records.ends, { duel: 1, gaveup: 1, abandoned: 1 });
+  assert.equal(prof.records.history!.length, 3);
+});
+
+test('a won run counts as a clear with its streak, beaten enemies and last boss', () => {
+  const { run } = playThrough(SEEDS[0]);
+  assert.equal(run.screen.type === 'over' && run.screen.won, true);
+  const prof = R.commitRun(R.emptyJourneyProfile(), run, NOW);
+  const h = prof.records.history![0];
+  assert.deepEqual([h.won, h.end, h.floor], [true, 'win', run.map.length]);
+  assert.equal(h.foe, run.stats.beaten![run.stats.beaten!.length - 1]);
+  assert.equal(prof.records.streak, 1);
+  assert.equal(prof.records.bestStreak, 1);
+  const beaten = Object.values(prof.records.enemies ?? {}).reduce((s, e) => s + e.beaten, 0);
+  assert.equal(beaten, run.stats.fightsWon + run.stats.elitesWon + run.stats.bossesWon);
+  assert.ok(h.top.length <= 5);
+  assert.ok(prof.records.fastestWinTurns! > 0);
+});
+
 /** The cards a simple player gives to an event's card choice: the first ones (the debuffed ones for a cleanse). */
 function eventCards(run: JourneyRun, pick: { action: string; count: number }): number[] {
   const all = run.deck.map((_, i) => i);

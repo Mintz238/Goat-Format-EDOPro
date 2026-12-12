@@ -568,7 +568,8 @@ button, select, input {
   flex: 1;
   width: 100%;
   min-width: 0;
-  min-height: 32px;
+  min-height: 29px;
+  max-height: 42px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -621,6 +622,10 @@ button, select, input {
   overflow-x: hidden;
   padding-right: 4px;
   min-height: 0;
+}
+/* a flex column that scrolls: its blocks keep their height (else they shrink and their content spills over the frame) */
+.scroll-pane > * {
+  flex-shrink: 0;
 }
 
 .input-stone {
@@ -1006,7 +1011,7 @@ button, select, input {
 .pack-rip-wrapper {
   position: relative;
   width: 190px;
-  max-width: 44vw;
+  max-width: 44%;
   aspect-ratio: 2 / 3;
   cursor: pointer;
   user-select: none;

@@ -234,6 +234,49 @@ export interface RecentMatchEntry {
   damageDealt: number;
   maxSingleHit: number;
   durationSec: number;
+  /** added later: older entries lack these */
+  colorTier?: number;
+  damageTaken?: number;
+  dpEarned?: number;
+}
+
+/** Duel stats of one mode (campaign / free duel); recorded from the version that added it. */
+export interface ModeDuelStats {
+  duels: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  surrenders: number;
+  turns: number;
+  durationSec: number;
+  damageDealt: number;
+  damageTaken: number;
+  highestHit: number;
+  fastestWinTurns: number;
+  longestTurns: number;
+  perfectWins: number;
+  clutchWins: number;
+  blitzWins: number;
+  currentStreak: number;
+  bestStreak: number;
+  currentLossStreak: number;
+  summons: number;
+  spells: number;
+  traps: number;
+  destroyed: number;
+  drawn: number;
+  dpEarned: number;
+  /** LP left summed over wins */
+  lpLeftOnWins: number;
+  matchWins: number;
+  matchLosses: number;
+  firstAt?: string;
+  lastAt?: string;
+  opponents: Record<string, OpponentRecord>;
+  /** by color tier (1..5) */
+  tiers: Record<string, { duels: number; wins: number }>;
+  /** duels by local hour of day (24) */
+  hours: number[];
 }
 
 export interface PlayerStats {
@@ -271,6 +314,7 @@ export interface PlayerStats {
   deckStats: Record<string, DeckDuelStat>;
   opponentStats: Record<string, OpponentRecord>;
   recentMatches: RecentMatchEntry[];
+  modes?: { campaign?: ModeDuelStats; free_duel?: ModeDuelStats };
 }
 
 export interface ProfileData {

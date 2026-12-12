@@ -8,12 +8,14 @@ import {
   DeckDuelStat,
   DuelResult,
   Language,
+  ModeDuelStats,
   OpponentRecord,
   PlayerStats,
   ProfileData,
   Rarity,
   RecentMatchEntry,
 } from '../types';
+import type { JourneyRecords } from '../journey/types';
 import {
   CatalogIndex,
   FINISH_ORDER,
@@ -32,6 +34,8 @@ import {
   RARITY_META,
   RARITY_ORDER,
 } from './rarity';
+
+export const RECENT_MATCHES_MAX = 40;
 
 export function createEmptyPlayerStats(): PlayerStats {
   return {
@@ -82,7 +86,127 @@ export function ensurePlayerStats(stats?: Partial<PlayerStats>): PlayerStats {
     deckStats: stats.deckStats ? { ...stats.deckStats } : {},
     opponentStats: stats.opponentStats ? { ...stats.opponentStats } : {},
     recentMatches: Array.isArray(stats.recentMatches) ? [...stats.recentMatches] : [],
+    modes: stats.modes ? { ...stats.modes } : {},
   };
+}
+
+export function createEmptyModeStats(): ModeDuelStats {
+  return {
+    duels: 0,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    surrenders: 0,
+    turns: 0,
+    durationSec: 0,
+    damageDealt: 0,
+    damageTaken: 0,
+    highestHit: 0,
+    fastestWinTurns: 0,
+    longestTurns: 0,
+    perfectWins: 0,
+    clutchWins: 0,
+    blitzWins: 0,
+    currentStreak: 0,
+    bestStreak: 0,
+    currentLossStreak: 0,
+    summons: 0,
+    spells: 0,
+    traps: 0,
+    destroyed: 0,
+    drawn: 0,
+    dpEarned: 0,
+    lpLeftOnWins: 0,
+    matchWins: 0,
+    matchLosses: 0,
+    opponents: {},
+    tiers: {},
+    hours: new Array(24).fill(0),
+  };
+}
+
+export function ensureModeStats(m?: Partial<ModeDuelStats>): ModeDuelStats {
+  const base = createEmptyModeStats();
+  if (!m) return base;
+  const hours = Array.isArray(m.hours) && m.hours.length === 24 ? [...m.hours] : base.hours;
+  return { ...base, ...m, opponents: { ...(m.opponents ?? {}) }, tiers: { ...(m.tiers ?? {}) }, hours };
+}
+
+/** One duel added to the stats of its mode. */
+function recordModeDuel(
+  prev: ModeDuelStats | undefined,
+  o: {
+    winner: DuelResult['winner'];
+    turns: number;
+    durationSec: number;
+    dmgDealt: number;
+    dmgTaken: number;
+    maxHit: number;
+    playerLp: number;
+    result: DuelResult;
+    dpEarned: number;
+    matchMode: boolean;
+    opponentId: string;
+    colorTier?: number;
+    now: Date;
+  }
+): ModeDuelStats {
+  const m = ensureModeStats(prev);
+  const isWin = o.winner === 'player';
+  const isDraw = o.winner === 'draw';
+  const isLoss = !isWin && !isDraw;
+  const iso = o.now.toISOString();
+  m.duels += 1;
+  if (isWin) m.wins += 1;
+  else if (isDraw) m.draws += 1;
+  else m.losses += 1;
+  if (o.winner === 'surrender') m.surrenders += 1;
+  m.turns += o.turns;
+  m.durationSec += o.durationSec;
+  m.damageDealt += o.dmgDealt;
+  m.damageTaken += o.dmgTaken;
+  m.highestHit = Math.max(m.highestHit, o.maxHit);
+  m.longestTurns = Math.max(m.longestTurns, o.turns);
+  if (isWin) {
+    if (o.turns > 0) m.fastestWinTurns = m.fastestWinTurns > 0 ? Math.min(m.fastestWinTurns, o.turns) : o.turns;
+    if (o.dmgTaken === 0 && o.playerLp >= 8000) m.perfectWins += 1;
+    if (o.playerLp > 0 && o.playerLp <= 2000) m.clutchWins += 1;
+    if (o.turns > 0 && o.turns <= 5) m.blitzWins += 1;
+    m.lpLeftOnWins += Math.max(0, o.playerLp);
+    m.currentStreak += 1;
+    m.bestStreak = Math.max(m.bestStreak, m.currentStreak);
+    m.currentLossStreak = 0;
+  } else if (isLoss) {
+    m.currentStreak = 0;
+    m.currentLossStreak += 1;
+  }
+  if (o.matchMode) {
+    if (isWin) m.matchWins += 1;
+    else if (isLoss) m.matchLosses += 1;
+  }
+  m.summons += Math.max(0, o.result.monsters_summoned || 0);
+  m.spells += Math.max(0, o.result.spells_activated || 0);
+  m.traps += Math.max(0, o.result.traps_activated || 0);
+  m.destroyed += Math.max(0, o.result.monsters_destroyed || 0);
+  m.drawn += Math.max(0, o.result.cards_drawn || 0);
+  m.dpEarned += Math.max(0, o.dpEarned || 0);
+  m.firstAt = m.firstAt ?? iso;
+  m.lastAt = iso;
+  const opp = m.opponents[o.opponentId] ?? { duels: 0, wins: 0, losses: 0, draws: 0 };
+  m.opponents[o.opponentId] = {
+    duels: opp.duels + 1,
+    wins: opp.wins + (isWin ? 1 : 0),
+    losses: opp.losses + (isLoss ? 1 : 0),
+    draws: opp.draws + (isDraw ? 1 : 0),
+    lastPlayedAt: iso,
+  };
+  if (o.colorTier) {
+    const k = String(o.colorTier);
+    const tr = m.tiers[k] ?? { duels: 0, wins: 0 };
+    m.tiers[k] = { duels: tr.duels + 1, wins: tr.wins + (isWin ? 1 : 0) };
+  }
+  m.hours[o.now.getHours()] += 1;
+  return m;
 }
 
 export interface RecordDuelInput {
@@ -93,6 +217,8 @@ export interface RecordDuelInput {
   result: DuelResult;
   dpEarned: number;
   idx: CatalogIndex;
+  /** color tier the bot played at */
+  colorTier?: number;
 }
 
 export function recordDuelInStats(
@@ -100,8 +226,9 @@ export function recordDuelInStats(
   input: RecordDuelInput
 ): PlayerStats {
   const s = ensurePlayerStats(prevStats);
-  const { deck, character, source, matchMode, result, dpEarned, idx } = input;
-  const now = new Date().toISOString();
+  const { deck, character, source, matchMode, result, dpEarned, idx, colorTier } = input;
+  const nowDate = new Date();
+  const now = nowDate.toISOString();
 
   const isWin = result.winner === 'player';
   const isDraw = result.winner === 'draw';
@@ -240,8 +367,29 @@ export function recordDuelInStats(
     damageDealt: dmgDealt,
     maxSingleHit: maxHit,
     durationSec,
+    colorTier,
+    damageTaken: dmgTaken,
+    dpEarned: Math.max(0, dpEarned || 0),
   };
-  s.recentMatches = [entry, ...s.recentMatches].slice(0, 20);
+  s.recentMatches = [entry, ...s.recentMatches].slice(0, RECENT_MATCHES_MAX);
+  s.modes = {
+    ...s.modes,
+    [source]: recordModeDuel(s.modes?.[source], {
+      winner: result.winner,
+      turns,
+      durationSec,
+      dmgDealt,
+      dmgTaken,
+      maxHit,
+      playerLp: result.player_lp,
+      result,
+      dpEarned,
+      matchMode,
+      opponentId: character.id,
+      colorTier,
+      now: nowDate,
+    }),
+  };
 
   return s;
 }
@@ -787,7 +935,7 @@ export function computeCollectionBreakdown(
   };
 }
 
-export type AchievementCategory = 'combat' | 'tactics' | 'campaign' | 'collection' | 'economy';
+export type AchievementCategory = 'combat' | 'tactics' | 'campaign' | 'journey' | 'collection' | 'economy';
 export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'millennium';
 
 export interface AchievementItem {
@@ -816,6 +964,7 @@ export function computeAchievements(
   const totalDuels = profile.totalWins + profile.totalLosses + s.totalDraws;
   const winRate = totalDuels > 0 ? (profile.totalWins / totalDuels) * 100 : 0;
   const claimedSet = new Set(profile.claimedAchievements || []);
+  const jr: JourneyRecords = profile.journey?.records ?? { runs: 0, wins: 0, losses: 0, bestFloor: 0, bestWinLp: 0, mostFightsWon: 0 };
 
   const byId = new Map<number, CardEntry>();
   let uniqueSssOwned = 0;
@@ -966,6 +1115,22 @@ export function computeAchievements(
     mk('trader_regular', 'economy', 'silver', 400, '⚖', 'Khách Quen Đổi Bài Lẻ', 'Card Trader Patron', 'Mua 10 lá bài từ Bàn Trao Đổi Bài Lẻ', 'Purchase 10 singles from the Card Trader', s.traderPurchases, 10),
     mk('dp_tycoon', 'economy', 'gold', 800, '🪙', 'Tỉ Phú Duel Points (50K)', 'DP Millionaire (50K)', 'Kiếm tích lũy tổng cộng 50,000 DP', 'Earn 50,000 cumulative DP', s.totalDpEarned, 50000),
     mk('deck_architect', 'economy', 'bronze', 250, '🗂', 'Kiến Trúc Sư Bộ Bài', 'Deck Architect', 'Xây dựng và lưu ít nhất 5 bộ bài trong hồ sơ', 'Build and save at least 5 decks in your profile', profile.decks.length, 5),
+
+    // === JOURNEY (14) ===
+    mk('j_first_run', 'journey', 'bronze', 150, '🧭', 'Bước Chân Lữ Khách', 'First Steps', 'Hoàn thành (thắng hoặc thua) 1 Hành Trình', 'Finish (win or lose) 1 Journey', jr.runs, 1),
+    mk('j_runs_10', 'journey', 'silver', 400, '🥾', 'Lữ Khách Bền Bỉ', 'Seasoned Traveler', 'Hoàn thành 10 Hành Trình', 'Finish 10 Journeys', jr.runs, 10),
+    mk('j_runs_30', 'journey', 'gold', 800, '🗺', 'Kẻ Lang Thang Bất Tận', 'Endless Wanderer', 'Hoàn thành 30 Hành Trình', 'Finish 30 Journeys', jr.runs, 30),
+    mk('j_floor_6', 'journey', 'bronze', 250, '🪜', 'Vượt Qua Chân Núi', 'Past the Foothills', 'Đặt chân tới tầng 6 trong một Hành Trình', 'Reach floor 6 in a Journey', jr.bestFloor, 6),
+    mk('j_floor_12', 'journey', 'silver', 450, '⛰', 'Giữa Đường Thiên Lý', 'Halfway There', 'Đặt chân tới tầng 12 trong một Hành Trình', 'Reach floor 12 in a Journey', jr.bestFloor, 12),
+    mk('j_floor_18', 'journey', 'gold', 750, '🏔', 'Sát Đỉnh Vinh Quang', 'Near the Summit', 'Đặt chân tới tầng 18 trong một Hành Trình', 'Reach floor 18 in a Journey', jr.bestFloor, 18),
+    mk('j_first_win', 'journey', 'millennium', 1500, '🏁', 'Chinh Phục Hành Trình', 'Journey Conqueror', 'Thắng trọn vẹn một Hành Trình', 'Win a whole Journey', jr.wins, 1),
+    mk('j_wins_5', 'journey', 'millennium', 2500, '🌠', 'Huyền Thoại Lữ Hành', 'Legend of the Road', 'Thắng 5 Hành Trình', 'Win 5 Journeys', jr.wins, 5),
+    mk('j_streak_2', 'journey', 'millennium', 2000, '♾', 'Không Thể Cản Bước', 'Unstoppable Road', 'Thắng 2 Hành Trình liên tiếp', 'Win 2 Journeys in a row', jr.bestStreak ?? 0, 2),
+    mk('j_fights_50', 'journey', 'silver', 450, '⚔', 'Lưỡi Kiếm Dọc Đường (50)', 'Roadside Blade (50)', 'Thắng 50 trận thường trong Hành Trình', 'Win 50 regular Journey duels', jr.totals?.fights ?? 0, 50),
+    mk('j_elites_15', 'journey', 'gold', 700, '💀', 'Thợ Săn Tinh Anh (15)', 'Elite Hunter (15)', 'Đánh bại 15 đối thủ Tinh Anh', 'Defeat 15 Elite opponents', jr.totals?.elites ?? 0, 15),
+    mk('j_bosses_5', 'journey', 'gold', 800, '👑', 'Kẻ Hạ Bệ Trùm (5)', 'Bossbreaker (5)', 'Đánh bại 5 Trùm trong Hành Trình', 'Defeat 5 Journey bosses', jr.totals?.bosses ?? 0, 5),
+    mk('j_mods_100', 'journey', 'silver', 500, '✦', 'Thợ Rèn Ấn Chú (100)', 'Runesmith (100)', 'Thêm tổng cộng 100 modify vào bài', 'Add 100 modifiers to cards in total', jr.totals?.mods ?? 0, 100),
+    mk('j_gold_5000', 'journey', 'silver', 400, '🪙', 'Túi Vàng Lữ Khách', "Traveler's Purse", 'Kiếm tổng cộng 5,000 vàng trong Hành Trình', 'Earn 5,000 gold across Journeys', jr.totals?.gold ?? 0, 5000),
   ];
 }
 

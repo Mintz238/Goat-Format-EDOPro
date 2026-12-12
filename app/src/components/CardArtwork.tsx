@@ -1,6 +1,7 @@
 import React from 'react';
 import { Rarity } from '../types';
 import { getCardSparkleVariant, getShimmerJitterVars, isSparkleRarity } from '../utils/rarity';
+import { missingPic } from '../utils/missingPic';
 
 interface Props {
   artId: number;
@@ -41,7 +42,7 @@ export const CardArtwork: React.FC<Props> = ({
       className={`card-artwork-box gyro-tilt-card${tierClass}${sparkleClass}${modGlowClass}`}
       style={{ ...dimStyle, ...jitterStyle }}
     >
-      <img src={`goat://pics/${artId}.jpg`} alt={alt} />
+      <img src={`goat://pics/${artId}.jpg`} alt="" title={alt} onError={missingPic} />
       {!hideTierBadge && !hideRarity && <div className={`badge-tier badge-tier-${rarity}`}>{rarity}</div>}
       {isAlt && <div className="badge-alt">ALT</div>}
     </div>

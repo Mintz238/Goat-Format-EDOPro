@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { CardEntry, Finish, Language, Rarity } from '../types';
 import { UI_TEXT } from '../i18n';
 import { getCardLimit, isMonsterCard } from '../utils/deckRules';
@@ -148,6 +148,54 @@ function getCardFramePalette(card: CardEntry): CardFramePalette {
   };
 }
 
+/** A box that scrolls its text and shows a "more below" hint while the end is out of sight. */
+export const ScrollText: React.FC<{ style: React.CSSProperties; hintColor: string; children: React.ReactNode }> = ({ style, hintColor, children }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const check = () => {
+    const el = ref.current;
+    if (el) setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+  };
+  useLayoutEffect(() => {
+    check();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  });
+  return (
+    <div style={{ position: 'relative', flex: 1, minHeight: 34, display: 'flex' }}>
+      <div ref={ref} onScroll={check} style={{ ...style, flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+        <div>{children}</div>
+      </div>
+      {more && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 2,
+            right: 2,
+            bottom: 2,
+            height: 18,
+            borderRadius: '0 0 4px 4px',
+            background: `linear-gradient(180deg, transparent, ${hintColor} 85%)`,
+            pointerEvents: 'none',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+            fontSize: 9,
+            lineHeight: '11px',
+            color: '#ffe08a',
+          }}
+        >
+          ▼
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const CardDetailPanel: React.FC<Props> = ({
   card,
   artId,
@@ -206,7 +254,8 @@ export const CardDetailPanel: React.FC<Props> = ({
     );
   };
 
-  const artMaxSize = compactVertical ? 84 : 114;
+  // many MODIFY lines: a smaller picture leaves the text more room
+  const artMaxSize = compactVertical ? ((modLines?.length ?? 0) >= 3 ? 70 : 84) : 114;
   const atkText = card.atk < 0 ? '?' : String(card.atk);
   const defText = card.def < 0 ? '?' : String(card.def);
   const foilVars = hideRarity ? {} : getShimmerJitterVars(displayId, 3);
@@ -426,12 +475,10 @@ export const CardDetailPanel: React.FC<Props> = ({
         )}
       </div>
 
-      {/* 4. Effect Description Box (Tối đa không gian đọc chữ) */}
-      <div
+      {/* 4. Effect text and, under it, the Journey MODIFY lines: one scrolling box, so neither squeezes the other */}
+      <ScrollText
+        key={card.id}
         style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
           background: palette.effectBg,
           border: `1.5px solid ${palette.innerBorder}`,
           borderRadius: 5,
@@ -440,34 +487,23 @@ export const CardDetailPanel: React.FC<Props> = ({
           fontSize: compactVertical ? 9.6 : 10.6,
           lineHeight: 1.36,
           color: '#f4ebd8',
-          whiteSpace: 'pre-wrap',
         }}
+        hintColor={palette.effectBg}
       >
-        {language === 'vi' ? card.desc_vi : card.desc_en}
-      </div>
-
-      {modLines && modLines.length > 0 && (
-        <div
-          style={{
-            flexShrink: 0,
-            maxHeight: '40%',
-            overflowY: 'auto',
-            background: palette.effectBg,
-            border: `1.5px solid ${palette.innerBorder}`,
-            borderRadius: 5,
-            padding: compactVertical ? '3px 6px' : '5px 8px',
-            fontFamily: 'var(--font-body)',
-            fontSize: compactVertical ? 9.6 : 10.6,
-            lineHeight: 1.3,
-          }}
-        >
-          {modLines.map((l, i) => (
-            <div key={i} style={{ color: l.color }}>
-              {l.text}
+        <div style={{ whiteSpace: 'pre-wrap' }}>{language === 'vi' ? card.desc_vi : card.desc_en}</div>
+        {modLines && modLines.length > 0 && (
+          <div style={{ marginTop: 5, paddingTop: 4, borderTop: `1px dashed ${palette.innerBorder}`, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <div style={{ fontSize: compactVertical ? 8.5 : 9.5, fontWeight: 800, letterSpacing: 0.6, color: '#ffe08a' }}>
+              ✦ MODIFY ({modLines.length})
             </div>
-          ))}
-        </div>
-      )}
+            {modLines.map((l, i) => (
+              <div key={i} style={{ color: l.color, lineHeight: 1.3 }}>
+                {l.text}
+              </div>
+            ))}
+          </div>
+        )}
+      </ScrollText>
 
       {actions && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flexShrink: 0 }}>{actions}</div>}
     </div>

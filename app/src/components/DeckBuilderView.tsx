@@ -30,6 +30,7 @@ import { CardTile } from './CardTile';
 import { CardDetailPanel } from './CardDetailPanel';
 import { EffectFilterModal } from './EffectFilterModal';
 import { audio } from '../utils/audio';
+import { missingPic } from '../utils/missingPic';
 
 interface Props {
   profile: ProfileData;
@@ -752,7 +753,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                       className={`trunk-row-thumb tier-${entry.rarity}`}
                       style={getShimmerJitterVars(entry.artId, i)}
                     >
-                      <img src={`goat://pics/${entry.artId}.jpg`} loading="lazy" alt={entry.card.name_en} draggable={false} />
+                      <img src={`goat://pics/${entry.artId}.jpg`} loading="lazy" alt="" draggable={false} onError={missingPic} />
                       {isAlt && <div className="badge-alt" style={{ fontSize: 7, padding: '0 3px', bottom: 2, left: 2 }}>ALT</div>}
                     </div>
 

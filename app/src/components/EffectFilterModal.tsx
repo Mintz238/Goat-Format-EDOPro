@@ -26,8 +26,8 @@ export const EffectFilterModal: React.FC<Props> = ({ language, valueMask, onAppl
         className="stone-panel gold-frame"
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: 'min(760px, 94vw)',
-          maxHeight: '88vh',
+          width: 'min(760px, 94%)',
+          maxHeight: '88%',
           padding: 12,
           display: 'flex',
           flexDirection: 'column',

@@ -13,6 +13,8 @@ import type {
   JourneyProfile,
   JourneyRecords,
   JourneyRun,
+  JourneyRunSummary,
+  NodeKind,
   Lang,
   MapNode,
   ModInst,
@@ -22,7 +24,7 @@ import type {
   RunScreen,
   Tier,
 } from './types.ts';
-import { RUN_VERSION } from './types.ts';
+import { JOURNEY_HISTORY_MAX, RUN_VERSION } from './types.ts';
 import { makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
 import { canAddMod, cardOf, cardView, cloneCard, hasDebuff, isDebuff, isExtraDeck, modOffers, duelModLine, modValue, rollDebuff, variantKey } from './cards.ts';
@@ -496,6 +498,7 @@ export function isLaunchFailure(result: { winner: string; reason?: string }): bo
 export function resolveAbandonedDuel(src: JourneyRun, now = new Date().toISOString()): JourneyRun {
   if (!src.pendingDuel || src.screen.type === 'over') return src;
   const run = clone(src);
+  run.stats.ended = 'abandoned';
   endRun(run, false, now);
   return run;
 }
@@ -521,6 +524,7 @@ export interface DuelOutcome {
   turns?: number;
   damage_dealt?: number;
   damage_taken?: number;
+  max_single_hit?: number;
 }
 
 export function applyDuelResult(src: JourneyRun, data: JourneyData, result: DuelOutcome, now = new Date().toISOString()): JourneyRun {
@@ -530,12 +534,16 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
   run.stats.turns += result.turns ?? 0;
   run.stats.damageDealt += result.damage_dealt ?? 0;
   run.stats.damageTaken += result.damage_taken ?? 0;
+  run.stats.duels = (run.stats.duels ?? 0) + 1;
+  run.stats.maxHit = Math.max(run.stats.maxHit ?? 0, result.max_single_hit ?? 0);
   if (result.winner !== 'player') {
+    run.stats.lostTo = s.enemy.enemyId;
     run.lp = Math.max(0, Math.min(run.lp, result.player_lp));
     endRun(run, false, now);
     return run;
   }
   run.lp = Math.max(1, Math.min(run.maxLp, result.player_lp));
+  run.stats.beaten = [...(run.stats.beaten ?? []), s.enemy.enemyId];
   const kind: FightKind = s.enemy.kind;
   if (kind === 'fight') run.stats.fightsWon++;
   else if (kind === 'elite') run.stats.elitesWon++;
@@ -1020,16 +1028,123 @@ export function emptyJourneyProfile(): JourneyProfile {
   return { run: null, records: emptyRecords() };
 }
 
-function recordRun(rec: JourneyRecords, run: JourneyRun): JourneyRecords {
+/** The summary of a finished run kept in the history. */
+export function summarizeRun(run: JourneyRun): JourneyRunSummary {
   const won = run.screen.type === 'over' && run.screen.won;
-  const fights = run.stats.fightsWon + run.stats.elitesWon + run.stats.bossesWon;
+  const st = run.stats;
+  const nodes: Partial<Record<NodeKind, number>> = {};
+  for (const id of run.path) {
+    const node = findNode(run.map, id);
+    if (node) nodes[node.kind] = (nodes[node.kind] ?? 0) + 1;
+  }
+  const top = run.deck
+    .filter((c) => c.mods.length > 0)
+    .sort((a, b) => b.mods.length - a.mods.length)
+    .filter((c, i, list) => list.findIndex((o) => variantKey(o) === variantKey(c)) === i)
+    .slice(0, 5)
+    .map(cloneCard);
+  const beaten = st.beaten ?? [];
+  return {
+    seed: run.seed,
+    startedAt: run.startedAt,
+    endedAt: run.endedAt ?? run.startedAt,
+    won,
+    end: won ? 'win' : st.ended ?? (st.lostTo ? 'duel' : 'gaveup'),
+    floor: currentFloor(run),
+    floors: lastFloor(run.map),
+    foe: won ? beaten[beaten.length - 1] : st.lostTo,
+    fights: st.fightsWon,
+    elites: st.elitesWon,
+    bosses: st.bossesWon,
+    turns: st.turns,
+    damageDealt: st.damageDealt,
+    damageTaken: st.damageTaken,
+    gold: st.goldEarned,
+    goldLeft: run.gold,
+    cardsAdded: st.cardsAdded,
+    modsAdded: st.modsAdded,
+    maxHit: st.maxHit ?? 0,
+    lp: run.lp,
+    maxLp: run.maxLp,
+    deckSize: run.deck.length,
+    modded: run.deck.filter((c) => c.mods.length > 0).length,
+    env: run.env.map((e) => ({ ...e })),
+    top,
+    nodes,
+  };
+}
+
+function addCount<K extends string>(map: Partial<Record<K, number>> | undefined, key: K, n = 1): Partial<Record<K, number>> {
+  const next = { ...(map ?? {}) } as Partial<Record<K, number>>;
+  next[key] = (next[key] ?? 0) + n;
+  return next;
+}
+
+function recordRun(rec: JourneyRecords, run: JourneyRun): JourneyRecords {
+  const sum = summarizeRun(run);
+  const won = sum.won;
+  const fights = sum.fights + sum.elites + sum.bosses;
+  const t = rec.totals;
+  let nodes = { ...(t?.nodes ?? {}) };
+  for (const [k, v] of Object.entries(sum.nodes)) nodes = addCount(nodes, k as NodeKind, v ?? 0);
+  const enemies = { ...(rec.enemies ?? {}) };
+  for (const id of run.stats.beaten ?? []) enemies[id] = { beaten: (enemies[id]?.beaten ?? 0) + 1, lostTo: enemies[id]?.lostTo ?? 0 };
+  if (!won && run.stats.lostTo) {
+    const id = run.stats.lostTo;
+    enemies[id] = { beaten: enemies[id]?.beaten ?? 0, lostTo: (enemies[id]?.lostTo ?? 0) + 1 };
+  }
+  const sigils = { ...(rec.sigils ?? {}) };
+  for (const id of new Set(run.env.map((e) => e.id))) {
+    const old = sigils[id] ?? { runs: 0, wins: 0, floors: 0 };
+    sigils[id] = { runs: old.runs + 1, wins: old.wins + (won ? 1 : 0), floors: old.floors + sum.floor };
+  }
+  let mods = rec.mods ?? {};
+  for (const c of run.deck) for (const m of c.mods) mods = addCount(mods, m.id) as Record<string, number>;
+  const cards = { ...(rec.cards ?? {}) };
+  for (const base of new Set(run.deck.map((c) => c.base))) {
+    const old = cards[base] ?? { runs: 0, wins: 0 };
+    cards[base] = { runs: old.runs + 1, wins: old.wins + (won ? 1 : 0) };
+  }
+  const ends = { duel: 0, gaveup: 0, abandoned: 0, ...(rec.ends ?? {}) };
+  if (!won) ends[sum.end as 'duel' | 'gaveup' | 'abandoned']++;
+  const playMs = Math.max(0, Date.parse(sum.endedAt) - Date.parse(sum.startedAt)) || 0;
+  const streak = won ? (rec.streak ?? 0) + 1 : 0;
   return {
     runs: rec.runs + 1,
     wins: rec.wins + (won ? 1 : 0),
     losses: rec.losses + (won ? 0 : 1),
-    bestFloor: Math.max(rec.bestFloor, currentFloor(run)),
+    bestFloor: Math.max(rec.bestFloor, sum.floor),
     bestWinLp: won ? Math.max(rec.bestWinLp, run.lp) : rec.bestWinLp,
     mostFightsWon: Math.max(rec.mostFightsWon, fights),
+    totals: {
+      floors: (t?.floors ?? 0) + sum.floor,
+      duels: (t?.duels ?? 0) + (run.stats.duels ?? fights + (run.stats.lostTo ? 1 : 0)),
+      fights: (t?.fights ?? 0) + sum.fights,
+      elites: (t?.elites ?? 0) + sum.elites,
+      bosses: (t?.bosses ?? 0) + sum.bosses,
+      turns: (t?.turns ?? 0) + sum.turns,
+      damageDealt: (t?.damageDealt ?? 0) + sum.damageDealt,
+      damageTaken: (t?.damageTaken ?? 0) + sum.damageTaken,
+      gold: (t?.gold ?? 0) + sum.gold,
+      cards: (t?.cards ?? 0) + sum.cardsAdded,
+      mods: (t?.mods ?? 0) + sum.modsAdded,
+      maxHit: Math.max(t?.maxHit ?? 0, sum.maxHit),
+      nodes,
+      playMs: (t?.playMs ?? 0) + playMs,
+    },
+    history: [sum, ...(rec.history ?? [])].slice(0, JOURNEY_HISTORY_MAX),
+    enemies,
+    sigils,
+    mods,
+    cards,
+    deaths: won ? rec.deaths ?? {} : addCount(rec.deaths, String(sum.floor)) as Record<string, number>,
+    ends,
+    streak,
+    bestStreak: Math.max(rec.bestStreak ?? 0, streak),
+    fastestWinTurns: won && sum.turns > 0 ? Math.min(rec.fastestWinTurns || Infinity, sum.turns) : rec.fastestWinTurns,
+    mostDamage: Math.max(rec.mostDamage ?? 0, sum.damageDealt),
+    biggestDeck: Math.max(rec.biggestDeck ?? 0, sum.deckSize),
+    mostMods: Math.max(rec.mostMods ?? 0, run.deck.reduce((n, c) => n + c.mods.length, 0)),
   };
 }
 
@@ -1044,6 +1159,7 @@ export function commitRun(profile: JourneyProfile | undefined, run: JourneyRun |
   if (run === null && prev.run && !prev.run.endedAt) {
     // giving up a run in progress counts as a loss
     const lost = clone(prev.run);
+    lost.stats.ended = 'gaveup';
     endRun(lost, false, now);
     records = recordRun(records, lost);
   } else if (run && run.endedAt && !(prev.run && prev.run.endedAt && prev.run.seed === run.seed)) {

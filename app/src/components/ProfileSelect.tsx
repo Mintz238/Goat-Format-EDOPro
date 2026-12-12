@@ -138,7 +138,7 @@ export const ProfileSelect: React.FC<Props> = ({
 
       {creatingSlot && (
         <div className="modal-backdrop">
-          <div className="stone-panel gold-frame" style={{ width: 620, maxWidth: '94vw', maxHeight: '92vh', padding: 18, display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
+          <div className="stone-panel gold-frame" style={{ width: 620, maxWidth: '94%', maxHeight: '92%', padding: 18, display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
               <div style={{ minWidth: 0 }}>
                 <div className="gold-title" style={{ fontSize: 16.5 }}>

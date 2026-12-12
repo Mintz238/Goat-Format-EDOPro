@@ -547,6 +547,7 @@ export const App: React.FC = () => {
             result,
             dpEarned: dpEarned + milestoneBonusDp,
             idx,
+            colorTier: effectiveTier,
           }),
         };
       });
@@ -715,6 +716,7 @@ export const App: React.FC = () => {
             catalog={staticData.catalog}
             campaign={staticData.campaign}
             idx={idx}
+            journeyData={journeyData ?? undefined}
             onUpdateProfile={updateActiveProfile}
           />
         )}
