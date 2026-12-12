@@ -560,6 +560,194 @@ RULES.H18=function(c,p,v)
 	each_turn(c,p,PHASE_STANDBY,p,function() if monsters(p)==0 then damage(p,v) end end)
 end
 
+---------------------------------------------------------------- cores of the special enemies
+--C01..C06 (environments.json kind "core"): only the enemies of the special map nodes have
+--one, the player never rolls them.
+
+--Card a coin or die is tossed for (variants of modded cards count as their base card).
+local function tossed_for(re)
+	local h=re and re:GetHandler()
+	if not h then return 0 end
+	return (h:GetOriginalCodeRule())
+end
+
+--C01: the best result of every coin and die tossed for the owner's cards.
+--Duel.CallCoin is AnnounceCoin == TossCoin: the call is remembered and the coin follows it.
+--Coins tossed without a call (Barrel Dragon, Sand Gambler...) land on heads.
+E.called={}
+local DICE_BEST={
+	[74137509]=6,[126218]=6,		--Graceful Dice, Skull Dice
+	[35798491]=6,[61370518]=6,		--Darkbishop Archfiend, Skull Archfiend of Lightning: 1, 3 or 6
+	[72192100]=3,[9603356]=3,[73219648]=3,	--Desrook, Shadowknight, Vilepawn Archfiend: 3
+	[8581705]=5,[35975813]=5,		--Infernalqueen, Terrorking Archfiend: 2 or 5
+	[97642679]=1,					--Dark Master - Zorc: 1-2 destroys the opponent's monsters
+	[84397023]=4,					--Level Conversion Lab: anything but 1
+}
+local NEEDLE_WALL,BLIND_DESTRUCTION,ROULETTE_BARREL,AGIDO,DICE_JAR=38299233,32015116,46303688,16135253,3549275
+local function best_die(code,p)
+	if DICE_BEST[code] then return DICE_BEST[code] end
+	if code==NEEDLE_WALL then
+		--destroys the opponent's monster in Main Monster Zone (result - 1)
+		local best,atk=1,-1
+		for d=1,5 do
+			local tc=Duel.GetFieldCard(1-p,LOCATION_MZONE,d-1)
+			if tc and tc:GetAttack()>atk then best,atk=d,tc:GetAttack() end
+		end
+		return best
+	end
+	if code==BLIND_DESTRUCTION or code==ROULETTE_BARREL then
+		--monsters of that Level are destroyed: most of the opponent's, fewest of the owner's
+		local best,score=6,-math.huge
+		local g=Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil)
+		for d=1,6 do
+			local s=0
+			for tc in aux.Next(g) do
+				if tc:IsLevel(d) then s=s+(tc:IsControler(p) and -1 or 1)*(1000+tc:GetAttack()) end
+			end
+			if s>score then best,score=d,s end
+		end
+		return best
+	end
+	if code==AGIDO then
+		--Special Summons a Fairy of that Level from the GY: the strongest one
+		local best,atk=6,-1
+		local g=Duel.GetMatchingGroup(function(tc) return tc:IsRace(RACE_FAIRY) and tc:IsLevelBelow(6) end,p,LOCATION_GRAVE,0,nil)
+		for tc in aux.Next(g) do
+			if tc:GetAttack()>atk then best,atk=tc:GetLevel(),tc:GetAttack() end
+		end
+		return best
+	end
+	return 6
+end
+RULES.C01=function(c,p,v)
+	if not E.coin_calls then
+		E.coin_calls=true
+		local announce=Duel.AnnounceCoin
+		Duel.AnnounceCoin=function(who,...)
+			local r=announce(who,...)
+			E.called[who]=r
+			return r
+		end
+	end
+	on(c,p,EVENT_TOSS_COIN_NEGATE,function(e,tp,eg,ep,ev,re,r,rp)
+		local call=E.called[p]
+		E.called[p]=nil
+		local res={Duel.GetCoinResult()}
+		for i=1,#res do res[i]=call~=nil and call or COIN_HEADS end
+		Duel.SetCoinResult(table.unpack(res))
+	end,function(e,tp,eg,ep,ev,re,r,rp) return ep==p and rp==p end)
+	on(c,p,EVENT_TOSS_DICE_NEGATE,function(e,tp,eg,ep,ev,re,r,rp)
+		local code=tossed_for(re)
+		local res={Duel.GetDiceResult()}
+		if code==DICE_JAR then
+			--both players roll (the first dice are ep's): the owner's die 6, the other 1
+			local first=ev&0xffff
+			for i=1,#res do res[i]=((i<=first)==(ep==p)) and 6 or 1 end
+		else
+			local d=best_die(code,p)
+			for i=1,#res do res[i]=d end
+		end
+		Duel.SetDiceResult(table.unpack(res))
+	end,function(e,tp,eg,ep,ev,re,r,rp) return rp==p or tossed_for(re)==DICE_JAR end)
+end
+
+--C02: the Draw Phase draw is the card the owner needs most; every v-th of those draws is a
+--missing piece of Exodia. The owner cannot Summon or Set the pieces (the bot would).
+local EXODIA={33396948,7902349,70903634,44519536,8124921}
+local function exodia_piece(tc) return tc:IsCode(table.unpack(EXODIA)) end
+local function most_needed(p,deck)
+	local others=deck:Filter(function(tc) return not exodia_piece(tc) end,nil)
+	if #others==0 then return nil end
+	local has_monster=Duel.GetFieldGroupCount(p,LOCATION_MZONE,0)>0
+		or Duel.IsExistingMatchingCard(function(tc) return tc:IsMonster() and not exodia_piece(tc) end,p,LOCATION_HAND,0,1,nil)
+	if not has_monster then
+		--a wall: the monster with the highest DEF
+		local best,def=nil,-1
+		for tc in aux.Next(others) do
+			if tc:IsMonster() and tc:GetDefense()>def then best,def=tc,tc:GetDefense() end
+		end
+		if best then return best end
+	end
+	local st=others:Filter(Card.IsSpellTrap,nil)
+	if #st>0 then return st:RandomSelect(p,1):GetFirst() end
+	return nil
+end
+RULES.C02=function(c,p,v)
+	for _,code in ipairs({EFFECT_CANNOT_SUMMON,EFFECT_CANNOT_MSET}) do
+		local e=Effect.CreateEffect(c)
+		e:SetType(EFFECT_TYPE_FIELD)
+		e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+		e:SetCode(code)
+		e:SetTargetRange(1,0)
+		e:SetTarget(function(e,tc) return exodia_piece(tc) end)
+		Duel.RegisterEffect(e,p)
+	end
+	local draws=0
+	on(c,p,EVENT_PREDRAW,function()
+		draws=draws+1
+		local deck=Duel.GetFieldGroup(p,LOCATION_DECK,0)
+		if #deck<2 then return end
+		local pick=nil
+		if draws%v==0 then pick=deck:Filter(exodia_piece,nil):GetFirst() end
+		pick=pick or most_needed(p,deck)
+		if pick then Duel.MoveSequence(pick,SEQ_DECKTOP) end
+	end,function() return Duel.GetTurnPlayer()==p end)
+end
+
+--C03: Level 5..v monsters in the owner's hand are Level 4, so they need no Tribute (and the
+--bot, which counts Tributes by Level, Normal Summons them). On the field they are back to
+--their own Level.
+RULES.C03=function(c,p,v)
+	aura(c,p,EFFECT_CHANGE_LEVEL,4,true,false,function(e,tc)
+		local lv=tc:GetOriginalLevel()
+		return tc:IsMonster() and lv>=5 and lv<=v
+	end,nil,LOCATION_HAND)
+end
+
+--C04: the owner's Traps can be activated the turn they are Set; each Trap activated draws v.
+RULES.C04=function(c,p,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD)
+	e:SetCode(EFFECT_TRAP_ACT_IN_SET_TURN)
+	e:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
+	e:SetTargetRange(LOCATION_SZONE,0)
+	e:SetTarget(function(e,tc) return tc:IsTrap() end)
+	Duel.RegisterEffect(e,p)
+	on(c,p,EVENT_CHAIN_SOLVED,function(e,tp,eg,ep,ev,re,r,rp)
+		if rp==p and activation(re,TYPE_TRAP) then draw(p,v) end
+	end)
+end
+
+--C05: the owner draws v cards in each Draw Phase.
+RULES.C05=function(c,p,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD)
+	e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e:SetCode(EFFECT_DRAW_COUNT)
+	e:SetTargetRange(1,0)
+	e:SetValue(v)
+	Duel.RegisterEffect(e,p)
+end
+
+--C06: the first v times each turn a monster of the owner is destroyed, it goes back to the
+--owner's hand (the strongest one when several go at once).
+RULES.C06=function(c,p,v)
+	local function comes_back(tc)
+		return tc:IsMonster() and tc:IsReason(REASON_DESTROY) and tc:IsPreviousLocation(LOCATION_MZONE)
+			and tc:GetPreviousControler()==p and tc:GetOwner()==p and tc:IsLocation(LOCATION_GRAVE) and tc:IsAbleToHand()
+	end
+	on(c,p,EVENT_TO_GRAVE,function(e,tp,eg)
+		local best,atk=nil,-1
+		for tc in aux.Next(eg:Filter(comes_back,nil)) do
+			if tc:GetBaseAttack()>atk then best,atk=tc,tc:GetBaseAttack() end
+		end
+		if best then
+			Duel.SendtoHand(best,nil,REASON_EFFECT)
+			Duel.ConfirmCards(1-p,best)
+		end
+	end,function(e,tp,eg) return eg:IsExists(comes_back,1,nil) end,v)
+end
+
 ---------------------------------------------------------------- rule card
 
 --Sets up the script table s of a rule card. The owner is only known once the duel starts.

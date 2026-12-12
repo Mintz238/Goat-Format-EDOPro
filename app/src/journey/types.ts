@@ -70,8 +70,8 @@ export interface FloorRates {
 /** One environment buff (data/journey/environments.json). */
 export interface EnvDef {
   id: string;
-  kind: 'pool' | 'harm' | 'signature';
-  /** signature: the enemy who always has it */
+  kind: 'pool' | 'harm' | 'signature' | 'core';
+  /** signature / core: the enemy who always has it (cores belong to the special enemies only) */
   enemy?: string;
   /** affects both sides */
   field?: boolean;
@@ -217,10 +217,25 @@ export interface EnemyDef {
   ace_card: number;
   decks: Record<string, number[]>;
   extra: number[];
+  /** a special enemy: met only on special map nodes, carries a core */
+  special?: boolean;
+  /** character picture to use (default: id) */
+  art?: string;
+}
+
+/** Special map nodes: a fight node from `from_floor` on becomes one with `chance`, at most `max` per map. */
+export interface SpecialSpec {
+  from_floor: number;
+  chance: number;
+  max: number;
+  /** random pool buffs on top of the core */
+  extra_env: number;
+  pool: string[];
 }
 
 export interface EnemiesFile {
   pools: Record<FightKind, string[]>;
+  special?: SpecialSpec;
   mods: Record<FightKind, { count: [number, number]; tiers: Tier[] }>;
   /** debuffed enemy cards, e.g. fights on floors 1-2 */
   debuffs: Partial<Record<FightKind, { floors: [number, number]; count: [number, number] }>>;
@@ -297,6 +312,8 @@ export interface MapNode {
   next: string[];
   /** fight/elite/boss: who waits there and their buffs, rolled with the map */
   foe?: { enemyId: string; env: EnvInst[] };
+  /** a fight node that holds a special enemy (fought like an elite, rewarded with a legendary buff) */
+  special?: boolean;
 }
 
 export interface EnemyPlan {
@@ -307,6 +324,8 @@ export interface EnemyPlan {
   main: RunCard[];
   extra: RunCard[];
   env: EnvInst[];
+  /** a special enemy (see MapNode.special) */
+  special?: boolean;
 }
 
 export interface Offer {
@@ -364,6 +383,8 @@ export type RunScreen =
   | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[] }
   | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean }
   | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar' | 'event'; offers: EnvInst[] }
+  /** after beating a special enemy: one random legendary buff, which may be rolled again once */
+  | { type: 'core_reward'; nodeId: string; env: EnvInst; rerolled: boolean }
   | { type: 'altar'; nodeId: string; curse: { buff: EnvInst; harm: EnvInst } }
   | { type: 'reward'; nodeId: string; source: RewardSource; offers: Offer[] }
   | { type: 'rest'; nodeId: string; offers: ModOffer[] }
@@ -385,6 +406,8 @@ export interface RunStats {
   fightsWon: number;
   elitesWon: number;
   bossesWon: number;
+  /** special enemies beaten (also counted in elitesWon); added later */
+  specialsWon?: number;
   turns: number;
   damageDealt: number;
   damageTaken: number;

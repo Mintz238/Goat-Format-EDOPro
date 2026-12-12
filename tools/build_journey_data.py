@@ -963,6 +963,106 @@ ENEMY_MODS = {
     "boss": {"count": [8, 10], "tiers": ["A", "S"]},
 }
 
+# Special enemies (map nodes marked "special"): each has a core (environments.json kind
+# "core", C01..C06) that the player can never roll, and a deck built around it. "art" is the
+# character picture they reuse.
+ENEMY_SPECIAL = {"from_floor": 6, "chance": 0.05, "max": 2, "extra_env": 0,
+                 "pool": ["keith_gambler", "ishizu_oracle", "ryuzaki_king", "odion_traps", "duke_greed", "mai_dance"]}
+SPECIAL_ENEMIES = {
+    # C01: every coin and die lands on the best result
+    "keith_gambler": {
+        "art": "keith", "name_en": "Keith, the Gambler", "name_vi": "Keith Con Bạc", "bot_ai": "GoatMachine",
+        "ace_card": "Barrel Dragon",
+        "main": [
+            ["Time Wizard", 3], ["Barrel Dragon", 2], ["Blowback Dragon", 2], ["Sasuke Samurai #4", 3],
+            ["Goddess of Whim", 2], ["Jirai Gumo", 2], ["Abare Ushioni", 2], ["Kryuel", 1], ["Sand Gambler", 1],
+            ["Roulette Barrel", 1],
+            ["Graceful Dice", 2], ["Skull Dice", 2], ["Pot of Greed", 1], ["Heavy Storm", 1],
+            ["Mystical Space Typhoon", 2], ["Nobleman of Crossout", 1], ["Premature Burial", 1],
+            ["Smashing Ground", 1], ["Book of Moon", 1],
+            ["Dice Jar", 2], ["Fiend Comedian", 1], ["Fairy Box", 1], ["Needle Wall", 1], ["Blind Destruction", 1],
+            ["Call of the Haunted", 1], ["Mirror Force", 1], ["Dust Tornado", 1],
+        ],
+    },
+    # C02: every draw is the card she needs; every 4th turn a piece of Exodia
+    "ishizu_oracle": {
+        "art": "ishizu", "name_en": "Ishizu, the Oracle", "name_vi": "Ishizu Nhà Tiên Tri", "bot_ai": "GoatFairy",
+        "ace_card": "Exodia the Forbidden One",
+        "main": [
+            ["Exodia the Forbidden One", 1], ["Left Arm of the Forbidden One", 1], ["Right Arm of the Forbidden One", 1],
+            ["Left Leg of the Forbidden One", 1], ["Right Leg of the Forbidden One", 1],
+            ["Spirit Reaper", 2], ["Big Shield Gardna", 2], ["Nimble Momonga", 2],
+            ["Swords of Revealing Light", 1], ["Messenger of Peace", 2], ["Level Limit - Area B", 1],
+            ["Scapegoat", 2], ["Pot of Greed", 1], ["Upstart Goblin", 3], ["Book of Moon", 2],
+            ["Mystical Space Typhoon", 1], ["Heavy Storm", 1],
+            ["Gravity Bind", 2], ["Waboku", 2], ["Threatening Roar", 2], ["Negate Attack", 2],
+            ["Magic Cylinder", 2], ["Mirror Force", 1], ["Sakuretsu Armor", 2], ["Ceasefire", 1], ["Dust Tornado", 1],
+        ],
+    },
+    # C03: Level 5-7 monsters are summoned without Tributes; the deck has no other monsters
+    "ryuzaki_king": {
+        "art": "ryuzaki", "name_en": "Ryuzaki, the Dragon King", "name_vi": "Ryuzaki Long Vương", "bot_ai": "GoatDino",
+        "ace_card": "Black Tyranno",
+        "main": [
+            ["Red-Eyes Black Dragon", 2], ["Black Tyranno", 2], ["Dark Driceratops", 2], ["Luster Dragon #2", 2],
+            ["Summoned Skull", 2], ["Zaborg the Thunder Monarch", 2], ["Hyozanryu", 1], ["Serpent Night Dragon", 1],
+            ["Kaiser Glider", 1], ["Mobius the Frost Monarch", 1], ["Thestalos the Firestorm Monarch", 1],
+            ["Granmarg the Rock Monarch", 1], ["Airknight Parshath", 1], ["Dark Magician", 1],
+            ["Pot of Greed", 1], ["Heavy Storm", 1], ["Mystical Space Typhoon", 2], ["Nobleman of Crossout", 1],
+            ["Smashing Ground", 2], ["Stamping Destruction", 1], ["Premature Burial", 1], ["Snatch Steal", 1],
+            ["Book of Moon", 2], ["Call of the Haunted", 1], ["Mirror Force", 1], ["Torrential Tribute", 1],
+            ["Sakuretsu Armor", 2], ["Bottomless Trap Hole", 2], ["Ring of Destruction", 1],
+        ],
+    },
+    # C04: Traps can be activated the turn they are Set; every Trap activated draws a card
+    "odion_traps": {
+        "art": "odion", "name_en": "Rishid, the Trap Master", "name_vi": "Rishid Bậc Thầy Bẫy", "bot_ai": "GoatMarik",
+        "ace_card": "Magic Cylinder",
+        "main": [
+            ["Breaker the Magical Warrior", 1], ["D.D. Warrior Lady", 2], ["Spirit Reaper", 2], ["Mystic Tomato", 2],
+            ["Big Shield Gardna", 1], ["Sangan", 1], ["Tribe-Infecting Virus", 1], ["Exiled Force", 1],
+            ["Night Assailant", 1],
+            ["Pot of Greed", 1], ["Mystical Space Typhoon", 2], ["Book of Moon", 1], ["Nobleman of Crossout", 1],
+            ["Mirror Force", 1], ["Torrential Tribute", 1], ["Sakuretsu Armor", 3], ["Magic Cylinder", 2],
+            ["Ring of Destruction", 1], ["Bottomless Trap Hole", 2], ["Dust Tornado", 2], ["Reckless Greed", 2],
+            ["Call of the Haunted", 1], ["Trap Dustshoot", 1], ["Solemn Judgment", 1], ["Widespread Ruin", 2],
+            ["Ceasefire", 2], ["Waboku", 1], ["Magical Hats", 1],
+        ],
+    },
+    # C05: draws 2 cards in every Draw Phase
+    "duke_greed": {
+        "art": "duke", "name_en": "Otogi, the Greedy", "name_vi": "Otogi Kẻ Tham Lam", "bot_ai": "GoatControl",
+        "ace_card": "Black Luster Soldier - Envoy of the Beginning",
+        "main": [
+            ["Black Luster Soldier - Envoy of the Beginning", 1], ["Chaos Sorcerer", 1],
+            ["Breaker the Magical Warrior", 1], ["Tsukuyomi", 2], ["Sangan", 1], ["Magician of Faith", 2],
+            ["Airknight Parshath", 1], ["D.D. Warrior Lady", 2], ["Tribe-Infecting Virus", 1], ["Exiled Force", 1],
+            ["Spirit Reaper", 1], ["Mystic Tomato", 1], ["Night Assailant", 1],
+            ["Pot of Greed", 1], ["Graceful Charity", 1], ["Delinquent Duo", 1], ["Snatch Steal", 1],
+            ["Premature Burial", 1], ["Heavy Storm", 1], ["Mystical Space Typhoon", 2], ["Nobleman of Crossout", 1],
+            ["Book of Moon", 2], ["Smashing Ground", 1], ["Scapegoat", 2], ["Metamorphosis", 1],
+            ["Torrential Tribute", 1], ["Mirror Force", 1], ["Ring of Destruction", 1], ["Sakuretsu Armor", 2],
+            ["Call of the Haunted", 1], ["Solemn Judgment", 1], ["Dust Tornado", 1], ["Ceasefire", 1],
+        ],
+        "extra": [["Thousand-Eyes Restrict", 1]],
+    },
+    # C06: the first of her monsters destroyed each turn goes back to her hand
+    "mai_dance": {
+        "art": "mai", "name_en": "Mai, the Endless Dance", "name_vi": "Mai Vũ Điệu Bất Tận", "bot_ai": "GoatHarpie",
+        "ace_card": "Harpie Lady Sisters",
+        "main": [
+            ["Harpie Lady", 1], ["Harpie Lady 1", 2], ["Harpie Lady 2", 2], ["Harpie Lady 3", 2],
+            ["Harpie Lady Sisters", 1], ["Magician of Faith", 2], ["Man-Eater Bug", 2], ["Morphing Jar", 1],
+            ["Old Vindictive Magician", 2], ["Hane-Hane", 2], ["Penguin Soldier", 2], ["Cyber Jar", 1],
+            ["Harpie's Feather Duster", 1], ["Elegant Egotist", 1], ["Book of Moon", 2], ["Book of Taiyou", 2],
+            ["Pot of Greed", 1], ["Heavy Storm", 1], ["Mystical Space Typhoon", 2], ["Nobleman of Crossout", 1],
+            ["Swords of Revealing Light", 1],
+            ["Mirror Force", 1], ["Sakuretsu Armor", 2], ["Torrential Tribute", 1], ["Call of the Haunted", 1],
+            ["Waboku", 1], ["Bottomless Trap Hole", 1], ["Dust Tornado", 1],
+        ],
+    },
+}
+
 JOURNEY_BOSS_DECKS = {
     "kaiba": {
         "main": [
@@ -1105,6 +1205,17 @@ def build_enemy_decks(specs):
                 "decks": decks,
                 "extra": expand([(n, k) for n, k in extra_list if n in BY_NAME]),
             })
+    for sid, s in SPECIAL_ENEMIES.items():
+        main = expand(s["main"])
+        assert len(main) == 40, f"special {sid}: {len(main)} main cards"
+        out.append({
+            "id": sid, "kind": "elite", "special": True, "art": s["art"],
+            "name_en": s["name_en"], "name_vi": s["name_vi"],
+            "bot_ai": s["bot_ai"],
+            "ace_card": cid(s["ace_card"]),
+            "decks": {"full": main},
+            "extra": expand(s.get("extra", [])),
+        })
     return out
 
 
@@ -1223,7 +1334,7 @@ def main():
     files = {
         "starter.json": {"main": starter, "extra": []},
         "modifiers.json": {"rules": MOD_RULES, "modifiers": MODIFIERS},
-        "enemies.json": {"pools": ENEMY_POOLS, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "enemies": build_enemy_decks(specs)},
+        "enemies.json": {"pools": ENEMY_POOLS, "special": ENEMY_SPECIAL, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "enemies": build_enemy_decks(specs)},
         "templates.json": build_templates(specs, phantoms),
         "fusion_bundles.json": {"fusion": fusions, "ritual": rituals},
         "card_tags.json": build_card_tags(),

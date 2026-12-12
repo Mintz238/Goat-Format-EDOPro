@@ -80,7 +80,7 @@ test('the map shows who waits on every fight node, with 1, 2 or 3 buffs', () => 
 test('walking the map, no enemy is met twice while the pool has others, and the map stays truthful', () => {
   for (const seed of SEEDS) {
     let run = start(seed);
-    const met: Record<string, string[]> = { fight: [], elite: [], boss: [] };
+    const met: Record<string, string[]> = { fight: [], elite: [], boss: [], special: [] };
     let node: MapNode = run.map[0][0];
     for (let i = 0; ; i++) {
       if (node.foe) {
@@ -88,13 +88,13 @@ test('walking the map, no enemy is met twice while the pool has others, and the 
         run = R.enterNode({ ...run, screen: { type: 'map' } }, d, node.id);
         assert.ok(run.screen.type === 'duel');
         assert.equal(run.screen.enemy.enemyId, shown);
-        met[node.kind].push(shown);
+        met[node.special ? 'special' : node.kind].push(shown);
       } else run = { ...run, at: node.id, screen: { type: 'map' } };
       if (!node.next.length) break;
       node = findNode(run.map, node.next[(seed + i) % node.next.length])!;
     }
-    for (const kind of ['fight', 'elite'] as const) {
-      const pool = d.enemies.pools[kind].length;
+    for (const kind of ['fight', 'elite', 'special'] as const) {
+      const pool = kind === 'special' ? d.enemies.special!.pool.length : d.enemies.pools[kind].length;
       assert.equal(new Set(met[kind]).size, Math.min(pool, met[kind].length), `seed ${seed} ${kind}: ${met[kind]}`);
     }
   }

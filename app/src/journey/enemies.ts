@@ -40,6 +40,35 @@ export function deckKeyFor(data: JourneyData, enemy: EnemyDef, floor: number): s
 
 const isFight = (kind: string): kind is FightKind => kind === 'fight' || kind === 'elite' || kind === 'boss';
 
+/** Who may wait on a fight node: the special pool on special nodes. */
+function poolFor(data: JourneyData, n: MapNode): string[] {
+  return n.special ? (data.enemies.special?.pool ?? []) : data.enemies.pools[n.kind as FightKind];
+}
+
+/** A few fight nodes from enemies.special.from_floor on become special nodes (rolled before assignFoes). */
+export function placeSpecials(data: JourneyData, map: MapNode[][], rng: Rng) {
+  const spec = data.enemies.special;
+  if (!spec || spec.pool.length === 0) return;
+  let placed = 0;
+  for (const nodes of map) {
+    for (const n of nodes) {
+      if (placed >= spec.max) return;
+      if (n.kind !== 'fight' || n.floor < spec.from_floor) continue;
+      if (rng.next() < spec.chance) {
+        n.special = true;
+        placed++;
+      }
+    }
+  }
+}
+
+/** Buffs of the enemy on node n. */
+function foeEnv(data: JourneyData, n: MapNode, enemyId: string, rng: Rng) {
+  return n.special
+    ? enemyEnv(data, enemyId, 'elite', n.floor, rng, data.enemies.special?.extra_env ?? 0)
+    : enemyEnv(data, enemyId, n.kind as FightKind, n.floor, rng);
+}
+
 /**
  * Rolls who waits on every fight node, with their buffs, so the player can see them on the map.
  * No enemy repeats along a path while the pool has others left.
@@ -52,11 +81,11 @@ export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng) {
       const parents = previous.filter((p) => p.next.includes(n.id));
       const met = new Set(parents.flatMap((p) => [...seen.get(p.id)!]));
       if (isFight(n.kind)) {
-        const pool = data.enemies.pools[n.kind];
+        const pool = poolFor(data, n);
         let fresh = pool.filter((id) => !met.has(id));
         if (!fresh.length) fresh = pool.filter((id) => !parents.some((p) => p.foe?.enemyId === id));
         const enemyId = rng.pick(fresh.length ? fresh : pool);
-        n.foe = { enemyId, env: enemyEnv(data, enemyId, n.kind, n.floor, rng) };
+        n.foe = { enemyId, env: foeEnv(data, n, enemyId, rng) };
         met.add(enemyId);
       }
       seen.set(n.id, met);
@@ -72,10 +101,10 @@ export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng) {
 export function refreshFoes(data: JourneyData, map: MapNode[][], fromFloor: number, used: string[], rng: Rng) {
   for (const n of map.slice(fromFloor).flat()) {
     if (!n.foe || !isFight(n.kind) || !used.includes(n.foe.enemyId)) continue;
-    const fresh = data.enemies.pools[n.kind].filter((id) => !used.includes(id));
+    const fresh = poolFor(data, n).filter((id) => !used.includes(id));
     if (!fresh.length) continue;
     const enemyId = rng.pick(fresh);
-    n.foe = { enemyId, env: enemyEnv(data, enemyId, n.kind, n.floor, rng) };
+    n.foe = { enemyId, env: foeEnv(data, n, enemyId, rng) };
   }
 }
 
@@ -88,6 +117,7 @@ export function planEnemy(
   rng: Rng,
   foe?: MapNode['foe'],
   extraEnv?: number,
+  special = false,
 ): EnemyPlan {
   const pool = data.enemies.pools[kind];
   const fresh = pool.filter((id) => !used.includes(id));
@@ -150,5 +180,5 @@ export function planEnemy(
       done++;
     }
   }
-  return { enemyId: enemy.id, kind, floor, lp: buffedLp(data, kind, floor, env), main, extra, env };
+  return { enemyId: enemy.id, kind, floor, lp: buffedLp(data, kind, floor, env), main, extra, env, ...(special ? { special: true } : {}) };
 }

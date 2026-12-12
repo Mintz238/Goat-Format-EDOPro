@@ -416,6 +416,7 @@ test('events only appear when they fit the run', () => {
       } else if (r.screen.type === 'duel') r = R.applyDuelResult(R.markDuelStarted(r), d, win(Math.max(1, r.lp - 300)), NOW);
       else if (r.screen.type === 'reward') r = R.skipReward(r);
       else if (r.screen.type === 'env_pick') r = R.pickEnv(r, 0);
+      else if (r.screen.type === 'core_reward') r = R.coreTake(r);
       else if (r.screen.type === 'event') {
         const ev = d.events.find((e) => e.id === (r.screen as { eventId: string }).eventId)!;
         if (r.screen.choice === null) r = R.eventChoose(r, d, ev.choices.findIndex((c) => !R.eventChoiceBlocked(r, d, c.effect)));
@@ -525,6 +526,9 @@ function playThrough(seed: number): { run: JourneyRun; duels: number; maxLpLost:
       case 'env_pick':
         run = R.pickEnv(run, guard % 4 === 3 ? null : guard % s.offers.length);
         break;
+      case 'core_reward':
+        run = guard % 2 && !s.rerolled ? R.coreReroll(run, d) : R.coreTake(run);
+        break;
       case 'altar': {
         const way = guard % 4;
         if (way === 0) run = R.altarSacrificeLp(run, d);
@@ -629,6 +633,8 @@ test('botDifficulty scales from early fights up to 10 on the final boss', () => 
       run = R.restHeal(run, d);
     } else if (run.screen.type === 'env_pick') {
       run = R.pickEnv(run, null);
+    } else if (run.screen.type === 'core_reward') {
+      run = R.coreTake(run);
     } else if (run.screen.type === 'shop' || run.screen.type === 'fusion_shop' || run.screen.type === 'altar') {
       run = R.leaveNode(run);
     } else if (run.screen.type === 'event') {

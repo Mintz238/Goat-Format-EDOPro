@@ -31,7 +31,15 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
   const [showAll, setShowAll] = useState(false);
 
   const chById = useMemo(() => new Map(campaign.characters.map((c) => [c.id, c])), [campaign.characters]);
-  const name = (id?: string) => (id ? charName(chById.get(id), id, lang) : '');
+  const specials = useMemo(() => new Map((data?.enemies.enemies ?? []).filter((e) => e.special).map((e) => [e.id, e])), [data]);
+  const name = (id?: string) => {
+    if (!id) return '';
+    const sp = specials.get(id);
+    if (sp) return lang === 'vi' ? sp.name_vi : sp.name_en;
+    return charName(chById.get(id), id, lang);
+  };
+  /** picture id: special enemies reuse a character's */
+  const art = (id?: string) => (id ? specials.get(id)?.art ?? id : id);
   const envName = (id: string) => {
     const d = data?.envDefs.get(id);
     return d ? (lang === 'vi' ? d.name_vi : d.name_en) : id;
@@ -240,7 +248,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
               <Spotlight
                 caption={L(lang, 'KẺ CHẶN ĐƯỜNG', 'ROADBLOCK')}
                 color="#ff8e8e"
-                id={nemesis?.id}
+                id={art(nemesis?.id)}
                 name={name(nemesis?.id)}
                 line={nemesis && L(lang, `chặn ${nemesis.lostTo} lần · bị hạ ${nemesis.beaten}`, `ended ${nemesis.lostTo} · beaten ${nemesis.beaten}`)}
                 empty={L(lang, 'Chưa ai chặn được bạn', 'No one has stopped you')}
@@ -248,7 +256,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
               <Spotlight
                 caption={L(lang, 'BẠI TƯỚNG QUEN', 'TOP VICTIM')}
                 color="#7ef2a6"
-                id={victim?.id}
+                id={art(victim?.id)}
                 name={name(victim?.id)}
                 line={victim && L(lang, `bị hạ ${victim.beaten} lần`, `beaten ${victim.beaten}×`)}
                 empty="—"
@@ -408,6 +416,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
                   no={rec.runs - i}
                   lang={lang}
                   name={name}
+                  art={art}
                   envName={envName}
                   data={data}
                   onInspect={(card) => {
@@ -433,10 +442,11 @@ const RunRow: React.FC<{
   no: number;
   lang: 'vi' | 'en';
   name: (id?: string) => string;
+  art: (id?: string) => string | undefined;
   envName: (id: string) => string;
   data: TabProps['journeyData'];
   onInspect: (card: RunCard) => void;
-}> = ({ h, no, lang, name, envName, data, onInspect }) => {
+}> = ({ h, no, lang, name, art, envName, data, onInspect }) => {
   const color = h.won ? '#ffd447' : LOSS;
   const endWord = h.won
     ? L(lang, 'CHINH PHỤC', 'CLEARED')
@@ -466,7 +476,7 @@ const RunRow: React.FC<{
         <div style={{ fontSize: 18, lineHeight: 1.1 }}>{h.won ? '🏆' : h.end === 'duel' ? '☠' : '🏳'}</div>
         <div style={{ fontSize: 8.5, fontWeight: 900, color }}>{endWord}</div>
       </div>
-      {h.foe && <Portrait id={h.foe} size={38} border={color} title={name(h.foe)} />}
+      {h.foe && <Portrait id={art(h.foe)!} size={38} border={color} title={name(h.foe)} />}
       <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', minWidth: 0 }}>
           <span style={{ fontSize: 12, fontWeight: 900, color: '#f3e7cf', flexShrink: 0 }}>

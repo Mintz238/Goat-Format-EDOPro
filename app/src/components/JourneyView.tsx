@@ -117,6 +117,9 @@ const TX = {
     startEnvHint: 'Mỗi ô được đổi một lần. Ấn ký theo bạn suốt hành trình.',
     reroll: '⟳ Đổi',
     envPickTitle: 'Chọn 1 ấn ký',
+    specialKind: 'Kẻ thù huyền bí',
+    coreRewardTitle: 'Chiến lợi phẩm: 1 ấn ký Huyền thoại',
+    coreRewardHint: 'Được đổi một lần trước khi nhận.',
     skip: 'Bỏ qua',
     yourEnv: 'Ấn ký của bạn',
     foeEnv: 'Ấn ký của đối thủ',
@@ -238,6 +241,9 @@ const TX = {
     startEnvHint: 'Each slot can be rolled again once. The sigil stays for the whole journey.',
     reroll: '⟳ Reroll',
     envPickTitle: 'Choose 1 sigil',
+    specialKind: 'Mystic Foe',
+    coreRewardTitle: 'Spoils: 1 Legendary sigil',
+    coreRewardHint: 'You may roll it again once before taking it.',
     skip: 'Skip',
     yourEnv: 'Your sigils',
     foeEnv: "Opponent's sigils",
@@ -270,6 +276,14 @@ export const NODE_ICON: Record<NodeKind, string> = {
   event: '❓',
   fusion_shop: '🌀',
 };
+
+/** Map nodes holding a special enemy (MapNode.special). */
+export const SPECIAL_ICON = '🔮';
+const SPECIAL_COLOR = '#c77dff';
+const nodeIcon = (n: { kind: NodeKind; special?: boolean }) => (n.special ? SPECIAL_ICON : NODE_ICON[n.kind]);
+const nodeLabel = (t: Text, n: { kind: NodeKind; special?: boolean }) => (n.special ? t.specialKind : t.kinds[n.kind]);
+/** Picture of an enemy: special enemies reuse a character's. */
+const enemyArt = (def: { id: string; art?: string }) => `goat://characters/${def.art ?? def.id}.png`;
 
 export const TIER_COLOR: Record<Tier, string> = { C: '#b9c4cf', B: '#6fc3ff', A: '#d58cff', S: '#ffcf4a' };
 const BUFF_TEXT = '#bfe6c8';
@@ -792,7 +806,7 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
               if (n.foe) onPreview(n);
               else onEnter(n.id);
             }}
-            title={t.kinds[n.kind]}
+            title={nodeLabel(t, n)}
             style={{
               position: 'absolute',
               left: `calc(${p.x}% - ${size / 2}px)`,
@@ -805,20 +819,26 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
               alignItems: 'center',
               justifyContent: 'center',
               cursor: can || n.foe ? 'pointer' : 'default',
-              border: `2px solid ${here ? '#ffffff' : done ? '#ffd86b' : can ? '#9ed6ff' : '#5b4628'}`,
+              border: `2px solid ${here ? '#ffffff' : done ? '#ffd86b' : n.special ? SPECIAL_COLOR : can ? '#9ed6ff' : '#5b4628'}`,
               background: done
                 ? 'radial-gradient(circle, #6b4c14 0%, #2a1c07 100%)'
                 : can
                   ? 'radial-gradient(circle, #1f4a72 0%, #0b1a2a 100%)'
                   : 'radial-gradient(circle, #2b2118 0%, #120d08 100%)',
-              boxShadow: can ? '0 0 14px rgba(120, 200, 255, 0.85)' : here ? '0 0 12px rgba(255,255,255,0.6)' : undefined,
+              boxShadow: can
+                ? `0 0 14px ${n.special ? 'rgba(199, 125, 255, 0.95)' : 'rgba(120, 200, 255, 0.85)'}`
+                : here
+                  ? '0 0 12px rgba(255,255,255,0.6)'
+                  : n.special && !done
+                    ? '0 0 10px rgba(199, 125, 255, 0.7)'
+                    : undefined,
               opacity: !can && !done && !here ? 0.55 : 1,
               animation: can ? 'journeyPulse 1.4s ease-in-out infinite' : undefined,
               padding: 0,
               color: '#ffe9b0',
             }}
           >
-            {NODE_ICON[n.kind]}
+            {nodeIcon(n)}
           </button>
         );
       })}
@@ -973,6 +993,32 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         </ChoiceRow>
       </div>
     );
+  } else if (s.type === 'core_reward') {
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 14, height: '100%' }}>
+        <div className="gold-title" style={{ fontSize: 16 }}>
+          {SPECIAL_ICON} {t.coreRewardTitle}
+        </div>
+        <div style={{ fontSize: 11, color: '#d8c2a8' }}>{t.coreRewardHint}</div>
+        <div style={{ width: 'min(100%, 300px)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'grid' }}>
+            <EnvCard data={data} env={instView(data, s.env)} owner="player" lang={lang} />
+          </div>
+          <button className="btn-gold" data-journey="core-take" style={{ fontSize: 13 }} onClick={() => act(() => R.coreTake(run))}>
+            {t.choose}
+          </button>
+          <button
+            className="btn-stone"
+            data-journey="core-reroll"
+            style={{ fontSize: 11 }}
+            disabled={s.rerolled}
+            onClick={() => act(() => R.coreReroll(run, data), 'click')}
+          >
+            {t.reroll}
+          </button>
+        </div>
+      </div>
+    );
   } else if (s.type === 'env_pick') {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 14, height: '100%' }}>
@@ -1065,6 +1111,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
               {NODE_ICON[k]} {t.kinds[k]}
             </span>
           ))}
+          {run.map.flat().some((n) => n.special) && (
+            <span style={{ color: SPECIAL_COLOR }}>
+              {SPECIAL_ICON} {t.specialKind}
+            </span>
+          )}
         </div>
       </>
     );
@@ -1074,14 +1125,20 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     const modded = groupDeck(s.enemy.main.filter((c) => c.mods.length));
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: 14, overflowY: 'auto' }}>
-        <span className={`pill ${s.enemy.kind === 'fight' ? 'pill-blue' : s.enemy.kind === 'elite' ? 'pill-red' : 'pill-gold'}`}>
-          {NODE_ICON[s.enemy.kind]} {s.challenge ? t.challengeTag : t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
-        </span>
+        {s.enemy.special ? (
+          <span className="pill" style={{ color: SPECIAL_COLOR, border: `1px solid ${SPECIAL_COLOR}`, background: 'rgba(80, 30, 110, 0.6)' }}>
+            {SPECIAL_ICON} {t.specialKind} — {t.floor} {s.enemy.floor}
+          </span>
+        ) : (
+          <span className={`pill ${s.enemy.kind === 'fight' ? 'pill-blue' : s.enemy.kind === 'elite' ? 'pill-red' : 'pill-gold'}`}>
+            {NODE_ICON[s.enemy.kind]} {s.challenge ? t.challengeTag : t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
+          </span>
+        )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <img
-            src={`goat://characters/${def.id}.png`}
+            src={enemyArt(def)}
             alt=""
-            style={{ width: 72, height: 72, borderRadius: 8, objectFit: 'cover', border: '2px solid #ffd86b' }}
+            style={{ width: 72, height: 72, borderRadius: 8, objectFit: 'cover', border: `2px solid ${s.enemy.special ? SPECIAL_COLOR : '#ffd86b'}` }}
           />
           <div>
             <div style={{ fontSize: 20, fontWeight: 900, color: '#ffe6b8' }}>{lang === 'vi' ? def.name_vi : def.name_en}</div>
@@ -1645,7 +1702,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           const reachable = R.availableNodes(run).some((n) => n.id === preview.id);
           return (
             <Modal
-              title={`${NODE_ICON[preview.kind]} ${t.kinds[preview.kind]} — ${t.floor} ${preview.floor}`}
+              title={`${nodeIcon(preview)} ${nodeLabel(t, preview)} — ${t.floor} ${preview.floor}`}
               width={560}
               footer={
                 <>
@@ -1670,9 +1727,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <img
-                    src={`goat://characters/${def.id}.png`}
+                    src={enemyArt(def)}
                     alt=""
-                    style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', border: '2px solid #ffd86b' }}
+                    style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', border: `2px solid ${preview.special ? SPECIAL_COLOR : '#ffd86b'}` }}
                   />
                   <div style={{ fontSize: 17, fontWeight: 900, color: '#ffe6b8' }}>{lang === 'vi' ? def.name_vi : def.name_en}</div>
                 </div>

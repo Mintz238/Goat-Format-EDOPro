@@ -29,7 +29,7 @@ import { makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
 import { canAddMod, cardOf, cardView, cloneCard, hasDebuff, isDebuff, isExtraDeck, modOffers, duelModLine, modValue, rollDebuff, variantKey } from './cards.ts';
 import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
-import { assignFoes, planEnemy, enemyDef, refreshFoes } from './enemies.ts';
+import { assignFoes, placeSpecials, planEnemy, enemyDef, refreshFoes } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
 import { broadPoolIds, envDef, harmIds, handBonus, poolIds, ratesOn, rollEnvs, rollEnvTier, ruleCards } from './env.ts';
 import { ruleId } from './cards.ts';
@@ -114,6 +114,7 @@ function endRun(run: JourneyRun, won: boolean, now: string) {
 export function newRun(data: JourneyData, seed: number, now = new Date().toISOString()): JourneyRun {
   const rng = makeRng(seed);
   const map = generateMap(data.economy, rng);
+  placeSpecials(data, map, rng);
   assignFoes(data, map, rng);
   const slots = rollEnvs(poolIds(data), 3, data.env.rates.start, rng).map((env) => ({ env, rerolled: false }));
   return {
@@ -247,7 +248,9 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
       case 'fight':
       case 'elite':
       case 'boss': {
-        const enemy = planEnemy(data, node.kind, node.floor, run.usedEnemies, rng, node.foe);
+        // a special enemy is fought like an elite (LP, modded cards)
+        const kind = node.special ? 'elite' : node.kind;
+        const enemy = planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special);
         run.usedEnemies.push(enemy.enemyId);
         refreshFoes(data, run.map, node.floor, run.usedEnemies, rng);
         run.screen = { type: 'duel', nodeId: node.id, enemy };
@@ -319,6 +322,31 @@ function rollCurse(data: JourneyData, floor: number, rng: Rng): { buff: EnvInst;
 function envPick(data: JourneyData, run: JourneyRun, rng: Rng, nodeId: string, source: 'elite' | 'altar' | 'event', minTier: number): RunScreen {
   const rates = ratesOn(data.env.rates.reward, floorOf(run, nodeId));
   return { type: 'env_pick', nodeId, source, offers: rollEnvs(poolIds(data), data.env.altar.choices, rates, rng, minTier) };
+}
+
+/** The reward of a special enemy: a random top-tier buff from the shared pool (never a narrow one). */
+function rollLegendary(data: JourneyData, rng: Rng, not?: string): EnvInst {
+  const ids = broadPoolIds(data).filter((id) => id !== not);
+  return { id: rng.pick(ids), tier: data.env.tiers.length - 1 };
+}
+
+/** Roll the special enemy's reward again (once). */
+export function coreReroll(src: JourneyRun, data: JourneyData): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'core_reward');
+  if (s.rerolled) fail('the reward was already rolled again');
+  s.env = withRng(run, (rng) => rollLegendary(data, rng, s.env.id));
+  s.rerolled = true;
+  return run;
+}
+
+/** Take the special enemy's reward. */
+export function coreTake(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'core_reward');
+  run.env.push(s.env);
+  run.screen = { type: 'map' };
+  return run;
 }
 
 /** Take buff `index` of an "choose 1 of 3" screen, or none (null). */
@@ -555,6 +583,11 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     run.stats.goldEarned += gold;
     if (s.enemy.floor >= lastFloor(run.map)) {
       endRun(run, true, now);
+      return;
+    }
+    if (s.enemy.special) {
+      run.stats.specialsWon = (run.stats.specialsWon ?? 0) + 1;
+      run.screen = { type: 'core_reward', nodeId: s.nodeId, env: rollLegendary(data, rng), rerolled: false };
       return;
     }
     if (kind === 'elite') {

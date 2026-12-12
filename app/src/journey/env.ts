@@ -18,8 +18,9 @@ export const harmIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind
 /** Pool buffs that help any deck: what enemies and random gifts roll from. */
 export const broadPoolIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'pool' && !d.narrow && !d.retired).map((d) => d.id);
 
+/** An enemy's own buff: its signature one, or the core of a special enemy. */
 export function signatureOf(data: JourneyData, enemyId: string): EnvDef {
-  const d = data.env.defs.find((x) => x.kind === 'signature' && x.enemy === enemyId);
+  const d = data.env.defs.find((x) => (x.kind === 'signature' || x.kind === 'core') && x.enemy === enemyId);
   if (!d) throw new Error(`Journey: enemy ${enemyId} has no environment`);
   return d;
 }
@@ -51,7 +52,9 @@ export function rollEnvs(ids: string[], count: number, rates: number[], rng: Rng
 /** An enemy's buffs: its signature one, then `extra` random ones from the shared pool. */
 export function enemyEnv(data: JourneyData, enemyId: string, kind: FightKind, floor: number, rng: Rng, extra = data.env.enemy_extra[kind]): EnvInst[] {
   const rates = ratesOn(data.env.rates.enemy, floor);
-  const sig = { id: signatureOf(data, enemyId).id, tier: rollEnvTier(rates, rng) };
+  const own = signatureOf(data, enemyId);
+  // a core has one strength: always the top tier
+  const sig = { id: own.id, tier: own.kind === 'core' ? own.values.length - 1 : rollEnvTier(rates, rng) };
   return [sig, ...rollEnvs(broadPoolIds(data), extra, rates, rng)];
 }
 
