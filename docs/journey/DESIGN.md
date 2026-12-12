@@ -134,8 +134,11 @@ và `Program.InitDatas` tách ra. Trước bước 4 bot chỉ nhận DB đầu 
 Build: `WindBotAndroid.dll` là `dotnet build engine/windbot/net8/WindBotAndroid.csproj -c Release -r win-x64`.
 DLL này giống nhau cho mọi ABI. `tools/prepare_android_assets.py` tự build rồi chép vào
 `android_stage/wb_trim_*` trước khi đóng gói `windbot_*.zip`. Phần runtime .NET quanh nó đã bị **trim**
-theo đúng các hàm bot đang dùng, nên code C# mới chỉ được dùng API mà dll đã dùng sẵn. Ví dụ
-`String.Contains(char)` làm bot thoát mã 1 lúc khởi động mà không in lỗi.
+theo đúng các hàm bot đang dùng. **Từ v1.7.3** `prepare_android_assets.py` publish lại (trim) runtime theo dll hiện tại mỗi lần
+đóng gói và chạy `tools/windbot_refcheck` (chặn build nếu bot tham chiếu kiểu/hàm mà runtime đóng gói thiếu).
+Trước đó (v1.7.1) runtime cũ + code mới làm bot sập giữa trận trên điện thoại (`StringComparison`, `Enumerable.Take`),
+người chơi thấy "Mất kết nối" và được tính thắng. Runtime KHÔNG trim thì bot thoát im lặng lúc khởi động. Hàm chỉ gọi
+bằng reflection thì refcheck không thấy.
 Bản debug giải nén lại runtime WindBot mỗi lần cài lại (giống `goat_data.zip`).
 
 ## 5. Thay đổi engine (bước 2)

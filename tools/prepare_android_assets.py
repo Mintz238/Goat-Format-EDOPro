@@ -132,20 +132,45 @@ WINDBOT_NATIVE_LIBS = [
 
 
 def build_windbot_dll():
-    """Rebuilds WindBotAndroid.dll from engine/windbot and puts it in both staged runtimes.
+    """Publishes WindBotAndroid for linux-bionic (x64 + arm64) with the .NET runtime TRIMMED against the
+    CURRENT bot code, and replaces the managed files in android_stage/wb_trim_* with the result.
 
-    The dll is managed IL, the same for every ABI; the trimmed .NET runtime around it
-    in android_stage/wb_trim_* is not rebuilt here.
+    Never reuse an old trimmed runtime with a newer dll: the trimmer keeps only what the dll used when it
+    ran, so new C# calls crashed the bot on the phone (v1.7.1: TypeLoadException StringComparison,
+    MissingMethodException Enumerable.Take) while the PC arena, which has the whole runtime, showed nothing.
+    (An untrimmed framework is not an option: the bot then exits silently at startup.)
+    Native .so files are not touched (libcoreclr etc. come from the same 10.0.14 runtime pack).
     """
     proj_dir = os.path.join(ROOT, "engine", "windbot", "net8")
+    for rid, src_sub in (("linux-bionic-x64", "wb_trim_x64"), ("linux-bionic-arm64", "wb_trim_arm64")):
+        out = os.path.join(STAGE, "wb_pub_" + rid)
+        shutil.rmtree(out, ignore_errors=True)
+        r = subprocess.run(["dotnet", "publish", "WindBotAndroid.csproj", "-c", "Release", "-r", rid,
+                            "--self-contained", "-p:PublishSingleFile=false", "-p:PublishTrimmed=true",
+                            "-p:BaseIntermediateOutputPath=" + os.path.join(STAGE, "obj_" + rid) + os.sep,
+                            "-o", out, "-nologo", "-v", "q"], cwd=proj_dir)
+        if r.returncode != 0:
+            raise SystemExit("WindBotAndroid publish failed for " + rid)
+        dest = os.path.join(STAGE, src_sub)
+        for fn in os.listdir(dest):
+            if fn.endswith((".dll", ".json")):
+                os.remove(os.path.join(dest, fn))
+        n = 0
+        for fn in os.listdir(out):
+            if fn.endswith((".dll", ".json")):
+                shutil.copy2(os.path.join(out, fn), os.path.join(dest, fn))
+                n += 1
+        print(f"WindBot {rid}: {n} managed files (trimmed against the current bot) -> {src_sub}")
+        # gate: every type/method the bot references must exist in the trimmed runtime that ships
+        chk = subprocess.run(["dotnet", "run", "-v", "q", "--project", os.path.join(ROOT, "tools", "windbot_refcheck"),
+                              "--", dest])
+        if chk.returncode != 0:
+            raise SystemExit("WindBot references something the shipped .NET runtime lacks (see MISSING above)")
+    # the win-x64 build is what tools/windbot_arena.py runs
     r = subprocess.run(["dotnet", "build", "WindBotAndroid.csproj", "-c", "Release", "-r", "win-x64",
                         "--self-contained", "-nologo", "-v", "q"], cwd=proj_dir)
     if r.returncode != 0:
         raise SystemExit("WindBotAndroid build failed")
-    dll = os.path.join(proj_dir, "bin", "Release", "net10.0", "win-x64", "WindBotAndroid.dll")
-    for src_sub in ("wb_trim_x64", "wb_trim_arm64"):
-        shutil.copy2(dll, os.path.join(STAGE, src_sub, "WindBotAndroid.dll"))
-    print(f"Built WindBotAndroid.dll ({os.path.getsize(dll) // 1024} KB)")
 
 
 def pack_windbot_zips():
