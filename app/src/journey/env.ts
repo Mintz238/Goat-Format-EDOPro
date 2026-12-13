@@ -155,10 +155,16 @@ const WORDS: Record<Lang, Record<'player' | 'enemy', Record<string, string>>> = 
 };
 
 /** Name and effect text of a buff, worded for its owner as seen by the player. */
-export function envText(data: JourneyData, env: { id: string; value: number }, owner: 'player' | 'enemy', lang: Lang) {
+/** `gold`: text for a duel, where a per-gold buff shows its total for that much gold (env.value is still per 100 gold). */
+export function envText(data: JourneyData, env: { id: string; value: number }, owner: 'player' | 'enemy', lang: Lang, gold?: number) {
   const def = envDef(data, env.id);
   const forever = def.forever !== undefined && env.value >= def.forever;
-  const template = (lang === 'en' ? (forever ? def.text_en_forever : def.text_en) : forever ? def.text_vi_forever : def.text_vi)!;
+  let template = (lang === 'en' ? (forever ? def.text_en_forever : def.text_en) : forever ? def.text_vi_forever : def.text_vi)!;
+  if (gold !== undefined && def.per_gold) {
+    template = (lang === 'en' ? def.text_en_duel : def.text_vi_duel) ?? template;
+    template = template.replace(/\{g\}/g, String(gold));
+    env = { id: env.id, value: goldTotal(env.value, gold) };
+  }
   const words = WORDS[lang][owner];
   const shown = def.value_names?.[env.value - 1] ?? String(env.value);
   const text = template
@@ -187,9 +193,14 @@ export interface RuleCard {
 }
 
 /** The rule cards of one side of a duel; codes start after `used` (the other side's cards). */
-export function ruleCards(data: JourneyData, list: readonly EnvInst[], owner: 'player' | 'enemy', lang: Lang, used = 0): RuleCard[] {
+/** Total of a per-100-gold value for `gold`. */
+export const goldTotal = (per100: number, gold: number) => Math.floor(Math.max(0, gold) / 100) * per100;
+
+/** `gold`: the player's gold; per-gold buffs then send their total for it. */
+export function ruleCards(data: JourneyData, list: readonly EnvInst[], owner: 'player' | 'enemy', lang: Lang, used = 0, gold?: number): RuleCard[] {
   return combineEnv(data, list).map((c, i) => {
-    const { name, text } = envText(data, c, owner, lang);
-    return { code: RULE_BASE + used + i + 1, env: c.id, value: c.value, name, text: String.fromCharCode(0xe000 + c.tier) + text };
+    const { name, text } = envText(data, c, owner, lang, gold);
+    const value = gold !== undefined && envDef(data, c.id).per_gold ? goldTotal(c.value, gold) : c.value;
+    return { code: RULE_BASE + used + i + 1, env: c.id, value, name, text: String.fromCharCode(0xe000 + c.tier) + text };
   });
 }

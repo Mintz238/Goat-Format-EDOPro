@@ -151,7 +151,7 @@ export function planEnemy(
     const moddedIds: number[] = [];
     for (const id of order) {
       if (moddedIds.length >= count) break;
-      const mod = rollNewMod(data, { base: id, mods: [] }, rng.pick(tiers), rng);
+      const mod = rollNewMod(data, { base: id, mods: [] }, rng.pick(tiers), rng, undefined, true);
       if (!mod) continue;
       for (const c of main) if (c.base === id) c.mods.push({ ...mod });
       moddedIds.push(id);
@@ -161,7 +161,7 @@ export function planEnemy(
       for (const id of moddedIds.slice(0, 3)) {
         const sample = main.find((c) => c.base === id);
         if (!sample) continue;
-        const mod2 = rollNewMod(data, sample, rng.pick(tiers), rng);
+        const mod2 = rollNewMod(data, sample, rng.pick(tiers), rng, undefined, true);
         if (!mod2) continue;
         for (const c of main) if (c.base === id) c.mods.push({ ...mod2 });
       }

@@ -34,6 +34,7 @@ const TX = {
     yes: 'Đồng ý',
     no: 'Hủy',
     chooseNode: 'Chọn điểm đến tiếp theo',
+    mapActs: ['Chặng I · Đồng hoang', 'Chặng II · Rừng thẳm', 'Chặng III · Thành trì bóng tối'],
     kinds: {
       fight: 'Trận thường',
       elite: 'Tinh anh',
@@ -131,6 +132,12 @@ const TX = {
     trialRewardTitle: 'Chiến thắng! Chọn 1 phần thưởng',
     trialExodia: 'Bộ 5 lá Exodia',
     trialGold: (n: number) => `${n} vàng`,
+    ransomTitle: 'Chuộc mạng',
+    ransomText: (n: number) => `Bạn đã thua, nhưng Tiền chuộc mạng cứu bạn: mất ${n} vàng, còn 1 LP.`,
+    ransomRetry: 'Trùm cuối vẫn phải bị đánh bại: đấu lại với 1 LP.',
+    ransomGo: 'Tiếp tục',
+    goldNote: (total: number, parts: string) => `+${total} vàng${parts ? ` (${parts})` : ''}`,
+    goldParts: { fight: 'trận', interest: 'lãi', bounty: 'tiền thưởng', loot: 'cướp' },
     skip: 'Bỏ qua',
     yourEnv: 'Ấn ký của bạn',
     foeEnv: 'Ấn ký của đối thủ',
@@ -169,6 +176,7 @@ const TX = {
     yes: 'Yes',
     no: 'Cancel',
     chooseNode: 'Choose where to go next',
+    mapActs: ['Act I · Wildlands', 'Act II · Deep Forest', 'Act III · Shadow Keep'],
     kinds: {
       fight: 'Duel',
       elite: 'Elite',
@@ -266,6 +274,12 @@ const TX = {
     trialRewardTitle: 'Victory! Choose 1 prize',
     trialExodia: 'The 5 Exodia cards',
     trialGold: (n: number) => `${n} gold`,
+    ransomTitle: 'Ransom',
+    ransomText: (n: number) => `You lost, but Ransom saved you: ${n} gold gone, 1 LP left.`,
+    ransomRetry: 'The final boss must still be beaten: fight again with 1 LP.',
+    ransomGo: 'Continue',
+    goldNote: (total: number, parts: string) => `+${total} gold${parts ? ` (${parts})` : ''}`,
+    goldParts: { fight: 'duel', interest: 'interest', bounty: 'bounty', loot: 'loot' },
     skip: 'Skip',
     yourEnv: 'Your sigils',
     foeEnv: "Opponent's sigils",
@@ -811,6 +825,22 @@ const OfferModal: React.FC<{
 
 // ---------------------------------------------------------------- map
 
+/** The map's three acts (floors 1-8, 9-16, 17-end on a 24-floor map): background tint and name. */
+const MAP_ACTS = [
+  { tint: 'rgba(120, 150, 70, 0.16)', edge: 'rgba(150, 190, 90, 0.35)', label: 'rgba(170, 205, 110, 0.6)' },
+  { tint: 'rgba(50, 120, 150, 0.16)', edge: 'rgba(90, 170, 210, 0.35)', label: 'rgba(120, 190, 230, 0.6)' },
+  { tint: 'rgba(150, 40, 60, 0.2)', edge: 'rgba(220, 80, 100, 0.4)', label: 'rgba(235, 110, 120, 0.65)' },
+];
+const actRanges = (floors: number): [number, number][] => {
+  const a = Math.round(floors / 3);
+  const b = Math.round((floors * 2) / 3);
+  return [
+    [1, a],
+    [a + 1, b],
+    [b + 1, floors],
+  ];
+};
+
 const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => void; onPreview: (node: MapNode) => void }> = ({ run, t, onEnter, onPreview }) => {
   const floors = run.map.length;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -820,99 +850,242 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
   };
   const avail = new Set(R.availableNodes(run).map((n) => n.id));
   const visited = new Set(run.path);
-  const links: { a: MapNode; b: MapNode; on: boolean }[] = [];
+  const here = run.at ? run.map.flat().find((n) => n.id === run.at) ?? null : null;
+  // nodes still reachable from where the player stands; the others are dimmed
+  const reach = new Set<string>();
+  const queue = here ? [...here.next] : run.map[0].map((n) => n.id);
+  while (queue.length) {
+    const id = queue.pop()!;
+    if (reach.has(id)) continue;
+    reach.add(id);
+    const n = run.map.flat().find((x) => x.id === id);
+    if (n) queue.push(...n.next);
+  }
+  const links: { a: MapNode; b: MapNode; on: boolean; open: boolean }[] = [];
   for (const nodes of run.map)
     for (const n of nodes)
       for (const id of n.next) {
         const b = run.map[n.floor]?.find((x) => x.id === id);
-        if (b) links.push({ a: n, b, on: visited.has(n.id) && visited.has(b.id) });
+        if (b) links.push({ a: n, b, on: visited.has(n.id) && visited.has(b.id), open: (n.id === run.at || reach.has(n.id)) && reach.has(b.id) });
       }
+  const curve = (a: MapNode, b: MapNode) => {
+    const p = pos(a);
+    const q = pos(b);
+    const mx = (p.x + q.x) / 2;
+    return `M ${p.x} ${p.y} C ${mx} ${p.y}, ${mx} ${q.y}, ${q.x} ${q.y}`;
+  };
   const boardWidth = Math.max(680, floors * 84);
+  const floorNow = R.currentFloor(run);
+  const acts = actRanges(floors);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const floor = R.currentFloor(run);
-    const targetX = ((floor + 0.5) / floors) * boardWidth - el.clientWidth * 0.4;
+    const targetX = ((floorNow + 0.5) / floors) * boardWidth - el.clientWidth * 0.4;
     el.scrollTo({ left: Math.max(0, targetX), behavior: 'smooth' });
   }, [run.at, floors, boardWidth]);
+  const RULER = 16;
   return (
-    <div ref={scrollRef} style={{ flex: 1, minHeight: 0, margin: '6px 10px', overflowX: 'auto', overflowY: 'hidden' }}>
-      <div style={{ position: 'relative', width: boardWidth, minWidth: '100%', height: '100%' }}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-        {links.map(({ a, b, on }, i) => {
-          const p = pos(a);
-          const q = pos(b);
-          const next = run.at === a.id && avail.has(b.id);
-          return (
-            <line
+    <div style={{ position: 'relative', flex: 1, minHeight: 0, margin: '6px 10px', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(140, 104, 40, 0.45)' }}>
+      <div ref={scrollRef} style={{ position: 'absolute', inset: 0, overflowX: 'auto', overflowY: 'hidden' }}>
+        <div
+          style={{
+            position: 'relative',
+            width: boardWidth,
+            minWidth: '100%',
+            height: '100%',
+            background:
+              'radial-gradient(rgba(255, 235, 190, 0.035) 1px, transparent 1.2px) 0 0 / 16px 16px, linear-gradient(180deg, #1d160e 0%, #120d08 100%)',
+          }}
+        >
+          {/* the three acts */}
+          {acts.map(([lo, hi], i) => (
+            <div
               key={i}
-              x1={p.x}
-              y1={p.y}
-              x2={q.x}
-              y2={q.y}
-              stroke={on ? '#ffd86b' : next ? '#9ed6ff' : '#5b4628'}
-              strokeWidth={on || next ? 2.5 : 1.5}
-              strokeDasharray={on ? undefined : '4 3'}
-              vectorEffect="non-scaling-stroke"
-            />
-          );
-        })}
-      </svg>
-      {run.map.flat().map((n) => {
-        const p = pos(n);
-        const can = avail.has(n.id);
-        const done = visited.has(n.id);
-        const here = run.at === n.id;
-        const big = n.kind === 'boss';
-        const size = big ? 50 : 38;
-        return (
-          <button
-            key={n.id}
-            data-node={n.id}
-            disabled={!can && !n.foe}
-            onClick={() => {
-              audio.playSfx('click');
-              // a duel node shows who waits there first
-              if (n.foe) onPreview(n);
-              else onEnter(n.id);
-            }}
-            title={nodeLabel(t, n)}
-            style={{
-              position: 'absolute',
-              left: `calc(${p.x}% - ${size / 2}px)`,
-              top: `calc(${p.y}% - ${size / 2}px)`,
-              width: size,
-              height: size,
-              borderRadius: '50%',
-              fontSize: big ? 22 : 16,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: can || n.foe ? 'pointer' : 'default',
-              border: `2px solid ${here ? '#ffffff' : done ? '#ffd86b' : n.special ? SPECIAL_COLOR : can ? '#9ed6ff' : '#5b4628'}`,
-              background: done
-                ? 'radial-gradient(circle, #6b4c14 0%, #2a1c07 100%)'
-                : can
-                  ? 'radial-gradient(circle, #1f4a72 0%, #0b1a2a 100%)'
-                  : 'radial-gradient(circle, #2b2118 0%, #120d08 100%)',
-              boxShadow: can
-                ? `0 0 14px ${n.special ? 'rgba(199, 125, 255, 0.95)' : 'rgba(120, 200, 255, 0.85)'}`
-                : here
-                  ? '0 0 12px rgba(255,255,255,0.6)'
-                  : n.special && !done
-                    ? '0 0 10px rgba(199, 125, 255, 0.7)'
-                    : undefined,
-              opacity: !can && !done && !here ? 0.55 : 1,
-              animation: can ? 'journeyPulse 1.4s ease-in-out infinite' : undefined,
-              padding: 0,
-              color: '#ffe9b0',
-            }}
-          >
-            {nodeIcon(n)}
-          </button>
-        );
-      })}
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: `${((lo - 1) / floors) * 100}%`,
+                width: `${((hi - lo + 1) / floors) * 100}%`,
+                background: `linear-gradient(180deg, ${MAP_ACTS[i].tint} 0%, transparent 55%, ${MAP_ACTS[i].tint} 100%)`,
+                borderLeft: i ? `1px dashed ${MAP_ACTS[i].edge}` : undefined,
+                pointerEvents: 'none',
+              }}
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 14,
+                  textAlign: 'center',
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 12,
+                  letterSpacing: 2,
+                  textTransform: 'uppercase',
+                  color: MAP_ACTS[i].label,
+                  textShadow: '0 1px 3px rgba(0, 0, 0, 0.9)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {t.mapActs[i]}
+              </div>
+            </div>
+          ))}
+          {/* floor ruler */}
+          {run.map.map((_, i) => {
+            const f = i + 1;
+            const now = f === floorNow;
+            return (
+              <div
+                key={f}
+                style={{
+                  position: 'absolute',
+                  top: 2,
+                  left: `calc(${((f - 0.5) / floors) * 100}% - 14px)`,
+                  width: 28,
+                  textAlign: 'center',
+                  fontSize: now ? 11 : 9,
+                  fontWeight: now ? 700 : 400,
+                  color: now ? '#ffd86b' : f < floorNow ? 'rgba(201, 183, 154, 0.35)' : 'rgba(201, 183, 154, 0.6)',
+                  pointerEvents: 'none',
+                }}
+              >
+                {f}
+              </div>
+            );
+          })}
+          <div style={{ position: 'absolute', left: 0, right: 0, top: RULER, bottom: 30 }}>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}>
+              {links.map(({ a, b, on, open }, i) => {
+                const next = run.at === a.id && avail.has(b.id);
+                if (on || next) return null;
+                return (
+                  <path
+                    key={i}
+                    d={curve(a, b)}
+                    fill="none"
+                    stroke={open ? '#7a5f36' : '#3d2f1c'}
+                    strokeWidth={open ? 1.6 : 1.1}
+                    strokeDasharray="4 4"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                );
+              })}
+              {/* the route walked so far: a glow under a bright line */}
+              {links
+                .filter((l) => l.on)
+                .map(({ a, b }, i) => (
+                  <g key={`on${i}`}>
+                    <path d={curve(a, b)} fill="none" stroke="rgba(255, 200, 80, 0.25)" strokeWidth={8} vectorEffect="non-scaling-stroke" />
+                    <path d={curve(a, b)} fill="none" stroke="#ffd86b" strokeWidth={2.6} vectorEffect="non-scaling-stroke" />
+                  </g>
+                ))}
+              {/* where the player can go now: moving dashes */}
+              {links
+                .filter(({ a, b }) => run.at === a.id && avail.has(b.id))
+                .map(({ a, b }, i) => (
+                  <path
+                    key={`next${i}`}
+                    d={curve(a, b)}
+                    fill="none"
+                    stroke="#9ed6ff"
+                    strokeWidth={2.6}
+                    strokeDasharray="6 5"
+                    vectorEffect="non-scaling-stroke"
+                    style={{ animation: 'journeyDash 0.9s linear infinite' }}
+                  />
+                ))}
+            </svg>
+            {run.map.flat().map((n) => {
+              const p = pos(n);
+              const can = avail.has(n.id);
+              const done = visited.has(n.id);
+              const isHere = run.at === n.id;
+              const boss = n.kind === 'boss';
+              const missed = !done && !can && !reach.has(n.id);
+              const size = boss ? 58 : 38;
+              return (
+                <button
+                  key={n.id}
+                  data-node={n.id}
+                  disabled={!can && !n.foe}
+                  onClick={() => {
+                    audio.playSfx('click');
+                    // a duel node shows who waits there first
+                    if (n.foe) onPreview(n);
+                    else onEnter(n.id);
+                  }}
+                  title={nodeLabel(t, n)}
+                  style={{
+                    position: 'absolute',
+                    left: `calc(${p.x}% - ${size / 2}px)`,
+                    top: `calc(${p.y}% - ${size / 2}px)`,
+                    width: size,
+                    height: size,
+                    borderRadius: '50%',
+                    fontSize: boss ? 26 : 16,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: can || n.foe ? 'pointer' : 'default',
+                    border: `2px solid ${isHere ? '#ffffff' : done ? '#ffd86b' : n.special ? SPECIAL_COLOR : can ? '#9ed6ff' : boss ? '#b8433a' : '#5b4628'}`,
+                    background: done
+                      ? 'radial-gradient(circle, #6b4c14 0%, #2a1c07 100%)'
+                      : can
+                        ? 'radial-gradient(circle, #1f4a72 0%, #0b1a2a 100%)'
+                        : boss
+                          ? 'radial-gradient(circle, #4a1612 0%, #170605 100%)'
+                          : 'radial-gradient(circle, #2b2118 0%, #120d08 100%)',
+                    boxShadow: can
+                      ? `0 0 14px ${n.special ? 'rgba(199, 125, 255, 0.95)' : 'rgba(120, 200, 255, 0.85)'}`
+                      : isHere
+                        ? '0 0 12px rgba(255,255,255,0.6)'
+                        : boss && !done
+                          ? '0 0 18px rgba(255, 70, 50, 0.6)'
+                          : n.special && !done && !missed
+                            ? '0 0 10px rgba(199, 125, 255, 0.7)'
+                            : undefined,
+                    opacity: missed ? 0.28 : !can && !done && !isHere ? 0.72 : 1,
+                    filter: missed ? 'grayscale(0.85)' : undefined,
+                    animation: can ? 'journeyPulse 1.4s ease-in-out infinite' : undefined,
+                    padding: 0,
+                    color: '#ffe9b0',
+                  }}
+                >
+                  {nodeIcon(n)}
+                </button>
+              );
+            })}
+            {/* the player's marker */}
+            {here && (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: `calc(${pos(here).x}% - 9px)`,
+                  top: `calc(${pos(here).y}% - 42px)`,
+                  fontSize: 18,
+                  pointerEvents: 'none',
+                  filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.8))',
+                  animation: 'journeyBob 1.6s ease-in-out infinite',
+                }}
+              >
+                🚩
+              </div>
+            )}
+          </div>
+        </div>
       </div>
+      {/* old-map vignette over the scrolling board */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          boxShadow: 'inset 0 0 40px 12px rgba(0, 0, 0, 0.75)',
+          borderRadius: 8,
+        }}
+      />
     </div>
   );
 };
@@ -1032,6 +1205,20 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
 
   // ---------------- screens
   let body: React.ReactNode = null;
+  // gold of the duel just won, by source, while its reward screen is open
+  const lg = run.lastGold;
+  const goldLine =
+    lg && s.type !== 'map' && s.type !== 'over'
+      ? t.goldNote(
+          lg.fight + lg.interest + lg.bounty + lg.loot,
+          lg.interest + lg.bounty + lg.loot > 0
+            ? (['fight', 'interest', 'bounty', 'loot'] as const)
+                .filter((k) => lg[k] > 0)
+                .map((k) => `${t.goldParts[k]} +${lg[k]}`)
+                .join(' · ')
+            : '',
+        )
+      : null;
 
   if (s.type === 'start_env') {
     body = (
@@ -1061,6 +1248,19 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             </div>
           ))}
         </ChoiceRow>
+      </div>
+    );
+  } else if (s.type === 'ransom') {
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 14, height: '100%' }}>
+        <div className="gold-title" style={{ fontSize: 16 }}>
+          💰 {t.ransomTitle}
+        </div>
+        <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center' }}>{t.ransomText(s.paid)}</div>
+        {s.retry && <div style={{ fontSize: 11.5, color: '#f0a090', textAlign: 'center' }}>{t.ransomRetry}</div>}
+        <button className="btn-gold" data-journey="ransom-go" style={{ fontSize: 13, minWidth: 160 }} onClick={() => act(() => R.ransomContinue(run))}>
+          {t.ransomGo}
+        </button>
       </div>
     );
   } else if (s.type === 'core_reward') {
@@ -1255,7 +1455,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 {t.enemyLp}: {s.enemy.lp}
               </span>
               <span className="pill pill-green">
-                {t.yourLp}: {run.lp}
+                {t.yourLp}: {R.duelStartLp(data, run)}
               </span>
             </div>
           </div>
@@ -1672,7 +1872,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', minHeight: 0 }}>
-      <style>{`@keyframes journeyPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.09); } }`}</style>
+      <style>{`@keyframes journeyPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+@keyframes journeyDash { to { stroke-dashoffset: -22; } }
+@keyframes journeyBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }`}</style>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0, minHeight: 0 }}>
         <div className="stone-panel" style={{ padding: '5px 9px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <span className="gold-title" style={{ fontSize: 13, ...nowrap }} title={t.title}>
@@ -1706,6 +1908,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         {error && (
           <div className="pill pill-red" style={{ alignSelf: 'center', cursor: 'pointer' }} onClick={() => setError(null)}>
             ⚠ {error}
+          </div>
+        )}
+        {goldLine && (
+          <div className="pill" data-journey-gold-note style={{ alignSelf: 'center', fontSize: 11, color: '#ffd76a' }}>
+            💰 {goldLine}
           </div>
         )}
         <div className="stone-panel" data-journey-screen={s.type} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto' }}>

@@ -90,6 +90,8 @@ public:
 	static void FlushOnExit();
 	static uint8_t GetCardTier(uint32_t code); // 0=C, 1=B, 2=A, 3=S, 4=SS, 5=SSS
 	static bool IsJourneyMode();
+	// Journey Robber mods: gold reported by the duel's script (Game::MessageHandler), written as gold_earned
+	static void AddJourneyGold(int amount);
 };
 
 }

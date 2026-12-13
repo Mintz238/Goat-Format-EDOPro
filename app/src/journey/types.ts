@@ -45,6 +45,8 @@ export interface ModDef {
   tier_rule?: string;
   spirit_max_tier?: Tier;
   implement_last?: boolean;
+  /** only the player's cards get it (gold mods: enemies have no gold) */
+  player_only?: boolean;
 }
 
 export interface ModifiersFile {
@@ -94,6 +96,10 @@ export interface EnvDef {
   value_names?: string[];
   /** roll weight (default 1, narrow buffs narrow_weight) */
   weight?: number;
+  /** the value counts per 100 gold held when the duel starts; the duel gets the total and text_*_duel ({v} total, {g} gold) */
+  per_gold?: boolean;
+  text_vi_duel?: string;
+  text_en_duel?: string;
   name_vi: string;
   name_en: string;
   text_vi: string;
@@ -407,6 +413,8 @@ export type RunScreen =
   | { type: 'trial_reward'; nodeId: string; env: EnvInst }
   /** after beating a special enemy: one random legendary buff, which may be rolled again once */
   | { type: 'core_reward'; nodeId: string; env: EnvInst; rerolled: boolean }
+  /** Ransom (B56) saved the run after a lost duel: `paid` gold gone, LP 1; a lost boss duel is fought again */
+  | { type: 'ransom'; nodeId: string; paid: number; retry: { enemy: EnemyPlan; challenge?: boolean; trial?: boolean } | null }
   | { type: 'altar'; nodeId: string; curse: { buff: EnvInst; harm: EnvInst } }
   | { type: 'reward'; nodeId: string; source: RewardSource; offers: Offer[] }
   | { type: 'rest'; nodeId: string; offers: ModOffer[] }
@@ -477,6 +485,20 @@ export interface JourneyRun {
   /** Names that duel to the app, so a result written while the lobby was killed can be matched. */
   pendingDuelId?: string;
   stats: RunStats;
+  /** Ransom (B56) was used: it is gone and never offered again */
+  ransomUsed?: boolean;
+  /** gold from the last won duel, by source (shown on the next screen) */
+  lastGold?: DuelGold;
+}
+
+export interface DuelGold {
+  fight: number;
+  /** Interest (B54) */
+  interest: number;
+  /** Bounty Hunter (B55) */
+  bounty: number;
+  /** Robber mods (reported by the duel) */
+  loot: number;
 }
 
 /** One finished run, kept for the profile screen. */

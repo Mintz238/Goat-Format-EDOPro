@@ -2766,6 +2766,68 @@
    "kind": "buff"
   },
   {
+   "id": "gold_atk",
+   "group": "monster",
+   "impl": "atk_per_100_gold",
+   "name_vi": "Lá Vàng",
+   "name_en": "Golden Card",
+   "text_vi": "+{v} ATK cho mỗi 100 vàng bạn có lúc vào trận.",
+   "text_en": "+{v} ATK for every 100 gold you hold when the duel starts.",
+   "levels": [
+    {
+     "v": 25,
+     "tier": "C"
+    },
+    {
+     "v": 50,
+     "tier": "B"
+    },
+    {
+     "v": 75,
+     "tier": "A"
+    },
+    {
+     "v": 100,
+     "tier": "S"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "player_only": true,
+   "kind": "buff"
+  },
+  {
+   "id": "robber",
+   "group": "monster",
+   "impl": "gold_on_battle_destroy",
+   "name_vi": "Kẻ Cướp",
+   "name_en": "Robber",
+   "text_vi": "Khi lá này phá hủy quái của đối thủ trong chiến đấu: nhận {v} vàng sau trận.",
+   "text_en": "When this card destroys an opponent's monster by battle: gain {v} gold after the duel.",
+   "levels": [
+    {
+     "v": 15,
+     "tier": "C"
+    },
+    {
+     "v": 25,
+     "tier": "B"
+    },
+    {
+     "v": 40,
+     "tier": "A"
+    },
+    {
+     "v": 60,
+     "tier": "S"
+    }
+   ],
+   "exclude": [],
+   "player_only": true,
+   "kind": "buff"
+  },
+  {
    "id": "weak",
    "group": "monster",
    "impl": "stat_atk_down",

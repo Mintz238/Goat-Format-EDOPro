@@ -4197,6 +4197,13 @@ void Game::MessageHandler(void* payload, const char* string, int type) {
 		auto pos = str.find('\r');
 		if(str.size() && pos != std::string::npos)
 			str.erase(pos);
+		// Journey Robber mod (journey_mods.lua): "JOURNEY_GOLD <n>" goes to the duel result, not on screen
+		const auto goldTag = str.find("JOURNEY_GOLD ");
+		if(goldTag != std::string::npos) {
+			if(CampaignMode::IsJourneyMode())
+				CampaignMode::AddJourneyGold(std::atoi(str.c_str() + goldTag + 13));
+			continue;
+		}
 		game->AddDebugMsg(str);
 		GoatDebug::CoreMessage(str);
 		if(type > 1)

@@ -4,6 +4,7 @@
 #include <ctime>
 #include <chrono>
 #include <unordered_map>
+#include <atomic>
 #include <irrlicht.h>
 #include <nlohmann/json.hpp>
 #include "utils.h"
@@ -28,10 +29,17 @@ namespace ygo {
 
 static CampaignLaunchConfig g_cfg;
 static CampaignTelemetry g_tel;
+// may be added to from the duel host's thread
+static std::atomic<int> g_journey_gold{ 0 };
 
+void CampaignMode::AddJourneyGold(int amount) {
+	if(amount > 0 && amount < 100000)
+		g_journey_gold += amount;
+}
 bool CampaignMode::InitFromCli(const args_t& args) {
 	g_cfg = CampaignLaunchConfig{};
 	g_tel = CampaignTelemetry{};
+	g_journey_gold = 0;
 
 	if(args[LAUNCH_PARAM::LANGUAGE_OVERRIDE].enabled && !args[LAUNCH_PARAM::LANGUAGE_OVERRIDE].argument.empty()) {
 		auto lang = Utils::ToUTF8IfNeeded(args[LAUNCH_PARAM::LANGUAGE_OVERRIDE].argument);
@@ -309,6 +317,7 @@ void CampaignMode::WriteResult(const std::string& reason) {
 		{"traps_activated", g_tel.traps_activated},
 		{"monsters_destroyed", g_tel.monsters_destroyed},
 		{"cards_drawn", g_tel.cards_drawn},
+		{"gold_earned", g_journey_gold.load()},
 		{"replay_file", g_tel.saved_replay_path},
 		// the player may have toggled it from the pause menu: the lobby keeps the new value
 		{"auto_standby", static_cast<bool>(gGameConfig->auto_standby)}

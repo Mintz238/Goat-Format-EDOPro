@@ -97,9 +97,9 @@ export function modFits(data: JourneyData, mod: ModDef, id: number): boolean {
 export const isDebuff = (data: JourneyData, inst: ModInst) => data.mods.get(inst.id)?.kind === 'debuff';
 export const hasDebuff = (data: JourneyData, card: RunCard) => card.mods.some((m) => isDebuff(data, m));
 
-/** Mods of one kind (buffs by default: everything the player can earn) that fit this card. */
-export function modsForCard(data: JourneyData, id: number, kind: ModKind = 'buff'): ModDef[] {
-  return data.modifiers.modifiers.filter((m) => m.kind === kind && modFits(data, m, id));
+/** Mods of one kind (buffs by default: everything the player can earn) that fit this card. `enemy`: without player-only mods. */
+export function modsForCard(data: JourneyData, id: number, kind: ModKind = 'buff', enemy = false): ModDef[] {
+  return data.modifiers.modifiers.filter((m) => m.kind === kind && !(enemy && m.player_only) && modFits(data, m, id));
 }
 
 /** Highest level index this card may reach for `mod`. -1 = none. */
@@ -150,9 +150,9 @@ function sRuleOk(data: JourneyData, card: RunCard, inst: ModInst): boolean {
 }
 
 /** Every (mod, level) that could be given to this card as a new mod with exactly `tier`. */
-export function newModCandidates(data: JourneyData, card: RunCard, tier: Tier): ModInst[] {
+export function newModCandidates(data: JourneyData, card: RunCard, tier: Tier, enemy = false): ModInst[] {
   const out: ModInst[] = [];
-  for (const mod of modsForCard(data, card.base)) {
+  for (const mod of modsForCard(data, card.base, 'buff', enemy)) {
     if (card.mods.some((m) => m.id === mod.id)) continue;
     const max = maxLevelFor(data, mod, card.base);
     for (let lv = 0; lv <= max; lv++) {
@@ -171,14 +171,21 @@ export function newModCandidates(data: JourneyData, card: RunCard, tier: Tier): 
  * first, then higher ones. Mods in `avoid` are only used when nothing else fits.
  * Returns null when the card cannot get any new mod.
  */
-export function rollNewMod(data: JourneyData, card: RunCard, tier: Tier, rng: Rng, avoid: ReadonlySet<string> = new Set()): ModInst | null {
+export function rollNewMod(
+  data: JourneyData,
+  card: RunCard,
+  tier: Tier,
+  rng: Rng,
+  avoid: ReadonlySet<string> = new Set(),
+  enemy = false,
+): ModInst | null {
   const r = tierRank(tier);
   const order: Tier[] = [tier];
   for (let i = r - 1; i >= 0; i--) order.push(TIERS[i]);
   for (let i = r + 1; i < TIERS.length; i++) order.push(TIERS[i]);
   for (const strict of [true, false]) {
     for (const t of order) {
-      const cands = newModCandidates(data, card, t).filter((m) => !strict || !avoid.has(m.id));
+      const cands = newModCandidates(data, card, t, enemy).filter((m) => !strict || !avoid.has(m.id));
       if (cands.length) return rng.pick(cands);
     }
   }
@@ -266,6 +273,15 @@ export function modValue(data: JourneyData, inst: ModInst): number {
   return data.mods.get(inst.id)!.levels[inst.lv].v;
 }
 
+/** Mods whose value counts per 100 gold held when the duel starts. */
+export const isGoldMod = (data: JourneyData, inst: ModInst) => data.mods.get(inst.id)?.impl === 'atk_per_100_gold';
+
+/** Value a duel gets for the mod: per-gold mods get their total for `gold`. */
+export function duelModValue(data: JourneyData, inst: ModInst, gold: number): number {
+  const v = modValue(data, inst);
+  return isGoldMod(data, inst) ? Math.floor(Math.max(0, gold) / 100) * v : v;
+}
+
 export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string {
   const mod = data.mods.get(inst.id)!;
   const v = mod.levels[inst.lv].v;
@@ -273,8 +289,10 @@ export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string
 }
 
 /** Line written into the card text of a duel: U+E000 + rarity (the native card panel colours it), then the effect. */
-export function duelModLine(data: JourneyData, id: number, inst: ModInst, lang: Lang): string {
-  return String.fromCharCode(0xe000 + tierRank(modTier(data, id, inst))) + modifyLine(data, inst, lang);
+export function duelModLine(data: JourneyData, id: number, inst: ModInst, lang: Lang, gold?: number): string {
+  let line = modifyLine(data, inst, lang);
+  if (gold !== undefined && isGoldMod(data, inst)) line += ` (${lang === 'en' ? 'now' : 'hiện'} +${duelModValue(data, inst, gold)} ATK)`;
+  return String.fromCharCode(0xe000 + tierRank(modTier(data, id, inst))) + line;
 }
 
 /** Stats after mods, matching what Java writes into run.cdb (ATK/DEF "?" stay as they are). */

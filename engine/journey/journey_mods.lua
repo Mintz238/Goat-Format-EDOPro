@@ -760,6 +760,23 @@ end
 J.CARD.pack=function(c,v)
 	atk_while(c,function(e,h) return v*math.max(0,count(h:GetControler(),LOCATION_MZONE)-1) end)
 end
+--Golden Card: v is already the total for the gold held when the duel started (run.ts duelModValue)
+J.CARD.gold_atk=function(c,v)
+	if v>0 then atk_while(c,v) end
+end
+--Robber: the gold is told to the app through this message (Game::MessageHandler adds it to the
+--duel result as gold_earned and does not show it); only while its owner controls it
+J.CARD.robber=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
+	e:SetCode(EVENT_BATTLE_DESTROYING)
+	e:SetCondition(function(e,...) local h=e:GetHandler() return h:IsControler(h:GetOwner()) and aux.bdocon(e,...) end)
+	e:SetOperation(function(e)
+		Duel.Hint(HINT_CARD,0,e:GetHandler():GetOriginalCode())
+		Debug.Message("JOURNEY_GOLD "..v)
+	end)
+	c:RegisterEffect(e)
+end
 J.CARD.grave_power=function(c,v)
 	atk_while(c,function(e,h) return v*Duel.GetMatchingGroupCount(Card.IsMonster,h:GetControler(),LOCATION_GRAVE,0,nil) end)
 end

@@ -590,8 +590,10 @@ void Game::DrawMisc() {
 #define SKCOLOR(what) skin::LPBAR_##what##_VAL
 #define RECTCOLOR(what) SKCOLOR(what##_TOP_LEFT), SKCOLOR(what##_TOP_RIGHT), SKCOLOR(what##_BOTTOM_LEFT), SKCOLOR(what##_BOTTOM_RIGHT)
 #define	DRAWRECT(rect_pos,what,clip) do { driver->draw2DRectangleClip(rect_pos, RECTCOLOR(what),nullptr,clip); } while(0)
-	// Goat Pro Journey: each side's bar is scaled by its own starting LP.
-	const int lpBase0 = dInfo.startlp_p[0] > 0 ? dInfo.startlp_p[0] : dInfo.startlp;
+	// Goat Pro Journey: each side's bar is scaled by its own starting LP, except the human's,
+	// which is scaled by the run's max LP (the duel may start hurt), with the % shown next to the LP.
+	const auto journeyLpCap = CampaignMode::IsJourneyMode() ? static_cast<int>(CampaignMode::Config().player_lp_cap) : 0;
+	const int lpBase0 = journeyLpCap > 0 ? journeyLpCap : (dInfo.startlp_p[0] > 0 ? dInfo.startlp_p[0] : dInfo.startlp);
 	const int lpBase1 = dInfo.startlp_p[1] > 0 ? dInfo.startlp_p[1] : dInfo.startlp;
 	if(dInfo.lp[0]) {
 		const auto lpbar_pos = Resize(335, 12, 625, 28);
@@ -639,7 +641,15 @@ void Game::DrawMisc() {
 		driver->draw2DRectangleOutline(rectpos, skin::TIMEBAR_2_OUTLINE_VAL);
 	}
 
-	DrawShadowText(numFont, dInfo.strLP[0], Resize(330, 11, 629, 29), Resize(0, 1, 2, 0), skin::DUELFIELD_LP_1_VAL, 0xff000000, true, true);
+	if(journeyLpCap > 0) {
+		const int lpNow = std::max(0, dInfo.lp[0]);
+		int pct = static_cast<int>(lpNow * 100LL / journeyLpCap);
+		if(lpNow > 0 && pct == 0)
+			pct = 1;
+		const auto lpText = epro::format(L"{} ({}%)", dInfo.strLP[0], pct);
+		DrawShadowText(numFont, lpText, Resize(330, 11, 629, 29), Resize(0, 1, 2, 0), skin::DUELFIELD_LP_1_VAL, 0xff000000, true, true);
+	} else
+		DrawShadowText(numFont, dInfo.strLP[0], Resize(330, 11, 629, 29), Resize(0, 1, 2, 0), skin::DUELFIELD_LP_1_VAL, 0xff000000, true, true);
 	DrawShadowText(numFont, dInfo.strLP[1], Resize(691, 11, 990, 29), Resize(0, 1, 2, 0), skin::DUELFIELD_LP_2_VAL, 0xff000000, true, true);
 
 	irr::core::recti p1size = Resize(335, 31, 629, 50);

@@ -296,6 +296,26 @@ còn ấn ký hẹp (thuộc tính/chủng tộc) khó dùng nên không ai ch�
 - Kiểm thử: `app/test/journey/sigils.test.ts`; sim `tools/journey_sim`: `tests_env.py` (ấn ký hẹp, B50/B51),
   `tests_grant.py` + `gen_grants.ts` (cấp lúc chạy cho mọi modify buff), `fuzz.py N runtime`.
 
+### Ấn ký và modify theo vàng (2026-12-13, sau v1.10.0)
+
+Người dùng chốt (bộ nhớ `journey-gold-sigils`). Tất cả chỉ người chơi có (`player_only`); địch không có vàng.
+
+- B53 Thế lực đồng tiền: quái của bạn trên sân +25/50/75/100 công cho mỗi 100 vàng lúc vào trận, không trần.
+  B57 Giáp vàng: đầu trận hồi 50/100/150/250 LP mỗi 100 vàng, không quá máu tối đa (`duelStartLp`, payload `playerLp`).
+  Hai ấn ký này có `per_gold`: `ruleCards(..., gold)` gửi tổng cho trận và dùng chữ `text_*_duel` (`{v}` tổng, `{g}` số vàng).
+- B54 Lãi suất (+5/8/12/20% vàng đang có) và B55 Thợ săn tiền thưởng (2/4/6/10% `damage_dealt`) tính trong `applyDuelResult`
+  khi thắng, cùng vàng trận và vàng của Kẻ cướp; `run.lastGold` giữ từng phần để màn kế tiếp hiện dòng "+N vàng (...)".
+- B56 Tiền chuộc mạng (chỉ hạng Cực hiếm, unique): lần thua thật đầu tiên (`bot`/`draw`, không tính bỏ cuộc) mà còn ≥300 vàng:
+  mất hết vàng, LP = 1, ấn ký bị gỡ và `ransomUsed` (pool coi như vẫn sở hữu nên không mời lại). Màn `ransom`; điểm đó coi như
+  đã qua, không thưởng; riêng trùm tầng cuối thì phải đấu lại (`retry`).
+- Modify `gold_atk` (Lá Vàng, +25/50/75/100 ATK mỗi 100 vàng) và `robber` (Kẻ Cướp, phá quái đối thủ trong chiến đấu:
+  +15/25/40/60 vàng sau trận), định nghĩa trong `tools/build_journey_data.py`. Địch không bao giờ nhận (`rollNewMod(..., enemy)`).
+  `gold_atk` được gửi tổng theo vàng (`duelModValue`), Lua cộng ATK khi ở sân, dòng modify ghi "(hiện +N ATK)".
+- Đường báo vàng từ trận: Lua `Debug.Message("JOURNEY_GOLD n")` → `Game::MessageHandler` chặn dòng đó (không hiện),
+  `CampaignMode::AddJourneyGold` (atomic) → kết quả trận có `gold_earned` → `DuelOutcome.gold_earned`.
+- Thanh máu trong trận: phía người chơi chia theo máu tối đa của run (`player_lp_cap`), chữ "LP (NN%)" (`drawing.cpp`).
+- Kiểm thử: `app/test/journey/gold.test.ts`, sim `tools/journey_sim/tests_gold.py`.
+
 ### Giao diện (bước 7)
 
 - `app/src/components/JourneyView.tsx`, tab `journey` ngay dưới Chiến dịch trong `LeftNavRail`.

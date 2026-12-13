@@ -753,6 +753,14 @@ MODIFIERS_EXTRA = [
     M("harvest", "equip", "equip_battle_damage_draw", "Thu Hoạch", "Harvest",
       "Khi quái được trang bị gây sát thương chiến đấu cho đối thủ: rút 1 lá.",
       "When the equipped monster inflicts battle damage to your opponent: draw 1 card.", [(1, "S")]),
+    # gold (2026-12-13): only the player has gold, so enemies never get these
+    M("gold_atk", "monster", "atk_per_100_gold", "Lá Vàng", "Golden Card",
+      "+{v} ATK cho mỗi 100 vàng bạn có lúc vào trận.", "+{v} ATK for every 100 gold you hold when the duel starts.",
+      [(25, "C"), (50, "B"), (75, "A"), (100, "S")], ["atk_unknown"], player_only=True),
+    M("robber", "monster", "gold_on_battle_destroy", "Kẻ Cướp", "Robber",
+      "Khi lá này phá hủy quái của đối thủ trong chiến đấu: nhận {v} vàng sau trận.",
+      "When this card destroys an opponent's monster by battle: gain {v} gold after the duel.",
+      [(15, "C"), (25, "B"), (40, "A"), (60, "S")], player_only=True),
 ]
 
 DEBUFFS_EXTRA = [

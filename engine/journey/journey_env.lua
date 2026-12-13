@@ -526,6 +526,13 @@ end
 --outside the duel: the page applies them.
 RULES.B49=function() end
 RULES.B52=function() end
+--Golden Might: the page sends the total for the gold held (run.ts ruleCards with gold)
+RULES.B53=function(c,p,v) if v>0 then aura(c,p,EFFECT_UPDATE_ATTACK,v,true,false) end end
+--Interest, Bounty Hunter, Ransom and Golden Armor are settled by the page before or after the duel
+RULES.B54=function() end
+RULES.B55=function() end
+RULES.B56=function() end
+RULES.B57=function() end
 
 --Groups of the data of B50/B51 (run.ts runtimeModData): flat numbers, per group
 --[member count, member codes..., mod count, hidden variant codes...]. Returns

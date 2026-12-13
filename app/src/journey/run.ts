@@ -38,6 +38,7 @@ import {
   isExtraDeck,
   modOffers,
   duelModLine,
+  duelModValue,
   modValue,
   rollDebuff,
   rollSharedMod,
@@ -46,7 +47,21 @@ import {
 import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
 import { assignFoes, placeSpecials, planEnemy, enemyDef, refreshFoes } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
-import { combineEnv, envDef, fieldIds, giftPoolIds, harmIds, handBonus, pickEnvAt, playerPoolIds, ratesOn, rollEnvs, rollEnvTier, ruleCards } from './env.ts';
+import {
+  combineEnv,
+  envDef,
+  fieldIds,
+  giftPoolIds,
+  goldTotal,
+  harmIds,
+  handBonus,
+  pickEnvAt,
+  playerPoolIds,
+  ratesOn,
+  rollEnvs,
+  rollEnvTier,
+  ruleCards,
+} from './env.ts';
 import { TIERS } from './types.ts';
 import { ruleId } from './cards.ts';
 
@@ -57,10 +72,21 @@ const TEMPERING = 'B49'; // a permanent mod at the start of each duel
 const LEGACY = 'B50'; // a card to the GY: its copies get a mod (script, from data rolled here)
 const BLESSING = 'B51'; // the first draw of each turn gets a mod (script, from data rolled here)
 const SMITH = 'B52'; // one more "add a mod" offer, one tier higher
+// gold (B53 Golden Might is all script: the duel gets its total for the gold held)
+const INTEREST = 'B54'; // a won duel: + % of the gold held
+const BOUNTY = 'B55'; // a won duel: gold = % of the damage dealt
+const RANSOM = 'B56'; // the first lost duel: all gold for 1 LP, once per run
+const GOLD_ARMOR = 'B57'; // duel start: LP per 100 gold held
 
 const owns = (run: JourneyRun, id: string) => run.env.some((e) => e.id === id);
 /** Combined value of an owned buff (0 when not owned). */
 const envValue = (data: JourneyData, run: JourneyRun, id: string) => combineEnv(data, run.env).find((c) => c.id === id)?.value ?? 0;
+/** Owned buffs as the pools see them: a used Ransom still counts as owned, so it is never offered again. */
+const ownedForPools = (run: JourneyRun): EnvInst[] => (run.ransomUsed ? [...run.env, { id: RANSOM, tier: 2 }] : run.env);
+/** LP the player starts the next duel with (Golden Armor heals up to max LP). */
+export function duelStartLp(data: JourneyData, run: JourneyRun): number {
+  return Math.min(run.maxLp, run.lp + goldTotal(envValue(data, run, GOLD_ARMOR), run.gold));
+}
 /** The engine needs at least one Main Deck card. */
 export const MIN_MAIN_DECK = 1;
 
@@ -269,6 +295,7 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
   if (!node) fail(`node ${nodeId} is not reachable`);
   run.at = node.id;
   run.path.push(node.id);
+  run.lastGold = undefined;
   withRng(run, (rng) => {
     switch (node.kind) {
       case 'fight':
@@ -347,7 +374,7 @@ const floorOf = (run: JourneyRun, nodeId: string) => findNode(run.map, nodeId)?.
 
 function shopEnvOffer(data: JourneyData, run: JourneyRun, floor: number, rng: Rng) {
   if (rng.next() >= data.env.shop.chance) return null;
-  const [env] = rollEnvs(data, playerPoolIds(data, run.env), 1, ratesOn(data.env.rates.reward, floor), rng);
+  const [env] = rollEnvs(data, playerPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, floor), rng);
   return env ? { env, price: data.env.shop.price[env.tier], sold: false } : null;
 }
 
@@ -361,7 +388,7 @@ function envAt(data: JourneyData, ids: string[], tier: number, rng: Rng): EnvIns
 function rollCurse(data: JourneyData, run: JourneyRun, floor: number, rng: Rng): { buff: EnvInst; harm: EnvInst } {
   const tier = rollEnvTier(ratesOn(data.env.rates.reward, floor), rng, data.env.altar.curse_min_tier);
   return {
-    buff: envAt(data, playerPoolIds(data, run.env), tier, rng),
+    buff: envAt(data, playerPoolIds(data, ownedForPools(run)), tier, rng),
     harm: { id: rng.pick(harmIds(data)), tier: Math.max(0, tier - 1) },
   };
 }
@@ -369,12 +396,12 @@ function rollCurse(data: JourneyData, run: JourneyRun, floor: number, rng: Rng):
 /** "Choose 1 of 3" buffs of at least `minTier`. */
 function envPick(data: JourneyData, run: JourneyRun, rng: Rng, nodeId: string, source: 'elite' | 'altar' | 'event', minTier: number): RunScreen {
   const rates = ratesOn(data.env.rates.reward, floorOf(run, nodeId));
-  return { type: 'env_pick', nodeId, source, offers: rollEnvs(data, playerPoolIds(data, run.env), data.env.altar.choices, rates, rng, minTier) };
+  return { type: 'env_pick', nodeId, source, offers: rollEnvs(data, playerPoolIds(data, ownedForPools(run)), data.env.altar.choices, rates, rng, minTier) };
 }
 
 /** The reward of a special enemy: a random top-tier buff from the player's pool (never a narrow one). */
 function rollLegendary(data: JourneyData, run: JourneyRun, rng: Rng, not?: string): EnvInst {
-  const ids = giftPoolIds(data, run.env).filter((id) => id !== not);
+  const ids = giftPoolIds(data, ownedForPools(run)).filter((id) => id !== not);
   return envAt(data, ids, data.env.tiers.length - 1, rng);
 }
 
@@ -544,8 +571,8 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
       variants.push({
         code,
         base: c.base,
-        mods: c.mods.map((m) => [m.id, modValue(data, m)] as [string, number]),
-        lines: c.mods.map((m) => duelModLine(data, c.base, m, opts.language)),
+        mods: c.mods.map((m) => [m.id, duelModValue(data, m, run.gold)] as [string, number]),
+        lines: c.mods.map((m) => duelModLine(data, c.base, m, opts.language, run.gold)),
         stats: { atk: view.atk - orig.atk, def: view.def - orig.def, level: view.level - orig.level },
       });
     }
@@ -571,15 +598,15 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
       variants.push({
         code,
         base,
-        mods: [[inst.id, modValue(data, inst)]],
-        lines: [duelModLine(data, base, inst, opts.language)],
+        mods: [[inst.id, duelModValue(data, inst, run.gold)]],
+        lines: [duelModLine(data, base, inst, opts.language, run.gold)],
         stats: { atk: 0, def: 0, level: 0 },
       });
     }
     return code;
   };
   const runtime = runtimeModData(data, run, codeOf, dummyOf);
-  const playerRules = ruleCards(data, run.env, 'player', opts.language).map((r) =>
+  const playerRules = ruleCards(data, run.env, 'player', opts.language, 0, run.gold).map((r) =>
     runtime[r.env] ? { ...r, data: runtime[r.env] } : r,
   );
   const botRules = ruleCards(data, enemy.env, 'enemy', opts.language, playerRules.length);
@@ -606,7 +633,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     sideIds: [] as number[],
     variants,
     botDeckIds: bot,
-    playerLp: run.lp,
+    playerLp: duelStartLp(data, run),
     botLp: enemy.lp,
     playerLpCap: run.maxLp,
     playerRules,
@@ -688,6 +715,16 @@ export function markDuelStarted(src: JourneyRun, duelId?: string): JourneyRun {
   return run;
 }
 
+/** After Ransom saved the run: back to the map (the node counts as passed, no reward), or the last boss again. */
+export function ransomContinue(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'ransom');
+  run.screen = s.retry
+    ? { type: 'duel', nodeId: s.nodeId, enemy: s.retry.enemy, ...(s.retry.challenge ? { challenge: true } : {}), ...(s.retry.trial ? { trial: true } : {}) }
+    : { type: 'map' };
+  return run;
+}
+
 /** The duel could not be launched at all (no duel was played): back to the duel screen, nothing lost. */
 export function cancelDuelStart(src: JourneyRun): JourneyRun {
   const run = clone(src);
@@ -735,6 +772,8 @@ export interface DuelOutcome {
   damage_dealt?: number;
   damage_taken?: number;
   max_single_hit?: number;
+  /** gold the Robber mods took during the duel */
+  gold_earned?: number;
 }
 
 export function applyDuelResult(src: JourneyRun, data: JourneyData, result: DuelOutcome, now = new Date().toISOString()): JourneyRun {
@@ -747,6 +786,20 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
   run.stats.duels = (run.stats.duels ?? 0) + 1;
   run.stats.maxHit = Math.max(run.stats.maxHit ?? 0, result.max_single_hit ?? 0);
   if (result.winner !== 'player') {
+    // Ransom: a real loss (not a surrender) with enough gold costs all the gold instead of the run, once
+    const ransom = combineEnv(data, run.env).find((c) => c.id === RANSOM);
+    if (ransom && !run.ransomUsed && (result.winner === 'bot' || result.winner === 'draw') && run.gold >= ransom.value) {
+      const paid = run.gold;
+      run.gold = 0;
+      run.lp = 1;
+      run.ransomUsed = true;
+      run.env = run.env.filter((e) => e.id !== RANSOM);
+      run.lastGold = undefined;
+      // the last floor's boss must still be beaten: that duel is fought again
+      const retry = s.enemy.floor >= lastFloor(run.map) ? { enemy: s.enemy, challenge: s.challenge, trial: s.trial } : null;
+      run.screen = { type: 'ransom', nodeId: s.nodeId, paid, retry };
+      return run;
+    }
     run.stats.lostTo = s.enemy.enemyId;
     run.lp = Math.max(0, Math.min(run.lp, result.player_lp));
     endRun(run, false, now);
@@ -760,9 +813,14 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
   else run.stats.bossesWon++;
   withRng(run, (rng) => {
     const [lo, hi] = data.economy.gold[kind];
-    const gold = rng.int(lo, hi);
+    const fight = rng.int(lo, hi);
+    const interest = Math.floor((run.gold * envValue(data, run, INTEREST)) / 100);
+    const bounty = Math.floor((Math.max(0, result.damage_dealt ?? 0) * envValue(data, run, BOUNTY)) / 100);
+    const loot = Math.max(0, Math.floor(result.gold_earned ?? 0));
+    const gold = fight + interest + bounty + loot;
     run.gold += gold;
     run.stats.goldEarned += gold;
+    run.lastGold = { fight, interest, bounty, loot };
     if (s.enemy.floor >= lastFloor(run.map)) {
       endRun(run, true, now);
       return;
@@ -774,7 +832,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     }
     if (s.trial) {
       const tier = data.env.trial.env_tier;
-      run.screen = { type: 'trial_reward', nodeId: s.nodeId, env: envAt(data, giftPoolIds(data, run.env), tier, rng) };
+      run.screen = { type: 'trial_reward', nodeId: s.nodeId, env: envAt(data, giftPoolIds(data, ownedForPools(run)), tier, rng) };
       return;
     }
     if (kind === 'elite') {
@@ -1127,7 +1185,7 @@ function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: Even
     run.env.push(...rolled);
     (out.envAdded ??= []).push(...rolled.map((e) => ({ ...e })));
   };
-  if (effect.env_random) gain(giftPoolIds(data, run.env), effect.env_random);
+  if (effect.env_random) gain(giftPoolIds(data, ownedForPools(run)), effect.env_random);
   if (effect.harm_random) gain(harmIds(data), effect.harm_random);
 
   if (effect.chance) {
