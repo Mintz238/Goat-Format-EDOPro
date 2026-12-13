@@ -117,10 +117,17 @@ const TX = {
     startEnvTitle: 'Chọn ấn ký khởi đầu',
     startEnvHint: 'Mỗi ô được đổi một lần. Ấn ký theo bạn suốt hành trình.',
     packTitle: (round: number, of: number) => `Chọn pack để mở — lần ${round}/${of}`,
-    packHint: (n: number) => `Mở 1 trong 3 pack, nhận ${n} lá ngẫu nhiên khác nhau từ danh sách của pack đó. Chạm vào lá để xem.`,
+    packHint: (n: number) => `Chạm vào pack để xem các lá bên trong. Chọn 1 trong 3 pack để mở và nhận ${n} lá ngẫu nhiên khác nhau.`,
+    packViewHint: (n: number) => `Mở pack này sẽ nhận ${n} lá ngẫu nhiên khác nhau trong danh sách dưới đây. Chạm vào lá để xem.`,
+    packCardsCount: (n: number) => `${n} lá`,
+    packMonsters: 'Quái thú',
+    packSpellTrap: 'Phép & Bẫy',
+    packFlipHint: 'Chạm vào lá để lật.',
+    packTapFlip: 'Chạm để lật',
+    packFlipAll: 'Lật tất cả',
     packModHint: 'Pack cuối: mọi lá nhận được đều có 1 modify ngẫu nhiên!',
     packCounts: (m: number, st: number) => `${m} quái thú · ${st} phép/bẫy`,
-    packOpen: 'Mở pack',
+    packOpen: 'Chọn pack',
     packGot: (name: string) => `Bạn nhận được từ pack ${name}`,
     packNext: 'Tiếp tục',
     packDeck: (n: number) => `Bộ bài: ${n} lá`,
@@ -267,10 +274,17 @@ const TX = {
     startEnvTitle: 'Choose a starting sigil',
     startEnvHint: 'Each slot can be rolled again once. The sigil stays for the whole journey.',
     packTitle: (round: number, of: number) => `Choose a pack to open: ${round}/${of}`,
-    packHint: (n: number) => `Open 1 of 3 packs to get ${n} different random cards from its list. Tap a card to read it.`,
+    packHint: (n: number) => `Tap a pack to see its cards. Choose 1 of 3 packs to open and get ${n} different random cards.`,
+    packViewHint: (n: number) => `Opening this pack gives ${n} different random cards from the list below. Tap a card to read it.`,
+    packCardsCount: (n: number) => `${n} cards`,
+    packMonsters: 'Monsters',
+    packSpellTrap: 'Spells & Traps',
+    packFlipHint: 'Tap a card to flip it.',
+    packTapFlip: 'Tap to flip',
+    packFlipAll: 'Flip all',
     packModHint: 'Last pack: every card you get carries a random modifier!',
     packCounts: (m: number, st: number) => `${m} monsters · ${st} Spells/Traps`,
-    packOpen: 'Open pack',
+    packOpen: 'Choose pack',
     packGot: (name: string) => `You got from the ${name} pack`,
     packNext: 'Continue',
     packDeck: (n: number) => `Deck: ${n} cards`,
@@ -598,6 +612,88 @@ const EnvList: React.FC<{ data: JourneyData; list: EnvInst[]; owner: 'player' | 
 const ChoiceRow: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'stretch', width: '100%', maxWidth: 780 }}>{children}</div>
 );
+
+/** Wrapper colour of each start pack. */
+const PACK_COLORS: Record<string, string> = {
+  dragon: '#9a2e1c',
+  warrior: '#8a6420',
+  caster: '#56308a',
+  fiend: '#6a1838',
+  machine: '#3f5466',
+  beast: '#6b4520',
+  sea: '#1f5a8c',
+  swarm: '#3f7224',
+  fairy: '#9a8a44',
+  zombie: '#3e5240',
+  sky: '#2c76a4',
+  earth: '#8a3e12',
+};
+
+/** A booster wrapper drawn in CSS: foil crimps, the cover card's artwork, the theme icon and name. */
+const PackArt: React.FC<{ pack: PackDef; cover: number; name: string; width?: number }> = ({ pack, cover, name, width = 112 }) => {
+  const color = PACK_COLORS[pack.id] ?? '#5a4630';
+  const crimp: React.CSSProperties = {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: '6%',
+    background: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.38) 0 3px, rgba(0,0,0,0.28) 3px 6px)',
+  };
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width,
+        aspectRatio: '2 / 3',
+        flexShrink: 0,
+        borderRadius: 6,
+        overflow: 'hidden',
+        background: `linear-gradient(160deg, ${color} 0%, ${color} 35%, #120d09 120%)`,
+        border: '1px solid rgba(255, 225, 150, 0.6)',
+        boxShadow: '0 6px 14px rgba(0, 0, 0, 0.85)',
+      }}
+    >
+      <div style={{ ...crimp, top: 0 }} />
+      <div style={{ ...crimp, bottom: 0 }} />
+      {/* the artwork part of the cover card (the card picture is 421 x 614, its art box about 321 wide from x 50, y 110) */}
+      <div
+        style={{
+          position: 'absolute',
+          left: '9%',
+          right: '9%',
+          top: '11%',
+          aspectRatio: '1 / 1',
+          overflow: 'hidden',
+          borderRadius: 4,
+          border: '2px solid rgba(255, 225, 150, 0.75)',
+          background: '#0c0907',
+        }}
+      >
+        <img src={`goat://pics/${cover}.jpg`} alt="" draggable={false} onError={missingPic} style={{ position: 'absolute', width: '131.2%', left: '-15.6%', top: '-34.3%' }} />
+      </div>
+      {/* between the artwork and the bottom crimp; a long name takes two lines */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: '67%',
+          bottom: '6%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          textAlign: 'center',
+          lineHeight: 1.05,
+        }}
+      >
+        <div style={{ fontSize: Math.round(width * 0.15) }}>{pack.icon}</div>
+        <div style={{ fontSize: Math.max(9, Math.round(width * 0.09)), fontWeight: 900, color: '#fff4d2', textShadow: '0 1px 3px #000', padding: '0 6px' }}>{name}</div>
+      </div>
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.16) 45%, transparent 60%)' }} />
+    </div>
+  );
+};
 
 /** The screen's main button(s): stays at the bottom of a scrolling screen, so it is never pushed out of sight. */
 const StickyBar: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -1139,6 +1235,10 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   const [showEnv, setShowEnv] = useState(false);
   /** card shown in the left column of the starting-pack screen */
   const [packCard, setPackCard] = useState<RunCard | null>(null);
+  // start packs: the pack whose card list is open, and which opened cards are face up (null: all)
+  const [packInspect, setPackInspect] = useState<number | null>(null);
+  const [packFlipped, setPackFlipped] = useState<boolean[] | null>(null);
+  const packFresh = useRef(false);
 
   const act = (fn: () => JourneyRun | null, sfx: Parameters<typeof audio.playSfx>[0] = 'confirm') => {
     try {
@@ -1175,7 +1275,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     setFocus(null);
     setSel(0);
     setPreview(null);
-    setPackCard(run?.screen.type === 'start_pack' ? run.screen.opened?.[0] ?? null : null);
+    setPackCard(null);
+    setPackInspect(null);
+    // cards just opened start face down; after a resume they are shown face up
+    const op = run?.screen.type === 'start_pack' ? run.screen.opened : undefined;
+    setPackFlipped(op && packFresh.current ? op.map(() => false) : null);
+    if (op && !packFresh.current) setPackCard(op[0] ?? null);
+    packFresh.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenKey]);
 
@@ -1227,6 +1333,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
 
   // ---------------- screens
   let body: React.ReactNode = null;
+  let packModal: React.ReactNode = null;
   // gold of the duel just won, by source, while its reward screen is open
   const lg = run.lastGold;
   const goldLine =
@@ -1249,104 +1356,224 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     const packs = s.offers.map((id) => data.packs.find((p) => p.id === id)!).filter(Boolean);
     const opened = s.opened;
     const openedPack = s.openedIndex !== undefined ? packs[s.openedIndex] : undefined;
-    body = (
-      <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
-        <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
-          {t.packTitle(s.round, sp.rounds)}
-        </div>
-        <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>
-          {opened ? t.packDeck(run.deck.length) : t.packHint(sp.cards)}
-        </div>
-        {s.round >= sp.mod_round && !opened && (
-          <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>
-        )}
-        {opened ? (
-          <>
-            <div style={{ fontSize: 12.5, fontWeight: 800, color: '#ffe9b0', textAlign: 'center' }}>
-              {openedPack ? `${openedPack.icon} ` : ''}
-              {t.packGot(openedPack ? packName(openedPack) : '')}
-            </div>
-            <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
-              {opened.map((c, i) => (
-                <div
-                  key={i}
-                  data-journey={`pack-card-${i}`}
-                  className="stone-panel"
-                  onClick={() => setPackCard(c)}
-                  style={{
-                    width: 96,
-                    padding: 4,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 5,
-                    cursor: 'pointer',
-                    ...choiceBorder(packCard === c, c.mods.length > 0 ? cardView(data, c, 'en').tier : 'C'),
-                  }}
-                >
-                  <RunCardTile data={data} card={c} size={72} />
-                  <ModNames data={data} idx={idx} card={c} lang={lang} />
+    const openPack = (i: number) => {
+      audio.playSfx('click');
+      packFresh.current = true;
+      setPackFlipped(Array.from({ length: sp.cards }, () => false));
+      act(() => R.packOpen(run, data, i));
+    };
+    if (opened) {
+      // the 5 cards of the opened pack: face down, tap to flip
+      const up = (i: number) => packFlipped === null || packFlipped[i];
+      const allUp = opened.every((_, i) => up(i));
+      const flip = (i: number) => {
+        if (up(i)) {
+          setPackCard(opened[i]);
+          return;
+        }
+        audio.playSfx('card_flip');
+        setPackFlipped((f) => (f ? f.map((v, j) => v || j === i) : f));
+        setPackCard(opened[i]);
+      };
+      body = (
+        <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
+          <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
+            {openedPack ? `${openedPack.icon} ` : ''}
+            {t.packGot(openedPack ? packName(openedPack) : '')}
+          </div>
+          <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{allUp ? t.packDeck(run.deck.length) : t.packFlipHint}</div>
+          <div style={{ flex: 1, display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', padding: '4px 0' }}>
+            {opened.map((c, i) => {
+              const faceUp = up(i);
+              const buffed = c.mods.some((m) => !isDebuff(data, m));
+              const tier = buffed ? cardView(data, c, 'en').tier : null;
+              return (
+                <div key={i} style={{ width: 96, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div className="card-flip-scene" data-journey={`pack-card-${i}`} onClick={() => flip(i)} style={{ cursor: 'pointer' }}>
+                    <div className={`card-flip-inner${faceUp ? ' is-flipped' : ''}`}>
+                      <div
+                        className="card-flip-face card-flip-back"
+                        style={{ overflow: 'hidden', border: '1.5px solid #6f501a', boxShadow: '0 4px 12px rgba(0,0,0,0.78)', background: '#140e0a', opacity: faceUp ? 0 : 1, transition: 'opacity 0.18s ease 0.16s' }}
+                      >
+                        <img src="./card_back.jpg" alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                      </div>
+                      <div
+                        className={`card-flip-face card-flip-front${faceUp && tier ? ` journey-mod-glow journey-mod-glow-${tier}` : ''}`}
+                        style={{
+                          visibility: faceUp ? 'visible' : 'hidden',
+                          overflow: 'hidden',
+                          background: '#0c0907',
+                          border: `2px solid ${packCard === c ? '#ffffff' : tier ? TIER_COLOR[tier] : '#6f501a'}`,
+                          boxShadow: packCard === c ? '0 0 10px 2px rgba(255, 216, 107, 0.9)' : '0 4px 12px rgba(0,0,0,0.78)',
+                        }}
+                      >
+                        {faceUp && (
+                          <>
+                            <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                            {tier && (
+                              <div style={{ position: 'absolute', top: 3, left: 3 }}>
+                                <TierBadge tier={tier} />
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {faceUp ? <ModNames data={data} idx={idx} card={c} lang={lang} /> : <div style={{ fontSize: 9.5, color: '#9c8b70', textAlign: 'center' }}>{t.packTapFlip}</div>}
                 </div>
-              ))}
-            </div>
-            <StickyBar>
+              );
+            })}
+          </div>
+          <StickyBar>
+            {allUp ? (
               <button className="btn-gold" data-journey="pack-next" style={{ fontSize: 13, minWidth: 160 }} onClick={() => act(() => R.packNext(run, data))}>
                 {t.packNext}
               </button>
-            </StickyBar>
-          </>
-        ) : (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+            ) : (
+              <button
+                className="btn-gold"
+                data-journey="pack-flip-all"
+                style={{ fontSize: 13, minWidth: 160 }}
+                onClick={() => {
+                  audio.playSfx('card_flip');
+                  setPackFlipped(opened.map(() => true));
+                  if (!packCard) setPackCard(opened[0]);
+                }}
+              >
+                {t.packFlipAll}
+              </button>
+            )}
+          </StickyBar>
+        </Split>
+      );
+    } else {
+      const cover = (p: PackDef) =>
+        p.cards.filter(isMonster).sort((a, b) => (idx.byId.get(b)?.atk ?? 0) - (idx.byId.get(a)?.atk ?? 0))[0] ?? p.cards[0];
+      body = (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minHeight: 0, overflowY: 'auto', padding: '2px 4px' }}>
+          <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
+            {t.packTitle(s.round, sp.rounds)}
+          </div>
+          <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packHint(sp.cards)}</div>
+          {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>}
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', alignItems: 'stretch', flex: 1, padding: '4px 0' }}>
             {packs.map((p, i) => {
-              const monsters = p.cards.filter(isMonster);
-              const others = p.cards.filter((id) => !isMonster(id));
+              const monsters = p.cards.filter(isMonster).length;
               return (
                 <div
                   key={p.id}
                   data-journey={`pack-${i}`}
-                  className="stone-panel"
-                  style={{ flex: '1 1 0', minWidth: 0, padding: 6, display: 'flex', flexDirection: 'column', gap: 5, ...choiceBorder(sel === i, 'C') }}
-                  onClick={() => setSel(i)}
+                  className="stone-panel gold-frame"
+                  style={{
+                    flex: '0 1 200px',
+                    minWidth: 0,
+                    padding: 8,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    background: 'linear-gradient(165deg, rgba(42, 31, 20, 0.96), rgba(14, 10, 8, 0.98))',
+                  }}
                 >
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 900, color: '#ffe9b0' }}>
-                      <span style={{ fontSize: 16 }}>{p.icon}</span> {packName(p)}
-                    </div>
-                    <div style={{ fontSize: 9.5, color: '#c9b79a' }}>{t.packCounts(monsters.length, others.length)}</div>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, justifyContent: 'center', flex: 1, alignContent: 'flex-start' }}>
-                    {[...monsters, ...others].map((id) => (
-                      <RunCardTile
-                        key={id}
-                        data={data}
-                        card={{ base: id, mods: [] }}
-                        size={30}
-                        selected={packCard?.base === id && packCard.mods.length === 0}
-                        onClick={() => {
-                          setSel(i);
-                          setPackCard({ base: id, mods: [] });
-                        }}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    className="btn-gold"
-                    data-journey={`pack-open-${i}`}
-                    style={{ fontSize: 12.5 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      act(() => R.packOpen(run, data, i));
+                  <div
+                    data-journey={`pack-view-${i}`}
+                    onClick={() => {
+                      audio.playSfx('click');
+                      setPackCard(null);
+                      setPackInspect(i);
+                    }}
+                    style={{
+                      position: 'relative',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      padding: '8px 6px',
+                      borderRadius: 7,
+                      background: 'radial-gradient(circle at 50% 45%, rgba(245, 209, 108, 0.20), rgba(10, 8, 6, 0.90) 76%)',
+                      border: '1px solid rgba(199, 152, 56, 0.35)',
+                      cursor: 'pointer',
                     }}
                   >
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 6,
+                        right: 6,
+                        width: 22,
+                        height: 22,
+                        borderRadius: '50%',
+                        background: 'rgba(14, 11, 8, 0.85)',
+                        border: '1px solid var(--gold-mid)',
+                        color: '#9ee0ff',
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 2,
+                      }}
+                    >
+                      ⓘ
+                    </span>
+                    <PackArt pack={p} cover={cover(p)} name={packName(p)} />
+                  </div>
+                  <div style={{ textAlign: 'center', cursor: 'pointer' }} onClick={() => setPackInspect(i)}>
+                    <div style={{ fontSize: 12.5, fontWeight: 900, color: 'var(--gold-bright)' }}>{packName(p)}</div>
+                    <div style={{ fontSize: 10, color: '#c9b79a' }}>{t.packCounts(monsters, p.cards.length - monsters)}</div>
+                  </div>
+                  <button className="btn-gold" data-journey={`pack-open-${i}`} style={{ fontSize: 13, marginTop: 'auto' }} onClick={() => openPack(i)}>
                     {t.packOpen}
                   </button>
                 </div>
               );
             })}
           </div>
-        )}
-      </Split>
-    );
+        </div>
+      );
+      const ip = packInspect !== null ? packs[packInspect] : undefined;
+      if (ip) {
+        const section = (label: string, ids: number[]) => (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ fontSize: 11, color: '#d8c2a8', fontWeight: 700 }}>
+              {label} ({ids.length})
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+              {ids.map((id) => (
+                <RunCardTile
+                  key={id}
+                  data={data}
+                  card={{ base: id, mods: [] }}
+                  size={56}
+                  selected={packCard?.base === id}
+                  onClick={() => setPackCard({ base: id, mods: [] })}
+                />
+              ))}
+            </div>
+          </div>
+        );
+        packModal = (
+          <Modal
+            title={`${ip.icon} ${packName(ip)} — ${t.packCardsCount(ip.cards.length)}`}
+            fill
+            footer={
+              <>
+                <button className="btn-stone" data-journey="pack-view-close" onClick={() => setPackInspect(null)}>
+                  {t.close}
+                </button>
+                <button className="btn-gold" data-journey="pack-view-open" onClick={() => openPack(packInspect!)}>
+                  {t.packOpen}
+                </button>
+              </>
+            }
+          >
+            <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
+              <div style={{ fontSize: 11, color: '#c9b79a' }}>{t.packViewHint(sp.cards)}</div>
+              {section(t.packMonsters, ip.cards.filter(isMonster))}
+              {section(t.packSpellTrap, ip.cards.filter((id) => !isMonster(id)))}
+            </Split>
+          </Modal>
+        );
+      }
+    }
   } else if (s.type === 'start_env') {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: 14, overflowY: 'auto' }}>
@@ -2046,6 +2273,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           {body}
         </div>
       </div>
+      {packModal}
 
       {showDeck && (
         <Modal
