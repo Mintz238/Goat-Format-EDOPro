@@ -392,7 +392,8 @@ export interface PulledCard {
 }
 
 export interface InstalledVersionInfo {
-  platform: 'android' | 'desktop';
+  /** 'windows' = the Windows build (desktop/GoatPro.cpp), 'desktop' = a plain browser */
+  platform: 'android' | 'windows' | 'desktop';
   repo: string;
   releasesUrl: string;
   appVersionCode: number;
@@ -486,7 +487,7 @@ declare global {
       deleteReplay: (file: string) => Promise<boolean>;
       deleteAllReplays: () => Promise<boolean>;
       openFolder: (kind: 'bgm' | 'replays') => Promise<boolean>;
-      /** Latest WindBot/engine logs as text (Android only). */
+      /** Latest WindBot/engine logs as text (Android and Windows builds). */
       getDebugLog?: () => Promise<string>;
       /** Saves those logs to Download/GoatPro_log_*.txt; resolves with the file name, '' on failure. */
       exportDebugLog?: () => Promise<string>;

@@ -7,6 +7,7 @@ import {
   UpdateCheckResult,
   UpdateProgressEvent,
 } from '../types';
+import { CdbSpec, DuelHost, DuelHostInfo, journeyDuelResult, launchDuel } from './duelLaunch';
 
 interface NativeBridge {
   loadStaticData(): string;
@@ -20,8 +21,20 @@ interface NativeBridge {
   openFolder(kind: string): boolean;
   getDebugLog?(): string;
   exportDebugLog?(): string;
-  launchDuel(payloadJson: string): void;
+  /** Old APKs (before the shared duelLaunch.ts): the whole duel preparation in Java. */
+  launchDuel?(payloadJson: string): void;
   journeyDuelResult?(slot: number, duelId: string): string;
+  // Duel host primitives used by duelLaunch.ts (same on every platform).
+  hostInfo?(): string;
+  fileExists?(path: string): boolean;
+  writeTextFile?(path: string, text: string): boolean;
+  /** JSON {"exists": bool, "text": string} */
+  readTextFile?(path: string): string;
+  removePath?(path: string): boolean;
+  /** JSON {"ok": true, "results": [...]} or {"ok": false, "error": "..."} */
+  cdbRun?(specJson: string): string;
+  /** result text (null = not started) arrives in window.__onGoatDuelFinished */
+  startDuel?(launchCfgJson: string): void;
   playReplay(payloadJson: string): void;
   getVersionInfo?(): string;
   checkForUpdate?(): void;
@@ -36,6 +49,8 @@ declare global {
   interface Window {
     AndroidGoatBridge?: NativeBridge;
     __onGoatDuelComplete?: (result: DuelResult) => void;
+    /** null: the duel engine could not be started */
+    __onGoatDuelFinished?: (resultText: string | null) => void;
     __onGoatReplayComplete?: (ok: boolean) => void;
     __onGoatUpdateCheck?: (result: UpdateCheckResult) => void;
     __onGoatUpdateProgress?: (event: UpdateProgressEvent) => void;
@@ -43,9 +58,45 @@ declare global {
   }
 }
 
+/** duelLaunch.ts primitives on top of the synchronous Android JavascriptInterface. */
+function androidDuelHost(bridge: NativeBridge): DuelHost {
+  const need = <T,>(fn: T | undefined, name: string): T => {
+    if (!fn) throw new Error(`AndroidGoatBridge.${name} missing`);
+    return fn;
+  };
+  return {
+    info: async (): Promise<DuelHostInfo> => JSON.parse(need(bridge.hostInfo, 'hostInfo').call(bridge)),
+    exists: async (path) => Boolean(need(bridge.fileExists, 'fileExists').call(bridge, path)),
+    writeText: async (path, text) => {
+      if (!need(bridge.writeTextFile, 'writeTextFile').call(bridge, path, text)) throw new Error(`cannot write ${path}`);
+    },
+    readText: async (path) => {
+      const r = JSON.parse(need(bridge.readTextFile, 'readTextFile').call(bridge, path));
+      return r.exists ? String(r.text) : null;
+    },
+    remove: async (path) => {
+      need(bridge.removePath, 'removePath').call(bridge, path);
+    },
+    cdb: async (spec: CdbSpec) => {
+      const r = JSON.parse(need(bridge.cdbRun, 'cdbRun').call(bridge, JSON.stringify(spec)));
+      if (!r.ok) throw new Error(r.error || 'cdbRun failed');
+      return r.results;
+    },
+    startDuel: (launchCfg) =>
+      new Promise<string | null>((resolve) => {
+        window.__onGoatDuelFinished = (text: string | null) => {
+          window.__onGoatDuelFinished = undefined;
+          resolve(text === null ? null : typeof text === 'string' ? text : '');
+        };
+        need(bridge.startDuel, 'startDuel').call(bridge, JSON.stringify(launchCfg));
+      }),
+  };
+}
+
 export function installAndroidBridgeIfNeeded() {
   if (window.goatAPI || !window.AndroidGoatBridge) return;
   const bridge = window.AndroidGoatBridge;
+  const host = typeof bridge.startDuel === 'function' ? androidDuelHost(bridge) : null;
 
   window.goatAPI = {
     loadStaticData: async (): Promise<StaticGameData> => {
@@ -82,15 +133,17 @@ export function installAndroidBridgeIfNeeded() {
       return typeof bridge.exportDebugLog === 'function' ? bridge.exportDebugLog() : '';
     },
     launchDuel: (payload): Promise<DuelResult> => {
+      if (host) return launchDuel(host, payload as Record<string, unknown>);
       return new Promise((resolve) => {
         window.__onGoatDuelComplete = (res: DuelResult) => {
           window.__onGoatDuelComplete = undefined;
           resolve(res);
         };
-        bridge.launchDuel(JSON.stringify(payload));
+        bridge.launchDuel?.(JSON.stringify(payload));
       });
     },
     journeyDuelResult: async (slot, duelId): Promise<DuelResult | null> => {
+      if (host) return journeyDuelResult(host, slot, duelId);
       if (typeof bridge.journeyDuelResult !== 'function') return null;
       try {
         const raw = bridge.journeyDuelResult(slot, duelId);

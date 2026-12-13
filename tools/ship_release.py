@@ -27,6 +27,7 @@ NATIVE_OR_ANDROID_PREFIXES = (
     "android/build.gradle",
     "engine/edopro/",
     "engine/windbot/",
+    "desktop/",  # the Windows host: a new app build for both platforms
 )
 
 FORBIDDEN_STAGE_RE = re.compile(r"(\.(jks|keystore|apk)$|(^|/)local\.properties$)", re.IGNORECASE)
@@ -247,6 +248,17 @@ def build_signed_apk(vmeta):
     return staged_apk, apk_name
 
 
+def build_windows_zip(vmeta):
+    """The Windows package from the same sources (tools/build_windows.py). Runs after build_signed_apk:
+    goat_data.zip and app/dist are already the ones the APK just shipped."""
+    run_cmd([sys.executable, os.path.join(ROOT, "tools", "build_windows.py"), "--skip-lobby", "--skip-data"], cwd=ROOT)
+    name = f"ClassicGoatPro-Windows-v{vmeta['versionName']}.zip"
+    path = os.path.join(STAGE_DIR, name)
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"Windows build produced no {path}")
+    return path, name
+
+
 def verify_apk_signature(apk_path):
     keytool = os.path.join(JDK_HOME, "bin", "keytool.exe" if os.name == "nt" else "keytool")
     if not os.path.exists(keytool):
@@ -404,6 +416,7 @@ def main():
     parser.add_argument("--include-scripts", nargs="*", help="Extra Lua scripts to include in patch script/")
     parser.add_argument("--skip-git", action="store_true", help="Skip git add/commit/push")
     parser.add_argument("--skip-release", action="store_true", help="Skip creating GitHub Release")
+    parser.add_argument("--no-windows", action="store_true", help="Do not build/upload the Windows zip with an APK release")
     parser.add_argument("--dry-run", action="store_true", help="Preview version, mode, audit, and Markdown without modifying tracked files or pushing")
     args = parser.parse_args()
 
@@ -491,6 +504,23 @@ def main():
         if prev.get("apk"):
             apk_info = prev["apk"]
 
+    # Windows: same app version as the APK. Patch releases need nothing extra, the Windows app applies the same
+    # goat_patch zip; a new app build (apk/hybrid) ships a Windows zip next to the APK.
+    windows_info = None
+    if mode in ("apk", "hybrid") and not args.no_windows:
+        win_path, win_name = build_windows_zip(next_vmeta)
+        windows_info = {
+            "url": f"https://github.com/{repo}/releases/download/{tag}/{win_name}",
+            "fileName": win_name,
+            "size": os.path.getsize(win_path),
+            "sha256": sha256_file(win_path),
+        }
+        assets_to_upload.append(win_path)
+    else:
+        prev = fetch_previous_manifest(repo) if mode == "patch-only" else {}
+        if prev.get("windows"):
+            windows_info = prev["windows"]
+
     # Determine commit SHA (or update after git commit)
     commit_sha = "uncommitted"
     temp_md = render_release_markdown(
@@ -545,6 +575,8 @@ def main():
         manifest["apk"] = apk_info
     if patch_info:
         manifest["patch"] = patch_info
+    if windows_info:
+        manifest["windows"] = windows_info
 
     os.makedirs(STAGE_DIR, exist_ok=True)
     manifest_path = os.path.join(STAGE_DIR, "update_manifest.json")

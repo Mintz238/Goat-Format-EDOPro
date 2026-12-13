@@ -1,5 +1,6 @@
 #include "epro_thread.h"
 #include "config.h"
+#include "campaign_mode.h"
 #if EDOPRO_POSIX
 #include <arpa/inet.h>
 #endif
@@ -86,12 +87,32 @@ static evconnlistener* createIpv4Listener(uint16_t port, struct event_base* net_
 									   LEV_OPT_CLOSE_ON_FREE | LEV_OPT_REUSEABLE, -1, (sockaddr*)&sin, sizeof(sin));
 }
 
+#if EDOPRO_WINDOWS
+// Goat Pro duels are played against the local WindBot only: listening on 127.0.0.1 keeps
+// Windows Firewall from asking to open the duel engine to the network.
+static evconnlistener* createLoopbackListener(uint16_t port, struct event_base* net_evbase,
+											 evconnlistener_cb cb) {
+	sockaddr_in sin;
+	memset(&sin, 0, sizeof(sin));
+	sin.sin_family = AF_INET;
+	sin.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	sin.sin_port = htons(port);
+	return evconnlistener_new_bind(net_evbase, cb, nullptr,
+									   LEV_OPT_CLOSE_ON_FREE | LEV_OPT_REUSEABLE, -1, (sockaddr*)&sin, sizeof(sin));
+}
+#endif
+
 bool NetServer::StartServer(uint16_t port) {
 	if(net_evbase)
 		return false;
 	net_evbase = event_base_new();
 	if(!net_evbase)
 		return false;
+#if EDOPRO_WINDOWS
+	if(CampaignMode::IsActive())
+		listener = createLoopbackListener(port, net_evbase, ServerAccept);
+	else
+#endif
 	if(!(listener = createIpv6Listener(port, net_evbase, ServerAccept)))
 		listener = createIpv4Listener(port, net_evbase, ServerAccept);
 	server_port = port;

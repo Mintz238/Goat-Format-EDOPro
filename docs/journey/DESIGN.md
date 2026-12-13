@@ -360,7 +360,7 @@ Bộ bài khởi đầu cố định 25 lá bị bỏ. Người chơi tự tạo
 **Code:**
 - Màn mới `start_pack` (`round`, `offers`, `opened`, `openedIndex`).
 - `R.packOpen(run, data, i)`, rồi `R.packNext(run, data)`. Sau lần cuối sẽ sang `start_env`.
-- Giao diện giống Quầy Mở Pack: 3 pack vẽ bằng CSS (`PackArt` trong JourneyView.tsx: màu theo chủ đề, ảnh lá quái ATK cao nhất của pack). Chạm vào pack để xem 22 lá. Bấm "Chọn pack" thì ra 5 lá úp, chạm để lật hoặc "Lật tất cả", rồi "Tiếp tục". Mở lại app giữa chừng thì 5 lá hiện ngửa sẵn.
+- Giao diện giống Quầy Mở Pack: 3 pack vẽ bằng CSS (`PackArt` trong JourneyView.tsx: màu theo chủ đề, ảnh lá quái ATK cao nhất của pack). Chạm vào pack để xem 22 lá. Bấm "Chọn pack" thì 5 lá hiện ngửa ngay (không có bước lật bài), rồi "Tiếp tục".
 - Test cũ dùng `plainRun()` (bộ bài khởi đầu cũ) trong `app/test/journey/helper.ts`.
 - `gen_payloads.ts` và `gen_runs.ts` mở pack ngẫu nhiên.
 

@@ -122,9 +122,6 @@ const TX = {
     packCardsCount: (n: number) => `${n} lá`,
     packMonsters: 'Quái thú',
     packSpellTrap: 'Phép & Bẫy',
-    packFlipHint: 'Chạm vào lá để lật.',
-    packTapFlip: 'Chạm để lật',
-    packFlipAll: 'Lật tất cả',
     packModHint: 'Pack cuối: mọi lá nhận được đều có 1 modify ngẫu nhiên!',
     packCounts: (m: number, st: number) => `${m} quái thú · ${st} phép/bẫy`,
     packOpen: 'Chọn pack',
@@ -279,9 +276,6 @@ const TX = {
     packCardsCount: (n: number) => `${n} cards`,
     packMonsters: 'Monsters',
     packSpellTrap: 'Spells & Traps',
-    packFlipHint: 'Tap a card to flip it.',
-    packTapFlip: 'Tap to flip',
-    packFlipAll: 'Flip all',
     packModHint: 'Last pack: every card you get carries a random modifier!',
     packCounts: (m: number, st: number) => `${m} monsters · ${st} Spells/Traps`,
     packOpen: 'Choose pack',
@@ -1235,10 +1229,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   const [showEnv, setShowEnv] = useState(false);
   /** card shown in the left column of the starting-pack screen */
   const [packCard, setPackCard] = useState<RunCard | null>(null);
-  // start packs: the pack whose card list is open, and which opened cards are face up (null: all)
+  // start packs: the pack whose card list is open
   const [packInspect, setPackInspect] = useState<number | null>(null);
-  const [packFlipped, setPackFlipped] = useState<boolean[] | null>(null);
-  const packFresh = useRef(false);
 
   const act = (fn: () => JourneyRun | null, sfx: Parameters<typeof audio.playSfx>[0] = 'confirm') => {
     try {
@@ -1275,13 +1267,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     setFocus(null);
     setSel(0);
     setPreview(null);
-    setPackCard(null);
     setPackInspect(null);
-    // cards just opened start face down; after a resume they are shown face up
-    const op = run?.screen.type === 'start_pack' ? run.screen.opened : undefined;
-    setPackFlipped(op && packFresh.current ? op.map(() => false) : null);
-    if (op && !packFresh.current) setPackCard(op[0] ?? null);
-    packFresh.current = false;
+    // the cards of a just opened pack: show the first one
+    setPackCard(run?.screen.type === 'start_pack' ? run.screen.opened?.[0] ?? null : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenKey]);
 
@@ -1357,93 +1345,55 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     const opened = s.opened;
     const openedPack = s.openedIndex !== undefined ? packs[s.openedIndex] : undefined;
     const openPack = (i: number) => {
-      audio.playSfx('click');
-      packFresh.current = true;
-      setPackFlipped(Array.from({ length: sp.cards }, () => false));
+      audio.playSfx('card_flip');
       act(() => R.packOpen(run, data, i));
     };
     if (opened) {
-      // the 5 cards of the opened pack: face down, tap to flip
-      const up = (i: number) => packFlipped === null || packFlipped[i];
-      const allUp = opened.every((_, i) => up(i));
-      const flip = (i: number) => {
-        if (up(i)) {
-          setPackCard(opened[i]);
-          return;
-        }
-        audio.playSfx('card_flip');
-        setPackFlipped((f) => (f ? f.map((v, j) => v || j === i) : f));
-        setPackCard(opened[i]);
-      };
+      // the cards of the opened pack, face up
       body = (
         <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
           <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
             {openedPack ? `${openedPack.icon} ` : ''}
             {t.packGot(openedPack ? packName(openedPack) : '')}
           </div>
-          <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{allUp ? t.packDeck(run.deck.length) : t.packFlipHint}</div>
+          <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packDeck(run.deck.length)}</div>
           <div style={{ flex: 1, display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', padding: '4px 0' }}>
             {opened.map((c, i) => {
-              const faceUp = up(i);
               const buffed = c.mods.some((m) => !isDebuff(data, m));
               const tier = buffed ? cardView(data, c, 'en').tier : null;
               return (
                 <div key={i} style={{ width: 96, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <div className="card-flip-scene" data-journey={`pack-card-${i}`} onClick={() => flip(i)} style={{ cursor: 'pointer' }}>
-                    <div className={`card-flip-inner${faceUp ? ' is-flipped' : ''}`}>
-                      <div
-                        className="card-flip-face card-flip-back"
-                        style={{ overflow: 'hidden', border: '1.5px solid #6f501a', boxShadow: '0 4px 12px rgba(0,0,0,0.78)', background: '#140e0a', opacity: faceUp ? 0 : 1, transition: 'opacity 0.18s ease 0.16s' }}
-                      >
-                        <img src="./card_back.jpg" alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                  <div
+                    data-journey={`pack-card-${i}`}
+                    className={tier ? `journey-mod-glow journey-mod-glow-${tier}` : undefined}
+                    onClick={() => setPackCard(c)}
+                    style={{
+                      position: 'relative',
+                      aspectRatio: '421 / 614',
+                      borderRadius: 6,
+                      overflow: 'hidden',
+                      cursor: 'pointer',
+                      background: '#0c0907',
+                      border: `2px solid ${packCard === c ? '#ffffff' : tier ? TIER_COLOR[tier] : '#6f501a'}`,
+                      boxShadow: packCard === c ? '0 0 10px 2px rgba(255, 216, 107, 0.9)' : '0 4px 12px rgba(0,0,0,0.78)',
+                    }}
+                  >
+                    <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    {tier && (
+                      <div style={{ position: 'absolute', top: 3, left: 3 }}>
+                        <TierBadge tier={tier} />
                       </div>
-                      <div
-                        className={`card-flip-face card-flip-front${faceUp && tier ? ` journey-mod-glow journey-mod-glow-${tier}` : ''}`}
-                        style={{
-                          visibility: faceUp ? 'visible' : 'hidden',
-                          overflow: 'hidden',
-                          background: '#0c0907',
-                          border: `2px solid ${packCard === c ? '#ffffff' : tier ? TIER_COLOR[tier] : '#6f501a'}`,
-                          boxShadow: packCard === c ? '0 0 10px 2px rgba(255, 216, 107, 0.9)' : '0 4px 12px rgba(0,0,0,0.78)',
-                        }}
-                      >
-                        {faceUp && (
-                          <>
-                            <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                            {tier && (
-                              <div style={{ position: 'absolute', top: 3, left: 3 }}>
-                                <TierBadge tier={tier} />
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
+                    )}
                   </div>
-                  {faceUp ? <ModNames data={data} idx={idx} card={c} lang={lang} /> : <div style={{ fontSize: 9.5, color: '#9c8b70', textAlign: 'center' }}>{t.packTapFlip}</div>}
+                  <ModNames data={data} idx={idx} card={c} lang={lang} />
                 </div>
               );
             })}
           </div>
           <StickyBar>
-            {allUp ? (
-              <button className="btn-gold" data-journey="pack-next" style={{ fontSize: 13, minWidth: 160 }} onClick={() => act(() => R.packNext(run, data))}>
-                {t.packNext}
-              </button>
-            ) : (
-              <button
-                className="btn-gold"
-                data-journey="pack-flip-all"
-                style={{ fontSize: 13, minWidth: 160 }}
-                onClick={() => {
-                  audio.playSfx('card_flip');
-                  setPackFlipped(opened.map(() => true));
-                  if (!packCard) setPackCard(opened[0]);
-                }}
-              >
-                {t.packFlipAll}
-              </button>
-            )}
+            <button className="btn-gold" data-journey="pack-next" style={{ fontSize: 13, minWidth: 160 }} onClick={() => act(() => R.packNext(run, data))}>
+              {t.packNext}
+            </button>
           </StickyBar>
         </Split>
       );

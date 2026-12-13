@@ -32,6 +32,9 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#else
+#include <winsock2.h>
+#include <direct.h>
 #endif
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -430,16 +433,20 @@ json StateJson() {
 			pj["extra"] = CardList(f.extra[p], false);
 		else
 			pj["extra"] = f.extra[p].size();
-		json piles;
-		auto pile = [&](const char* name, const std::vector<ClientCard*>& list, const Materials::QuadVertex& quad) {
-			auto c = list.empty() ? QuadCenter(quad) : Project(list.back()->curPos);
-			piles[name] = { c.X, c.Y };
-		};
-		pile("deck", f.deck[p], matManager.getDeck()[p]);
-		pile("grave", f.grave[p], matManager.getGrave()[p]);
-		pile("banished", f.remove[p], matManager.getRemove()[p]);
-		pile("extra", f.extra[p], matManager.getExtra()[p]);
-		pj["pile_tap"] = piles;
+		// the field vertices (matManager.getDeck() & co.) exist only once the duel has laid out its field:
+		// before that (rock-paper-scissors, first/second) they are unset pointers
+		if(mainGame->dInfo.isStarted) {
+			json piles;
+			auto pile = [&](const char* name, const std::vector<ClientCard*>& list, const Materials::QuadVertex& quad) {
+				auto c = list.empty() ? QuadCenter(quad) : Project(list.back()->curPos);
+				piles[name] = { c.X, c.Y };
+			};
+			pile("deck", f.deck[p], matManager.getDeck()[p]);
+			pile("grave", f.grave[p], matManager.getGrave()[p]);
+			pile("banished", f.remove[p], matManager.getRemove()[p]);
+			pile("extra", f.extra[p], matManager.getExtra()[p]);
+			pj["pile_tap"] = piles;
+		}
 		players.push_back(pj);
 	}
 	j["players"] = players;
@@ -752,31 +759,52 @@ std::string Handle(const std::string& line) {
 	return j.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 
-#ifndef _WIN32
+#ifdef _WIN32
+// Windows debug build (tools/build_windows.py --debug): the same bridge over Winsock.
+using sock_t = SOCKET;
+static void CloseSock(sock_t s) { closesocket(s); }
+static bool BadSock(sock_t s) { return s == INVALID_SOCKET; }
+#else
+using sock_t = int;
+static void CloseSock(sock_t s) { close(s); }
+static bool BadSock(sock_t s) { return s < 0; }
+#endif
+
 void ServerLoop(uint16_t port) {
-	int srv = socket(AF_INET, SOCK_STREAM, 0);
-	if(srv < 0) {
+#ifdef _WIN32
+	WSADATA wsa; // reference counted; the bridge starts before the client's own WSAStartup
+	WSAStartup(MAKEWORD(2, 2), &wsa);
+#endif
+	sock_t srv = socket(AF_INET, SOCK_STREAM, 0);
+	if(BadSock(srv)) {
 		Log("debug bridge: socket() failed");
 		return;
 	}
+#ifndef _WIN32
 	int one = 1;
 	setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+#endif
 	sockaddr_in addr{};
 	addr.sin_family = AF_INET;
 	addr.sin_port = htons(port);
 	addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 	if(bind(srv, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) < 0 || listen(srv, 4) < 0) {
 		Log(epro::format("debug bridge: cannot listen on port {}", port));
-		close(srv);
+		CloseSock(srv);
 		return;
 	}
 	Log(epro::format("debug bridge listening on 127.0.0.1:{}", port));
 	for(;;) {
-		int cli = accept(srv, nullptr, nullptr);
-		if(cli < 0)
+		sock_t cli = accept(srv, nullptr, nullptr);
+		if(BadSock(cli))
 			continue;
+#ifdef _WIN32
+		DWORD tv = 3000;
+		setsockopt(cli, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&tv), sizeof(tv));
+#else
 		timeval tv{ 3, 0 };
 		setsockopt(cli, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+#endif
 		std::string line;
 		char ch;
 		while(line.size() < 65536 && recv(cli, &ch, 1, 0) == 1 && ch != '\n')
@@ -797,15 +825,14 @@ void ServerLoop(uint16_t port) {
 		out.push_back('\n');
 		size_t sent = 0;
 		while(sent < out.size()) {
-			auto n = send(cli, out.data() + sent, out.size() - sent, 0);
+			auto n = send(cli, out.data() + sent, static_cast<int>(out.size() - sent), 0);
 			if(n <= 0)
 				break;
 			sent += static_cast<size_t>(n);
 		}
-		close(cli);
+		CloseSock(cli);
 	}
 }
-#endif
 
 } // namespace
 
@@ -815,15 +842,15 @@ void Start(uint16_t port, const std::string& dir) {
 	g_dir = dir;
 	while(!g_dir.empty() && g_dir.back() == '/')
 		g_dir.pop_back();
-#ifndef _WIN32
 	if(!g_dir.empty()) {
+#ifdef _WIN32
+		_mkdir(g_dir.data());
+#else
 		mkdir(g_dir.data(), 0770);
+#endif
 		std::remove((g_dir + "/cheat.lua").data()); // stale queue from an earlier duel
 	}
 	std::thread(ServerLoop, port).detach();
-#else
-	(void)port;
-#endif
 }
 
 bool Enabled() {

@@ -18,6 +18,9 @@ Typical session:
 
 Environment: GOAT_ADB (adb path), GOAT_SERIAL (default emulator-5554),
 GOAT_PKG (default com.goatpro.classic.debug).
+GOAT_TARGET=windows drives the Windows debug build instead (same bridges, local ports, no adb;
+taps are injected in-process; start/stop run/kill GOAT_EXE, default: the newest
+release_stage/ClassicGoatPro-Windows-*-debug/ClassicGoatPro.exe).
 Run "python tools/goat_debug.py -h" for every command.
 """
 import argparse
@@ -36,6 +39,19 @@ PKG = os.environ.get("GOAT_PKG", "com.goatpro.classic.debug")
 DUEL_PORT = 17990
 LOBBY_PORT = 17991
 APK = os.path.join(ROOT, "android", "build", "outputs", "apk", "debug", "EDOPro-debug.apk")
+WINDOWS = os.environ.get("GOAT_TARGET", "").lower() == "windows"
+
+
+def windows_exe():
+    exe = os.environ.get("GOAT_EXE")
+    if exe:
+        return exe
+    import glob
+    found = sorted(glob.glob(os.path.join(ROOT, "release_stage", "ClassicGoatPro-Windows-*-debug", "ClassicGoatPro.exe")),
+                   key=os.path.getmtime)
+    if not found:
+        raise SystemExit("no Windows debug build: python tools/build_windows.py --debug (or set GOAT_EXE)")
+    return found[-1]
 
 CMD_BITS = [(0x1, "activate"), (0x2, "summon"), (0x4, "spsummon"), (0x8, "mset"), (0x10, "sset"),
             (0x20, "repos"), (0x40, "attack"), (0x80, "list"), (0x100, "operation"), (0x200, "reset")]
@@ -55,6 +71,8 @@ def adb(*args, check=True, capture=True):
 
 
 def forward():
+    if WINDOWS:
+        return  # the bridges listen on this PC's loopback already
     adb("forward", f"tcp:{DUEL_PORT}", f"tcp:{DUEL_PORT}")
     adb("forward", f"tcp:{LOBBY_PORT}", f"tcp:{LOBBY_PORT}")
 
@@ -231,7 +249,7 @@ def settle(seconds=0.6):
 
 def tap(x, y, native=False):
     """A held touch through adb (what the game reliably accepts); native=True injects in-process."""
-    if native:
+    if native or WINDOWS:
         duel(f"tap {int(x)} {int(y)}")
     else:
         adb("shell", "input", "swipe", str(int(x)), str(int(y)), str(int(x)), str(int(y)), "180")
@@ -306,6 +324,8 @@ def command(card_spec, button, who="you", zone=None):
 # ---------------------------------------------------------------- commands
 
 def cmd_install(a):
+    if WINDOWS:
+        raise SystemExit("Windows: no install step, build with python tools/build_windows.py --debug")
     apk = a.apk or APK
     print(adb("install", "-r", apk).strip())
     forward()
@@ -318,18 +338,32 @@ def cmd_forward(a):
 
 
 def cmd_start(a):
-    adb("shell", "am", "start", "-n", f"{PKG}/io.github.edo9300.edopro.GoatLobbyActivity")
+    if WINDOWS:
+        subprocess.Popen([windows_exe()], close_fds=True)
+    else:
+        adb("shell", "am", "start", "-n", f"{PKG}/io.github.edo9300.edopro.GoatLobbyActivity")
     forward()
     for _ in range(60):
         try:
             print(lobby("ping"))
-            return
+            break
         except SystemExit:
             time.sleep(1)
-    raise SystemExit("lobby bridge did not come up")
+    else:
+        raise SystemExit("lobby bridge did not come up")
+    # the bridge answers before the page has installed window.goatAPI; a launch sent then is lost
+    for _ in range(60):
+        if js("!!(window.goatAPI && window.goatAPI.launchDuel)") is True:
+            return
+        time.sleep(1)
+    raise SystemExit("lobby page did not finish loading")
 
 
 def cmd_stop(a):
+    if WINDOWS:
+        subprocess.run(["taskkill", "/F", "/T", "/IM", "ClassicGoatPro.exe"], capture_output=True)
+        print("stopped")
+        return
     adb("shell", "am", "force-stop", PKG)
     print("stopped")
 

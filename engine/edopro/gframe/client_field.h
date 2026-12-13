@@ -51,8 +51,9 @@ public:
 	int extra_p_count[2];
 
 	size_t selected_option;
-	ClientCard* attacker;
-	ClientCard* attack_target;
+	// Goat Pro: start null (upstream leaves them unset; goat_debug's "state" reads them at any time)
+	ClientCard* attacker{ nullptr };
+	ClientCard* attack_target{ nullptr };
 	uint32_t disabled_field;
 	uint32_t selectable_field;
 	uint32_t selected_field;

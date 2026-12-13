@@ -876,7 +876,7 @@ export const App: React.FC = () => {
                   audio.playSfx('confirm');
                   setShowUpdateModal(false);
                   setScreen('update');
-                  if (versionInfo.platform === 'android') {
+                  if (versionInfo.platform === 'android' || versionInfo.platform === 'windows') {
                     void triggerUpdateDownload(updateCheck);
                   } else if (window.goatAPI?.openExternalUrl) {
                     void window.goatAPI.openExternalUrl(updateCheck.releaseUrl);

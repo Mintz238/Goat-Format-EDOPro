@@ -279,7 +279,7 @@ export const UpdateView: React.FC<Props> = ({
 
             {/* Action Buttons */}
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              {installed.platform === 'android' ? (
+              {installed.platform === 'android' || installed.platform === 'windows' ? (
                 <>
                   {!isBusy && (
                     <button

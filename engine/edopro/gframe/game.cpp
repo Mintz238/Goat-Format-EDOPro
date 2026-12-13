@@ -106,7 +106,7 @@ void Game::Initialize() {
 	if(CampaignMode::IsActive()) {
 		if(gGameConfig->skin.empty() || gGameConfig->skin == NoSkinLabel())
 			gGameConfig->skin = EPRO_TEXT("GoatPharaoh");
-#if EDOPRO_ANDROID
+#if EDOPRO_ANDROID || EDOPRO_WINDOWS // Goat Pro: same limits on the Windows build
 		if(gGameConfig->dpi_scale < 1.0f)
 			gGameConfig->dpi_scale = 1.3f;
 		else if(gGameConfig->dpi_scale > 3.5f)
@@ -200,7 +200,7 @@ void Game::Initialize() {
 	textFont->grab();
 	GameConfig::TextFont numfont{ gGameConfig->numfont, clampFontSize(16) };
 	numFont = irr::gui::CGUITTFont::createTTFont(env, numfont, fallbackFonts);
-#if EDOPRO_ANDROID
+#if EDOPRO_ANDROID || EDOPRO_WINDOWS // Goat Pro: the Windows build looks like the APK
 	numfont.size = clampFontSize(13);
 #else
 	numfont.size = clampFontSize(12);

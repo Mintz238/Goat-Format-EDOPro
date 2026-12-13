@@ -50,6 +50,8 @@ ClientField::ClientField() {
 }
 
 void ClientField::Clear() {
+	attacker = nullptr; // the cards are deleted below
+	attack_target = nullptr;
 	auto ClearVector = [](auto& vec) {
 		for(auto& pcard : vec)
 			delete pcard;

@@ -2,6 +2,7 @@
 #include <irrlicht.h>
 #include <ICursorControl.h>
 #include "config.h"
+#include "campaign_mode.h"
 #include "utils.h"
 #include "game_config.h"
 #include "text_types.h"
@@ -86,7 +87,8 @@ std::shared_ptr<irr::IrrlichtDevice> GUIUtils::CreateDevice(GameConfig* configs)
 	// This correspond to the program's class name, used by window managers and
 	// desktop environments to group multiple instances with their desktop file
 	params.ClassName = EPRO_TEXT("edopro");
-	params.WindowCaption = EPRO_TEXT("Project Ignis: EDOPro");
+	// Goat Pro duels (no caption on android; the Windows window shows the game's name)
+	params.WindowCaption = (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) ? EPRO_TEXT("Classic Goat Pro") : EPRO_TEXT("Project Ignis: EDOPro");
 	params.OGLES2ShaderPath = EPRO_TEXT("BUNDLED");
 	params.WindowResizable = true;
 #if EDOPRO_WINDOWS
@@ -160,7 +162,7 @@ std::shared_ptr<irr::IrrlichtDevice> GUIUtils::CreateDevice(GameConfig* configs)
 	driver->setTextureCreationFlag(irr::video::ETCF_CREATE_MIP_MAPS, false);
 	driver->setTextureCreationFlag(irr::video::ETCF_OPTIMIZED_FOR_QUALITY, true);
 #if !(IRRLICHT_VERSION_MAJOR==1 && IRRLICHT_VERSION_MINOR==9)
-	device->setWindowCaption(L"Project Ignis: EDOPro");
+	device->setWindowCaption((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) ? L"Classic Goat Pro" : L"Project Ignis: EDOPro");
 	device->setResizable(true);
 #if EDOPRO_WINDOWS
 	auto hInstance = static_cast<HINSTANCE>(GetModuleHandle(nullptr));

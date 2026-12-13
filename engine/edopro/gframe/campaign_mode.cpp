@@ -21,6 +21,7 @@
 #if EDOPRO_WINDOWS
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <thread>
 #elif EDOPRO_ANDROID
 #include "porting.h"
 #endif
@@ -165,6 +166,115 @@ bool CampaignMode::StartCampaignDuel() {
 	return true;
 }
 
+#if EDOPRO_WINDOWS
+// Goat Pro Windows build: the same bot (WindBotAndroid built for win-x64) started with the same
+// arguments, log files and exit line as android GoatWindBotRunner.runAndroid, so both platforms
+// behave and report alike. The exe path comes from GOAT_WINDBOT_EXE (set by the Windows lobby).
+static std::wstring QuoteWinArg(const std::wstring& arg) {
+	std::wstring out = L"\"";
+	size_t slashes = 0;
+	for(wchar_t c : arg) {
+		if(c == L'\\') {
+			++slashes;
+			continue;
+		}
+		if(c == L'"')
+			out.append(slashes * 2 + 1, L'\\');
+		else
+			out.append(slashes, L'\\');
+		slashes = 0;
+		out.push_back(c);
+	}
+	out.append(slashes * 2, L'\\');
+	out.push_back(L'"');
+	return out;
+}
+
+static void LaunchWindowsBot(const WindBot& bot) {
+	wchar_t exe_buf[MAX_PATH * 2]{};
+	std::wstring exe = GetEnvironmentVariableW(L"GOAT_WINDBOT_EXE", exe_buf, MAX_PATH * 2) ? exe_buf : L"windbot_rt\\WindBotAndroid.exe";
+	std::string db_path;
+	for(const auto& db : WindBot::databases) {
+		if(!db_path.empty())
+			db_path.push_back('|');
+		db_path += db.get<std::string>();
+	}
+	if(db_path.empty())
+		db_path = Utils::ToUTF8IfNeeded(Utils::GetAbsolutePath(EPRO_TEXT("./cards_en.cdb"sv)));
+	const auto asset_dir = Utils::ToUnicodeIfNeeded(Utils::GetAbsolutePath(EPRO_TEXT("./WindBot"sv)));
+	std::wstring cmd = QuoteWinArg(exe);
+	auto add = [&cmd](const std::wstring& a) { cmd += L' '; cmd += QuoteWinArg(a); };
+	add(L"HostInfo=");
+	add(L"Deck=" + bot.deck);
+	add(L"Port=" + epro::to_wstring(g_cfg.port));
+	add(L"Version=" + epro::to_wstring(CLIENT_VERSION));
+	add(L"Name=" + bot.name);
+	add(L"Difficulty=" + epro::to_wstring(g_cfg.bot_difficulty));
+	add(L"Chat=false");
+	add(L"Hand=0");
+	add(L"Debug=true");
+	add(L"DbPath=" + BufferIO::DecodeUTF8(db_path));
+	add(L"AssetPath=" + asset_dir);
+	if(!bot.deckfile.empty())
+		add(L"DeckFile=" + bot.deckfile);
+
+	// keep the run before this one: the lobby's log export shows both
+	if(GetFileAttributesW(L"windbot_last.log") != INVALID_FILE_ATTRIBUTES) {
+		DeleteFileW(L"windbot_prev.log");
+		MoveFileW(L"windbot_last.log", L"windbot_prev.log");
+	}
+	SECURITY_ATTRIBUTES sa{ sizeof(sa), nullptr, TRUE };
+	HANDLE log = CreateFileW(L"windbot_last.log", FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if(log != INVALID_HANDLE_VALUE) {
+		static constexpr char header[] = "=== Attempt (default-jit, trace=false) ===\r\n";
+		DWORD written = 0;
+		WriteFile(log, header, sizeof(header) - 1, &written, nullptr);
+	}
+	STARTUPINFOW si{ sizeof(si) };
+	si.dwFlags = STARTF_USESHOWWINDOW | (log != INVALID_HANDLE_VALUE ? STARTF_USESTDHANDLES : 0);
+	si.wShowWindow = SW_HIDE;
+	si.hStdInput = nullptr;
+	si.hStdOutput = log;
+	si.hStdError = log;
+	// The bot dies with the duel window (android: GoatWindBotRunner.stopAll on finish).
+	static HANDLE job = [] {
+		HANDLE j = CreateJobObjectW(nullptr, nullptr);
+		JOBOBJECT_EXTENDED_LIMIT_INFORMATION info{};
+		info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+		if(j)
+			SetInformationJobObject(j, JobObjectExtendedLimitInformation, &info, sizeof(info));
+		return j;
+	}();
+	PROCESS_INFORMATION pi{};
+	if(!CreateProcessW(exe.data(), cmd.data(), nullptr, nullptr, log != INVALID_HANDLE_VALUE, CREATE_NO_WINDOW | CREATE_SUSPENDED,
+					   nullptr, nullptr, &si, &pi)) {
+		ErrorLog("CampaignMode: Failed to launch {} (error {})", Utils::ToUTF8IfNeeded(exe), GetLastError());
+		if(log != INVALID_HANDLE_VALUE)
+			CloseHandle(log);
+		return;
+	}
+	if(job)
+		AssignProcessToJobObject(job, pi.hProcess);
+	ResumeThread(pi.hThread);
+	CloseHandle(pi.hThread);
+	// same closing line as the android runner: "[exit=<code> at HH:MM:SS]"
+	std::thread([proc = pi.hProcess, log] {
+		WaitForSingleObject(proc, INFINITE);
+		DWORD code = 0;
+		GetExitCodeProcess(proc, &code);
+		CloseHandle(proc);
+		if(log == INVALID_HANDLE_VALUE)
+			return;
+		SYSTEMTIME st;
+		GetLocalTime(&st);
+		const auto line = epro::format("[exit={} at {:02}:{:02}:{:02}]\r\n", static_cast<int>(code), st.wHour, st.wMinute, st.wSecond);
+		DWORD written = 0;
+		WriteFile(log, line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
+		CloseHandle(log);
+	}).detach();
+}
+#endif
+
 void CampaignMode::LaunchCampaignBot() {
 	if(!g_cfg.active || g_tel.bot_launched)
 		return;
@@ -185,19 +295,7 @@ void CampaignMode::LaunchCampaignBot() {
 #endif
 
 #if EDOPRO_WINDOWS
-	auto args = Utils::ToPathString(epro::format(
-		L"WindBot.exe HostInfo=\"\" Deck=\"{}\" Port={} Version={} name=\"{}\" Difficulty={} Chat=false Hand=0 DbPaths={} DeckFile=\"{}\" AssetPath=./WindBot",
-		bot.deck, g_cfg.port, CLIENT_VERSION, bot.name, g_cfg.bot_difficulty, WindBot::serialized_databases, bot.deckfile));
-	STARTUPINFO si{ sizeof(si) };
-	si.dwFlags = STARTF_USESHOWWINDOW;
-	si.wShowWindow = SW_HIDE;
-	PROCESS_INFORMATION pi;
-	if(CreateProcess(EPRO_TEXT("./WindBot/WindBot.exe"), &args[0], nullptr, nullptr, false, 0, nullptr, nullptr, &si, &pi)) {
-		CloseHandle(pi.hProcess);
-		CloseHandle(pi.hThread);
-	} else {
-		ErrorLog("CampaignMode: Failed to launch ./WindBot/WindBot.exe");
-	}
+	LaunchWindowsBot(bot);
 #elif EDOPRO_ANDROID
 	nlohmann::json param({
 		{"HostInfo", ""},
