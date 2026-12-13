@@ -4,6 +4,7 @@
 
 import type {
   EnemyPlan,
+  EnvDef,
   EnvInst,
   EventDef,
   EventEffect,
@@ -49,6 +50,7 @@ import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
 import { assignFoes, placeSpecials, planEnemy, enemyDef, refreshFoes } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
 import {
+  envWeight,
   combineEnv,
   envDef,
   fieldIds,
@@ -206,9 +208,51 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
 
 // ---------------------------------------------------------------- starting packs
 
-/** `choices` different packs to choose from. */
-function packOffers(data: JourneyData, rng: Rng): string[] {
-  return rng.shuffle(data.packs.map((p) => p.id)).slice(0, data.economy.start_packs.choices);
+/** How many of each pack (tribe) were opened. */
+export function packCounts(run: JourneyRun): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const id of run.packPicks ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+}
+
+/** `choices` different packs to choose from; after the first round one of them is the tribe opened most. */
+function packOffers(data: JourneyData, rng: Rng, run?: JourneyRun): string[] {
+  const n = data.economy.start_packs.choices;
+  const counts = [...(run ? packCounts(run) : new Map<string, number>())];
+  const best = Math.max(0, ...counts.map(([, c]) => c));
+  const fav = best > 0 ? rng.pick(counts.filter(([, c]) => c === best).map(([id]) => id)) : null;
+  const rest = rng.shuffle(data.packs.map((p) => p.id).filter((id) => id !== fav)).slice(0, fav ? n - 1 : n);
+  return fav ? rng.shuffle([fav, ...rest]) : rest;
+}
+
+/** The free tribe sigil for opening enough packs of one tribe. */
+export function packBonus(run: JourneyRun, data: JourneyData): EnvInst | undefined {
+  const rule = data.economy.start_packs.bonus;
+  for (const [id, n] of packCounts(run)) {
+    if (n < rule.at) continue;
+    const pack = data.packs.find((p) => p.id === id);
+    if (pack) return { id: pack.sigil, tier: n >= rule.full_at ? rule.full_tier : rule.tier };
+  }
+  return undefined;
+}
+
+/**
+ * Weights of the first sigil offer: a tribe sigil follows the number of packs opened of its tribe, an attribute
+ * sigil the share of that attribute among the deck's monsters. Without them they almost never show up.
+ */
+function startWeight(run: JourneyRun, data: JourneyData) {
+  const spec = data.env.start_narrow;
+  const counts = packCounts(run);
+  const monsters = run.deck.map((c) => data.cards.get(c.base)).filter((c) => c && c.type & 0x1);
+  return (d: JourneyData, def: EnvDef): number => {
+    if (!def.narrow) return envWeight(d, def);
+    if (def.attribute !== undefined) {
+      const share = monsters.filter((c) => c!.attribute === def.attribute).length / Math.max(1, monsters.length);
+      return spec.attribute_base + Math.max(0, share - spec.attribute_min_share) * spec.attribute_scale;
+    }
+    const n = Math.max(0, ...data.packs.filter((p) => p.sigil === def.id).map((p) => counts.get(p.id) ?? 0));
+    return spec.tribe[Math.min(n, spec.tribe.length - 1)];
+  };
 }
 
 /** A random mod for a card of the last pack: the rolled tier, else the nearest lower one the card can take. */
@@ -229,7 +273,9 @@ export function packOpen(src: JourneyRun, data: JourneyData, index: number): Jou
   const pack = data.packs.find((p) => p.id === s.offers[index]) ?? fail(`no pack ${index}`);
   const spec = data.economy.start_packs;
   withRng(run, (rng) => {
+    // different cards within one opening; the same pack opened again may give more than 3 copies (Journey has no limit)
     const cards: RunCard[] = rng.shuffle([...new Set(pack.cards)]).slice(0, spec.cards).map((base) => ({ base, mods: [] }));
+    (run.packPicks ??= []).push(pack.id);
     if (s.round >= spec.mod_round) {
       for (const c of cards) {
         const mod = packMod(data, c, rng);
@@ -251,11 +297,13 @@ export function packNext(src: JourneyRun, data: JourneyData): JourneyRun {
   if (!s.opened) fail('open a pack first');
   withRng(run, (rng) => {
     if (s.round < data.economy.start_packs.rounds) {
-      run.screen = { type: 'start_pack', round: s.round + 1, offers: packOffers(data, rng), opened: null };
+      run.screen = { type: 'start_pack', round: s.round + 1, offers: packOffers(data, rng, run), opened: null };
       return;
     }
-    const slots = rollEnvs(data, playerPoolIds(data), 3, data.env.rates.start, rng).map((env) => ({ env, rerolled: false }));
-    run.screen = { type: 'start_env', slots };
+    const bonus = packBonus(run, data);
+    const ids = playerPoolIds(data).filter((id) => id !== bonus?.id);
+    const slots = rollEnvs(data, ids, 3, data.env.rates.start, rng, 0, startWeight(run, data)).map((env) => ({ env, rerolled: false }));
+    run.screen = { type: 'start_env', slots, bonus };
   });
   return run;
 }
@@ -266,8 +314,10 @@ export function startReroll(src: JourneyRun, data: JourneyData, slot: number): J
   const s = expect(run, 'start_env');
   const cur = s.slots[slot] ?? fail(`no slot ${slot}`);
   if (cur.rerolled) fail('this buff was already rolled again');
-  const taken = new Set(s.slots.map((x) => x.env.id));
-  const [env] = withRng(run, (rng) => rollEnvs(data, playerPoolIds(data).filter((id) => !taken.has(id)), 1, data.env.rates.start, rng));
+  const taken = new Set([...s.slots.map((x) => x.env.id), ...(s.bonus ? [s.bonus.id] : [])]);
+  const [env] = withRng(run, (rng) =>
+    rollEnvs(data, playerPoolIds(data).filter((id) => !taken.has(id)), 1, data.env.rates.start, rng, 0, startWeight(run, data)),
+  );
   s.slots[slot] = { env, rerolled: true };
   return run;
 }
@@ -276,6 +326,7 @@ export function startPick(src: JourneyRun, slot: number): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'start_env');
   run.env.push((s.slots[slot] ?? fail(`no slot ${slot}`)).env);
+  if (s.bonus) run.env.push(s.bonus);
   run.screen = { type: 'map' };
   return run;
 }

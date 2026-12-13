@@ -70,6 +70,15 @@ for env, (code, a), up_atk in (("B40", WARRIOR, 1), ("B41", CASTER, 0), ("B42", 
 case("B41", 300, "T.run(function() D0=T.mon(0,%d):GetBaseDefense() end)\n" % CASTER[0] + e("def", "T.def(0,%d)-D0" % CASTER[0], 300),
      [field(0, CASTER[0])])
 case("B45", 300, e("beast-warrior", atk(0, OX), 2000) + e("other", atk(0, GEMINI), 1900), [field(0, OX), field(0, GEMINI)])
+# tribe sigils of the other starting packs (2026-12-14): every Type of the rule, one card each
+for env, pairs, both in (("B65", ((2118022, 1500, 900), (13429800, 1600, 800), (42071342, 1800, 1500)), 0),
+                         ("B66", ((3134241, 1500, 800), (22910685, 500, 1600), (15480588, 1500, 1200)), 0),
+                         ("B67", ((27288416, 300, 100),), 1),
+                         ("B68", ((2863439, 1100, 1400), (21817254, 750, 600)), 0),
+                         ("B69", ((10262698, 1100, 1400), (5388481, 1700, 1150), (1784619, 1500, 800)), 0)):
+    for code, a, d in pairs:
+        case(env, 250, e("atk", atk(0, code), a + 250) + e("def", dfn(0, code), d + 250 * both) + e("other", atk(0, OX), 1700),
+             [field(0, code), field(0, OX)])
 case("B47", 200, "T.run(function() Duel.SpecialSummon(T.token(0,%d),0,0,0,false,false,POS_FACEUP_ATTACK) end)\n" % OX + e("healed", LP0, 8200))
 case("B48", 2, SAVE + NEXT_TURN + e("two draws", DELTA, 2))
 # defense and Spells/Traps (2026-12-13)

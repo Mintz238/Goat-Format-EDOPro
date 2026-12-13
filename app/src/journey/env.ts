@@ -63,11 +63,11 @@ export function rollEnvTier(rates: number[], rng: Rng, minTier = 0): number {
 }
 
 /** One buff of `ids` (weighted) that exists at `tier`, or null. */
-export function pickEnvAt(data: JourneyData, ids: readonly string[], tier: number, rng: Rng): string | null {
+export function pickEnvAt(data: JourneyData, ids: readonly string[], tier: number, rng: Rng, weight = envWeight): string | null {
   const weights: Record<string, number> = {};
   for (const id of ids) {
     const d = envDef(data, id);
-    if (fitsTier(d, tier)) weights[id] = envWeight(data, d);
+    if (fitsTier(d, tier)) weights[id] = weight(data, d);
   }
   return rng.weighted(weights);
 }
@@ -76,12 +76,20 @@ export function pickEnvAt(data: JourneyData, ids: readonly string[], tier: numbe
  * `count` buffs from `ids`, all different: each slot rolls its tier, then a buff (weighted) that exists at that
  * tier. A buff that exists at one tier only is offered at that tier.
  */
-export function rollEnvs(data: JourneyData, ids: readonly string[], count: number, rates: number[], rng: Rng, minTier = 0): EnvInst[] {
+export function rollEnvs(
+  data: JourneyData,
+  ids: readonly string[],
+  count: number,
+  rates: number[],
+  rng: Rng,
+  minTier = 0,
+  weight = envWeight,
+): EnvInst[] {
   const left = [...ids];
   const out: EnvInst[] = [];
   while (out.length < count && left.length) {
     const tier = rollEnvTier(rates, rng, minTier);
-    let id = pickEnvAt(data, left, tier, rng);
+    let id = pickEnvAt(data, left, tier, rng, weight);
     if (id === null) id = rng.pick(left);
     left.splice(left.indexOf(id), 1);
     out.push({ id, tier: envDef(data, id).only_tier ?? tier });

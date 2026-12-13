@@ -357,6 +357,14 @@ Bộ bài khởi đầu cố định 25 lá bị bỏ. Người chơi tự tạo
   - phép/bẫy chỉ dùng cho một tộc (trừ Field Spell);
   - lá trong `PACK_ST_SKIP` / `PACK_MON_SKIP`: khóa trận (Messenger of Peace, Gravity Bind, ...), điểm trừ nặng (The Immortal of Thunder, Bistro Butcher, ...), hoặc quá tình huống.
 
+**Liên kết theo tộc (2026-12-14):**
+- Từ lần 2, luôn có 1 trong 3 pack là tộc đã mở nhiều nhất (bằng nhau thì rút ngẫu nhiên). Mở lại cùng pack có thể ra quá 3 bản của 1 lá (Hành Trình không giới hạn số bản).
+- Mỗi pack có một ấn ký tộc (`sigil` trong packs.json). 5 ấn ký mới: B65 Triều dâng (Thủy tộc/Cá/Hải Long), B66 Bầy đàn (Côn Trùng/Thực Vật/Bò Sát), B67 Thánh ân (Thiên Thần), B68 Trời cao (Điểu Thú/Lôi), B69 Nham thạch (Đá/Hỏa/Khủng Long).
+- Đủ 3 pack một tộc: tặng ấn ký của tộc đó (bậc Thường), ngoài ấn ký tự chọn; đủ 5 pack: bậc Cực hiếm (`start_packs.bonus`).
+- Ấn ký hẹp ở lần chọn đầu gần như không xuất hiện ngẫu nhiên, tỉ lệ tăng theo số pack cùng tộc (ấn ký thuộc tính: theo tỉ lệ quái cùng thuộc tính trong bộ bài) — `environments.json` `start_narrow`. Đo 20.000 lượt chọn pack ngẫu nhiên: có ấn ký hẹp 14% (trước đây khoảng 33%), ấn ký tộc khi mở 0/1/2 pack của tộc: 0,1% / 2% / 15%. Người chọn ngẫu nhiên vẫn đủ 3 pack một tộc ở 44% lượt.
+- Pack trộn thêm lá "keo dán" (`PACK_GLUE`): 1 lá kéo quái + trang bị theo tộc, hoặc 2 lá phép theo tộc. Lá này chỉ cần dùng được với chính pack đó; script kiểm tra mỗi lá kéo quái có ít nhất 3 mục tiêu.
+- Thanh tiến trình trên màn chọn pack (`PackProgress`): 1/3 → 3/5 (đổi màu) → 5/5.
+
 **Code:**
 - Màn mới `start_pack` (`round`, `offers`, `opened`, `openedIndex`).
 - `R.packOpen(run, data, i)`, rồi `R.packNext(run, data)`. Sau lần cuối sẽ sang `start_env`.

@@ -128,6 +128,12 @@ const TX = {
     packGot: (name: string) => `Bạn nhận được từ pack ${name}`,
     packNext: 'Tiếp tục',
     packDeck: (n: number) => `Bộ bài: ${n} lá`,
+    packSigil: (name: string) => `Ấn ký tộc: ${name}`,
+    packBonusHint: (at: number, full: number) => `Mở ${at} pack cùng một tộc: được tặng ấn ký của tộc đó. Đủ ${full} pack: ấn ký lên bậc cao hơn.`,
+    packBonusNext: (at: number, name: string, tier: string) => `Đủ ${at} pack: tặng thêm ấn ký ${name} (${tier})`,
+    packBonusGot: (name: string, full: number, tier: string) => `✓ Đã được tặng ấn ký ${name} · Đủ ${full} pack: lên bậc ${tier}`,
+    packBonusFull: (name: string, tier: string) => `✓ Được tặng ấn ký ${name} bậc ${tier}`,
+    startBonus: 'Thưởng chọn pack: nhận thêm ấn ký này',
     reroll: '⟳ Đổi',
     envPickTitle: 'Chọn 1 ấn ký',
     specialKind: 'Kẻ thù huyền bí',
@@ -282,6 +288,12 @@ const TX = {
     packGot: (name: string) => `You got from the ${name} pack`,
     packNext: 'Continue',
     packDeck: (n: number) => `Deck: ${n} cards`,
+    packSigil: (name: string) => `Tribe sigil: ${name}`,
+    packBonusHint: (at: number, full: number) => `Open ${at} packs of one tribe to get its sigil free. All ${full}: the sigil gets a higher tier.`,
+    packBonusNext: (at: number, name: string, tier: string) => `${at} packs: free ${name} sigil (${tier})`,
+    packBonusGot: (name: string, full: number, tier: string) => `✓ Free ${name} sigil earned · ${full} packs: ${tier} tier`,
+    packBonusFull: (name: string, tier: string) => `✓ Free ${name} sigil at ${tier} tier`,
+    startBonus: 'Pack reward: you also get this sigil',
     reroll: '⟳ Reroll',
     envPickTitle: 'Choose 1 sigil',
     specialKind: 'Mystic Foe',
@@ -580,6 +592,65 @@ const EnvCard: React.FC<{
 };
 
 /** One owned or offered buff, before any combining. */
+/** Top bar of the starting draft: how many packs of each tribe were opened and what that tribe gives. */
+const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; lang: Language; t: (typeof TX)['vi'] }> = ({ data, run, lang, t }) => {
+  const rule = data.economy.start_packs.bonus;
+  const rounds = data.economy.start_packs.rounds;
+  const rows = [...R.packCounts(run)]
+    .map(([id, n]) => ({ pack: data.packs.find((p) => p.id === id)!, n }))
+    .filter((r) => r.pack)
+    .sort((a, b) => b.n - a.n);
+  const lead = rows[0];
+  const frame: React.CSSProperties = { flexShrink: 0, padding: '5px 9px', borderRadius: 7, background: 'rgba(14, 10, 8, 0.92)' };
+  if (!lead)
+    return (
+      <div data-journey="pack-progress" style={{ ...frame, border: '1px solid rgba(199, 152, 56, 0.35)', fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>
+        {t.packBonusHint(rule.at, rule.full_at)}
+      </div>
+    );
+  const earned = lead.n >= rule.at;
+  const full = lead.n >= rule.full_at;
+  const color = full ? envColor(rule.full_tier) : earned ? '#59d68a' : '#e0b654';
+  const goal = earned ? rule.full_at : rule.at;
+  const def = data.envDefs.get(lead.pack.sigil)!;
+  const sigil = lang === 'vi' ? def.name_vi : def.name_en;
+  const text = full
+    ? t.packBonusFull(sigil, data.env.tiers[rule.full_tier][lang])
+    : earned
+      ? t.packBonusGot(sigil, rule.full_at, data.env.tiers[rule.full_tier][lang])
+      : t.packBonusNext(rule.at, sigil, data.env.tiers[rule.tier][lang]);
+  return (
+    <div data-journey="pack-progress" style={{ ...frame, border: `1px solid ${color}`, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontSize: 12.5, fontWeight: 900, color, whiteSpace: 'nowrap' }}>
+          {lead.pack.icon} {lang === 'vi' ? lead.pack.name_vi : lead.pack.name_en} {lead.n}/{goal}
+        </span>
+        <div style={{ flex: 1, display: 'flex', gap: 3 }}>
+          {Array.from({ length: rounds }, (_, i) => (
+            <div
+              key={i}
+              style={{
+                flex: 1,
+                height: 8,
+                borderRadius: 3,
+                background: i < lead.n ? color : 'rgba(255, 255, 255, 0.10)',
+                // the two reward steps
+                border: `1px solid ${i + 1 === rule.at || i + 1 === rule.full_at ? '#f5d16c' : 'transparent'}`,
+              }}
+            />
+          ))}
+        </div>
+        {rows.slice(1).map((r) => (
+          <span key={r.pack.id} style={{ fontSize: 11, color: '#c9b79a', whiteSpace: 'nowrap' }}>
+            {r.pack.icon} {r.n}/{rule.at}
+          </span>
+        ))}
+      </div>
+      <div style={{ fontSize: 10.5, color: earned ? color : '#d8c2a8', textAlign: 'center' }}>{text}</div>
+    </div>
+  );
+};
+
 const instView = (data: JourneyData, e: EnvInst) => ({ id: e.id, tier: e.tier, value: envDef(data, e.id).values[e.tier] });
 
 /** A side's buffs, duplicates combined. */
@@ -1356,6 +1427,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             {openedPack ? `${openedPack.icon} ` : ''}
             {t.packGot(openedPack ? packName(openedPack) : '')}
           </div>
+          <PackProgress data={data} run={run} lang={lang} t={t} />
           <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packDeck(run.deck.length)}</div>
           <div style={{ flex: 1, display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', padding: '4px 0' }}>
             {opened.map((c, i) => {
@@ -1405,6 +1477,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
             {t.packTitle(s.round, sp.rounds)}
           </div>
+          <PackProgress data={data} run={run} lang={lang} t={t} />
           <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packHint(sp.cards)}</div>
           {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>}
           <div style={{ display: 'flex', gap: 12, justifyContent: 'center', alignItems: 'stretch', flex: 1, padding: '4px 0' }}>
@@ -1469,6 +1542,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                   <div style={{ textAlign: 'center', cursor: 'pointer' }} onClick={() => setPackInspect(i)}>
                     <div style={{ fontSize: 12.5, fontWeight: 900, color: 'var(--gold-bright)' }}>{packName(p)}</div>
                     <div style={{ fontSize: 10, color: '#c9b79a' }}>{t.packCounts(monsters, p.cards.length - monsters)}</div>
+                    <div style={{ fontSize: 10, color: '#e0b654' }}>{t.packSigil(lang === 'vi' ? data.envDefs.get(p.sigil)!.name_vi : data.envDefs.get(p.sigil)!.name_en)}</div>
                   </div>
                   <button className="btn-gold" data-journey={`pack-open-${i}`} style={{ fontSize: 13, marginTop: 'auto' }} onClick={() => openPack(i)}>
                     {t.packOpen}
@@ -1531,6 +1605,12 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           {t.startEnvTitle}
         </div>
         <div style={{ fontSize: 11, color: '#d8c2a8' }}>{t.startEnvHint}</div>
+        {s.bonus && (
+          <div data-journey="start-bonus" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.startBonus}</div>
+            <EnvCard data={data} env={instView(data, s.bonus)} owner="player" lang={lang} />
+          </div>
+        )}
         <ChoiceRow>
           {s.slots.map((slot, i) => (
             <div key={i} style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>

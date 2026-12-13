@@ -256,7 +256,9 @@ test('altar: the curse gives both buffs; the challenge is an elite with one more
   const fight = R.altarChallenge(altar(), d);
   assert.ok(fight.screen.type === 'duel' && fight.screen.challenge);
   assert.equal(fight.screen.enemy.kind, 'elite');
-  assert.equal(fight.screen.enemy.env.length, 3);
+  // a field buff helps the player too, so its holder gets one more buff
+  const hasField = fight.screen.enemy.env.some((e) => E.envDef(d, e.id).field);
+  assert.equal(fight.screen.enemy.env.length, hasField ? 4 : 3);
   const won = R.applyDuelResult(fight, d, win(2000), NOW);
   assert.ok(won.screen.type === 'env_pick' && won.screen.source === 'altar');
   assert.ok(won.screen.offers.every((o) => o.tier >= 2));

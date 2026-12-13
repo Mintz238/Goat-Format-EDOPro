@@ -1334,6 +1334,38 @@ PACKS = [
     ("earth", "🌋", "Đá & Lửa", "Rock & Fire", [0x100, 0x80, 0x10000]),
 ]
 PACK_MONSTERS, PACK_SPELLS_TRAPS = 14, 8
+# The tribe sigil of each pack (data/journey/environments.json): a free one for opening enough of this pack.
+PACK_SIGIL = {"dragon": "B42", "warrior": "B40", "caster": "B41", "fiend": "B43", "machine": "B44", "beast": "B45",
+              "sea": "B65", "swarm": "B66", "fairy": "B67", "zombie": "B46", "sky": "B68", "earth": "B69"}
+# "Glue" cards that tie a pack together: searchers and tribe Equips. They only have to work with the pack's own
+# cards (searchers need at least PACK_GLUE_TARGETS targets there), and replace the weakest cards of the pick.
+PACK_GLUE = {
+    "dragon": ["Masked Dragon", "Dragon Treasure"],
+    "warrior": ["Legendary Sword", "The Warrior Returning Alive"],
+    "caster": ["Apprentice Magician", "Book of Secret Arts"],
+    "fiend": ["Mystic Tomato", "Dark Energy"],
+    "machine": ["Machine Conversion Factory", "Limiter Removal"],
+    "beast": ["Giant Rat", "Beast Fangs"],
+    "sea": ["Mother Grizzly", "Power of Kaishin"],
+    "swarm": ["Howling Insect", "Laser Cannon Armor"],
+    "fairy": ["Shining Angel", "Silver Bow and Arrow"],
+    "zombie": ["Pyramid Turtle", "Violet Crystal"],
+    "sky": ["Flying Kamakiri #1", "Follow Wind"],
+    "earth": ["Giant Rat", "Raise Body Heat"],
+}
+PACK_GLUE_TARGETS = 3
+# searcher -> does `c` count as one of its targets
+PACK_SEARCH = {
+    "Masked Dragon": lambda c: c["race"] == 0x2000 and c["atk"] <= 1500,
+    "Apprentice Magician": lambda c: c["race"] == 0x2 and c["level"] <= 2,
+    "Mystic Tomato": lambda c: c["attribute"] == 0x20 and c["atk"] <= 1500,
+    "Giant Rat": lambda c: c["attribute"] == 0x1 and c["atk"] <= 1500,
+    "Mother Grizzly": lambda c: c["attribute"] == 0x2 and c["atk"] <= 1500,
+    "Howling Insect": lambda c: c["race"] == 0x800 and c["atk"] <= 1500,
+    "Shining Angel": lambda c: c["attribute"] == 0x10 and c["atk"] <= 1500,
+    "Pyramid Turtle": lambda c: c["race"] == 0x10 and c["def"] <= 2000,
+    "Flying Kamakiri #1": lambda c: c["attribute"] == 0x8 and c["atk"] <= 1500,
+}
 # Pack cards must be neutral: playable in any deck the 5 packs make, no strict conditions. Filtered by
 # rule in neutral_card() (names other cards, cannot be Normal Summoned, Spell/Trap tied to one Type) and
 # by name below.
@@ -1424,9 +1456,23 @@ def build_packs(templates):
         if len(sts) < PACK_SPELLS_TRAPS:  # top up with the Spells/Traps most played anywhere
             extra = sorted((i for i in used if i in BY_ID and plain_st(BY_ID[i]) and i not in sts), key=lambda i: (-used[i], i))
             sts += extra[: PACK_SPELLS_TRAPS - len(sts)]
-        cards = pick + sts[:PACK_SPELLS_TRAPS]
+        sts = sts[:PACK_SPELLS_TRAPS]
+        for name in PACK_GLUE[pid]:
+            c = BY_NAME[name]
+            assert c.get("limit_strict", 0) == 3, f"pack {pid}: {name} is not unlimited"
+            group = pick if c["type"] & TYPE_MONSTER else sts
+            if c["id"] in group:
+                continue
+            # replace the last (weakest) card of the group that is not itself glue
+            drop = next(i for i in range(len(group) - 1, -1, -1) if BY_ID[group[i]]["name_en"] not in PACK_GLUE[pid])
+            group[drop] = c["id"]
+        cards = pick + sts
+        for name in PACK_GLUE[pid]:
+            if name in PACK_SEARCH:
+                n = sum(1 for i in pick if PACK_SEARCH[name](BY_ID[i]))
+                assert n >= PACK_GLUE_TARGETS, f"pack {pid}: {name} has only {n} targets"
         assert len(cards) >= 12, f"pack {pid}: only {len(cards)} cards"
-        out.append({"id": pid, "icon": icon, "name_vi": nv, "name_en": ne, "cards": cards})
+        out.append({"id": pid, "icon": icon, "name_vi": nv, "name_en": ne, "sigil": PACK_SIGIL[pid], "cards": cards})
     return out
 
 

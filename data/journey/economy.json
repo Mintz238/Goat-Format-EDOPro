@@ -10,7 +10,7 @@
    "B": 35,
    "A": 15,
    "S": 0
-  }
+  }, "bonus": { "at": 3, "tier": 0, "full_at": 5, "full_tier": 2 }
  },
  "enemy_lp": {
   "base": 2000,

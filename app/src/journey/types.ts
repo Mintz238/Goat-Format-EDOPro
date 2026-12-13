@@ -82,6 +82,8 @@ export interface EnvDef {
   values: number[]; // per tier 0..3
   /** a value this high means "for the whole duel" */
   forever?: number;
+  /** attribute sigils: the monsters they help (cdb attribute bit) */
+  attribute?: number;
   /** only helps decks of one attribute or type: enemies and random gifts never get it */
   narrow?: boolean;
   /** never rolled any more (balance pass); kept so saved runs that have it still work */
@@ -126,6 +128,8 @@ export interface EnvFile {
   };
   /** roll weight of a narrow sigil, compared with 1 for the others */
   narrow_weight: number;
+  /** weights of narrow sigils in the first (starting) offer, which follow the packs opened */
+  start_narrow: { tribe: number[]; attribute_base: number; attribute_min_share: number; attribute_scale: number };
   /** event that offers one field sigil for free (it helps the enemy as well) */
   field_event: { share_of_events: number };
   /** event duel at Elite strength, once per run; the winner picks the Exodia cards, gold or a sigil of env_tier */
@@ -154,7 +158,15 @@ export interface EconomyFile {
   tier_rates_late: { from_floor: number; fight: Record<Tier, number> };
   /** the run's deck: `rounds` times open 1 of `choices` packs, `cards` different random cards each (1 copy);
    * every card of round `mod_round` carries a random mod of a tier rolled from `mod_rates` */
-  start_packs: { rounds: number; choices: number; cards: number; mod_round: number; mod_rates: Record<Tier, number> };
+  start_packs: {
+    rounds: number;
+    choices: number;
+    cards: number;
+    mod_round: number;
+    mod_rates: Record<Tier, number>;
+    /** opening `at` packs of one tribe gives its sigil free (tier `tier`), `full_at` packs: tier `full_tier` */
+    bonus: { at: number; tier: number; full_at: number; full_tier: number };
+  };
   gold: { start: number } & Record<FightKind, [number, number]>;
   shop: {
     card_price: Partial<Record<Tier, number>>;
@@ -273,6 +285,8 @@ export interface EnemiesFile {
 /** A starting pack: its theme and every card it can give (data/journey/packs.json). */
 export interface PackDef {
   id: string;
+  /** the tribe sigil of this pack */
+  sigil: string;
   icon: string;
   name_vi: string;
   name_en: string;
@@ -309,6 +323,7 @@ export interface JCard {
   atk: number;
   def: number;
   level: number;
+  attribute?: number;
 }
 
 export interface JourneyData {
@@ -419,7 +434,7 @@ export type RunScreen =
   | { type: 'map' }
   /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened */
   | { type: 'start_pack'; round: number; offers: string[]; opened: RunCard[] | null; openedIndex?: number }
-  | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[] }
+  | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[]; bonus?: EnvInst }
   /** challenge: the altar's duel; trial: the trial event's duel */
   | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean; trial?: boolean }
   /** source field: the field event, one offer */
@@ -485,6 +500,8 @@ export interface JourneyRun {
   map: MapNode[][]; // map[floor - 1]
   at: string | null; // current node id (null before the first node)
   path: string[];
+  /** pack ids opened while building the starting deck */
+  packPicks?: string[];
   lp: number;
   /** recovery stops here; raised by shop purchases and the two forced elites */
   maxLp: number;
