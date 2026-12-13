@@ -1152,6 +1152,102 @@ J.CARD.harvest=function(c,v,acts,desc)
 	c:RegisterEffect(e)
 end
 
+---------------------------------------------------------------- defense and Spells/Traps (2026-12-13)
+J.CARD.riposte=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e:SetCode(EVENT_PRE_DAMAGE_CALCULATE)
+	e:SetRange(LOCATION_MZONE)
+	e:SetCondition(function(e) return Duel.GetAttackTarget()==e:GetHandler() end)
+	e:SetOperation(function(e)
+		local h,a=e:GetHandler(),Duel.GetAttacker()
+		if a and a:IsFaceup() and a:IsRelateToBattle() and a:IsControler(1-h:GetControler()) then
+			Duel.HintSelection(Group.FromCards(a))
+			lose_atk(h,a,-v)
+		end
+	end)
+	c:RegisterEffect(e)
+end
+--Face-up Defense Position: may attack, and the engine uses its DEF then.
+J.CARD.shield_bash=function(c,v)
+	single(c,EFFECT_DEFENSE_ATTACK,1)
+end
+J.CARD.bastion=function(c,v)
+	atk_while(c,function(e,h) return math.floor(h:GetDefense()*v/100) end)
+end
+J.CARD.stand_firm=function(c,v)
+	single(c,EFFECT_INDESTRUCTABLE_BATTLE,1,LOCATION_MZONE,function(e) return e:GetHandler():IsDefensePos() end)
+end
+--Runs last: once per duel the card goes back to the hand instead of the Graveyard.
+J.reused={}
+J.AFTER.reuse=function(e,tp,v)
+	local c=e:GetHandler()
+	if J.reused[c:GetCardID()] or not c:IsRelateToEffect(e) then return end
+	J.reused[c:GetCardID()]=true
+	c:CancelToGrave()
+	if Duel.SendtoHand(c,nil,REASON_EFFECT)==0 then
+		c:CancelToGrave(false)
+	else
+		Duel.ConfirmCards(1-tp,c)
+	end
+end
+AFTER_LAST.reuse=true
+--Once the duel is under way: Set from the Deck if the card is still there.
+J.CARD.preset=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e:SetCode(EVENT_STARTUP)
+	e:SetOperation(function(e)
+		e:Reset()
+		local a=Effect.CreateEffect(c)
+		a:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+		a:SetCode(EVENT_ADJUST)
+		a:SetOperation(function(a)
+			a:Reset()
+			local p=c:GetOwner()
+			--the owner picks the zone, as for any Set (no Lua call places a Spell/Trap without asking)
+			if c:IsLocation(LOCATION_DECK) and c:IsSSetable() and Duel.GetLocationCount(p,LOCATION_SZONE)>0 then
+				Duel.SSet(p,c,p,false)
+				Duel.ShuffleDeck(p)
+			end
+		end)
+		Duel.RegisterEffect(a,0)
+	end)
+	Duel.RegisterEffect(e,0)
+end
+J.AFTER.plated=function(e,tp,v)
+	for tc in my_faceup_monsters(tp):Iter() do
+		local e1=Effect.CreateEffect(e:GetHandler())
+		e1:SetType(EFFECT_TYPE_SINGLE)
+		e1:SetCode(EFFECT_UPDATE_DEFENSE)
+		e1:SetValue(v)
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END,2)
+		tc:RegisterEffect(e1)
+	end
+end
+--SET_AVAILABLE: an effect of a face-down card counts only with it (and without a range).
+J.CARD.stealth=function(c,v)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_SINGLE)
+	e:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
+	e:SetCode(EFFECT_INDESTRUCTABLE_EFFECT)
+	e:SetCondition(function(e) local h=e:GetHandler() return h:IsFacedown() and h:IsOnField() end)
+	e:SetValue(1)
+	c:RegisterEffect(e)
+end
+--Only the activating player may chain to the activation (set while it is activated).
+J.CARD.unanswerable=function(c,v,acts)
+	for _,e in ipairs(acts) do
+		local tg=e:GetTarget()
+		e:SetTarget(function(e,tp,eg,ep,ev,re,r,rp,chk,chkc)
+			if chkc then return tg~=nil and tg(e,tp,eg,ep,ev,re,r,rp,chk,chkc) end
+			if chk==0 then return not tg or tg(e,tp,eg,ep,ev,re,r,rp,0) end
+			if tg then tg(e,tp,eg,ep,ev,re,r,rp,chk) end
+			Duel.SetChainLimit(function(_,lp,p) return lp==p end)
+		end)
+	end
+end
+
 --Runs base.initial_effect(c) and returns the Activate effects it registered on c.
 local function run_base(c,base)
 	local acts={}

@@ -761,6 +761,40 @@ MODIFIERS_EXTRA = [
       "Khi lá này phá hủy quái của đối thủ trong chiến đấu: nhận {v} vàng sau trận.",
       "When this card destroys an opponent's monster by battle: gain {v} gold after the duel.",
       [(15, "C"), (25, "B"), (40, "A"), (60, "S")], player_only=True),
+    # defense and Spells/Traps (2026-12-13): DEF that matters (attack with it, turn it into ATK,
+    # hold in Defense Position) and more ways for a Spell/Trap to pay off
+    M("riposte", "monster", "attacker_atk_down_before_damage", "Phản Đòn", "Riposte",
+      "Khi lá này bị tấn công: trước khi tính sát thương, quái tấn công mất {v} ATK vĩnh viễn.",
+      "When this card is attacked: before damage calculation, the attacking monster loses {v} ATK permanently.",
+      [(300, "C"), (600, "B")]),
+    # the bot judges attacks by ATK, so enemies never get it
+    M("shield_bash", "monster", "defense_attack", "Khiên Giáp", "Shield Bash",
+      "Lá này có thể tấn công khi ở thế thủ mặt ngửa, dùng DEF để tính sát thương.",
+      "This card can attack while in face-up Defense Position, using its DEF for damage calculation.",
+      [(1, "B")], ["def_unknown"], player_only=True),
+    M("bastion", "monster", "atk_from_def", "Thủ Hóa Công", "Bastion Strike",
+      "+ATK bằng {v}% DEF của lá này.", "Gains ATK equal to {v}% of its DEF.",
+      [(25, "B"), (40, "A")], ["atk_unknown", "def_unknown"]),
+    M("stand_firm", "monster", "battle_indes_in_defense", "Đứng Vững", "Stand Firm",
+      "Khi lá này ở thế thủ: không bị phá hủy trong chiến đấu.",
+      "While this card is in Defense Position, it cannot be destroyed by battle.", [(1, "A")]),
+    M("reuse", "spelltrap", "after_resolve_return_hand_once", "Dùng Lại", "Reuse",
+      "Lần đầu mỗi trận lá này giải quyết xong: trả nó về tay thay vì đưa vào Mộ.",
+      "The first time this card resolves in a duel: return it to your hand instead of sending it to the Graveyard.",
+      [(1, "S")], ["draws", "searches", "stays_on_field"]),
+    M("preset", "spelltrap", "set_from_deck_at_start", "Giăng Sẵn", "Pre-Set",
+      "Đầu trận: nếu lá Bẫy này ở trong Deck, nó được úp lên sân.",
+      "When the duel starts: if this Trap is in your Deck, it is Set on your field.", [(1, "A")], ["not_trap"]),
+    M("plated", "spelltrap", "after_resolve_all_def_boost_long", "Bọc Thép", "Plating",
+      "Sau khi lá này giải quyết xong: mọi quái mặt ngửa của bạn được +{v} DEF đến hết lượt kế tiếp.",
+      "After this card resolves: face-up monsters you control gain {v} DEF until the end of the next turn.",
+      [(400, "C"), (700, "B")]),
+    M("stealth", "spelltrap", "set_indes_effect", "Tàng Hình", "Camouflage",
+      "Khi lá này đang úp trên sân: không bị phá hủy bởi hiệu ứng.",
+      "While this card is Set on the field, it cannot be destroyed by card effects.", [(1, "B")]),
+    M("unanswerable", "spelltrap", "opp_cannot_chain", "Không Thể Đáp Trả", "Unanswerable",
+      "Đối thủ không thể kích hoạt lá bài hay hiệu ứng để đáp lại việc kích hoạt lá này.",
+      "Your opponent cannot activate cards or effects in response to this card's activation.", [(1, "A")]),
 ]
 
 DEBUFFS_EXTRA = [
@@ -817,7 +851,7 @@ MODIFIERS += DEBUFFS
 # =====================================================================
 BALANCE_REMOVE = {
     # DEF-only
-    "armor", "bulwark", "tempered", "guard_plate", "fortify", "aegis",
+    "bulwark", "tempered", "guard_plate", "fortify", "aegis",
     # mill / banish / shuffle (no effect in short duels)
     "erosion", "void", "exile", "gnaw", "reclaim", "recycle",
     # win-more LP / damage on battle
@@ -872,6 +906,9 @@ BALANCE_VALUES = {
     "bleeder": [150, 250],
     "rust": [150, 300],
     "heavy": {"tiers": ["B"]},
+    # 2026-12-13: back, with bigger numbers, for the decks that attack with DEF (Shield Bash, Steel
+    # Shield B58) or turn it into ATK (Bastion Strike)
+    "armor": {"values": [500, 800, 1200], "tiers": ["C", "B", "A"]},
 }
 
 

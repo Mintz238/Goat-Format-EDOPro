@@ -4,7 +4,7 @@
 """
 import sys
 
-from journey_sim import Case, run_cases, report, HAND, MZONE, SZONE, GRAVE, ATTACK, DEFENSE, SET
+from journey_sim import Case, run_cases, report, DECK, HAND, MZONE, SZONE, GRAVE, ATTACK, DEFENSE, SET
 
 OX, ELF, SKULL, MOKEY, GEMINI, ANGEL = 5053103, 15025844, 70781052, 27288416, 69140098, 95956346
 DIAN, JAR, CALL, MOUNTAIN, PENDANT = 84257639, 83968380, 97077563, 50913601, 65169794
@@ -160,6 +160,27 @@ case("chain_salvage", 1, JAR, CHAIN + e("monster back", "T.n(0,LOCATION_HAND,%d)
 def stay(mod, v, lua, cards=(), base=CALL, owner=0, **kw):
     case(mod, v, base, lua, cards, where=SZONE, owner=owner, **kw)
 
+
+# ---------------- defense and Spells/Traps (2026-12-13)
+case("riposte", 500, OX, OPPONENT_ATTACKS + e("attacker destroyed", N(1, "MZONE"), 0) + e("damage", LP1, 7700),
+     [field(1, GEMINI)], where=MZONE)
+case("shield_bash", 1, ELF, ATTACK_ON_MY_TURN + e("attacked with DEF", LP1, 6000), [(0, "v1", MZONE, DEFENSE)])
+case("bastion", 40, ELF, e("40% of DEF", ATK, 1600), where=MZONE)
+case("stand_firm", 1, MOKEY, OPPONENT_ATTACKS + e("held", N(0, "MZONE"), 1), [(0, "v1", MZONE, DEFENSE), field(1, GEMINI)])
+case("stand_firm", 1, MOKEY, OPPONENT_ATTACKS + e("attack position: destroyed", N(0, "MZONE"), 0), [field(1, GEMINI)], where=MZONE)
+spell("reuse", 1, e("back in hand", "T.n(0,LOCATION_HAND,V[1])", 1) + USE + e("second time: to the GY", "T.n(0,LOCATION_GRAVE,V[1])", 1)
+      + e("healed twice", LP0, 10000))
+case("preset", 1, JAR, e("set from the deck", "T.n(0,LOCATION_SZONE,V[1])", 1), where=DECK)
+spell("plated", 400, e("def", "T.def(0,%d)" % OX, 1400) + "T.pass()\n" + e("on their turn", "T.def(0,%d)" % OX, 1400)
+      + "T.pass()\n" + e("gone", "T.def(0,%d)" % OX, 1000), [field(0, OX)])
+case("stealth", 1, JAR, "T.run(function() Duel.Destroy(T.find(0,LOCATION_SZONE,V[1]),REASON_EFFECT) end)\n"
+     + e("set: not destroyed", "T.n(0,LOCATION_SZONE,V[1])", 1), [(0, "v1", SZONE, SET)])
+# CH counts the cards player 1 activates as Chain Link 2 or higher (Jar of Greed can also be used later)
+NO_ANSWER = (NEXT_TURN + "T.run(function() CH=0 local g=Effect.GlobalEffect() g:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) "
+             "g:SetCode(EVENT_CHAINING) g:SetOperation(function(_,_,_,_,ev,_,_,rp) if rp==1 and ev>=2 then CH=CH+1 end end) "
+             "Duel.RegisterEffect(g,0) end)\n" + "T.use(V[1],%d)\n" % JAR)
+case("unanswerable", 1, DIAN, NO_ANSWER + e("no answer", "CH", 0), [(1, JAR, SZONE, SET)], where=HAND)
+case("scorch", 150, DIAN, NO_ANSWER + e("control: answered", "CH", 1), [(1, JAR, SZONE, SET)], where=HAND)
 
 stay("watchtower", 300, "T.pass()\nT.summon(%d)\n" % OX + e("taxed", LP1, 7700), [hand(1, OX)])
 stay("toll_gate", 500, "T.run(function() Duel.SpecialSummon(T.token(1,%d),0,1,1,false,false,POS_FACEUP_ATTACK) end)\n" % OX + e("taxed", LP1, 7500))

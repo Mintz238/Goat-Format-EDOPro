@@ -6,9 +6,9 @@ Player 0 owns the rule and moves first.
 """
 import sys
 
-from journey_sim import Case, run_cases, report, HAND, MZONE, SZONE, GRAVE, ATTACK, DEFENSE, SET
+from journey_sim import Case, run_cases, report, DECK, HAND, MZONE, SZONE, GRAVE, ATTACK, DEFENSE, SET
 from tests_mods import e, field, hand, grave, N, SAVE, DELTA, NEXT_TURN, ATTACK_ON_MY_TURN, OPPONENT_ATTACKS
-from tests_mods import OX, ELF, SKULL, MOKEY, GEMINI, DIAN, LP0, LP1
+from tests_mods import OX, ELF, SKULL, MOKEY, GEMINI, DIAN, JAR, LP0, LP1
 
 # vanilla Level 4 or lower monsters by Attribute / Type: (code, ATK, DEF)
 DARK, FIRE, WATER, WIND, LIGHT = (32864, 1200, 900), (5388481, 1700, 1150), (2118022, 1500, 900), (3134241, 1500, 800), (2863439, 1100, 1400)
@@ -72,6 +72,20 @@ case("B41", 300, "T.run(function() D0=T.mon(0,%d):GetBaseDefense() end)\n" % CAS
 case("B45", 300, e("beast-warrior", atk(0, OX), 2000) + e("other", atk(0, GEMINI), 1900), [field(0, OX), field(0, GEMINI)])
 case("B47", 200, "T.run(function() Duel.SpecialSummon(T.token(0,%d),0,0,0,false,false,POS_FACEUP_ATTACK) end)\n" % OX + e("healed", LP0, 8200))
 case("B48", 2, SAVE + NEXT_TURN + e("two draws", DELTA, 2))
+# defense and Spells/Traps (2026-12-13)
+case("B58", 1, ATTACK_ON_MY_TURN + e("attacked with DEF", LP1, 6000), [field(0, ELF, DEFENSE)])
+case("B59", 500, OPPONENT_ATTACKS + e("attacker weakened", atk(1, GEMINI), 1400) + e("wall hit back", LP1, 7400),
+     [field(0, ELF, DEFENSE), field(1, GEMINI)])
+case("B59", 500, OPPONENT_ATTACKS + e("attack position: nothing", atk(1, GEMINI), 1900), [field(0, ELF), field(1, GEMINI)])
+case("B60", 300, e("defense", dfn(0, ELF), 2300) + e("attack position", dfn(0, OX), 1000), [field(0, ELF, DEFENSE), field(0, OX)])
+case("B60", 300, OPPONENT_ATTACKS + e("flipped: atk", atk(0, ELF), 1100) + e("flipped: def", dfn(0, ELF), 2300),
+     [(0, ELF, MZONE, SET), field(1, GEMINI)])
+case("B61", 2, e("two traps set", N(0, "SZONE"), 2) + e("from the deck", "T.n(0,LOCATION_DECK,%d)" % JAR, 1), [(0, JAR, DECK, SET)] * 3)
+case("B62", 1, "T.use(%d)\nT.use(%d)\n" % (DIAN, DIAN) + e("once: atk", atk(0, OX), 2200) + e("once: def", dfn(0, OX), 1500),
+     [field(0, OX), hand(0, DIAN), hand(0, DIAN)])
+case("B63", 5, "T.sset(%d)\nT.pass()\nT.pass()\nT.use(%d)\n" % (JAR, JAR) + e("trap blast", LP1, 7600), [hand(0, JAR)])
+case("B64", 300, "T.use(%d)\n" % DIAN + e("def", dfn(0, OX), 1300) + "T.pass()\n" + e("on their turn", dfn(0, OX), 1300)
+     + "T.pass()\n" + e("gone", dfn(0, OX), 1000), [field(0, OX), hand(0, DIAN)])
 
 case("F05", 25, ATTACK_ON_MY_TURN + e("more", LP1, 5875), [field(0, OX)])
 case("F06", 20, ATTACK_ON_MY_TURN + e("less", LP1, 6640), [field(0, OX)])

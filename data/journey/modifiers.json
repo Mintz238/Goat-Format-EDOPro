@@ -57,6 +57,33 @@
    "kind": "buff"
   },
   {
+   "id": "armor",
+   "group": "monster",
+   "impl": "stat_def",
+   "name_vi": "Giáp Dày",
+   "name_en": "Thick Hide",
+   "text_vi": "+{v} DEF.",
+   "text_en": "+{v} DEF.",
+   "levels": [
+    {
+     "v": 500,
+     "tier": "C"
+    },
+    {
+     "v": 800,
+     "tier": "B"
+    },
+    {
+     "v": 1200,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "def_unknown"
+   ],
+   "kind": "buff"
+  },
+  {
    "id": "lighten",
    "group": "monster",
    "impl": "level_down",
@@ -2825,6 +2852,183 @@
    ],
    "exclude": [],
    "player_only": true,
+   "kind": "buff"
+  },
+  {
+   "id": "riposte",
+   "group": "monster",
+   "impl": "attacker_atk_down_before_damage",
+   "name_vi": "Phản Đòn",
+   "name_en": "Riposte",
+   "text_vi": "Khi lá này bị tấn công: trước khi tính sát thương, quái tấn công mất {v} ATK vĩnh viễn.",
+   "text_en": "When this card is attacked: before damage calculation, the attacking monster loses {v} ATK permanently.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 600,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "shield_bash",
+   "group": "monster",
+   "impl": "defense_attack",
+   "name_vi": "Khiên Giáp",
+   "name_en": "Shield Bash",
+   "text_vi": "Lá này có thể tấn công khi ở thế thủ mặt ngửa, dùng DEF để tính sát thương.",
+   "text_en": "This card can attack while in face-up Defense Position, using its DEF for damage calculation.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "def_unknown"
+   ],
+   "player_only": true,
+   "kind": "buff"
+  },
+  {
+   "id": "bastion",
+   "group": "monster",
+   "impl": "atk_from_def",
+   "name_vi": "Thủ Hóa Công",
+   "name_en": "Bastion Strike",
+   "text_vi": "+ATK bằng {v}% DEF của lá này.",
+   "text_en": "Gains ATK equal to {v}% of its DEF.",
+   "levels": [
+    {
+     "v": 25,
+     "tier": "B"
+    },
+    {
+     "v": 40,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown",
+    "def_unknown"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "stand_firm",
+   "group": "monster",
+   "impl": "battle_indes_in_defense",
+   "name_vi": "Đứng Vững",
+   "name_en": "Stand Firm",
+   "text_vi": "Khi lá này ở thế thủ: không bị phá hủy trong chiến đấu.",
+   "text_en": "While this card is in Defense Position, it cannot be destroyed by battle.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "reuse",
+   "group": "spelltrap",
+   "impl": "after_resolve_return_hand_once",
+   "name_vi": "Dùng Lại",
+   "name_en": "Reuse",
+   "text_vi": "Lần đầu mỗi trận lá này giải quyết xong: trả nó về tay thay vì đưa vào Mộ.",
+   "text_en": "The first time this card resolves in a duel: return it to your hand instead of sending it to the Graveyard.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "S"
+    }
+   ],
+   "exclude": [
+    "draws",
+    "searches",
+    "stays_on_field"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "preset",
+   "group": "spelltrap",
+   "impl": "set_from_deck_at_start",
+   "name_vi": "Giăng Sẵn",
+   "name_en": "Pre-Set",
+   "text_vi": "Đầu trận: nếu lá Bẫy này ở trong Deck, nó được úp lên sân.",
+   "text_en": "When the duel starts: if this Trap is in your Deck, it is Set on your field.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "not_trap"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "plated",
+   "group": "spelltrap",
+   "impl": "after_resolve_all_def_boost_long",
+   "name_vi": "Bọc Thép",
+   "name_en": "Plating",
+   "text_vi": "Sau khi lá này giải quyết xong: mọi quái mặt ngửa của bạn được +{v} DEF đến hết lượt kế tiếp.",
+   "text_en": "After this card resolves: face-up monsters you control gain {v} DEF until the end of the next turn.",
+   "levels": [
+    {
+     "v": 400,
+     "tier": "C"
+    },
+    {
+     "v": 700,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "stealth",
+   "group": "spelltrap",
+   "impl": "set_indes_effect",
+   "name_vi": "Tàng Hình",
+   "name_en": "Camouflage",
+   "text_vi": "Khi lá này đang úp trên sân: không bị phá hủy bởi hiệu ứng.",
+   "text_en": "While this card is Set on the field, it cannot be destroyed by card effects.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "unanswerable",
+   "group": "spelltrap",
+   "impl": "opp_cannot_chain",
+   "name_vi": "Không Thể Đáp Trả",
+   "name_en": "Unanswerable",
+   "text_vi": "Đối thủ không thể kích hoạt lá bài hay hiệu ứng để đáp lại việc kích hoạt lá này.",
+   "text_en": "Your opponent cannot activate cards or effects in response to this card's activation.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
    "kind": "buff"
   },
   {

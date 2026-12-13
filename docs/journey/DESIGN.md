@@ -368,6 +368,44 @@ Bộ bài khởi đầu cố định 25 lá bị bỏ. Người chơi tự tạo
 - Tỉ lệ thắng của bên người chơi: 53% (cũ 64%). Tầng 1–5: 59% (cũ 87%).
 - Nguyên nhân: deck ngẫu nhiên lệch hơn. Người thật chọn pack có chủ đích nên sẽ cao hơn. Cần xem lại nếu playtest thấy đầu run quá khó.
 
+### Ấn ký và modify cho lối chơi thủ và Phép/Bẫy (2026-12-13)
+
+Người dùng nhận xét: ấn ký và modify gần như chỉ tăng công, không có cái nào tăng thủ hay liên quan đến việc Phép/Bẫy giải quyết. Lý do: đợt cân bằng 1 đã gỡ mọi modify chỉ tăng thủ (Giáp Dày, Tường Thành, Gia Cố, ...) vì đo thấy không giúp thắng. Đợt này cho thủ có việc để làm: tấn công bằng thủ, đổi thủ thành công, đứng vững ở thế thủ.
+
+**Ấn ký** (environments.json, journey_env.lua):
+
+| Id | Tên | Giá trị C/B/A/S | Hiệu ứng |
+|---|---|---|---|
+| B58 | Khiên thép | chỉ bậc B, duy nhất, chỉ người chơi | Quái thế thủ mặt ngửa tấn công được, dùng thủ để tính sát thương (`EFFECT_DEFENSE_ATTACK`) |
+| B59 | Tường gai | 200/300/450/700 | Trước khi tính sát thương, quái đánh vào quái thế thủ của chủ ấn ký mất v công vĩnh viễn |
+| B60 | Thành trì | 300/500/700/1000 | Quái thế thủ +v thủ; quái được lật mặt ngửa +v công đến hết lượt |
+| B61 | Mai phục | 1/1/2/3 | Đầu trận úp v Bẫy ngẫu nhiên từ Deck |
+| B62 | Vang vọng | 1/1/2/3 | Mỗi lượt v lần, Phép giải quyết xong: 1 quái ngửa ngẫu nhiên +500 công/thủ |
+| B63 | Bẫy nổ | 2/3/4/6% | Mỗi Bẫy giải quyết xong: đối thủ mất v% LP lúc vào trận |
+| B64 | Giáp phép | 200/300/450/600 | Mỗi Phép/Bẫy giải quyết xong: quái của mình +v thủ đến hết lượt kế tiếp |
+
+**Modify** (build_journey_data.py, journey_mods.lua):
+- Quái:
+  - Phản Đòn C300/B600: bị tấn công thì quái tấn công mất v công vĩnh viễn, trước khi tính sát thương.
+  - Khiên Giáp B: tấn công ở thế thủ, dùng DEF. Chỉ người chơi có, vì bot chọn đòn theo ATK.
+  - Thủ Hóa Công B25/A40: +ATK bằng v% DEF.
+  - Đứng Vững A: không bị phá trong chiến đấu khi ở thế thủ.
+  - Giáp Dày (+DEF) trở lại với C500/B800/A1200.
+- Phép/Bẫy:
+  - Dùng Lại S: lần đầu mỗi trận giải quyết xong thì về tay.
+  - Giăng Sẵn A: Bẫy tự úp từ Deck lúc đầu trận.
+  - Bọc Thép C400/B700: quái ngửa +v DEF đến hết lượt kế tiếp.
+  - Tàng Hình B: lá úp không bị phá bởi hiệu ứng.
+  - Không Thể Đáp Trả A: đối thủ không nối chuỗi được vào việc kích hoạt lá này.
+
+**Lưu ý kỹ thuật:**
+- `Duel.GetLocationCount` trả về 2 giá trị (số ô, cờ các ô trống). Phải bọc trong ngoặc khi đưa vào `math.min`.
+- Hiệu ứng của lá đang úp chỉ có tác dụng với `EFFECT_FLAG_SET_AVAILABLE` và không có range (Tàng Hình).
+- Mai phục và Giăng Sẵn dùng `Duel.SSet`: người chơi chọn ô cho lá được úp, như khi tự úp bài. Từ Lua không có cách nào đặt Phép/Bẫy mà không hỏi: `MoveToField` luôn gửi `confirm=true` nên vẫn hỏi, kể cả khi chỉ còn 1 ô. Muốn bỏ bước này thì phải sửa ocgcore.
+- Thứ tự đầu trận: bài trên tay đã được rút trước khi Mai phục và Giăng Sẵn chạy. Lá đã lên tay thì không bị úp.
+- Đã thử trên APK debug: Mai phục úp 3 bẫy, Bẫy nổ gây 526 (6% của 8775), quái thế thủ có lệnh tấn công nhờ Khiên thép, bot vẫn phản ứng bình thường.
+- Test sim của Không Thể Đáp Trả đếm số lá đối thủ kích hoạt ở mắt xích 2 trở lên, vì Jar of Greed còn có thể được dùng ở cửa sổ sau.
+
 ### Giao diện (bước 7)
 
 - `app/src/components/JourneyView.tsx`, tab `journey` ngay dưới Chiến dịch trong `LeftNavRail`.

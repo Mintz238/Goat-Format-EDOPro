@@ -539,6 +539,91 @@ RULES.B55=function() end
 RULES.B56=function() end
 RULES.B57=function() end
 
+---------------------------------------------------------------- defense and Spells/Traps (2026-12-13)
+
+--B58: face-up Defense Position monsters of the owner can attack; the engine then uses their DEF.
+RULES.B58=function(c,p,v) aura(c,p,EFFECT_DEFENSE_ATTACK,1,true,false) end
+--Before damage calculation: fn(attacker, attack target) for each battle.
+local function before_damage(c,p,fn)
+	on(c,p,EVENT_PRE_DAMAGE_CALCULATE,function()
+		local a,d=Duel.GetAttacker(),Duel.GetAttackTarget()
+		if a and d then fn(a,d) end
+	end)
+end
+--B59: the opponent's monster that attacks the owner's Defense Position monster loses v ATK for good.
+RULES.B59=function(c,p,v)
+	before_damage(c,p,function(a,d)
+		if a:IsControler(1-p) and a:IsFaceup() and a:IsRelateToBattle() and d:IsControler(p) and d:IsDefensePos() then
+			Duel.HintSelection(Group.FromCards(a))
+			atk_on(c,a,-v)
+		end
+	end)
+end
+--B60: +v DEF in Defense Position; a monster of the owner flipped face-up gains v ATK this turn.
+RULES.B60=function(c,p,v)
+	aura(c,p,EFFECT_UPDATE_DEFENSE,v,true,false,function(e,tc) return tc:IsDefensePos() end)
+	on(c,p,EVENT_FLIP,function(e,tp,eg)
+		for tc in aux.Next(eg) do
+			if tc:IsControler(p) and tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE) then atk_on(c,tc,v,PHASE_END) end
+		end
+	end)
+end
+--Sets up to v random cards of p's Deck that pass filter in p's Spell & Trap Zones.
+local function set_from_deck(p,v,filter)
+	--GetLocationCount also returns the free zones as flags: keep only the count
+	local n=math.min(v,(Duel.GetLocationCount(p,LOCATION_SZONE)))
+	if n<=0 then return end
+	local g=Duel.GetMatchingGroup(function(tc) return filter(tc) and tc:IsSSetable() end,p,LOCATION_DECK,0,nil)
+	if #g==0 then return end
+	--the owner picks the zones, as for any Set (no Lua call places a Spell/Trap without asking)
+	Duel.SSet(p,g:RandomSelect(p,math.min(n,#g)),p,false)
+	Duel.ShuffleDeck(p)
+end
+E.set_from_deck=set_from_deck
+--B61: v random Traps of the owner's Deck are Set when the duel starts.
+RULES.B61=function(c,p,v) at_start(c,p,function() set_from_deck(p,v,Card.IsTrap) end) end
+--B62: the first v Spells of the owner that resolve each turn give a random face-up monster of
+--the owner 500 ATK/DEF (counted by hand: a count limit does not hold back this kind of effect).
+RULES.B62=function(c,p,v)
+	local turn,used=-1,0
+	on_spell(c,p,p,function()
+		if Duel.GetTurnCount()~=turn then turn,used=Duel.GetTurnCount(),0 end
+		if used>=v then return end
+		local g=Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,0,nil)
+		if #g==0 then return end
+		used=used+1
+		local tc=g:RandomSelect(p,1):GetFirst()
+		Duel.HintSelection(Group.FromCards(tc))
+		atk_on(c,tc,500)
+		local e=Effect.CreateEffect(c)
+		e:SetType(EFFECT_TYPE_SINGLE)
+		e:SetCode(EFFECT_UPDATE_DEFENSE)
+		e:SetValue(500)
+		e:SetReset(RESET_EVENT+RESETS_STANDARD)
+		tc:RegisterEffect(e)
+	end)
+end
+--B63: each Trap of the owner that resolves burns v% of the opponent's starting LP.
+RULES.B63=function(c,p,v)
+	on(c,p,EVENT_CHAIN_SOLVED,function(e,tp,eg,ep,ev,re,r,rp)
+		if rp==p and activation(re,TYPE_TRAP) then damage(1-p,start_share(1-p,v)) end
+	end)
+end
+--B64: each Spell/Trap of the owner that resolves: the owner's monsters gain v DEF until the end
+--of the next turn.
+RULES.B64=function(c,p,v)
+	on(c,p,EVENT_CHAIN_SOLVED,function(e,tp,eg,ep,ev,re,r,rp)
+		if rp~=p or not activation(re,TYPE_SPELL+TYPE_TRAP) then return end
+		local a=Effect.CreateEffect(c)
+		a:SetType(EFFECT_TYPE_FIELD)
+		a:SetCode(EFFECT_UPDATE_DEFENSE)
+		a:SetTargetRange(LOCATION_MZONE,0)
+		a:SetValue(v)
+		a:SetReset(RESET_PHASE+PHASE_END,2)
+		Duel.RegisterEffect(a,p)
+	end)
+end
+
 --Groups of the data of B50/B51 (run.ts runtimeModData): flat numbers, per group
 --[member count, member codes..., mod count, hidden variant codes...]. Returns
 --{members={[code]=true}, mods={codes in order}} for each group.
