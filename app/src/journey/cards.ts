@@ -185,6 +185,31 @@ export function rollNewMod(data: JourneyData, card: RunCard, tier: Tier, rng: Rn
   return null;
 }
 
+/** Could `card` take `inst` as a new mod (fits, not on it yet, level allowed, S rule)? */
+export function canTakeMod(data: JourneyData, card: RunCard, inst: ModInst): boolean {
+  const mod = data.mods.get(inst.id);
+  if (!mod || mod.kind !== 'buff' || !modFits(data, mod, card.base)) return false;
+  if (card.mods.some((m) => m.id === inst.id)) return false;
+  return inst.lv <= maxLevelFor(data, mod, card.base) && sRuleOk(data, card, inst);
+}
+
+/**
+ * One new mod that every card of `cards` can take (copies that will all get it), of `tier` or, when nothing fits,
+ * the nearest lower tier, then higher ones up to `maxTier`. Null when none fits.
+ */
+export function rollSharedMod(data: JourneyData, cards: readonly RunCard[], tier: Tier, rng: Rng, top: Tier = 'S'): ModInst | null {
+  if (!cards.length) return null;
+  const r = Math.min(tierRank(tier), tierRank(top));
+  const order: Tier[] = [];
+  for (let i = r; i >= 0; i--) order.push(TIERS[i]);
+  for (let i = r + 1; i <= tierRank(top); i++) order.push(TIERS[i]);
+  for (const t of order) {
+    const cands = newModCandidates(data, cards[0], t).filter((m) => cards.every((c) => canTakeMod(data, c, m)));
+    if (cands.length) return rng.pick(cands);
+  }
+  return null;
+}
+
 export function canGetAnyMod(data: JourneyData, id: number): boolean {
   return modsForCard(data, id).length > 0;
 }

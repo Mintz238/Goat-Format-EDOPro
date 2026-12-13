@@ -27,14 +27,40 @@ import type {
 import { JOURNEY_HISTORY_MAX, RUN_VERSION } from './types.ts';
 import { makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
-import { canAddMod, cardOf, cardView, cloneCard, hasDebuff, isDebuff, isExtraDeck, modOffers, duelModLine, modValue, rollDebuff, variantKey } from './cards.ts';
+import {
+  canAddMod,
+  cardOf,
+  cardView,
+  cloneCard,
+  groupDeck,
+  hasDebuff,
+  isDebuff,
+  isExtraDeck,
+  modOffers,
+  duelModLine,
+  modValue,
+  rollDebuff,
+  rollSharedMod,
+  variantKey,
+} from './cards.ts';
 import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
 import { assignFoes, placeSpecials, planEnemy, enemyDef, refreshFoes } from './enemies.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
-import { broadPoolIds, envDef, harmIds, handBonus, poolIds, ratesOn, rollEnvs, rollEnvTier, ruleCards } from './env.ts';
+import { combineEnv, envDef, fieldIds, giftPoolIds, harmIds, handBonus, pickEnvAt, playerPoolIds, ratesOn, rollEnvs, rollEnvTier, ruleCards } from './env.ts';
+import { TIERS } from './types.ts';
 import { ruleId } from './cards.ts';
 
 export const VARIANT_BASE = 1_900_000_000;
+
+/** Buffs whose rules live here rather than in the duel script. */
+const TEMPERING = 'B49'; // a permanent mod at the start of each duel
+const LEGACY = 'B50'; // a card to the GY: its copies get a mod (script, from data rolled here)
+const BLESSING = 'B51'; // the first draw of each turn gets a mod (script, from data rolled here)
+const SMITH = 'B52'; // one more "add a mod" offer, one tier higher
+
+const owns = (run: JourneyRun, id: string) => run.env.some((e) => e.id === id);
+/** Combined value of an owned buff (0 when not owned). */
+const envValue = (data: JourneyData, run: JourneyRun, id: string) => combineEnv(data, run.env).find((c) => c.id === id)?.value ?? 0;
 /** The engine needs at least one Main Deck card. */
 export const MIN_MAIN_DECK = 1;
 
@@ -116,7 +142,7 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
   const map = generateMap(data.economy, rng);
   placeSpecials(data, map, rng);
   assignFoes(data, map, rng);
-  const slots = rollEnvs(poolIds(data), 3, data.env.rates.start, rng).map((env) => ({ env, rerolled: false }));
+  const slots = rollEnvs(data, playerPoolIds(data), 3, data.env.rates.start, rng).map((env) => ({ env, rerolled: false }));
   return {
     version: RUN_VERSION,
     seed,
@@ -157,7 +183,7 @@ export function startReroll(src: JourneyRun, data: JourneyData, slot: number): J
   const cur = s.slots[slot] ?? fail(`no slot ${slot}`);
   if (cur.rerolled) fail('this buff was already rolled again');
   const taken = new Set(s.slots.map((x) => x.env.id));
-  const [env] = withRng(run, (rng) => rollEnvs(poolIds(data).filter((id) => !taken.has(id)), 1, data.env.rates.start, rng));
+  const [env] = withRng(run, (rng) => rollEnvs(data, playerPoolIds(data).filter((id) => !taken.has(id)), 1, data.env.rates.start, rng));
   s.slots[slot] = { env, rerolled: true };
   return run;
 }
@@ -253,24 +279,40 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
         const enemy = planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special);
         run.usedEnemies.push(enemy.enemyId);
         refreshFoes(data, run.map, node.floor, run.usedEnemies, rng);
-        run.screen = { type: 'duel', nodeId: node.id, enemy };
+        openDuel(data, run, rng, { type: 'duel', nodeId: node.id, enemy });
         break;
       }
       case 'rest':
-        run.screen = { type: 'rest', nodeId: node.id, offers: rollModOffers(data, run.deck, rng) };
+        run.screen = { type: 'rest', nodeId: node.id, offers: rollModOffers(data, run, rng) };
         break;
       case 'shop': {
         const cards = shopStock(data, run.deck, run.picks, rng);
-        const modOffers = rollModOffers(data, run.deck, rng);
-        run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers, modUsed: false, envOffer: shopEnvOffer(data, node.floor, rng), lpUsed: false };
+        const modOffers = rollModOffers(data, run, rng);
+        run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers, modUsed: false, envOffer: shopEnvOffer(data, run, node.floor, rng), lpUsed: false };
         break;
       }
       case 'fusion_shop':
         run.screen = { type: 'fusion_shop', nodeId: node.id, bundles: bundleStock(data, rng) };
         break;
       case 'event': {
-        if (rng.next() < data.env.altar.share_of_events) {
-          run.screen = { type: 'altar', nodeId: node.id, curse: rollCurse(data, node.floor, rng) };
+        const roll = rng.next();
+        const altarShare = data.env.altar.share_of_events;
+        const fieldShare = altarShare + data.env.field_event.share_of_events;
+        if (roll < altarShare) {
+          run.screen = { type: 'altar', nodeId: node.id, curse: rollCurse(data, run, node.floor, rng) };
+          break;
+        }
+        if (roll < fieldShare) {
+          // one field buff for free: it helps the enemy as well
+          const ids = fieldIds(data);
+          const fresh = ids.filter((id) => !owns(run, id));
+          const id = rng.pick(fresh.length ? fresh : ids);
+          run.screen = { type: 'env_pick', nodeId: node.id, source: 'field', offers: [{ id, tier: rollEnvTier(ratesOn(data.env.rates.reward, node.floor), rng) }] };
+          break;
+        }
+        if (roll < fieldShare + data.env.trial.share_of_events && trialOpen(data, run, node.floor)) {
+          run.usedEvents.push(TRIAL);
+          run.screen = { type: 'trial', nodeId: node.id };
           break;
         }
         const fits = data.events.filter((e) => eventFits(run, data, e, node.floor));
@@ -292,7 +334,7 @@ export function leaveNode(src: JourneyRun): JourneyRun {
   if (t === 'event') {
     const s = expect(run, 'event');
     if (s.pick) fail('the event is waiting for a card choice');
-  } else if (t !== 'rest' && t !== 'shop' && t !== 'fusion_shop' && t !== 'altar') {
+  } else if (t !== 'rest' && t !== 'shop' && t !== 'fusion_shop' && t !== 'altar' && t !== 'trial') {
     fail(`cannot leave screen ${t}`);
   }
   run.screen = { type: 'map' };
@@ -303,17 +345,23 @@ export function leaveNode(src: JourneyRun): JourneyRun {
 
 const floorOf = (run: JourneyRun, nodeId: string) => findNode(run.map, nodeId)?.floor ?? 1;
 
-function shopEnvOffer(data: JourneyData, floor: number, rng: Rng) {
+function shopEnvOffer(data: JourneyData, run: JourneyRun, floor: number, rng: Rng) {
   if (rng.next() >= data.env.shop.chance) return null;
-  const [env] = rollEnvs(poolIds(data), 1, ratesOn(data.env.rates.reward, floor), rng);
-  return { env, price: data.env.shop.price[env.tier], sold: false };
+  const [env] = rollEnvs(data, playerPoolIds(data, run.env), 1, ratesOn(data.env.rates.reward, floor), rng);
+  return env ? { env, price: data.env.shop.price[env.tier], sold: false } : null;
+}
+
+/** A buff of `tier` from `ids` (weighted); any of them when none exists at that tier. */
+function envAt(data: JourneyData, ids: string[], tier: number, rng: Rng): EnvInst {
+  const id = pickEnvAt(data, ids, tier, rng) ?? rng.pick(ids);
+  return { id, tier: envDef(data, id).only_tier ?? tier };
 }
 
 /** The altar's curse: a high buff together with a harmful one a tier lower. */
-function rollCurse(data: JourneyData, floor: number, rng: Rng): { buff: EnvInst; harm: EnvInst } {
+function rollCurse(data: JourneyData, run: JourneyRun, floor: number, rng: Rng): { buff: EnvInst; harm: EnvInst } {
   const tier = rollEnvTier(ratesOn(data.env.rates.reward, floor), rng, data.env.altar.curse_min_tier);
   return {
-    buff: { id: rng.pick(poolIds(data)), tier },
+    buff: envAt(data, playerPoolIds(data, run.env), tier, rng),
     harm: { id: rng.pick(harmIds(data)), tier: Math.max(0, tier - 1) },
   };
 }
@@ -321,13 +369,13 @@ function rollCurse(data: JourneyData, floor: number, rng: Rng): { buff: EnvInst;
 /** "Choose 1 of 3" buffs of at least `minTier`. */
 function envPick(data: JourneyData, run: JourneyRun, rng: Rng, nodeId: string, source: 'elite' | 'altar' | 'event', minTier: number): RunScreen {
   const rates = ratesOn(data.env.rates.reward, floorOf(run, nodeId));
-  return { type: 'env_pick', nodeId, source, offers: rollEnvs(poolIds(data), data.env.altar.choices, rates, rng, minTier) };
+  return { type: 'env_pick', nodeId, source, offers: rollEnvs(data, playerPoolIds(data, run.env), data.env.altar.choices, rates, rng, minTier) };
 }
 
-/** The reward of a special enemy: a random top-tier buff from the shared pool (never a narrow one). */
-function rollLegendary(data: JourneyData, rng: Rng, not?: string): EnvInst {
-  const ids = broadPoolIds(data).filter((id) => id !== not);
-  return { id: rng.pick(ids), tier: data.env.tiers.length - 1 };
+/** The reward of a special enemy: a random top-tier buff from the player's pool (never a narrow one). */
+function rollLegendary(data: JourneyData, run: JourneyRun, rng: Rng, not?: string): EnvInst {
+  const ids = giftPoolIds(data, run.env).filter((id) => id !== not);
+  return envAt(data, ids, data.env.tiers.length - 1, rng);
 }
 
 /** Roll the special enemy's reward again (once). */
@@ -335,7 +383,7 @@ export function coreReroll(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'core_reward');
   if (s.rerolled) fail('the reward was already rolled again');
-  s.env = withRng(run, (rng) => rollLegendary(data, rng, s.env.id));
+  s.env = withRng(run, (rng) => rollLegendary(data, run, rng, s.env.id));
   s.rerolled = true;
   return run;
 }
@@ -395,7 +443,7 @@ export function altarChallenge(src: JourneyRun, data: JourneyData): JourneyRun {
     const enemy = planEnemy(data, 'elite', floorOf(run, s.nodeId), run.usedEnemies, rng, undefined, data.env.enemy_extra.elite + 1);
     run.usedEnemies.push(enemy.enemyId);
     refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng);
-    run.screen = { type: 'duel', nodeId: s.nodeId, enemy, challenge: true };
+    openDuel(data, run, rng, { type: 'duel', nodeId: s.nodeId, enemy, challenge: true });
   });
   return run;
 }
@@ -408,7 +456,58 @@ export function altarCurse(src: JourneyRun): JourneyRun {
   return run;
 }
 
+// ---------------------------------------------------------------- trial (Exodia event)
+
+/** Marks the trial in usedEvents: it comes at most once per run. */
+const TRIAL = 'trial';
+
+function trialOpen(data: JourneyData, run: JourneyRun, floor: number): boolean {
+  return floor >= data.env.trial.from_floor && !run.usedEvents.includes(TRIAL);
+}
+
+/** Accept the trial: a duel against an Elite-strength enemy (losing ends the run as usual). */
+export function trialFight(src: JourneyRun, data: JourneyData): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'trial');
+  withRng(run, (rng) => {
+    const enemy = planEnemy(data, 'elite', floorOf(run, s.nodeId), run.usedEnemies, rng);
+    run.usedEnemies.push(enemy.enemyId);
+    refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng);
+    openDuel(data, run, rng, { type: 'duel', nodeId: s.nodeId, enemy, trial: true });
+  });
+  return run;
+}
+
+export type TrialPrize = 'exodia' | 'gold' | 'env';
+
+/** Take one prize of a won trial: the five Exodia cards, the gold or the offered sigil. */
+export function trialTake(src: JourneyRun, data: JourneyData, prize: TrialPrize): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'trial_reward');
+  const trial = data.env.trial;
+  if (prize === 'exodia') addCards(run, trial.cards.map((base) => ({ base, mods: [] })));
+  else if (prize === 'gold') {
+    run.gold += trial.gold;
+    run.stats.goldEarned += trial.gold;
+  } else if (prize === 'env') run.env.push(s.env);
+  else fail(`unknown prize ${prize}`);
+  run.screen = { type: 'map' };
+  return run;
+}
+
 // ---------------------------------------------------------------- duel
+
+/**
+ * Opens a duel screen. Tempering (B49) gives its random permanent mods now, before the duel is built:
+ * one card per copy of the buff, nothing is shown.
+ */
+function openDuel(data: JourneyData, run: JourneyRun, rng: Rng, screen: Extract<RunScreen, { type: 'duel' }>) {
+  const count = envValue(data, run, TEMPERING);
+  if (count > 0) {
+    for (const offer of modOffers(data, run.deck, count, data.economy.mod_offers.tier_rates, rng)) applyModOffer(run, offer);
+  }
+  run.screen = screen;
+}
 
 export interface DuelPayloadOptions {
   slot: number;
@@ -460,7 +559,29 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
   };
   const player = split(run.deck);
   const bot = split([...enemy.main, ...enemy.extra]);
-  const playerRules = ruleCards(data, run.env, 'player', opts.language);
+  // Legacy / Blessing hand out mods during the duel: they are rolled here (so the usual rules of which mod
+  // fits which card apply) and each one gets a hidden variant row whose str1 is its text.
+  const dummies = new Map<string, number>();
+  const dummyOf = (base: number, inst: ModInst): number => {
+    const key = `${base}|${inst.id}:${inst.lv}`;
+    let code = dummies.get(key);
+    if (code === undefined) {
+      code = VARIANT_BASE + variants.length + 1;
+      dummies.set(key, code);
+      variants.push({
+        code,
+        base,
+        mods: [[inst.id, modValue(data, inst)]],
+        lines: [duelModLine(data, base, inst, opts.language)],
+        stats: { atk: 0, def: 0, level: 0 },
+      });
+    }
+    return code;
+  };
+  const runtime = runtimeModData(data, run, codeOf, dummyOf);
+  const playerRules = ruleCards(data, run.env, 'player', opts.language).map((r) =>
+    runtime[r.env] ? { ...r, data: runtime[r.env] } : r,
+  );
   const botRules = ruleCards(data, enemy.env, 'enemy', opts.language, playerRules.length);
   const def = enemyDef(data, enemy.enemyId);
   const progress = Math.max(0, Math.min(1, (enemy.floor - 1) / Math.max(1, lastFloor(run.map) - 1)));
@@ -496,6 +617,67 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
 }
 
 export type JourneyDuelPayload = ReturnType<typeof buildDuelPayload>;
+
+/** Most mods one group of cards can get in a duel from Legacy / Blessing. */
+const RUNTIME_QUEUE_MAX = 8;
+
+/**
+ * Script data of Legacy (B50) and Blessing (B51), as flat numbers: for each group of cards,
+ * [member count, member codes..., mod count, hidden variant codes...]. The script hands out a group's mods in
+ * that order. Each mod fits every card of its group, together with the mods before it (so no card gets a mod
+ * twice or a second tier-S mod). Rolled with an RNG of its own, so building the payload again gives the same.
+ */
+function runtimeModData(
+  data: JourneyData,
+  run: JourneyRun,
+  codeOf: (c: RunCard) => number,
+  dummyOf: (base: number, inst: ModInst) => number,
+): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  const legacy = owns(run, LEGACY);
+  const blessing = envValue(data, run, BLESSING);
+  if (!legacy && !blessing) return out;
+  const rng = makeRng((run.seed * 31 + run.path.length * 7919 + (run.stats.duels ?? 0)) >>> 0);
+  const rates = data.economy.mod_offers.tier_rates;
+  const queue = (cards: RunCard[], length: number, top: Tier): number[] => {
+    const sim = cards.map(cloneCard);
+    const codes: number[] = [];
+    for (let i = 0; i < length; i++) {
+      const tier = (rng.weighted(rates) ?? 'C') as Tier;
+      const inst = rollSharedMod(data, sim, TIERS.indexOf(tier) > TIERS.indexOf(top) ? top : tier, rng, top);
+      if (!inst) break;
+      for (const c of sim) c.mods.push({ ...inst });
+      codes.push(dummyOf(cards[0].base, inst));
+    }
+    return codes;
+  };
+  const groupData = (members: number[], codes: number[]) => (codes.length ? [members.length, ...members, codes.length, ...codes] : []);
+  if (legacy) {
+    // copies share a name: alternate artworks and differently modded copies are one group
+    const byName = new Map<number, RunCard[]>();
+    for (const c of run.deck) {
+      const id = ruleId(data, c.base);
+      byName.set(id, [...(byName.get(id) ?? []), c]);
+    }
+    const list: number[] = [];
+    for (const cards of byName.values()) {
+      if (cards.length < 2) continue;
+      const variantsOf = groupDeck(cards).map((g) => g.card);
+      const members = [...new Set(cards.map(codeOf))];
+      list.push(...groupData(members, queue(variantsOf, Math.min(RUNTIME_QUEUE_MAX, cards.length + 1), 'S')));
+    }
+    out[LEGACY] = list;
+  }
+  if (blessing) {
+    const top = TIERS[Math.min(TIERS.length, blessing) - 1];
+    const list: number[] = [];
+    for (const g of groupDeck(run.deck)) {
+      list.push(...groupData([codeOf(g.card)], queue([g.card], Math.min(RUNTIME_QUEUE_MAX, g.count + 1), top)));
+    }
+    out[BLESSING] = list;
+  }
+  return out;
+}
 
 /** Call (and save the result) right before launchDuel. */
 export function markDuelStarted(src: JourneyRun, duelId?: string): JourneyRun {
@@ -587,7 +769,12 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     }
     if (s.enemy.special) {
       run.stats.specialsWon = (run.stats.specialsWon ?? 0) + 1;
-      run.screen = { type: 'core_reward', nodeId: s.nodeId, env: rollLegendary(data, rng), rerolled: false };
+      run.screen = { type: 'core_reward', nodeId: s.nodeId, env: rollLegendary(data, run, rng), rerolled: false };
+      return;
+    }
+    if (s.trial) {
+      const tier = data.env.trial.env_tier;
+      run.screen = { type: 'trial_reward', nodeId: s.nodeId, env: envAt(data, giftPoolIds(data, run.env), tier, rng) };
       return;
     }
     if (kind === 'elite') {
@@ -635,8 +822,17 @@ export function skipReward(src: JourneyRun): JourneyRun {
 
 // ---------------------------------------------------------------- adding mods (rest, shop, events)
 
-function rollModOffers(data: JourneyData, deck: RunCard[], rng: Rng, count = data.economy.mod_offers.count): ModOffer[] {
-  return modOffers(data, deck, count, data.economy.mod_offers.tier_rates, rng);
+/** Smith (B52): every tier one step up (S stays S). */
+function raiseRates(rates: Record<Tier, number>): Record<Tier, number> {
+  return { C: 0, B: rates.C ?? 0, A: rates.B ?? 0, S: (rates.A ?? 0) + (rates.S ?? 0) };
+}
+const raiseTier = (t: Tier): Tier => TIERS[Math.min(TIERS.length - 1, TIERS.indexOf(t) + 1)];
+
+/** "Add a mod" offers: with the Smith one more offer, one tier higher. */
+function rollModOffers(data: JourneyData, run: JourneyRun, rng: Rng, count = data.economy.mod_offers.count): ModOffer[] {
+  const smith = owns(run, SMITH);
+  const rates = data.economy.mod_offers.tier_rates;
+  return modOffers(data, run.deck, smith ? count + 1 : count, smith ? raiseRates(rates) : rates, rng);
 }
 
 /** Price of an offer in the shop (by the tier of the new mod). */
@@ -780,7 +976,8 @@ export function buyBundle(src: JourneyRun, data: JourneyData, index: number): Jo
 const MIN_MAX_LP = 1000;
 
 const kindOf = (data: JourneyData, e: EnvInst) => envDef(data, e.id).kind;
-const upgradable = (data: JourneyData, e: EnvInst) => kindOf(data, e) === 'pool' && e.tier < data.env.tiers.length - 1;
+const upgradable = (data: JourneyData, e: EnvInst) =>
+  kindOf(data, e) === 'pool' && e.tier < data.env.tiers.length - 1 && envDef(data, e.id).only_tier === undefined;
 
 /** Whether the run can meet this event on this floor. */
 export function eventFits(run: JourneyRun, data: JourneyData, ev: EventDef, floor: number): boolean {
@@ -879,7 +1076,8 @@ function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: Even
   }
   if (effect.add_mod_random) {
     for (let i = 0; i < effect.add_mod_random; i++) {
-      const [offer] = eventModOffers(data, run.deck, rng, effect, 1);
+      // one random mod: the Smith raises its tier but adds no choice
+      const [offer] = eventModOffers(data, run, rng, effect, 1).slice(0, 1);
       if (!offer) break;
       out.modded.push(applyModOffer(run, offer));
     }
@@ -925,11 +1123,11 @@ function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: Even
     }
   }
   const gain = (ids: string[], count: number) => {
-    const rolled = rollEnvs(ids, count, ratesOn(data.env.rates.reward, floor), rng);
+    const rolled = rollEnvs(data, ids, count, ratesOn(data.env.rates.reward, floor), rng);
     run.env.push(...rolled);
     (out.envAdded ??= []).push(...rolled.map((e) => ({ ...e })));
   };
-  if (effect.env_random) gain(broadPoolIds(data), effect.env_random);
+  if (effect.env_random) gain(giftPoolIds(data, run.env), effect.env_random);
   if (effect.harm_random) gain(harmIds(data), effect.harm_random);
 
   if (effect.chance) {
@@ -939,11 +1137,13 @@ function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: Even
   }
 }
 
-/** Mod offers of an event: of one tier when the effect names it. */
-function eventModOffers(data: JourneyData, deck: RunCard[], rng: Rng, effect: EventEffect, count = data.economy.mod_offers.count): ModOffer[] {
-  if (!effect.mod_tier) return rollModOffers(data, deck, rng, count);
-  const rates: Record<Tier, number> = { C: 0, B: 0, A: 0, S: 0, [effect.mod_tier]: 1 };
-  return modOffers(data, deck, count, rates, rng);
+/** Mod offers of an event: of one tier when the effect names it (one tier higher with the Smith). */
+function eventModOffers(data: JourneyData, run: JourneyRun, rng: Rng, effect: EventEffect, count = data.economy.mod_offers.count): ModOffer[] {
+  if (!effect.mod_tier) return rollModOffers(data, run, rng, count);
+  const smith = owns(run, SMITH);
+  const tier = smith ? raiseTier(effect.mod_tier) : effect.mod_tier;
+  const rates: Record<Tier, number> = { C: 0, B: 0, A: 0, S: 0, [tier]: 1 };
+  return modOffers(data, run.deck, smith ? count + 1 : count, rates, rng);
 }
 
 export function eventChoose(src: JourneyRun, data: JourneyData, choice: number): JourneyRun {
@@ -962,7 +1162,7 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
   withRng(run, (rng) => {
     applyInstant(data, run, rng, effect, out, floor);
     if (effect.add_mod_choose) {
-      const offers = eventModOffers(data, run.deck, rng, effect);
+      const offers = eventModOffers(data, run, rng, effect);
       if (offers.length) s.pick = { action: 'add_mod', count: 1, offers };
     }
     // these two replace the event screen with a "choose one" screen

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Random duels with real Journey decks (mods, debuffs, sigils on both sides): looks for Lua errors and crashes.
 
-  python tools/journey_sim/fuzz.py [count]
+  python tools/journey_sim/fuzz.py [count] [runtime]
 
 A duel is random play until the prompt limit; it fails on any ERR line or a crash.
 """
@@ -13,7 +13,9 @@ import sys
 from journey_sim import Case, run_cases, ROOT
 
 count = int(sys.argv[1]) if len(sys.argv) > 1 else 24
-raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_payloads.ts"), str(count)], cwd=ROOT,
+# "runtime": the player always has Legacy and Blessing (mods handed out during the duel)
+extra = sys.argv[2:3]
+raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_payloads.ts"), str(count), *extra], cwd=ROOT,
                      capture_output=True, text=True, encoding="utf-8", check=True).stdout
 payloads = json.loads(raw[raw.index("["):])
 cases = []

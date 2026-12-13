@@ -639,8 +639,9 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
      * uses them in mainIds/extraIds and botDeckIds.
      *
      * Environment buffs (docs/journey/ENVIRONMENT_PLAN.md): playerRules / botRules
-     * [{code, env, value, name, text}] each become a rule card (a row of run.cdb plus a script
-     * calling JourneyEnv.Rule) that the duel keeps outside the field for that side.
+     * [{code, env, value, name, text, data?}] each become a rule card (a row of run.cdb plus a script
+     * calling JourneyEnv.Rule) that the duel keeps outside the field for that side. data is a list of
+     * integers passed on to the rule's script (Legacy/Blessing: hidden variant codes of the mods they give).
      */
     private void prepareJourneyDuel(JSONObject p, String lang, File dir, File botYdk) throws Exception {
         deleteRecursive(dir);
@@ -761,9 +762,17 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             // str1 names the buff where the duel asks which effect to use (extra Normal Summon).
             db.execSQL("INSERT INTO main.texts (id,name,\"desc\",str1) VALUES (?,?,?,?)",
                     new Object[]{code, r.getString("name"), r.getString("text"), r.getString("name")});
+            // "data": extra numbers for the rule (Legacy/Blessing: the mods they hand out), integers only
+            StringBuilder data = new StringBuilder();
+            JSONArray extra = r.optJSONArray("data");
+            if (extra != null) {
+                data.append(",{");
+                for (int k = 0; k < extra.length(); k++) data.append(k > 0 ? "," : "").append(extra.getLong(k));
+                data.append('}');
+            }
             writeFileUtf8(new File(scriptDir, "c" + code + ".lua"),
                     "-- Journey environment rule (generated)\nlocal s,id=GetID()\nDuel.LoadScript(\"journey_env.lua\")\n"
-                            + "JourneyEnv.Rule(s,\"" + env + "\"," + r.getInt("value") + ")\n");
+                            + "JourneyEnv.Rule(s,\"" + env + "\"," + r.getInt("value") + data + ")\n");
         }
     }
 

@@ -9,6 +9,8 @@ import { poolIds, harmIds } from '../../app/src/journey/env.ts';
 
 const d = loadData();
 const count = Number(process.argv[2] ?? 20);
+// "runtime": the player always has the sigils that hand out mods during the duel (Legacy, Blessing S)
+const runtime = process.argv[3] === 'runtime';
 const out = [];
 for (let n = 0; n < count; n++) {
   const rng = makeRng(1000 + n);
@@ -20,7 +22,7 @@ for (let n = 0; n < count; n++) {
   }
   const pool = rng.shuffle(poolIds(d)).slice(0, 6).map((id) => ({ id, tier: rng.int(0, 3) }));
   const harm = rng.shuffle(harmIds(d)).slice(0, 2).map((id) => ({ id, tier: rng.int(0, 3) }));
-  run.env = [...pool, ...harm];
+  run.env = runtime ? [{ id: 'B50', tier: 3 }, { id: 'B51', tier: 3 }, ...pool.filter((e) => e.id !== 'B50' && e.id !== 'B51')] : [...pool, ...harm];
   const kind = (['fight', 'elite', 'boss'] as const)[n % 3];
   const floor = 1 + (n * 7) % 24;
   const enemy = planEnemy(d, kind, floor, [], rng);
@@ -32,7 +34,7 @@ for (let n = 0; n < count; n++) {
     variants: p.variants.map((v) => ({ code: v.code, base: v.base, mods: v.mods })),
     deck0: [...p.mainIds, ...p.extraIds],
     deck1: [...p.botDeckIds.main, ...p.botDeckIds.extra],
-    rules0: p.playerRules.map((r) => [r.env, r.value]),
+    rules0: p.playerRules.map((r) => [r.env, r.value, r.data ?? null]),
     rules1: p.botRules.map((r) => [r.env, r.value]),
     enemy: enemy.enemyId,
   });

@@ -73,10 +73,10 @@ export interface EnvDef {
   kind: 'pool' | 'harm' | 'signature' | 'core';
   /** signature / core: the enemy who always has it (cores belong to the special enemies only) */
   enemy?: string;
-  /** affects both sides */
+  /** affects both sides: the player only gets it from the field event, enemies may roll it */
   field?: boolean;
-  /** how duplicates combine: numbers add, percentages multiply */
-  combine: 'add' | 'reduce' | 'increase';
+  /** how duplicates combine: numbers add, percentages multiply, max keeps the highest */
+  combine: 'add' | 'reduce' | 'increase' | 'max';
   values: number[]; // per tier 0..3
   /** a value this high means "for the whole duel" */
   forever?: number;
@@ -84,6 +84,16 @@ export interface EnvDef {
   narrow?: boolean;
   /** never rolled any more (balance pass); kept so saved runs that have it still work */
   retired?: boolean;
+  /** only the player can have it (enemies never roll it) */
+  player_only?: boolean;
+  /** exists at this tier only: offered only when a roll lands on it */
+  only_tier?: number;
+  /** never offered again while owned */
+  unique?: boolean;
+  /** shown instead of the number: value_names[value - 1] */
+  value_names?: string[];
+  /** roll weight (default 1, narrow buffs narrow_weight) */
+  weight?: number;
   name_vi: string;
   name_en: string;
   text_vi: string;
@@ -108,6 +118,12 @@ export interface EnvFile {
     curse_min_tier: number;
     sacrifice_min_tier: number;
   };
+  /** roll weight of a narrow sigil, compared with 1 for the others */
+  narrow_weight: number;
+  /** event that offers one field sigil for free (it helps the enemy as well) */
+  field_event: { share_of_events: number };
+  /** event duel at Elite strength, once per run; the winner picks the Exodia cards, gold or a sigil of env_tier */
+  trial: { share_of_events: number; from_floor: number; gold: number; env_tier: number; cards: number[] };
   defs: EnvDef[];
 }
 
@@ -381,8 +397,14 @@ export interface EventOutcome {
 export type RunScreen =
   | { type: 'map' }
   | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[] }
-  | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean }
-  | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar' | 'event'; offers: EnvInst[] }
+  /** challenge: the altar's duel; trial: the trial event's duel */
+  | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean; trial?: boolean }
+  /** source field: the field event, one offer */
+  | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar' | 'event' | 'field'; offers: EnvInst[] }
+  /** the trial event: duel an Elite-strength enemy or walk on */
+  | { type: 'trial'; nodeId: string }
+  /** after winning the trial: the Exodia cards, gold or this sigil */
+  | { type: 'trial_reward'; nodeId: string; env: EnvInst }
   /** after beating a special enemy: one random legendary buff, which may be rolled again once */
   | { type: 'core_reward'; nodeId: string; env: EnvInst; rerolled: boolean }
   | { type: 'altar'; nodeId: string; curse: { buff: EnvInst; harm: EnvInst } }

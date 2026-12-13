@@ -120,6 +120,17 @@ const TX = {
     specialKind: 'Kẻ thù huyền bí',
     coreRewardTitle: 'Chiến lợi phẩm: 1 ấn ký Huyền thoại',
     coreRewardHint: 'Được đổi một lần trước khi nhận.',
+    fieldTitle: 'Vùng đất lạ',
+    fieldHint: 'Ấn ký cả sân này được tặng miễn phí, nhưng nó tác động lên cả kẻ địch.',
+    take: 'Nhận',
+    decline: 'Bỏ đi',
+    trialTitle: 'Thử thách',
+    trialText: 'Một đấu sĩ chặn đường và thách đấu. Thắng thì được chọn 1 phần thưởng.',
+    trialNote: 'Mạnh như Tinh anh; thua là hết hành trình.',
+    trialFight: 'Nhận lời thách đấu',
+    trialRewardTitle: 'Chiến thắng! Chọn 1 phần thưởng',
+    trialExodia: 'Bộ 5 lá Exodia',
+    trialGold: (n: number) => `${n} vàng`,
     skip: 'Bỏ qua',
     yourEnv: 'Ấn ký của bạn',
     foeEnv: 'Ấn ký của đối thủ',
@@ -244,6 +255,17 @@ const TX = {
     specialKind: 'Mystic Foe',
     coreRewardTitle: 'Spoils: 1 Legendary sigil',
     coreRewardHint: 'You may roll it again once before taking it.',
+    fieldTitle: 'Strange Land',
+    fieldHint: 'This field sigil is free, but it works for the enemy as well.',
+    take: 'Take',
+    decline: 'Leave it',
+    trialTitle: 'Trial',
+    trialText: 'A duelist blocks the road and challenges you. Win to choose 1 prize.',
+    trialNote: 'As strong as an Elite; losing ends the journey.',
+    trialFight: 'Accept the challenge',
+    trialRewardTitle: 'Victory! Choose 1 prize',
+    trialExodia: 'The 5 Exodia cards',
+    trialGold: (n: number) => `${n} gold`,
     skip: 'Skip',
     yourEnv: 'Your sigils',
     foeEnv: "Opponent's sigils",
@@ -340,6 +362,54 @@ const TierBadge: React.FC<{ tier: Tier }> = ({ tier }) => (
 );
 
 /** A card picture with copy count and tier. */
+/** The three prizes of the trial: the Exodia cards, gold, a sigil (shown once it is rolled). */
+const TrialPrizes: React.FC<{
+  data: JourneyData;
+  lang: 'vi' | 'en';
+  t: (typeof TX)['vi'];
+  env?: EnvInst;
+  onFocus: (c: RunCard) => void;
+  onTake?: (prize: R.TrialPrize) => void;
+}> = ({ data, lang, t, env, onFocus, onTake }) => {
+  const trial = data.env.trial;
+  const box: React.CSSProperties = { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' };
+  const take = (prize: R.TrialPrize, label: string) =>
+    onTake && (
+      <button className="btn-gold" data-journey={`trial-${prize}`} style={{ fontSize: 13, width: '100%' }} onClick={() => onTake(prize)}>
+        {label}
+      </button>
+    );
+  return (
+    <ChoiceRow>
+      <div className="stone-panel" style={{ ...box, padding: 8 }}>
+        <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--gold-bright)' }}>{t.trialExodia}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'center' }}>
+          {trial.cards.map((base) => (
+            <RunCardTile key={base} data={data} card={{ base, mods: [] }} size={36} onClick={() => onFocus({ base, mods: [] })} />
+          ))}
+        </div>
+        {take('exodia', t.take)}
+      </div>
+      <div className="stone-panel" style={{ ...box, padding: 8, justifyContent: 'space-between' }}>
+        <div style={{ fontSize: 20, fontWeight: 900, color: '#ffe08a', marginTop: 18 }}>💰 {t.trialGold(trial.gold)}</div>
+        {take('gold', t.take)}
+      </div>
+      <div style={box}>
+        {env ? (
+          <div style={{ flex: 1, display: 'grid', width: '100%' }}>
+            <EnvCard data={data} env={instView(data, env)} owner="player" lang={lang} />
+          </div>
+        ) : (
+          <div className="stone-panel" style={{ flex: 1, width: '100%', padding: 8, fontSize: 12.5, fontWeight: 800, color: 'var(--gold-bright)', textAlign: 'center' }}>
+            ✦ {data.env.tiers[trial.env_tier][lang]}
+          </div>
+        )}
+        {take('env', t.take)}
+      </div>
+    </ChoiceRow>
+  );
+};
+
 export const RunCardTile: React.FC<{
   data: JourneyData;
   card: RunCard;
@@ -1020,11 +1090,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       </div>
     );
   } else if (s.type === 'env_pick') {
+    const field = s.source === 'field';
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 14, height: '100%' }}>
         <div className="gold-title" style={{ fontSize: 16 }}>
-          {t.envPickTitle}
+          {field ? t.fieldTitle : t.envPickTitle}
         </div>
+        {field && <div style={{ fontSize: 11.5, color: '#d8c2a8', textAlign: 'center' }}>{t.fieldHint}</div>}
         <ChoiceRow>
           {s.offers.map((o, i) => (
             <div key={i} style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1032,14 +1104,49 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 <EnvCard data={data} env={instView(data, o)} owner="player" lang={lang} />
               </div>
               <button className="btn-gold" data-journey={`env-pick-${i}`} style={{ fontSize: 13 }} onClick={() => act(() => R.pickEnv(run, i))}>
-                {t.choose}
+                {field ? t.take : t.choose}
               </button>
             </div>
           ))}
         </ChoiceRow>
         <button className="btn-stone" data-journey="env-skip" onClick={() => act(() => R.pickEnv(run, null), 'click')}>
-          {t.skip}
+          {field ? t.decline : t.skip}
         </button>
+      </div>
+    );
+  } else if (s.type === 'trial') {
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 14, height: '100%' }}>
+        <div className="gold-title" style={{ fontSize: 17 }}>
+          ⚔ {t.trialTitle}
+        </div>
+        <div style={{ fontSize: 12.5, color: '#e8dcc6', fontStyle: 'italic', textAlign: 'center' }}>{t.trialText}</div>
+        <TrialPrizes data={data} lang={lang} t={t} onFocus={setFocus} />
+        <div style={{ fontSize: 11, color: '#ffb48a' }}>{t.trialNote}</div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button className="btn-gold" data-journey="trial-fight" style={{ fontSize: 14 }} onClick={() => act(() => R.trialFight(run, data))}>
+            {t.trialFight}
+          </button>
+          <button className="btn-stone" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
+            {t.leave} →
+          </button>
+        </div>
+      </div>
+    );
+  } else if (s.type === 'trial_reward') {
+    body = (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 14, height: '100%' }}>
+        <div className="gold-title" style={{ fontSize: 16 }}>
+          {t.trialRewardTitle}
+        </div>
+        <TrialPrizes
+          data={data}
+          lang={lang}
+          t={t}
+          env={s.env}
+          onFocus={setFocus}
+          onTake={(prize) => act(() => R.trialTake(run, data, prize))}
+        />
       </div>
     );
   } else if (s.type === 'altar') {
@@ -1131,7 +1238,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           </span>
         ) : (
           <span className={`pill ${s.enemy.kind === 'fight' ? 'pill-blue' : s.enemy.kind === 'elite' ? 'pill-red' : 'pill-gold'}`}>
-            {NODE_ICON[s.enemy.kind]} {s.challenge ? t.challengeTag : t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
+            {NODE_ICON[s.enemy.kind]} {s.challenge ? t.challengeTag : s.trial ? t.trialTitle : t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
           </span>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>

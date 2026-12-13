@@ -493,19 +493,26 @@ RULES.B31=function(c,p,v)
 end
 RULES.B32=function(c,p,v) stats(c,p,v,true,false,level_up_to(4)) end
 RULES.B33=function(c,p,v) stats(c,p,v,true,false,level_from(5)) end
-RULES.B34=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_DARK),nil,true) end
-RULES.B35=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_LIGHT),nil,true) end
-RULES.B36=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_FIRE),nil,true) end
-RULES.B37=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_WATER),nil,true) end
-RULES.B38=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_EARTH),nil,true) end
-RULES.B39=function(c,p,v) stats(c,p,v,true,false,of_attribute(ATTRIBUTE_WIND),nil,true) end
-RULES.B40=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_WARRIOR)) end
-RULES.B41=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_SPELLCASTER)) end
-RULES.B42=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_DRAGON)) end
-RULES.B43=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_FIEND)) end
-RULES.B44=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_MACHINE)) end
-RULES.B45=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_BEAST|RACE_BEASTWARRIOR)) end
-RULES.B46=function(c,p,v) stats(c,p,v,true,false,of_race(RACE_ZOMBIE)) end
+--Narrow buffs (one Attribute or Type): ATK only, DEF only, or both (a smaller value).
+local function narrow(target,atk,def)
+	return function(c,p,v)
+		if atk then aura(c,p,EFFECT_UPDATE_ATTACK,v,true,false,target) end
+		if def then aura(c,p,EFFECT_UPDATE_DEFENSE,v,true,false,target) end
+	end
+end
+RULES.B34=narrow(of_attribute(ATTRIBUTE_DARK),true,true)
+RULES.B35=narrow(of_attribute(ATTRIBUTE_LIGHT),true,true)
+RULES.B36=narrow(of_attribute(ATTRIBUTE_FIRE),true,false)
+RULES.B37=narrow(of_attribute(ATTRIBUTE_WATER),false,true)
+RULES.B38=narrow(of_attribute(ATTRIBUTE_EARTH),false,true)
+RULES.B39=narrow(of_attribute(ATTRIBUTE_WIND),true,false)
+RULES.B40=narrow(of_race(RACE_WARRIOR),true,true)
+RULES.B41=narrow(of_race(RACE_SPELLCASTER),false,true)
+RULES.B42=narrow(of_race(RACE_DRAGON),true,false)
+RULES.B43=narrow(of_race(RACE_FIEND),true,false)
+RULES.B44=narrow(of_race(RACE_MACHINE),false,true)
+RULES.B45=narrow(of_race(RACE_BEAST|RACE_BEASTWARRIOR),true,false)
+RULES.B46=narrow(of_race(RACE_ZOMBIE),true,true)
 RULES.B47=function(c,p,v)
 	on(c,p,EVENT_SPSUMMON_SUCCESS,function(e,tp,eg)
 		if eg:IsExists(Card.IsSummonPlayer,1,nil,p) then heal(p,v) end
@@ -513,6 +520,83 @@ RULES.B47=function(c,p,v)
 end
 RULES.B48=function(c,p,v)
 	each_turn(c,p,PHASE_STANDBY,p,function() if Duel.GetTurnCount(p)<=v then draw(p,1) end end)
+end
+
+--B49 (a permanent mod at the start of each duel) and B52 (better "add a mod" offers) work
+--outside the duel: the page applies them.
+RULES.B49=function() end
+RULES.B52=function() end
+
+--Groups of the data of B50/B51 (run.ts runtimeModData): flat numbers, per group
+--[member count, member codes..., mod count, hidden variant codes...]. Returns
+--{members={[code]=true}, mods={codes in order}} for each group.
+local function mod_groups(data)
+	local groups,i={},1
+	while data and i<=#data do
+		local g={members={},mods={}}
+		local n=data[i]
+		for k=1,n do g.members[data[i+k]]=true end
+		i=i+n+1
+		local m=data[i]
+		for k=1,m do g.mods[k]=data[i+k] end
+		i=i+m+1
+		groups[#groups+1]=g
+	end
+	return groups
+end
+local function group_of(groups,tc)
+	local code=tc:GetOriginalCode()
+	for _,g in ipairs(groups) do
+		if g.members[code] then return g end
+	end
+	return nil
+end
+--Gives the next mod of group g to every card of cards that can take it; tells the owner.
+local function hand_out(p,g,cards)
+	if #g.mods==0 or #cards==0 then return end
+	local holder=table.remove(g.mods,1)
+	local any=false
+	for _,tc in ipairs(cards) do
+		if Journey.Grant(tc,holder) then any=true end
+	end
+	if any then Duel.Hint(HINT_OPSELECTED,p,aux.Stringid(holder,0)) end
+end
+
+--B50: a card of the owner goes to the GY: every other copy of its group the owner still has
+--(Deck, Extra Deck, hand, field) gets the group's next mod.
+RULES.B50=function(c,p,v,data)
+	Duel.LoadScript("journey_mods.lua")
+	local groups=mod_groups(data)
+	if #groups==0 then return end
+	on(c,p,EVENT_TO_GRAVE,function(e,tp,eg)
+		for tc in aux.Next(eg) do
+			local g=tc:GetOwner()==p and group_of(groups,tc)
+			if g then
+				local cards={}
+				local left=Duel.GetMatchingGroup(function(x)
+					return x:GetOwner()==p and g.members[x:GetOriginalCode()]
+				end,p,LOCATION_DECK+LOCATION_EXTRA+LOCATION_HAND+LOCATION_ONFIELD,LOCATION_ONFIELD,nil)
+				for x in aux.Next(left) do cards[#cards+1]=x end
+				hand_out(p,g,cards)
+			end
+		end
+	end)
+end
+
+--B51: the first card the owner draws each turn gets the next mod of its group.
+RULES.B51=function(c,p,v,data)
+	Duel.LoadScript("journey_mods.lua")
+	local groups=mod_groups(data)
+	if #groups==0 then return end
+	--counted by hand: a count limit does not hold back this kind of effect.
+	--Starts at turn 0 so the opening hand (drawn before turn 1) gets nothing.
+	local last_turn=0
+	on(c,p,EVENT_DRAW,function(e,tp,eg)
+		last_turn=Duel.GetTurnCount()
+		local tc=eg:GetFirst()
+		local g=tc and group_of(groups,tc)
+		if g then hand_out(p,g,{tc}) end
+	end,function(e,tp,eg,ep) return ep==p and Duel.GetTurnCount()~=last_turn end)
 end
 
 RULES.F05=function(c,p,v)
@@ -736,7 +820,8 @@ end
 ---------------------------------------------------------------- rule card
 
 --Sets up the script table s of a rule card. The owner is only known once the duel starts.
-function E.Rule(s,buff,v)
+--data: extra numbers some rules need (B50/B51), or nil.
+function E.Rule(s,buff,v,data)
 	s.initial_effect=function(c)
 		local e=Effect.CreateEffect(c)
 		e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
@@ -744,7 +829,7 @@ function E.Rule(s,buff,v)
 		e:SetOperation(function(e)
 			e:Reset()
 			local rule=RULES[SAME[buff] or buff]
-			if rule then rule(c,c:GetOwner(),v) else Debug.Message("Journey: unknown environment "..buff) end
+			if rule then rule(c,c:GetOwner(),v,data) else Debug.Message("Journey: unknown environment "..buff) end
 		end)
 		Duel.RegisterEffect(e,0)
 	end

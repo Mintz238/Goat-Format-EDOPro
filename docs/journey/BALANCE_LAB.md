@@ -77,3 +77,8 @@ id + bậc chứ không theo giá trị).
 - Nhóm lõi tăng/giảm công tạm thời (dread, morale, hex, growth, lone_wolf, hand_power): Δ phẳng theo giá trị → bot không tận dụng được, giữ giá trị hiện tại, không tăng thêm (tránh quá mạnh khi người chơi dùng).
 - pack [250,400,750] vào ngưỡng.
 - Kiểm tra: fuzz 300/300 không lỗi; tests_env 57/57; trận Hành Trình thử trên APK debug không lỗi Lua.
+
+## Ghi chú 2026-12-13: ấn ký hẹp
+
+Giá trị ấn ký hẹp B34–B46 (2.5 lần Nhuệ khí nếu chỉ công hoặc chỉ thủ, 1.5 lần nếu cả hai) do người dùng chốt đồng loạt.
+Không chỉnh lại từng cái theo số đo của lab: bot dùng deck mẫu nên đo sai độ khó gom đúng tộc/hệ của người chơi thật.

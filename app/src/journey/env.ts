@@ -13,10 +13,31 @@ export function envDef(data: JourneyData, id: string): EnvDef {
   return d;
 }
 
-export const poolIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'pool' && !d.retired).map((d) => d.id);
+const livePool = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'pool' && !d.retired);
+/** Every pool buff still in use, of any group (tests, fuzzing). */
+export const poolIds = (data: JourneyData) => livePool(data).map((d) => d.id);
 export const harmIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'harm' && !d.retired).map((d) => d.id);
-/** Pool buffs that help any deck: what enemies and random gifts roll from. */
-export const broadPoolIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind === 'pool' && !d.narrow && !d.retired).map((d) => d.id);
+/** What enemies roll from: pool buffs that help any deck (field ones too), never the player-only ones. */
+export const broadPoolIds = (data: JourneyData) => livePool(data).filter((d) => !d.narrow && !d.player_only).map((d) => d.id);
+/** Field buffs: the player gets them only from the field event. */
+export const fieldIds = (data: JourneyData) => livePool(data).filter((d) => d.field).map((d) => d.id);
+/** What the player is offered (start, elites, shop, altar, events): no field buffs, nothing unique already owned. */
+export function playerPoolIds(data: JourneyData, owned: readonly EnvInst[] = []): string[] {
+  const have = new Set(owned.map((e) => e.id));
+  return livePool(data)
+    .filter((d) => !d.field && !(d.unique && have.has(d.id)))
+    .map((d) => d.id);
+}
+/** Random gifts to the player (event gains, the special enemy's reward): the player's pool without narrow buffs. */
+export const giftPoolIds = (data: JourneyData, owned: readonly EnvInst[] = []) =>
+  playerPoolIds(data, owned).filter((id) => !envDef(data, id).narrow);
+
+/** Roll weight: narrow buffs weigh less, rare single-tier ones more. */
+export function envWeight(data: JourneyData, d: EnvDef): number {
+  return d.weight ?? (d.narrow ? data.env.narrow_weight : 1);
+}
+/** Can this buff be offered at `tier`? */
+export const fitsTier = (d: EnvDef, tier: number) => d.only_tier === undefined || d.only_tier === tier;
 
 /** An enemy's own buff: its signature one, or the core of a special enemy. */
 export function signatureOf(data: JourneyData, enemyId: string): EnvDef {
@@ -41,21 +62,48 @@ export function rollEnvTier(rates: number[], rng: Rng, minTier = 0): number {
   return rates.length - 1;
 }
 
-/** `count` buffs from `ids`, all different, each with its own tier roll. */
-export function rollEnvs(ids: string[], count: number, rates: number[], rng: Rng, minTier = 0): EnvInst[] {
-  return rng
-    .shuffle(ids)
-    .slice(0, count)
-    .map((id) => ({ id, tier: rollEnvTier(rates, rng, minTier) }));
+/** One buff of `ids` (weighted) that exists at `tier`, or null. */
+export function pickEnvAt(data: JourneyData, ids: readonly string[], tier: number, rng: Rng): string | null {
+  const weights: Record<string, number> = {};
+  for (const id of ids) {
+    const d = envDef(data, id);
+    if (fitsTier(d, tier)) weights[id] = envWeight(data, d);
+  }
+  return rng.weighted(weights);
 }
 
-/** An enemy's buffs: its signature one, then `extra` random ones from the shared pool. */
+/**
+ * `count` buffs from `ids`, all different: each slot rolls its tier, then a buff (weighted) that exists at that
+ * tier. A buff that exists at one tier only is offered at that tier.
+ */
+export function rollEnvs(data: JourneyData, ids: readonly string[], count: number, rates: number[], rng: Rng, minTier = 0): EnvInst[] {
+  const left = [...ids];
+  const out: EnvInst[] = [];
+  while (out.length < count && left.length) {
+    const tier = rollEnvTier(rates, rng, minTier);
+    let id = pickEnvAt(data, left, tier, rng);
+    if (id === null) id = rng.pick(left);
+    left.splice(left.indexOf(id), 1);
+    out.push({ id, tier: envDef(data, id).only_tier ?? tier });
+  }
+  return out;
+}
+
+/**
+ * An enemy's buffs: its signature one, then `extra` random ones from the shared pool. A field buff helps the
+ * player too, so an enemy holding one gets one more random buff (once).
+ */
 export function enemyEnv(data: JourneyData, enemyId: string, kind: FightKind, floor: number, rng: Rng, extra = data.env.enemy_extra[kind]): EnvInst[] {
   const rates = ratesOn(data.env.rates.enemy, floor);
   const own = signatureOf(data, enemyId);
   // a core has one strength: always the top tier
   const sig = { id: own.id, tier: own.kind === 'core' ? own.values.length - 1 : rollEnvTier(rates, rng) };
-  return [sig, ...rollEnvs(broadPoolIds(data), extra, rates, rng)];
+  const list = [sig, ...rollEnvs(data, broadPoolIds(data), extra, rates, rng)];
+  if (list.some((e) => envDef(data, e.id).field)) {
+    const taken = new Set(list.map((e) => e.id));
+    list.push(...rollEnvs(data, broadPoolIds(data).filter((id) => !taken.has(id)), 1, rates, rng));
+  }
+  return list;
 }
 
 export interface CombinedEnv {
@@ -80,6 +128,7 @@ export function combineEnv(data: JourneyData, list: readonly EnvInst[]): Combine
     let value: number;
     if (def.combine === 'reduce') value = Math.round(100 * (1 - values.reduce((a, v) => a * (1 - v / 100), 1)));
     else if (def.combine === 'increase') value = Math.round(100 * (values.reduce((a, v) => a * (1 + v / 100), 1) - 1));
+    else if (def.combine === 'max') value = Math.max(...values);
     else value = values.reduce((a, v) => a + v, 0);
     if (def.forever) value = Math.min(def.forever, value);
     if (id === 'B12') value = Math.min(data.env.hand_cap.more, value);
@@ -111,8 +160,9 @@ export function envText(data: JourneyData, env: { id: string; value: number }, o
   const forever = def.forever !== undefined && env.value >= def.forever;
   const template = (lang === 'en' ? (forever ? def.text_en_forever : def.text_en) : forever ? def.text_vi_forever : def.text_vi)!;
   const words = WORDS[lang][owner];
+  const shown = def.value_names?.[env.value - 1] ?? String(env.value);
   const text = template
-    .replace(/\{v\}/g, String(env.value))
+    .replace(/\{v\}/g, shown)
     .replace(/\{(me|foe|my|their)\}/gi, (_, key: string) => {
       const word = words[key.toLowerCase()];
       return key[0] === key[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word;
@@ -132,6 +182,8 @@ export interface RuleCard {
   name: string;
   /** starts with U+E000 + tier: the duel's card panel colours the name with it */
   text: string;
+  /** extra numbers for the rule's script (B50/B51: the modifiers they hand out, see run.ts runtimeModData) */
+  data?: number[];
 }
 
 /** The rule cards of one side of a duel; codes start after `used` (the other side's cards). */

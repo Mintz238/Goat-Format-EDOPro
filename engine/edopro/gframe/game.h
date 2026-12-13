@@ -149,6 +149,8 @@ struct info_panel_elements {
 	irr::gui::IGUIStaticText* stText;
 	// Journey modifiers of the shown card: rarity tier (0=C .. 3=S) and effect text
 	std::vector<std::pair<uint8_t, std::wstring>> cardInfoMods;
+	// how many of cardInfoMods come from the card's own text; the rest are modifiers given during the duel
+	size_t cardInfoBaseMods{ 0 };
 
 	irr::gui::IGUITab* tabLog;
 	irr::gui::IGUIListBox* lstLog;
@@ -578,6 +580,7 @@ public:
 	void ShowCardInfo(uint32_t code, bool resize = false, imgType type = imgType::ART);
 	void RefreshCardInfoTextPositions();
 	void ClearCardInfo(int player = 0);
+	void ShowJourneyGrantedMods(const ClientCard* pcard);
 	void AddChatMsg(epro::wstringview msg, int player, int type);
 	void AddChatMsg(epro::wstringview name, epro::wstringview msg, int type);
 	void AddLog(epro::wstringview msg, int param = 0);

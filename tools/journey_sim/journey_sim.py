@@ -108,12 +108,15 @@ def prepare(case, folder, device_folder):
     rule_lines = []
     n = 0
     for player in (0, 1):
-        for env, value in case.rules[player]:
+        for rule in case.rules[player]:
+            env, value = rule[0], rule[1]
+            # optional third item: the rule's data (integers), as Java passes it
+            data = ("," + "{" + ",".join(str(int(x)) for x in rule[2]) + "}") if len(rule) > 2 and rule[2] is not None else ""
             n += 1
             code = RULE_BASE + n
             rows.append((code, 0, 0, 2, 0, 0, 0, 0, 0))
             write(os.path.join(folder, "script", f"c{code}.lua"),
-                  f'local s,id=GetID()\nDuel.LoadScript("journey_env.lua")\nJourneyEnv.Rule(s,"{env}",{value})\n')
+                  f'local s,id=GetID()\nDuel.LoadScript("journey_env.lua")\nJourneyEnv.Rule(s,"{env}",{value}{data})\n')
             rule_lines.append(f"rule {player} {code}")
     rows.append((DRIVER, 0, 0, 0x20002, 0, 0, 0, 0, 0))
     write(os.path.join(folder, "script", f"c{DRIVER}.lua"), "local s,id=GetID()\ns.initial_effect=T.driver.initial_effect\n")

@@ -1,5 +1,8 @@
 # Journey: kế hoạch Buff môi trường
 
+> Ghi chú 2026-12-13: nguồn ấn ký cả sân, giá trị ấn ký hẹp và các ấn ký B49–B52 đã đổi.
+> Bản đúng hiện tại ở `DESIGN.md`, mục "Ấn ký: làm lại ngày 2026-12-13". Bảng dưới đây là kế hoạch cũ.
+
 Ngày lập: 2026-12-11. Trạng thái: **xong cả bước 0–5, phát hành ở v1.6.0**. Người chơi phản hồi "ổn rồi" sau khi chơi thử, chưa đổi số liệu.
 
 Khác với kế hoạch bên dưới:

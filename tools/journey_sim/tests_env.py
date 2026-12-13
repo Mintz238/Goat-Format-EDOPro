@@ -58,13 +58,17 @@ case("B31", 1, "T.run(function() Duel.Destroy(T.find(0,LOCATION_SZONE,%d),REASON
      [(0, DIAN, SZONE, SET)])
 case("B32", 200, e("low", atk(0, OX), 1900) + e("high", atk(0, SKULL), 2500), [field(0, OX), field(0, SKULL)])
 case("B33", 300, e("low", atk(0, OX), 1700) + e("high", atk(0, SKULL), 2800), [field(0, OX), field(0, SKULL)])
-for env, (code, a, d) in (("B34", DARK), ("B35", LIGHT), ("B36", FIRE), ("B37", WATER), ("B38", EARTH), ("B39", WIND)):
+# narrow buffs: ATK only, DEF only or both (2026-12-13)
+for env, (code, a, d), up_atk, up_def in (("B34", DARK, 1, 1), ("B35", LIGHT, 1, 1), ("B36", FIRE, 1, 0), ("B37", WATER, 0, 1),
+                                          ("B38", EARTH, 0, 1), ("B39", WIND, 1, 0)):
     other = OX if env != "B38" else FIRE[0]
-    other_atk = 1700
-    case(env, 200, e("atk", atk(0, code), a + 200) + e("def", dfn(0, code), d + 200) + e("other", atk(0, other), other_atk),
+    case(env, 200, e("atk", atk(0, code), a + 200 * up_atk) + e("def", dfn(0, code), d + 200 * up_def) + e("other", atk(0, other), 1700),
          [field(0, code), field(0, other)])
-for env, (code, a) in (("B40", WARRIOR), ("B41", CASTER), ("B42", DRAGON), ("B43", FIEND), ("B44", MACHINE), ("B46", ZOMBIE)):
-    case(env, 300, e("atk", atk(0, code), a + 300) + e("other", atk(0, OX), 1700), [field(0, code), field(0, OX)])
+for env, (code, a), up_atk in (("B40", WARRIOR, 1), ("B41", CASTER, 0), ("B42", DRAGON, 1), ("B43", FIEND, 1), ("B44", MACHINE, 0),
+                               ("B46", ZOMBIE, 1)):
+    case(env, 300, e("atk", atk(0, code), a + 300 * up_atk) + e("other", atk(0, OX), 1700), [field(0, code), field(0, OX)])
+case("B41", 300, "T.run(function() D0=T.mon(0,%d):GetBaseDefense() end)\n" % CASTER[0] + e("def", "T.def(0,%d)-D0" % CASTER[0], 300),
+     [field(0, CASTER[0])])
 case("B45", 300, e("beast-warrior", atk(0, OX), 2000) + e("other", atk(0, GEMINI), 1900), [field(0, OX), field(0, GEMINI)])
 case("B47", 200, "T.run(function() Duel.SpecialSummon(T.token(0,%d),0,0,0,false,false,POS_FACEUP_ATTACK) end)\n" % OX + e("healed", LP0, 8200))
 case("B48", 2, SAVE + NEXT_TURN + e("two draws", DELTA, 2))
@@ -89,6 +93,49 @@ case("H15", 300, e("high", atk(0, SKULL), 2200) + e("low", atk(0, OX), 1700), [f
 case("H16", 20, burn(0, 1000) + e("more", LP0, 6800))
 case("H17", 200, e("foe up", atk(1, GEMINI), 2100), [field(1, GEMINI)])
 case("H18", 200, e("exposed", LP0, 7800))
+
+# ---------------- mods handed out during the duel (2026-12-13)
+# hidden variants V[i] = code VARIANT_BASE + i hold one mod each; data = [members, codes..., mods, holders...]
+V1, V2, V3 = 1_900_000_001, 1_900_000_002, 1_900_000_003
+LOAD = "T.run(function() Duel.LoadScript('journey_mods.lua') end)\n"
+
+
+def flag(p, loc, code, holder):
+    return "Duel.GetFieldGroup(%d,%s,0):FilterCount(function(c) return c:GetOriginalCode()==%d and c:GetFlagEffect(%d)>0 end,nil)" % (
+        p, loc, code, holder)
+
+
+def runtime(name, rule, data, holders, lua, cards=(), **kw):
+    CASES.append(Case(name, lua, cards=cards, variants=holders, rules0=[(rule, 1, data)], **kw))
+
+
+# Legacy: a copy goes to the GY, the copy in hand gets +500 ATK (counts once summoned) and its hint
+runtime("B50", "B50", [1, OX, 2, V1, V2], [(OX, [("power", 500)]), (OX, [("pierce", 1)])],
+        "T.run(function() Duel.Destroy(T.mon(0,%d),REASON_EFFECT) end)\n" % OX
+        + e("hint on the copy in hand", flag(0, "LOCATION_HAND", OX, V1), 1)
+        + e("not the copy of the foe", flag(1, "LOCATION_HAND", OX, V1), 0)
+        + "T.summon(%d)\n" % OX + e("+500 once summoned", atk(0, OX), 2200),
+        [field(0, OX), hand(0, OX), hand(1, OX)])
+# Legacy with an after-resolve mod: the second Dian Keto also draws 1; the next mod goes to the third copy only
+runtime("B50", "B50", [1, DIAN, 2, V1, V2], [(DIAN, [("insight", 1)]), (DIAN, [("blessing", 300)])],
+        SAVE + "T.use(%d)\n" % DIAN + e("first: no draw", DELTA, -1) + e("both copies got it", flag(0, "LOCATION_HAND", DIAN, V1), 2)
+        + "T.use(%d)\n" % DIAN + e("second: healed and drew", DELTA, -1)
+        + e("LP", LP0, 10000 + 300 * 0) + e("last copy has both", flag(0, "LOCATION_HAND", DIAN, V2), 1),
+        [hand(0, DIAN), hand(0, DIAN), hand(0, DIAN)])
+# Legacy: nothing for a card without copies, and the opponent's cards never count
+runtime("B50", "B50", [1, OX, 1, V1], [(OX, [("power", 500)])],
+        "T.run(function() Duel.Destroy(T.mon(1,%d),REASON_EFFECT) end)\n" % OX + e("card of the foe: nothing", flag(0, "LOCATION_HAND", OX, V1), 0),
+        [field(1, OX), hand(0, OX)])
+# Blessing: the first card the owner draws each turn; not the foe's draw, not the second draw of the turn
+runtime("B51", "B51", [1, MOKEY, 3, V1, V2, V3], [(MOKEY, [("power", 300)]), (MOKEY, [("armor", 300)]), (MOKEY, [("pierce", 1)])],
+        # the simulator lets player 0 draw on turn 1 too
+        e("turn 1 draw: first mod", flag(0, "LOCATION_HAND", MOKEY, V1), 1)
+        + e("opening hand got nothing", flag(0, "LOCATION_HAND", MOKEY, V2), 0)
+        + "T.pass()\n" + e("foe drew: nothing", flag(1, "LOCATION_HAND", MOKEY, V2), 0)
+        + "T.pass()\n" + e("turn 3 draw: second mod", flag(0, "LOCATION_HAND", MOKEY, V2), 1)
+        + "T.run(function() Duel.Draw(0,1,REASON_EFFECT) end)\n" + e("second draw of the turn: nothing", flag(0, "LOCATION_HAND", MOKEY, V3), 0)
+        + NEXT_TURN + e("turn 5: third mod", flag(0, "LOCATION_HAND", MOKEY, V3), 1),
+        decks=[[MOKEY] * 20, [MOKEY] * 20])
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

@@ -12,6 +12,7 @@
 #include "sound_manager.h"
 #include "image_manager.h"
 #include "data_manager.h"
+#include "client_card.h"
 #include "deck_manager.h"
 #include "dllinterface.h"
 #include "replay.h"
@@ -3079,7 +3080,36 @@ void Game::ShowCardInfo(uint32_t code, bool resize, imgType type) {
 		while(!desc.empty() && (desc.back() == L'\n' || desc.back() == L'\r'))
 			desc.pop_back();
 	}
+	cardInfoBaseMods = cardInfoMods.size();
 	stText->setText(desc.data());
+}
+// Journey: a modifier given during the duel (sigils B50/B51, journey_mods.lua J.Grant) is a card hint
+// whose string belongs to a hidden variant card; that card's text holds the modifier line with its
+// rarity marker (U+E000 + tier). Phones have no hover tooltip, so the line goes to the card panel's
+// modifier box, after the card's own modifiers.
+void Game::ShowJourneyGrantedMods(const ClientCard* pcard) {
+	if(cardInfoMods.size() > cardInfoBaseMods)
+		cardInfoMods.resize(cardInfoBaseMods);
+	if(!pcard || showingcard != pcard->code)
+		return;
+	for(const auto& hint : pcard->desc_hints) {
+		// same split as DataManager::GetDesc
+		const auto holder = static_cast<uint32_t>(dInfo.compat_mode ? hint.first >> 4 : hint.first >> 20);
+		if(holder < 1900000000u)
+			continue;
+		std::wstring text{ gDataManager->GetText(holder) };
+		size_t pos = 0;
+		while(pos < text.size() && (text[pos] < 0xE000 || text[pos] > 0xE003))
+			++pos;
+		if(pos + 1 >= text.size())
+			continue;
+		size_t end = text.find(L'\n', pos);
+		std::wstring line = text.substr(pos, end == std::wstring::npos ? std::wstring::npos : end - pos);
+		while(!line.empty() && line.back() == L'\r')
+			line.pop_back();
+		if(line.size() > 1)
+			cardInfoMods.emplace_back(static_cast<uint8_t>(line[0] - 0xE000), line.substr(1));
+	}
 }
 void Game::RefreshCardInfoTextPositions() {
 	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && cardInfoBg && stText->getParent()) {
@@ -3120,6 +3150,7 @@ void Game::ClearCardInfo(int player) {
 	stPasscodeScope->setText(L"");
 	stText->setText(L"");
 	cardInfoMods.clear();
+	cardInfoBaseMods = 0;
 	cardimagetextureloading = false;
 	showingcard = 0;
 }

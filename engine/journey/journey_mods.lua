@@ -1183,6 +1183,51 @@ function J.Apply(c,base,mods)
 	end
 end
 
+--Modifiers handed out during a duel (sigils Legacy B50 and Blessing B51, journey_env.lua).
+--`holder` is a hidden variant row of run.cdb: its script names one modifier {id,value} and its
+--str1 is that modifier's text. The page rolled it so that it fits the card (docs/journey/DESIGN.md).
+--The modifier lasts for the rest of the duel, wherever the card goes. Stat modifiers become
+--ordinary ATK/DEF/Level changes (ATK and DEF count once the monster is on the field).
+local GRANT_STAT={
+	power={{EFFECT_UPDATE_ATTACK,1}},
+	armor={{EFFECT_UPDATE_DEFENSE,1}},
+	veteran={{EFFECT_UPDATE_ATTACK,1},{EFFECT_UPDATE_DEFENSE,1}},
+	lighten={{EFFECT_UPDATE_LEVEL,-1}},
+}
+J.granted={}
+local function has_mod(tc,id)
+	local mt=tc:GetMetatable()
+	for _,m in ipairs(mt and mt.journey_mods or {}) do
+		if m[1]==id then return true end
+	end
+	local got=J.granted[tc:GetCardID()]
+	return got~=nil and got[id]==true
+end
+--Gives tc the modifier of `holder`; false when tc has it already or it cannot be given.
+function J.Grant(tc,holder)
+	local mt=Duel.LoadCardScript(holder)
+	local m=mt and mt.journey_mods and mt.journey_mods[1]
+	if not m then return false end
+	local id,v=m[1],m[2]
+	if has_mod(tc,id) then return false end
+	local desc=aux.Stringid(holder,0)
+	if GRANT_STAT[id] then
+		for _,s in ipairs(GRANT_STAT[id]) do single(tc,s[1],s[2]*v) end
+	elseif J.AFTER[id] then
+		for _,e in ipairs({tc:GetActivateEffect()}) do wrap_after(e,{{J.AFTER[id],v}}) end
+	elseif J.CARD[id] then
+		J.CARD[id](tc,v,{tc:GetActivateEffect()},desc)
+	else
+		return false
+	end
+	local got=J.granted[tc:GetCardID()] or {}
+	got[id]=true
+	J.granted[tc:GetCardID()]=got
+	--shown with the card's other hints while it is on the field
+	tc:RegisterFlagEffect(holder,0,EFFECT_FLAG_CLIENT_HINT,1,0,desc)
+	return true
+end
+
 --A card with an alias of its own (A Legendary Ocean = "Umi") must keep that name:
 --the variant's alias in run.cdb is the original card instead.
 --No range on purpose: the engine ignores ranged effects in the Deck, hand and while face-down.

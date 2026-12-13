@@ -32,7 +32,8 @@ test('duplicates: numbers add, percentages multiply, card counts are capped', ()
   const one = (list: { id: string; tier: number }[]) => E.combineEnv(d, list)[0];
   assert.deepEqual(one([inst('B05', 0), inst('B05', 2)]), { id: 'B05', value: 400, tier: 2, count: 2 });
   assert.equal(one([inst('B03', 3), inst('B03', 3)]).value, 94, 'two 75% reductions leave 6%');
-  assert.equal(one([inst('F01', 3), inst('F01', 3)]).value, 300, 'two +100% make x4');
+  assert.equal(one([inst('F01', 3), inst('F01', 3)]).value, 406, 'two +125% make x5.06');
+  assert.equal(one([inst('B51', 1), inst('B51', 3), inst('B51', 0)]).value, 4, 'the best Blessing counts');
   assert.equal(one([inst('B11', 3), inst('B11', 3)]).value, 99);
   assert.equal(one([inst('B12', 3), inst('B12', 3)]).value, 6);
   assert.equal(one([inst('H04', 3), inst('H04', 3)]).value, 4);
@@ -46,6 +47,7 @@ test('texts are worded for the owner of the buff', () => {
   assert.equal(E.instText(d, inst('B02', 0), 'enemy', 'vi').text, 'Cuối lượt của địch: bạn mất 100 LP.');
   assert.equal(E.instText(d, inst('B05', 3), 'enemy', 'en').text, "The enemy's monsters gain 500 ATK.");
   assert.equal(E.instText(d, inst('B13', 3), 'player', 'vi').text, 'Mỗi lượt bạn được Triệu hồi Thường thêm 1 lần.');
+  assert.equal(E.instText(d, inst('B51', 2), 'player', 'vi').text, 'Lá đầu tiên bạn rút mỗi lượt nhận 1 modify ngẫu nhiên (tối đa hạng A) trong trận này.');
   for (const def of d.env.defs)
     for (const owner of ['player', 'enemy'] as const)
       for (const lang of ['vi', 'en'] as const) assert.ok(!/\{|\}/.test(E.instText(d, inst(def.id, 3), owner, lang).text), def.id);
@@ -60,7 +62,7 @@ test('tier rolls follow the rates and respect the minimum', () => {
   assert.equal(E.rollEnvTier([100, 0, 0, 0], rng, 2), 3);
 });
 
-test('the map shows who waits on every fight node, with 1, 2 or 3 buffs', () => {
+test('the map shows who waits on every fight node, with 1, 2 or 3 buffs (one more with a field buff)', () => {
   for (const seed of SEEDS) {
     const rng = makeRng(seed);
     const map = generateMap(d.economy, rng);
@@ -68,7 +70,10 @@ test('the map shows who waits on every fight node, with 1, 2 or 3 buffs', () => 
     for (const n of map.flat()) {
       if (n.kind === 'fight' || n.kind === 'elite' || n.kind === 'boss') {
         assert.ok(d.enemies.pools[n.kind].includes(n.foe!.enemyId));
-        assert.equal(n.foe!.env.length, { fight: 1, elite: 2, boss: 3 }[n.kind]);
+        const base = { fight: 1, elite: 2, boss: 3 }[n.kind];
+        const field = n.foe!.env.slice(0, base).some((x) => d.envDefs.get(x.id)!.field);
+        assert.equal(n.foe!.env.length, base + (field ? 1 : 0));
+        assert.ok(n.foe!.env.every((x) => !d.envDefs.get(x.id)!.player_only && !d.envDefs.get(x.id)!.narrow));
         assert.equal(n.foe!.env[0].id, E.signatureOf(d, n.foe!.enemyId).id);
         assert.equal(new Set(n.foe!.env.map((x) => x.id)).size, n.foe!.env.length);
         if (n.floor <= 8) assert.ok(n.foe!.env.every((x) => x.tier <= 1));

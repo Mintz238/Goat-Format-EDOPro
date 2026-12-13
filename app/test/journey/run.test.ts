@@ -424,6 +424,7 @@ test('events only appear when they fit the run', () => {
         else if (r.screen.pick) r = R.eventPick(r, d, eventCards(r, r.screen.pick));
         else r = R.leaveNode(r);
       } else if (r.screen.type === 'altar') r = R.altarCurse(r);
+      else if (r.screen.type === 'trial_reward') r = R.trialTake(r, d, 'gold');
       else r = R.leaveNode(r);
     }
   }
@@ -529,6 +530,12 @@ function playThrough(seed: number): { run: JourneyRun; duels: number; maxLpLost:
       case 'core_reward':
         run = guard % 2 && !s.rerolled ? R.coreReroll(run, d) : R.coreTake(run);
         break;
+      case 'trial':
+        run = guard % 3 ? R.trialFight(run, d) : R.leaveNode(run);
+        break;
+      case 'trial_reward':
+        run = R.trialTake(run, d, (['exodia', 'gold', 'env'] as const)[guard % 3]);
+        break;
       case 'altar': {
         const way = guard % 4;
         if (way === 0) run = R.altarSacrificeLp(run, d);
@@ -616,7 +623,8 @@ test('botDifficulty scales from early fights up to 10 on the final boss', () => 
   const firstPayload = R.buildDuelPayload(run, d, { slot: 0, language: 'en', playerName: 'Tester' });
   assert.equal(firstPayload.botDifficulty, 4);
 
-  while (run.screen.type !== 'over') {
+  for (let guard = 0; run.screen.type !== 'over'; guard++) {
+    assert.ok(guard < 400, `stuck on ${run.screen.type}`);
     if (run.screen.type === 'map') {
       const next = R.availableNodes(run);
       run = R.enterNode(run, d, next[0].id);
@@ -635,8 +643,10 @@ test('botDifficulty scales from early fights up to 10 on the final boss', () => 
       run = R.pickEnv(run, null);
     } else if (run.screen.type === 'core_reward') {
       run = R.coreTake(run);
-    } else if (run.screen.type === 'shop' || run.screen.type === 'fusion_shop' || run.screen.type === 'altar') {
+    } else if (run.screen.type === 'shop' || run.screen.type === 'fusion_shop' || run.screen.type === 'altar' || run.screen.type === 'trial') {
       run = R.leaveNode(run);
+    } else if (run.screen.type === 'trial_reward') {
+      run = R.trialTake(run, d, 'gold');
     } else if (run.screen.type === 'event') {
       const ev = d.events.find((e) => e.id === run.screen.eventId)!;
       if (run.screen.choice === null) {

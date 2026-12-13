@@ -244,12 +244,57 @@ Các quyết định chi tiết (spec không nói rõ):
 - Sự kiện (`data/journey/events.json`, viết tay, 47 sự kiện): mỗi lựa chọn có `effect`, các trường nằm ở `EventEffect` (`types.ts`).
   Ngoài thưởng/phạt cũ có: `cost_gold`, `max_lp` (±, không xuống dưới 1000), `lose_cards` (mất lá ngẫu nhiên), `debuff_random`,
   `cleanse_card` (chọn lá để gỡ debuff), `transform_card` (chọn lá, đổi thành lá ngẫu nhiên theo hướng bộ bài, có modify),
-  `mod_tier` (hạng của modify do `add_mod_*` đưa ra), `env_random` / `harm_random` (ấn ký ngẫu nhiên, không gồm ấn ký `narrow`),
+  `mod_tier` (hạng của modify do `add_mod_*` đưa ra), `env_random` / `harm_random` (ấn ký ngẫu nhiên, không gồm ấn ký `narrow` và cả sân, xem mục bên dưới),
   `env_choose` (chọn 1 trong 3 ấn ký từ hạng tối thiểu, màn `env_pick` với `source: 'event'`), `env_cleanse`, `env_upgrade`, `env_lose`,
   `bundle` (gói Fusion/Nghi thức miễn phí) và `chance` (`pct` % thắng, `win`/`lose` là hai hiệu ứng, chỉ gồm hiệu ứng không cần người chơi chọn).
   Một sự kiện có thể có `requires` (`harm`, `debuff`, `env`, `hurt`) và `from_floor`; chỉ gặp khi run thỏa. Mỗi sự kiện luôn có ít nhất một
   lựa chọn không bao giờ bị khóa (test kiểm tra với run không có gì). Lựa chọn bị khóa vẫn hiện, ghi lý do (`blocked`).
   Ấn ký `narrow` (thuộc tính/chủng tộc) chỉ người chơi tự chọn mới có; địch và quà ngẫu nhiên không bốc chúng.
+
+### Ấn ký: làm lại ngày 2026-12-13
+
+Người dùng chốt (bộ nhớ `journey-sigil-rework`). Hai vấn đề: ấn ký cả sân yếu hơn hẳn ấn ký một bên,
+còn ấn ký hẹp (thuộc tính/chủng tộc) khó dùng nên không ai chọn.
+
+- **Ấn ký cả sân F01–F12**: giá trị tăng khoảng 25%, vẫn áp cho cả hai bên. Người chơi chỉ nhận được qua sự kiện riêng
+  (`field_event.share_of_events` = 15% số điểm `?`): mời 1 ấn ký cả sân ngẫu nhiên miễn phí, hạng theo tầng, nhận hoặc bỏ
+  (màn `env_pick` với `source: 'field'`). Không còn ở lúc bắt đầu, thưởng Elite, shop, bàn thờ, lời nguyền, quà ngẫu nhiên.
+  Địch vẫn bốc được; địch có ≥1 ấn ký cả sân thì được thêm đúng 1 ấn ký ngẫu nhiên nữa (`enemyEnv`).
+- **Ấn ký hẹp B34–B46**: chỉ tăng công hoặc chỉ tăng thủ = 2.5 lần Nhuệ khí (250/500/750/1250); tăng cả hai = 1.5 lần
+  (150/300/450/750). Công: B36 LỬA, B39 GIÓ, B42 Rồng, B43 Ác quỷ, B45 Thú + Thú chiến binh. Thủ: B37 THỦY, B38 ĐẤT,
+  B44 Máy, B41 Pháp sư. Cả hai: B34 TỐI, B35 SÁNG, B40 Chiến binh, B46 Xác sống. Tỉ lệ ra giảm còn 60% (`narrow_weight`).
+  Giá trị chốt đồng loạt theo quyết định của người dùng, không chỉnh riêng theo deck.
+- **Pool** (`env.ts`): `broadPoolIds` cho địch (gồm cả sân, không hẹp, không `player_only`); `playerPoolIds` cho người chơi
+  (không cả sân, bỏ ấn ký `unique` đã có); `giftPoolIds` = pool người chơi trừ ấn ký hẹp. `rollEnvs` quay hạng trước rồi bốc
+  có trọng số (`weight`) trong các ấn ký hợp hạng đó; ấn ký `only_tier` chỉ ra khi quay trúng đúng hạng.
+- **Ấn ký mới, chỉ người chơi**:
+  - B49 Tôi luyện (chỉ Huyền thoại): đầu mỗi trận, 1 lá ngẫu nhiên trong bộ bài nhận vĩnh viễn 1 modify ngẫu nhiên
+    (tỉ lệ hạng như ở Nghỉ, `mod_offers.tier_rates`); 2 bản = 2 lá; không báo. Làm trong `openDuel` (TS, lưu vào run).
+  - B50 Di sản (chỉ Huyền thoại, unique): khi một lá của bạn xuống mộ, mọi bản cùng tên còn lại (Deck/tay/sân) nhận
+    1 modify ngẫu nhiên trong trận này, không giới hạn.
+  - B51 Phước lành: lá rút đầu tiên mỗi lượt nhận 1 modify ngẫu nhiên trong trận này; hạng ấn ký = hạng modify cao nhất
+    (`combine: "max"`, `value_names` C/B/A/S).
+  - B52 Thợ rèn (chỉ Cực hiếm, unique): khi thêm modify, mời 4 lựa chọn thay vì 3, hạng +1 khi được.
+  - Trọng số: B49/B50 là 4, B52 là 3 (để ấn ký chỉ một hạng không bị quá hiếm).
+- **Sự kiện thử thách** (`trial`, 10% số điểm `?` từ tầng 3, tối đa 1 lần mỗi run): tùy chọn đánh một trận mạnh như Elite.
+  Thắng thì chọn 5 lá Exodia, 500 vàng, hoặc 1 ấn ký Cực hiếm ngẫu nhiên (màn `trial` → `duel` có `trial` → `trial_reward`).
+- **Modify lúc trận đang diễn ra (B50/B51)**: TS bốc trước hàng đợi modify cho từng nhóm lá (`runtimeModData`, RNG riêng theo
+  seed + tầng + số trận, tối đa 8 mỗi nhóm, kiểm tra hợp lá/luật S/không trùng bằng `rollSharedMod`). Mỗi modify thành một
+  biến thể "giữ chỗ" ẩn (chỉ số 0, `str1` = chữ của modify). Lá luật nhận thêm `data` là dãy số nguyên phẳng, mỗi nhóm:
+  `[số lá, mã lá..., số modify, mã giữ chỗ...]`; Java ghi nó sau giá trị trong dòng luật (`writeJourneyRules`).
+  Lua `J.Grant(tc, holder)` (`journey_mods.lua`) nạp metatable của lá giữ chỗ rồi đăng ký hiệu ứng lúc chạy: modify chỉ số
+  thành hiệu ứng UPDATE, `J.AFTER` bọc hiệu ứng kích hoạt, `J.CARD` gọi hàm riêng, và gắn gợi ý trên lá bằng flag effect
+  `EFFECT_FLAG_CLIENT_HINT`. B51 tự đếm lượt (`count limit` của EVENT_DRAW không chặn được), bắt đầu từ lượt 0 để tay đầu trận
+  không nhận gì (app nạp lá luật trước lần rút tay đầu; sim thì nạp sau, nên sim không bắt được trường hợp này).
+  Điện thoại không có tooltip khi rê chuột, nên client (`Game::ShowJourneyGrantedMods`, gọi khi chạm lá ở tay/sân trong
+  trận Journey) lấy mã lá giữ chỗ từ gợi ý (`value >> 20`, như `DataManager::GetDesc`), đọc dòng U+E000+hạng trong chữ của nó
+  và thêm vào ô MODIFY của bảng thông tin, sau các modify gốc của lá (`cardInfoBaseMods`).
+- Giới hạn đã biết: công/thủ do modify lúc chạy chỉ thấy khi lá ở trên sân (ngoài sân engine trả chỉ số gốc). Bộ bài đầu run
+  ít lá trùng tên nên B50 yếu lúc đầu.
+- Hoãn theo người dùng: modify nhân bản quái (Triệu hồi Thường ngửa → thêm bản sao biến mất như Token) và modify phép/bẫy
+  "dùng lần nữa trên cùng mục tiêu" (hiệu ứng ×2 khi ở trên sân, trả giá một lần).
+- Kiểm thử: `app/test/journey/sigils.test.ts`; sim `tools/journey_sim`: `tests_env.py` (ấn ký hẹp, B50/B51),
+  `tests_grant.py` + `gen_grants.ts` (cấp lúc chạy cho mọi modify buff), `fuzz.py N runtime`.
 
 ### Giao diện (bước 7)
 
