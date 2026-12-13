@@ -1,8 +1,8 @@
 {
-  "versionName": "1.13.0",
-  "appVersionCode": 24,
+  "versionName": "1.14.0",
+  "appVersionCode": 25,
   "minAppVersionCode": 1,
-  "contentVersion": 33,
+  "contentVersion": 34,
   "repoOwner": "Mintz238",
   "repoName": "Goat-Format-EDOPro"
 }
