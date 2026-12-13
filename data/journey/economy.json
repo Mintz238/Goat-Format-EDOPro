@@ -1,10 +1,22 @@
 {
  "player_lp_start": 4000,
+ "start_packs": {
+  "rounds": 5,
+  "choices": 3,
+  "cards": 5,
+  "mod_round": 5,
+  "mod_rates": {
+   "C": 50,
+   "B": 35,
+   "A": 15,
+   "S": 0
+  }
+ },
  "enemy_lp": {
   "base": 2000,
-  "per_floor": 600,
-  "elite_mult": 1.5,
-  "boss_mult": 2.0,
+  "per_floor": 500,
+  "elite_mult": 1.35,
+  "boss_mult": 1.6,
   "max": 32000
  },
  "copies_per_pick": 2,

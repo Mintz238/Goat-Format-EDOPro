@@ -148,6 +148,10 @@ def play(deck_a, deck_b, seed=1, difficulty=4, executor="GoatControl", executor_
             res[k] = int(v) if re.fullmatch(r"-?\d+", v) else v
     else:
         res.update(winner=-1, reason="no-result")
+    for ln in lines:  # per-client statistics of the duel (see wbhost.cpp)
+        if ln.startswith("STATS "):
+            parts = ln.split()
+            res.setdefault("stats", {})[parts[1]] = {k: int(v) for k, v in (kv.split("=", 1) for kv in parts[2:])}
     res["lua_errors"] = [ln[4:200] for ln in lines if ln.startswith("ERR ")][:5]
     res["retry"] = next((ln for ln in lines if ln.startswith("RETRY") or ln.startswith("SILENT")), None)
     res["crashes"] = crashes[:3]

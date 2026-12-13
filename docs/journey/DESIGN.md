@@ -316,6 +316,58 @@ Người dùng chốt (bộ nhớ `journey-gold-sigils`). Tất cả chỉ ngư�
 - Thanh máu trong trận: phía người chơi chia theo máu tối đa của run (`player_lp_cap`), chữ "LP (NN%)" (`drawing.cpp`).
 - Kiểm thử: `app/test/journey/gold.test.ts`, sim `tools/journey_sim/tests_gold.py`.
 
+### Nhịp trận và đốt máu (2026-12-13, sau v1.11.0)
+
+Mục tiêu người dùng đặt: một trận Journey kết thúc trong khoảng 20 lượt tổng (mỗi bên ~10 lượt).
+
+**Công cụ đo:** `tools/journey_sim/gen_runs.ts` tự chơi cả run (đi bản đồ, chọn thưởng ngẫu nhiên, nghỉ/mua LP/mod) và xuất payload của mọi trận gặp trên đường. `tools/journey_sim/pace.py run|report` cho hai WindBot đánh các trận đó trên PC (wbhost.exe nhận thêm `lpc`, `rulecard`, `rule`, in dòng `STATS`). Cả hai bên đều là bot nên số lượt tuyệt đối là của bot.
+
+**Nguyên nhân tìm được (30 run, 462 trận, `pace_data/base.jsonl`):**
+- Strings và Paradox là bộ khóa tấn công (Messenger of Peace, Gravity Bind, Level Limit - Area B, Labyrinth Wall): hai bên gần như không tấn công. Phần lớn các trận chạm 60 lượt là của hai Elite này.
+- LP địch: Elite ×1.5 và Boss ×2 (Boss tầng 24 có 31.600 LP), trong khi sát thương mỗi lượt chỉ khoảng 2.500–3.000.
+- Đốt máu chỉ chiếm 9% tổng sát thương: giá trị cố định (100–350 LP) không theo kịp LP địch ở tầng cao.
+- Ấn ký giảm sát thương của địch (B03, F06, B22) và Mắt ngàn năm của Pegasus (S23) làm trận kéo dài.
+- WindBot chỉ úp quái Lật nằm trong một danh sách cố định, nên các quái lật khác (Hane-Hane, Penguin Soldier, Castle of Dark Illusions, ...) bị triệu hồi mặt ngửa.
+
+**Thay đổi:**
+- Đốt máu theo lượt tính theo % LP lúc vào trận của mục tiêu (Lua: biến toàn cục `JOURNEY_START_LP`, ghi lúc script nạp): B02 Tàn lửa 4/6/8/10%, F09 Sấm sét 3/4/6/8% (mỗi người theo LP của mình), S24 Trò chơi bóng tối 3/4/5/7%, modify Hoàng Hôn C3/B5%, Thu Thuế B3/A5%.
+- LP địch: `per_floor` 600→500, `elite_mult` 1.5→1.35, `boss_mult` 2→1.6. `enemy_lp_factor` thêm F06, B22 và hệ số 0.9→0.8.
+- Bộ bài riêng cho Journey (`JOURNEY_DECK_EDITS` trong build_journey_data.py, Chiến dịch giữ nguyên): Strings và Paradox giữ 1 lá mỗi loại khóa, thêm quái đánh và MST/Fissure. `lp_factor` theo địch: Strings 0.8, Pegasus 0.9.
+- S16 Chất nhờn 300–900 → 200–600; S23 Mắt ngàn năm 500–1500 → 300–1000; B22 Khiên khai trận 3/5/7/10 → 2/3/4/6 lượt.
+- WindBot úp mọi quái Lật cấp 4 trở xuống (`IsSetFlip` trong GoatBaseExecutor.cs).
+
+### Mở pack khởi đầu (2026-12-13, sau v1.11.0)
+
+Bộ bài khởi đầu cố định 25 lá bị bỏ. Người chơi tự tạo bộ bài bằng cách mở pack, rồi mới chọn ấn ký.
+
+**Luật** (`economy.json` → `start_packs`):
+- 5 lần (`rounds`). Mỗi lần có 3 pack khác nhau (`choices`) rút ngẫu nhiên từ 12 pack, người chơi mở 1.
+- Trước khi mở, mỗi pack hiện tên, chủ đề và mọi lá có thể ra (14 quái + 8 phép/bẫy).
+- Mở pack được 5 lá khác nhau (`cards`), mỗi lá 1 bản, nên đủ 25 lá sau 5 lần.
+- Pack thứ 5 (`mod_round`): cả 5 lá đều có 1 modify ngẫu nhiên. Bậc theo `mod_rates` C50/B35/A15/S0. Nếu lá không nhận được mod của bậc đã quay, thử bậc thấp hơn.
+- Pack không chia theo quái/phép/bẫy. Mỗi pack trộn cả ba quanh một chủ đề, người chơi tự cân bằng bộ bài.
+- Lá trong pack không tính vào `stats.cardsAdded`.
+
+**Pack** (`data/journey/packs.json`, sinh bởi `build_packs()` trong build_journey_data.py): 12 chủ đề theo Tộc (Long tộc, Chiến binh, Pháp sư, Ác ma, Cỗ máy, Dã thú, Biển cả, Côn trùng & Cây cỏ, Thiên thần, Xác sống, Bầu trời, Đá & Lửa).
+- Quái: cấp 1–4, Main Deck, không giới hạn trong Goat. Ưu tiên lá được deck mẫu dùng nhiều, rồi ATK cao.
+- Phép/bẫy: lấy từ các deck mẫu có ít nhất 30% quái thuộc tộc của pack. Thiếu thì bù bằng lá dùng nhiều nhất.
+- Mọi lá phải trung tính, dùng được trong bất kỳ bộ bài nào tạo từ pack (`neutral_card()`). Bị loại:
+  - lá nhắc tên lá khác (trừ Token và chính nó);
+  - quái không triệu hồi thường được;
+  - phép/bẫy chỉ dùng cho một tộc (trừ Field Spell);
+  - lá trong `PACK_ST_SKIP` / `PACK_MON_SKIP`: khóa trận (Messenger of Peace, Gravity Bind, ...), điểm trừ nặng (The Immortal of Thunder, Bistro Butcher, ...), hoặc quá tình huống.
+
+**Code:**
+- Màn mới `start_pack` (`round`, `offers`, `opened`, `openedIndex`).
+- `R.packOpen(run, data, i)`, rồi `R.packNext(run, data)`. Sau lần cuối sẽ sang `start_env`.
+- Test cũ dùng `plainRun()` (bộ bài khởi đầu cũ) trong `app/test/journey/helper.ts`.
+- `gen_payloads.ts` và `gen_runs.ts` mở pack ngẫu nhiên.
+
+**Pace lab** (tag `packs`, 473 trận, bot chọn pack ngẫu nhiên), so với bộ bài khởi đầu cũ (`after2`):
+- Trung bình 12.8 lượt (cũ 12.1). Quá 20 lượt: 12% (cũ 11%).
+- Tỉ lệ thắng của bên người chơi: 53% (cũ 64%). Tầng 1–5: 59% (cũ 87%).
+- Nguyên nhân: deck ngẫu nhiên lệch hơn. Người thật chọn pack có chủ đích nên sẽ cao hơn. Cần xem lại nếu playtest thấy đầu run quá khó.
+
 ### Giao diện (bước 7)
 
 - `app/src/components/JourneyView.tsx`, tab `journey` ngay dưới Chiến dịch trong `LeftNavRail`.

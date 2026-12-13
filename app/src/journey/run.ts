@@ -41,6 +41,7 @@ import {
   duelModValue,
   modValue,
   rollDebuff,
+  rollNewMod,
   rollSharedMod,
   variantKey,
 } from './cards.ts';
@@ -168,7 +169,7 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
   const map = generateMap(data.economy, rng);
   placeSpecials(data, map, rng);
   assignFoes(data, map, rng);
-  const slots = rollEnvs(data, playerPoolIds(data), 3, data.env.rates.start, rng).map((env) => ({ env, rerolled: false }));
+  const offers = packOffers(data, rng);
   return {
     version: RUN_VERSION,
     seed,
@@ -182,11 +183,12 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
     lpBought: 0,
     env: [],
     gold: data.economy.gold.start,
-    deck: [...data.starter.main, ...data.starter.extra].map((base) => ({ base, mods: [] })),
+    // the deck is built by opening the starting packs (startPacks below)
+    deck: [],
     picks: 0,
     usedEnemies: [],
     usedEvents: [],
-    screen: { type: 'start_env', slots },
+    screen: { type: 'start_pack', round: 1, offers, opened: null },
     pendingDuel: false,
     stats: {
       fightsWon: 0,
@@ -200,6 +202,62 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
       modsAdded: 0,
     },
   };
+}
+
+// ---------------------------------------------------------------- starting packs
+
+/** `choices` different packs to choose from. */
+function packOffers(data: JourneyData, rng: Rng): string[] {
+  return rng.shuffle(data.packs.map((p) => p.id)).slice(0, data.economy.start_packs.choices);
+}
+
+/** A random mod for a card of the last pack: the rolled tier, else the nearest lower one the card can take. */
+function packMod(data: JourneyData, card: RunCard, rng: Rng): ModInst | null {
+  const tier = (rng.weighted(data.economy.start_packs.mod_rates) ?? 'C') as Tier;
+  for (let i = TIERS.indexOf(tier); i >= 0; i--) {
+    const mod = rollNewMod(data, card, TIERS[i], rng);
+    if (mod) return mod;
+  }
+  return null;
+}
+
+/** Opens starting pack `index`: `cards` different random cards of it join the deck (modded in the last round). */
+export function packOpen(src: JourneyRun, data: JourneyData, index: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'start_pack');
+  if (s.opened) fail('the pack of this round is already open');
+  const pack = data.packs.find((p) => p.id === s.offers[index]) ?? fail(`no pack ${index}`);
+  const spec = data.economy.start_packs;
+  withRng(run, (rng) => {
+    const cards: RunCard[] = rng.shuffle([...new Set(pack.cards)]).slice(0, spec.cards).map((base) => ({ base, mods: [] }));
+    if (s.round >= spec.mod_round) {
+      for (const c of cards) {
+        const mod = packMod(data, c, rng);
+        if (mod) c.mods.push(mod);
+      }
+    }
+    // the starting deck itself: not counted in stats.cardsAdded
+    for (const c of cards) run.deck.push(cloneCard(c));
+    s.opened = cards;
+    s.openedIndex = index;
+  });
+  return run;
+}
+
+/** After looking at the opened cards: the next round, or (after the last) the starting buff. */
+export function packNext(src: JourneyRun, data: JourneyData): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'start_pack');
+  if (!s.opened) fail('open a pack first');
+  withRng(run, (rng) => {
+    if (s.round < data.economy.start_packs.rounds) {
+      run.screen = { type: 'start_pack', round: s.round + 1, offers: packOffers(data, rng), opened: null };
+      return;
+    }
+    const slots = rollEnvs(data, playerPoolIds(data), 3, data.env.rates.start, rng).map((env) => ({ env, rerolled: false }));
+    run.screen = { type: 'start_env', slots };
+  });
+  return run;
 }
 
 /** Rolls one of the starting buffs again; each of the three can be rolled again once. */

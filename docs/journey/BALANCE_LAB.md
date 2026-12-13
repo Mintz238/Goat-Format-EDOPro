@@ -82,3 +82,7 @@ id + bậc chứ không theo giá trị).
 
 Giá trị ấn ký hẹp B34–B46 (2.5 lần Nhuệ khí nếu chỉ công hoặc chỉ thủ, 1.5 lần nếu cả hai) do người dùng chốt đồng loạt.
 Không chỉnh lại từng cái theo số đo của lab: bot dùng deck mẫu nên đo sai độ khó gom đúng tộc/hệ của người chơi thật.
+
+## Nhịp trận (2026-12-13)
+
+Độ dài trận được đo bằng `tools/journey_sim/pace.py` (xem DESIGN.md, mục "Nhịp trận và đốt máu"). Từ ngày này B02, F09, S24 và modify dusk/tithe tính theo % LP lúc vào trận, nên các kết quả cũ của chúng trong `balance_data/` không còn đúng giá trị.

@@ -10,6 +10,7 @@ import type {
   JCard,
   JourneyData,
   ModifiersFile,
+  PackDef,
   TemplateDeck,
 } from './types.ts';
 
@@ -20,6 +21,7 @@ export interface JourneyRawData {
   events: EventDef[];
   enemies: EnemiesFile;
   templates: TemplateDeck[];
+  packs: PackDef[];
   bundles: BundlesFile;
   tags: Record<string, string[]>;
   env: EnvFile;
@@ -44,6 +46,7 @@ export function missingCards(data: JourneyData): number[] {
     e.extra.forEach((id) => ids.add(id));
   }
   for (const t of data.templates) [...t.main, ...t.extra].forEach((id) => ids.add(id));
+  for (const p of data.packs) p.cards.forEach((id) => ids.add(id));
   for (const b of [...data.bundles.fusion, ...data.bundles.ritual]) [b.id, ...b.materials, ...b.spells].forEach((id) => ids.add(id));
   return [...ids].filter((id) => !data.cards.has(id));
 }

@@ -3,7 +3,7 @@ import { CardEntry, CharacterDef, Language, ProfileData } from '../types';
 import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
-import { TIERS, type EnvInst, type JourneyData, type JourneyRun, type MapNode, type ModOffer, type NodeKind, type RunCard, type Tier } from '../journey/types';
+import { TIERS, type EnvInst, type JourneyData, type JourneyRun, type MapNode, type ModOffer, type NodeKind, type PackDef, type RunCard, type Tier } from '../journey/types';
 import { combineEnv, envDef, envText } from '../journey/env';
 import { cardView, groupDeck, hasDebuff, isDebuff, modifyLine, modTier, variantKey } from '../journey/cards';
 import * as R from '../journey/run';
@@ -18,7 +18,7 @@ const TX = {
   vi: {
     title: 'HÀNH TRÌNH',
     intro:
-      'Chế độ roguelike: bắt đầu với bộ bài 25 lá riêng và một ấn ký, đi qua bản đồ nhiều nhánh, thắng trận để nhận lá bài cường hóa. Mỗi đối thủ có ấn ký riêng. Thua một trận là mất cả hành trình. LP mang qua các trận.',
+      'Chế độ roguelike: mở 5 pack để tạo bộ bài 25 lá, chọn một ấn ký, đi qua bản đồ nhiều nhánh, thắng trận để nhận lá bài cường hóa. Mỗi đối thủ có ấn ký riêng. Thua một trận là mất cả hành trình. LP mang qua các trận.',
     start: 'Bắt đầu hành trình',
     records: 'Kỷ lục',
     runs: 'Số lần đi',
@@ -116,6 +116,14 @@ const TX = {
     noMods: 'Chưa cường hóa',
     startEnvTitle: 'Chọn ấn ký khởi đầu',
     startEnvHint: 'Mỗi ô được đổi một lần. Ấn ký theo bạn suốt hành trình.',
+    packTitle: (round: number, of: number) => `Chọn pack để mở — lần ${round}/${of}`,
+    packHint: (n: number) => `Mở 1 trong 3 pack, nhận ${n} lá ngẫu nhiên khác nhau từ danh sách của pack đó. Chạm vào lá để xem.`,
+    packModHint: 'Pack cuối: mọi lá nhận được đều có 1 modify ngẫu nhiên!',
+    packCounts: (m: number, st: number) => `${m} quái thú · ${st} phép/bẫy`,
+    packOpen: 'Mở pack',
+    packGot: (name: string) => `Bạn nhận được từ pack ${name}`,
+    packNext: 'Tiếp tục',
+    packDeck: (n: number) => `Bộ bài: ${n} lá`,
     reroll: '⟳ Đổi',
     envPickTitle: 'Chọn 1 ấn ký',
     specialKind: 'Kẻ thù huyền bí',
@@ -160,7 +168,7 @@ const TX = {
   en: {
     title: 'JOURNEY',
     intro:
-      'Roguelike mode: start with your own 25-card deck and one sigil, travel a branching map and win duels to earn enhanced cards. Every opponent has sigils of their own. Lose one duel and the whole journey ends. LP carries over between duels.',
+      'Roguelike mode: open 5 packs to build a 25-card deck, pick one sigil, travel a branching map and win duels to earn enhanced cards. Every opponent has sigils of their own. Lose one duel and the whole journey ends. LP carries over between duels.',
     start: 'Start a journey',
     records: 'Records',
     runs: 'Runs',
@@ -258,6 +266,14 @@ const TX = {
     noMods: 'Not enhanced',
     startEnvTitle: 'Choose a starting sigil',
     startEnvHint: 'Each slot can be rolled again once. The sigil stays for the whole journey.',
+    packTitle: (round: number, of: number) => `Choose a pack to open: ${round}/${of}`,
+    packHint: (n: number) => `Open 1 of 3 packs to get ${n} different random cards from its list. Tap a card to read it.`,
+    packModHint: 'Last pack: every card you get carries a random modifier!',
+    packCounts: (m: number, st: number) => `${m} monsters · ${st} Spells/Traps`,
+    packOpen: 'Open pack',
+    packGot: (name: string) => `You got from the ${name} pack`,
+    packNext: 'Continue',
+    packDeck: (n: number) => `Deck: ${n} cards`,
     reroll: '⟳ Reroll',
     envPickTitle: 'Choose 1 sigil',
     specialKind: 'Mystic Foe',
@@ -1121,6 +1137,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   const [deckFocus, setDeckFocus] = useState<RunCard | null>(null);
   const [preview, setPreview] = useState<MapNode | null>(null);
   const [showEnv, setShowEnv] = useState(false);
+  /** card shown in the left column of the starting-pack screen */
+  const [packCard, setPackCard] = useState<RunCard | null>(null);
 
   const act = (fn: () => JourneyRun | null, sfx: Parameters<typeof audio.playSfx>[0] = 'confirm') => {
     try {
@@ -1150,11 +1168,15 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     });
 
   // a new screen starts without a tapped card
-  const screenKey = run ? `${run.path.length}:${run.screen.type}` : '';
+  const screenKey = run
+    ? `${run.path.length}:${run.screen.type}` + (run.screen.type === 'start_pack' ? `:${run.screen.round}:${run.screen.opened ? 1 : 0}` : '')
+    : '';
   useEffect(() => {
     setFocus(null);
     setSel(0);
     setPreview(null);
+    setPackCard(run?.screen.type === 'start_pack' ? run.screen.opened?.[0] ?? null : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenKey]);
 
   const focusEntry = useMemo(() => (focus ? moddedEntry(data, idx, focus) : null), [focus, data, idx]);
@@ -1220,7 +1242,112 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         )
       : null;
 
-  if (s.type === 'start_env') {
+  if (s.type === 'start_pack') {
+    const sp = data.economy.start_packs;
+    const packName = (p: PackDef) => (lang === 'vi' ? p.name_vi : p.name_en);
+    const isMonster = (id: number) => ((idx.byId.get(id)?.type ?? 0) & 0x1) !== 0;
+    const packs = s.offers.map((id) => data.packs.find((p) => p.id === id)!).filter(Boolean);
+    const opened = s.opened;
+    const openedPack = s.openedIndex !== undefined ? packs[s.openedIndex] : undefined;
+    body = (
+      <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
+        <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
+          {t.packTitle(s.round, sp.rounds)}
+        </div>
+        <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>
+          {opened ? t.packDeck(run.deck.length) : t.packHint(sp.cards)}
+        </div>
+        {s.round >= sp.mod_round && !opened && (
+          <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>
+        )}
+        {opened ? (
+          <>
+            <div style={{ fontSize: 12.5, fontWeight: 800, color: '#ffe9b0', textAlign: 'center' }}>
+              {openedPack ? `${openedPack.icon} ` : ''}
+              {t.packGot(openedPack ? packName(openedPack) : '')}
+            </div>
+            <div style={{ display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
+              {opened.map((c, i) => (
+                <div
+                  key={i}
+                  data-journey={`pack-card-${i}`}
+                  className="stone-panel"
+                  onClick={() => setPackCard(c)}
+                  style={{
+                    width: 96,
+                    padding: 4,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 5,
+                    cursor: 'pointer',
+                    ...choiceBorder(packCard === c, c.mods.length > 0 ? cardView(data, c, 'en').tier : 'C'),
+                  }}
+                >
+                  <RunCardTile data={data} card={c} size={72} />
+                  <ModNames data={data} idx={idx} card={c} lang={lang} />
+                </div>
+              ))}
+            </div>
+            <StickyBar>
+              <button className="btn-gold" data-journey="pack-next" style={{ fontSize: 13, minWidth: 160 }} onClick={() => act(() => R.packNext(run, data))}>
+                {t.packNext}
+              </button>
+            </StickyBar>
+          </>
+        ) : (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+            {packs.map((p, i) => {
+              const monsters = p.cards.filter(isMonster);
+              const others = p.cards.filter((id) => !isMonster(id));
+              return (
+                <div
+                  key={p.id}
+                  data-journey={`pack-${i}`}
+                  className="stone-panel"
+                  style={{ flex: '1 1 0', minWidth: 0, padding: 6, display: 'flex', flexDirection: 'column', gap: 5, ...choiceBorder(sel === i, 'C') }}
+                  onClick={() => setSel(i)}
+                >
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 900, color: '#ffe9b0' }}>
+                      <span style={{ fontSize: 16 }}>{p.icon}</span> {packName(p)}
+                    </div>
+                    <div style={{ fontSize: 9.5, color: '#c9b79a' }}>{t.packCounts(monsters.length, others.length)}</div>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, justifyContent: 'center', flex: 1, alignContent: 'flex-start' }}>
+                    {[...monsters, ...others].map((id) => (
+                      <RunCardTile
+                        key={id}
+                        data={data}
+                        card={{ base: id, mods: [] }}
+                        size={30}
+                        selected={packCard?.base === id && packCard.mods.length === 0}
+                        onClick={() => {
+                          setSel(i);
+                          setPackCard({ base: id, mods: [] });
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    className="btn-gold"
+                    data-journey={`pack-open-${i}`}
+                    style={{ fontSize: 12.5 }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      act(() => R.packOpen(run, data, i));
+                    }}
+                  >
+                    {t.packOpen}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Split>
+    );
+  } else if (s.type === 'start_env') {
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: 14, overflowY: 'auto' }}>
         <div className="gold-title" style={{ fontSize: 16 }}>

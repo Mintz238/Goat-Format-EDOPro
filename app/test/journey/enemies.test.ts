@@ -9,11 +9,11 @@ const d = loadData();
 
 test('enemy LP: 2000 + 600 x (floor - 1), Elite x1.5, Boss x2, max 32000', () => {
   assert.equal(enemyLp(d, 'fight', 1), 2000);
-  assert.equal(enemyLp(d, 'fight', 2), 2600);
-  assert.equal(enemyLp(d, 'elite', 8), 9300);
-  assert.equal(enemyLp(d, 'elite', 16), 16500);
-  assert.equal(enemyLp(d, 'boss', 24), 31600);
-  assert.equal(enemyLp(d, 'boss', 26), 32000);
+  assert.equal(enemyLp(d, 'fight', 2), 2500);
+  assert.equal(enemyLp(d, 'elite', 8), 7425);
+  assert.equal(enemyLp(d, 'elite', 16), 12825);
+  assert.equal(enemyLp(d, 'boss', 24), 21600);
+  assert.equal(enemyLp(d, 'boss', 26), 23200);
   assert.equal(enemyLp(d, 'boss', 40), 32000);
 });
 
@@ -61,7 +61,8 @@ test('Elite and Boss get the configured number of modded cards, buffs only', () 
         assert.ok(same.every((x) => JSON.stringify(x.mods) === JSON.stringify(c.mods)));
         assert.ok(!c.mods.some((m) => isDebuff(d, m)));
       }
-      assert.equal(plan.lp, buffedLp(d, kind, plan.floor, plan.env));
+      const factor = d.enemies.enemies.find((e) => e.id === plan.enemyId)?.lp_factor ?? 1;
+      assert.equal(plan.lp, Math.round(buffedLp(d, kind, plan.floor, plan.env) * factor));
     }
   }
 });

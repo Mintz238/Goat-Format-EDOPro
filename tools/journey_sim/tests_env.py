@@ -77,7 +77,12 @@ case("F05", 25, ATTACK_ON_MY_TURN + e("more", LP1, 5875), [field(0, OX)])
 case("F06", 20, ATTACK_ON_MY_TURN + e("less", LP1, 6640), [field(0, OX)])
 case("F07", 200, e("mine", LP0, 8200) + "T.pass()\n" + e("theirs", LP1, 8200))
 case("F08", 300, e("defense", dfn(0, ELF), 1700) + e("attack position", dfn(0, OX), 1000), [field(0, ELF, DEFENSE), field(0, OX)])
-case("F09", 100, e("mine", LP0, 7900) + "T.pass()\n" + e("theirs", LP1, 7900))
+# burn over time: a share of the LP the target started the duel with (2026-12-13)
+case("F09", 5, e("mine", LP0, 7600) + "T.pass()\n" + e("theirs", LP1, 7600))
+case("F09", 5, e("mine", LP0, 7600) + "T.pass()\n" + e("theirs: of their own LP", LP1, 3800), lp=(8000, 4000))
+case("B02", 5, "T.pass()\n" + e("burned", LP1, 7600))
+case("B02", 5, "T.pass()\n" + e("burned: of the foe LP", LP1, 3800), lp=(8000, 4000))
+case("S24", 5, "T.pass()\n" + e("shadow", LP1, 3800) + e("not me", LP0, 8000), lp=(8000, 4000))
 case("F10", 200, "T.pass()\n" + e("lost atk", atk(1, GEMINI), 1700), [field(1, GEMINI)])
 case("F11", 300, e("high", atk(1, SKULL), 2800) + e("low", atk(0, OX), 1700), [field(0, OX), field(1, SKULL)])
 case("F12", 300, e("mine", atk(0, OX), 2000) + e("theirs", atk(1, GEMINI), 2200), [field(0, OX), field(1, GEMINI)])
@@ -126,7 +131,7 @@ runtime("B50", "B50", [1, DIAN, 2, V1, V2], [(DIAN, [("insight", 1)]), (DIAN, [(
 runtime("B50", "B50", [1, OX, 1, V1], [(OX, [("power", 500)])],
         "T.run(function() Duel.Destroy(T.mon(1,%d),REASON_EFFECT) end)\n" % OX + e("card of the foe: nothing", flag(0, "LOCATION_HAND", OX, V1), 0),
         [field(1, OX), hand(0, OX)])
-# Blessing: the first card the owner draws each turn; not the foe's draw, not the second draw of the turn
+# Blessing: the first card the owner draws each turn; not the foe draw, not the second draw of the turn
 runtime("B51", "B51", [1, MOKEY, 3, V1, V2, V3], [(MOKEY, [("power", 300)]), (MOKEY, [("armor", 300)]), (MOKEY, [("pierce", 1)])],
         # the simulator lets player 0 draw on turn 1 too
         e("turn 1 draw: first mod", flag(0, "LOCATION_HAND", MOKEY, V1), 1)

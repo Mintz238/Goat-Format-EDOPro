@@ -14,6 +14,11 @@ local E=JourneyEnv
 local RULES={}
 E.RULES=RULES
 
+--LP of each player when the duel began: burn "over time" deals a share of it, so it keeps up with
+--the enemy LP of later floors. The scripts load while the cards are created, before any LP moves.
+JOURNEY_START_LP=JOURNEY_START_LP or {[0]=Duel.GetLP(0),[1]=Duel.GetLP(1)}
+local function start_share(p,pct) return math.floor(JOURNEY_START_LP[p]*pct/100) end
+
 --Buffs whose rule is shared with another id.
 local SAME={S18="B03"}
 
@@ -162,7 +167,7 @@ end
 ---------------------------------------------------------------- shared pool
 
 RULES.B01=function(c,p,v) each_turn(c,p,PHASE_STANDBY,p,function() heal(p,v) end) end
-RULES.B02=function(c,p,v) each_turn(c,p,PHASE_END,p,function() damage(1-p,v) end) end
+RULES.B02=function(c,p,v) each_turn(c,p,PHASE_END,p,function() damage(1-p,start_share(1-p,v)) end) end
 RULES.B03=function(c,p,v)
 	on_damage(c,p,true,false,function(val,r) if battle(r) then return percent(val,100-v) end return val end)
 end
@@ -374,7 +379,7 @@ RULES.S23=function(c,p,v)
 	end)
 end
 --Marik
-RULES.S24=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() damage(1-p,v) end) end
+RULES.S24=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() damage(1-p,start_share(1-p,v)) end) end
 
 ---------------------------------------------------------------- more of the pool
 
@@ -616,7 +621,7 @@ RULES.F07=function(c,p,v) every_turn(c,p,function(who) heal(who,v) end) end
 RULES.F08=function(c,p,v)
 	aura(c,p,EFFECT_UPDATE_DEFENSE,-v,true,true,function(e,tc) return tc:IsDefensePos() end)
 end
-RULES.F09=function(c,p,v) every_turn(c,p,function(who) damage(who,v) end) end
+RULES.F09=function(c,p,v) every_turn(c,p,function(who) damage(who,start_share(who,v)) end) end
 RULES.F10=function(c,p,v)
 	local function hit()
 		local g=Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil)

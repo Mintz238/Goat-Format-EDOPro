@@ -152,6 +152,9 @@ export interface EconomyFile {
   tier_rates: Record<RewardSource, Record<Tier, number>>;
   /** fight rewards from this floor on */
   tier_rates_late: { from_floor: number; fight: Record<Tier, number> };
+  /** the run's deck: `rounds` times open 1 of `choices` packs, `cards` different random cards each (1 copy);
+   * every card of round `mod_round` carries a random mod of a tier rolled from `mod_rates` */
+  start_packs: { rounds: number; choices: number; cards: number; mod_round: number; mod_rates: Record<Tier, number> };
   gold: { start: number } & Record<FightKind, [number, number]>;
   shop: {
     card_price: Partial<Record<Tier, number>>;
@@ -243,6 +246,8 @@ export interface EnemyDef {
   special?: boolean;
   /** character picture to use (default: id) */
   art?: string;
+  /** LP multiplier of a deck that stalls by design (Strings' Revival Jam loop), so its duels still end in time */
+  lp_factor?: number;
 }
 
 /** Special map nodes: a fight node from `from_floor` on becomes one with `chance`, at most `max` per map. */
@@ -263,6 +268,15 @@ export interface EnemiesFile {
   debuffs: Partial<Record<FightKind, { floors: [number, number]; count: [number, number] }>>;
   deck_by_floor: Record<string, [number, number]>;
   enemies: EnemyDef[];
+}
+
+/** A starting pack: its theme and every card it can give (data/journey/packs.json). */
+export interface PackDef {
+  id: string;
+  icon: string;
+  name_vi: string;
+  name_en: string;
+  cards: number[];
 }
 
 export interface TemplateDeck {
@@ -304,6 +318,7 @@ export interface JourneyData {
   events: EventDef[];
   enemies: EnemiesFile;
   templates: TemplateDeck[];
+  packs: PackDef[];
   bundles: BundlesFile;
   tags: Record<string, string[]>;
   env: EnvFile;
@@ -402,6 +417,8 @@ export interface EventOutcome {
 
 export type RunScreen =
   | { type: 'map' }
+  /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened */
+  | { type: 'start_pack'; round: number; offers: string[]; opened: RunCard[] | null; openedIndex?: number }
   | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[] }
   /** challenge: the altar's duel; trial: the trial event's duel */
   | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean; trial?: boolean }

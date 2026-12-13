@@ -1,0 +1,117 @@
+// Plays whole Journey runs on autopilot (every duel counts as won) and writes the payload of every duel met
+// on the way as JSON, for pace.py:  node tools/journey_sim/gen_runs.ts <runs> [seed] > duels.json
+// The player's deck, mods, sigils, LP and max LP grow the way a real run grows them: rewards are picked at
+// random, rests heal when low (else add a mod), shops buy max LP and a mod when affordable.
+import { loadData } from '../../app/test/journey/helper.ts';
+import * as R from '../../app/src/journey/run.ts';
+import { makeRng } from '../../app/src/journey/rng.ts';
+import type { JourneyRun } from '../../app/src/journey/types.ts';
+
+const d = loadData();
+const runs = Number(process.argv[2] ?? 10);
+const seed0 = Number(process.argv[3] ?? 1);
+const out: unknown[] = [];
+const FIGHTS = new Set(['fight', 'elite', 'boss']);
+const PREFER = ['fight', 'elite', 'boss', 'rest', 'shop'];
+
+const tryDo = (run: JourneyRun, f: (r: JourneyRun) => JourneyRun): JourneyRun => {
+  try {
+    return f(run);
+  } catch {
+    return run;
+  }
+};
+
+for (let n = 0; n < runs; n++) {
+  const seed = seed0 + n;
+  const rng = makeRng(seed * 977 + 5);
+  let run = R.newRun(d, seed);
+  while (run.screen.type === 'start_pack') run = R.packNext(R.packOpen(run, d, rng.int(0, run.screen.offers.length - 1)), d);
+  run = R.startPick(run, rng.int(0, 2));
+  for (let step = 0; step < 400 && run.screen.type !== 'over'; step++) {
+    const s = run.screen;
+    const before = run;
+    switch (s.type) {
+      case 'map': {
+        const nodes = R.availableNodes(run);
+        if (!nodes.length) {
+          step = 1e9;
+          break;
+        }
+        const liked = nodes.filter((x) => PREFER.includes(x.kind));
+        const fights = liked.filter((x) => FIGHTS.has(x.kind));
+        const pool = fights.length && rng.next() < 0.75 ? fights : liked.length ? liked : nodes;
+        run = R.enterNode(run, d, rng.pick(pool).id);
+        break;
+      }
+      case 'duel': {
+        const p = R.buildDuelPayload(run, d, { slot: 0, language: 'en', playerName: 'P' });
+        out.push({
+          run: seed,
+          floor: s.enemy.floor,
+          kind: s.enemy.kind,
+          special: !!s.enemy.special,
+          enemy: s.enemy.enemyId,
+          botAi: p.botAi,
+          difficulty: p.botDifficulty,
+          playerLp: p.playerLp,
+          playerCap: p.playerLpCap,
+          botLp: p.botLp,
+          hand0: 5 + p.playerHandBonus,
+          hand1: 5 + p.botHandBonus,
+          variants: p.variants.map((v) => ({ code: v.code, base: v.base, mods: v.mods, stats: v.stats })),
+          main0: p.mainIds,
+          extra0: p.extraIds,
+          main1: p.botDeckIds.main,
+          extra1: p.botDeckIds.extra,
+          rules0: p.playerRules.map((r) => [r.env, r.value, r.data ?? null]),
+          rules1: p.botRules.map((r) => [r.env, r.value, null]),
+          env0: run.env,
+          env1: s.enemy.env,
+        });
+        // a won duel that cost a share of the LP (an average-looking duel)
+        const left = Math.max(Math.floor(run.maxLp * 0.3), p.playerLp - Math.floor(p.playerLp * (0.1 + rng.next() * 0.25)));
+        run = R.applyDuelResult(R.markDuelStarted(run), d, { winner: 'player', player_lp: left, turns: 12, damage_dealt: p.botLp });
+        break;
+      }
+      case 'reward':
+        run = R.takeReward(run, d, rng.int(0, s.offers.length - 1));
+        break;
+      case 'env_pick':
+        run = R.pickEnv(run, s.offers.length ? rng.int(0, s.offers.length - 1) : null);
+        break;
+      case 'core_reward':
+        run = R.coreTake(run);
+        break;
+      case 'rest':
+        run = run.lp < run.maxLp * 0.6 || !s.offers.length ? R.restHeal(run, d) : R.restAddMod(run, 0);
+        break;
+      case 'shop':
+        run = tryDo(run, (r) => R.shopBuyLp(r, d));
+        run = tryDo(run, (r) => R.shopAddMod(r, d, 0));
+        run = R.leaveNode(run);
+        break;
+      case 'event': {
+        if (s.choice === null) {
+          for (let c = 0; c < 4 && run.screen.type === 'event' && (run.screen as typeof s).choice === null; c++)
+            run = tryDo(run, (r) => R.eventChoose(r, d, c));
+        }
+        const e = run.screen;
+        if (e.type === 'event' && e.pick) {
+          const pick = e.pick;
+          if (pick.action === 'add_mod') run = tryDo(run, (r) => R.eventAddMod(r, 0));
+          else run = tryDo(run, (r) => R.eventPick(r, d, Array.from({ length: pick.count }, (_, i) => i)));
+        }
+        run = tryDo(run, R.leaveNode);
+        break;
+      }
+      case 'ransom':
+        run = R.ransomContinue(run);
+        break;
+      default:
+        run = tryDo(run, R.leaveNode);
+    }
+    if (run === before && run.screen.type !== 'over') break; // stuck: give up on this run
+  }
+}
+console.log(JSON.stringify(out));

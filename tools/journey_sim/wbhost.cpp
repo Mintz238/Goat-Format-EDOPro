@@ -7,7 +7,11 @@
 //
 // Scenario lines (same words as sim.cpp):  cards <tsv> | row <9 numbers> | scripts <dir> |
 //   variant <code> <base> <alias> <n> <mod> <value>... | rulecard <code> <env> <value> |
+//   rule <client> <code> | lpc <client> <lp> <lp cap> [<start hand>] (per-side start LP, as in a Journey duel) |
 //   seed <n> | port <n> | lp <n> | maxturns <n> | timeout <seconds a bot may think> | trace
+//
+// A "STATS" line before RESULT gives, per client: battle/effect damage taken, LP recovered, attacks declared,
+// Flip monsters Normal Summoned face-up / Set, and on which turn each client's LP first dropped below half.
 //
 // Output lines (stdout): "ERR <lua error>", "RETRY ...", "RESULT winner=<client 0|1|-1> ..." (last line).
 #include <algorithm>
@@ -666,10 +670,64 @@ void after_parsing(const Packet& pk) {
 	}
 }
 
+// ------------------------------------------------------------------ statistics (per seat; printed per client)
+struct Stats {
+	int bdmg = 0, edmg = 0, heal = 0, attacks = 0, flip_up = 0, flip_set = 0, half_turn = 0;
+} st[2];
+bool in_battle = false;
+int start_lp_seat[2] = { 8000, 8000 };
+
+void stats(const Packet& pk) {
+	Rd r{ pk.data.data() };
+	switch(pk.msg) {
+	case MSG_BATTLE:
+		in_battle = true;
+		break;
+	case MSG_DAMAGE_STEP_END:
+	case MSG_CHAINING:
+	case MSG_NEW_PHASE:
+		in_battle = false;
+		break;
+	case MSG_DAMAGE: {
+		uint8_t p = r.get<uint8_t>() & 1;
+		int v = static_cast<int>(r.get<uint32_t>());
+		(in_battle ? st[p].bdmg : st[p].edmg) += v;
+		if(!st[p].half_turn && lp[p] * 2 < start_lp_seat[p])
+			st[p].half_turn = turns;
+		break;
+	}
+	case MSG_RECOVER: {
+		uint8_t p = r.get<uint8_t>() & 1;
+		st[p].heal += static_cast<int>(r.get<uint32_t>());
+		break;
+	}
+	case MSG_ATTACK: {
+		auto l = read_loc(r);
+		st[l.con & 1].attacks++;
+		break;
+	}
+	case MSG_SUMMONING:
+	case MSG_SET: {
+		uint32_t code = r.get<uint32_t>();
+		auto l = read_loc(r);
+		if(!(l.loc & LOCATION_MZONE))
+			break;
+		auto it = cards.find(code);
+		if(it == cards.end() || !(it->second.type & TYPE_FLIP))
+			break;
+		(pk.msg == MSG_SET ? st[l.con & 1].flip_set : st[l.con & 1].flip_up)++;
+		break;
+	}
+	default:
+		break;
+	}
+}
+
 int analyze(const Packet& pk) {
 	before_parsing(pk);
 	const int rv = sending(pk);
 	after_parsing(pk);
+	stats(pk);
 	if(pk.msg >= MSG_SELECT_BATTLECMD && pk.msg <= MSG_SELECT_UNSELECT_CARD) {
 		last_prompt_msg = pk.msg;
 		last_prompt = pk.data;
@@ -681,6 +739,8 @@ int analyze(const Packet& pk) {
 std::mt19937_64 rng;
 uint32_t seed = 1;
 int port = 17911, start_lp = 8000;
+int lp_client[2] = { -1, -1 }, cap_client[2] = { 0, 0 }, hand_client[2] = { 5, 5 };
+std::vector<std::pair<int, uint32_t>> rule_cards; // client, code
 
 bool is_extra(uint32_t code) {
 	auto it = cards.find(code);
@@ -822,6 +882,25 @@ int run(const std::vector<std::string>& lines) {
 			in >> port;
 		else if(key == "lp")
 			in >> start_lp;
+		else if(key == "lpc") {
+			int c;
+			in >> c;
+			in >> lp_client[c & 1] >> cap_client[c & 1];
+			if(!(in >> hand_client[c & 1]))
+				hand_client[c & 1] = 5;
+		} else if(key == "rulecard") {
+			uint32_t code;
+			std::string env;
+			long v;
+			in >> code >> env >> v;
+			virtual_scripts["c" + std::to_string(code) + ".lua"] = "local s,id=GetID()\nDuel.LoadScript(\"journey_env.lua\")\nJourneyEnv.Rule(s,\"" +
+				env + "\"," + std::to_string(v) + ")\n";
+		} else if(key == "rule") {
+			int c;
+			uint32_t code;
+			in >> c >> code;
+			rule_cards.emplace_back(c & 1, code);
+		}
 		else if(key == "maxturns")
 			in >> max_turns;
 		else if(key == "timeout") {
@@ -884,8 +963,13 @@ int run(const std::vector<std::string>& lines) {
 	options.seed[2] = seed * 7919ull + 3;
 	options.seed[3] = 12345;
 	options.flags = DUEL_MODE_GOAT;
-	options.team1 = OCG_Player{ static_cast<uint32_t>(start_lp), 5, 1, 0 };
-	options.team2 = options.team1;
+	for(int seat = 0; seat < 2; ++seat) {
+		const int c = seat_client[seat];
+		start_lp_seat[seat] = lp_client[c] >= 0 ? lp_client[c] : start_lp;
+		lp[seat] = start_lp_seat[seat];
+	}
+	options.team1 = OCG_Player{ static_cast<uint32_t>(start_lp_seat[0]), static_cast<uint32_t>(hand_client[seat_client[0]]), 1, static_cast<uint32_t>(cap_client[seat_client[0]]) };
+	options.team2 = OCG_Player{ static_cast<uint32_t>(start_lp_seat[1]), static_cast<uint32_t>(hand_client[seat_client[1]]), 1, static_cast<uint32_t>(cap_client[seat_client[1]]) };
 	options.cardReader = read_card;
 	options.scriptReader = read_script;
 	options.logHandler = log_message;
@@ -912,12 +996,21 @@ int run(const std::vector<std::string>& lines) {
 			info.code = c.extra[i];
 			OCG_DuelNewCard(duel, &info);
 		}
+		for(auto& rc : rule_cards) {
+			if(rc.first != seat_client[seat])
+				continue;
+			OCG_NewCardInfo rule{};
+			rule.team = rule.con = static_cast<uint8_t>(seat);
+			rule.code = rc.second;
+			rule.pos = POS_FACEDOWN_DEFENSE;
+			OCG_DuelNewCard(duel, &rule);
+		}
 	}
 	for(int seat = 0; seat < 2; ++seat) {
 		std::vector<uint8_t> b;
 		b.push_back(static_cast<uint8_t>(seat));
-		put<uint32_t>(b, start_lp);
-		put<uint32_t>(b, start_lp);
+		put<uint32_t>(b, start_lp_seat[0]);
+		put<uint32_t>(b, start_lp_seat[1]);
 		put<uint16_t>(b, static_cast<uint16_t>(OCG_DuelQueryCount(duel, 0, LOCATION_DECK)));
 		put<uint16_t>(b, static_cast<uint16_t>(OCG_DuelQueryCount(duel, 0, LOCATION_EXTRA)));
 		put<uint16_t>(b, static_cast<uint16_t>(OCG_DuelQueryCount(duel, 1, LOCATION_DECK)));
@@ -1010,6 +1103,12 @@ int run(const std::vector<std::string>& lines) {
 	}
 	for(int i = 0; i < 2; ++i)
 		send_raw(clients[i], STOC_DUEL_END, nullptr, 0);
+	for(int c = 0; c < 2; ++c) {
+		const int seat = seat_client[0] == c ? 0 : 1;
+		const Stats& x = st[seat];
+		std::printf("STATS c%d bdmg=%d edmg=%d heal=%d attacks=%d flipup=%d flipset=%d half=%d\n", c, x.bdmg, x.edmg, x.heal, x.attacks,
+			x.flip_up, x.flip_set, x.half_turn);
+	}
 	std::printf("RESULT winner=%d reason=%s turns=%d lp0=%d lp1=%d first=%d retries=%d errors=%d\n", winner_client_final, end_reason.c_str(),
 		turns, lp[seat_client[0] == 0 ? 0 : 1], lp[seat_client[0] == 0 ? 1 : 0], first_client, retries, script_errors);
 	std::fflush(stdout);

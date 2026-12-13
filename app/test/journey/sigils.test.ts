@@ -2,7 +2,7 @@
 // unique sigils, Tempering / Legacy / Blessing / Smith, and the trial (Exodia) event.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData, SEEDS } from './helper.ts';
+import { loadData, SEEDS, draftedRun, plainRun } from './helper.ts';
 import * as R from '../../src/journey/run.ts';
 import * as E from '../../src/journey/env.ts';
 import { canTakeMod, modTier, ruleId } from '../../src/journey/cards.ts';
@@ -14,7 +14,7 @@ const d = loadData();
 const NOW = '2026-12-13T00:00:00.000Z';
 const win = (lp: number) => ({ winner: 'player' as const, player_lp: lp, turns: 5, damage_dealt: 3000, damage_taken: 1000 });
 const def = (id: string) => d.envDefs.get(id)!;
-const start = (seed: number): JourneyRun => ({ ...R.newRun(d, seed, NOW), screen: { type: 'map' } });
+const start = (seed: number): JourneyRun => ({ ...plainRun(seed, NOW), screen: { type: 'map' } });
 /** The first event node of the map, entered (with the run's other state as it is). */
 function atEventNode(run: JourneyRun, seed: number): JourneyRun {
   const node = run.map.flat().find((n) => n.kind === 'event' && n.floor >= 3);
@@ -31,7 +31,7 @@ test('field sigils: never offered to the player except by their event; enemies s
   assert.ok(E.giftPoolIds(d).every((id) => !field.has(id)));
   assert.ok([...field].every((id) => E.broadPoolIds(d).includes(id)));
   for (const seed of SEEDS) {
-    const run = R.newRun(d, seed, NOW);
+    const run = plainRun(seed, NOW);
     assert.ok(run.screen.type === 'start_env' && run.screen.slots.every((s) => !field.has(s.env.id)));
   }
 });

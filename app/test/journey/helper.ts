@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildJourneyData } from '../../src/journey/load.ts';
 import type { JourneyRawData } from '../../src/journey/load.ts';
-import type { JourneyData } from '../../src/journey/types.ts';
+import type { JourneyData, JourneyRun } from '../../src/journey/types.ts';
+import * as R from '../../src/journey/run.ts';
 
 const DATA = fileURLToPath(new URL('../../../data/', import.meta.url));
 const read = (name: string) => JSON.parse(readFileSync(DATA + name, 'utf8'));
@@ -18,6 +19,7 @@ export function loadData(): JourneyData {
     events: read('journey/events.json'),
     enemies: read('journey/enemies.json'),
     templates: read('journey/templates.json'),
+    packs: read('journey/packs.json'),
     bundles: read('journey/fusion_bundles.json'),
     tags: read('journey/card_tags.json'),
     env: read('journey/environments.json'),
@@ -36,3 +38,17 @@ export const ID = {
   asuraPriest: 2134346, // Spirit
   amplifier: 303660, // Equip Spell
 };
+
+/** A new run with its starting packs opened (always the first offer): it stands on the starting-buff screen. */
+export function draftedRun(seed: number, now?: string): JourneyRun {
+  const d = loadData();
+  let run = R.newRun(d, seed, now);
+  while (run.screen.type === 'start_pack') run = R.packNext(R.packOpen(run, d, 0), d);
+  return run;
+}
+
+/** draftedRun with the old fixed 25-card deck (no mods): for tests that count mods or look for given cards. */
+export function plainRun(seed: number, now?: string): JourneyRun {
+  const d = loadData();
+  return { ...draftedRun(seed, now), deck: [...d.starter.main, ...d.starter.extra].map((base) => ({ base, mods: [] })) };
+}

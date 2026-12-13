@@ -5,7 +5,7 @@ import type { Rng } from './rng.ts';
 import { canGetAnyMod, rollDebuff, rollNewMod } from './cards.ts';
 import { enemyEnv } from './env.ts';
 
-/** 2000 + 1000 × (floor − 1), ×1.5 Elite, ×2 Boss, capped at 32000. */
+/** base + per_floor × (floor − 1), × elite_mult / boss_mult, capped (data/journey/economy.json enemy_lp). */
 export function enemyLp(data: JourneyData, kind: FightKind, floor: number): number {
   const e = data.economy.enemy_lp;
   const mult = kind === 'elite' ? e.elite_mult : kind === 'boss' ? e.boss_mult : 1;
@@ -180,5 +180,6 @@ export function planEnemy(
       done++;
     }
   }
-  return { enemyId: enemy.id, kind, floor, lp: buffedLp(data, kind, floor, env), main, extra, env, ...(special ? { special: true } : {}) };
+  const lp = Math.round(buffedLp(data, kind, floor, env) * (enemy.lp_factor ?? 1));
+  return { enemyId: enemy.id, kind, floor, lp, main, extra, env, ...(special ? { special: true } : {}) };
 }

@@ -302,9 +302,9 @@ MODIFIERS_MORE = [
       "Khi lá này từ sân trở về tay: hồi {v} LP.",
       "When this card returns from the field to the hand: gain {v} LP.", [(500, "C"), (1000, "B")]),
     M("dusk", "monster", "end_phase_damage", "Hoàng Hôn", "Dusk",
-      "Mỗi End Phase của bạn, nếu lá này mặt ngửa: gây {v} sát thương cho đối thủ.",
-      "During each of your End Phases, if this card is face-up: inflict {v} damage to your opponent.",
-      [(200, "C"), (400, "B")]),
+      "Mỗi End Phase của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
+      "During each of your End Phases, if this card is face-up: your opponent takes damage equal to {v}% of their starting LP.",
+      [(3, "C"), (5, "B")]),
     M("testament", "monster", "on_material_draw", "Di Chúc", "Testament",
       "Khi lá này được dùng làm nguyên liệu Fusion hoặc Nghi thức: rút 1 lá.",
       "When this card is used as a Fusion or Ritual Material: draw 1 card.", [(1, "B")], ["exodia"]),
@@ -411,9 +411,9 @@ MODIFIERS_MORE = [
       "Khi lá này mặt ngửa trên sân: quái của đối thủ mất {v} ATK.",
       "While this card is face-up: monsters your opponent controls lose {v} ATK.", [(200, "B"), (400, "A")]),
     M("tithe", "continuous", "standby_damage", "Thu Thuế", "Tithe",
-      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: gây {v} sát thương cho đối thủ.",
-      "During each of your Standby Phases, if this card is face-up: inflict {v} damage to your opponent.",
-      [(200, "C"), (400, "B")]),
+      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
+      "During each of your Standby Phases, if this card is face-up: your opponent takes damage equal to {v}% of their starting LP.",
+      [(3, "C"), (5, "B")]),
     M("library", "continuous", "end_phase_draw_if_empty", "Thư Viện", "Library",
       "Mỗi End Phase của bạn, nếu lá này mặt ngửa và bạn không còn lá nào trên tay: rút 1 lá.",
       "During each of your End Phases, if this card is face-up and you have no cards in your hand: draw 1 card.",
@@ -835,7 +835,8 @@ BALANCE_VALUES = {
     "blessing": [200, 300],
     "scorch": [150, 250],
     "upkeep": [100, 200],
-    "tithe": {"values": [50, 75], "tiers": ["B", "A"]},  # flat ~+9/+11 regardless of value: retiered
+    # 2026-12-13: a share of the opponent's starting LP (was 50/75 LP), so it keeps up with later floors
+    "tithe": {"values": [3, 5], "tiers": ["B", "A"]},
     "host_heal": [100, 200],
     "host_burn": [100, 150],
     "hand_burn": [50, 100, 150],
@@ -1146,6 +1147,35 @@ def card_flags(c):
     }
 
 
+# Journey-only changes to an enemy's deck from bot_deck_specs.json (the Campaign keeps the original):
+# name -> new count (0 removes it). Attack locks make a duel drag on far past 20 turns (pace lab,
+# tools/journey_sim/pace.py, 2026-12-13), so Strings and Paradox keep one of each and get attackers instead.
+JOURNEY_DECK_EDITS = {
+    "strings": {"Messenger of Peace": 1, "Gravity Bind": 1, "Level Limit - Area B": 1, "Infinite Cards": 0,
+                "Worm Drake": 3, "Abyss Soldier": 3, "Tribe-Infecting Virus": 2, "Penguin Soldier": 3, "Mystical Space Typhoon": 1, "Fissure": 1},
+    "paradox": {"Gravity Bind": 1, "Labyrinth Wall": 2, "Giant Soldier of Stone": 2,
+                "Wall Shadow": 2, "Mystical Space Typhoon": 1, "Fissure": 1},
+}
+
+
+# LP multiplier of enemies whose deck stalls by design (pace lab: still the longest duels after the deck edits)
+JOURNEY_LP_FACTOR = {"strings": 0.8, "pegasus": 0.9}
+
+
+def edited_deck(sid, pairs):
+    edits = JOURNEY_DECK_EDITS.get(sid)
+    if not edits:
+        return pairs
+    out, seen = [], set()
+    for n, k in pairs:
+        seen.add(n)
+        k = edits.get(n, k)
+        if k:
+            out.append([n, k])
+    out += [[n, k] for n, k in edits.items() if n not in seen and k]
+    return out
+
+
 def build_enemy_decks(specs):
     normals = [c for c in catalog if c["type"] & TYPE_MONSTER and c["type"] & TYPE_NORMAL
                and not c["type"] & (TYPE_FUSION | TYPE_RITUAL | TYPE_TOKEN)]
@@ -1157,8 +1187,10 @@ def build_enemy_decks(specs):
             if not s:
                 missing.append(f"spec:{sid}")
                 continue
-            full = [(n, k) for n, k in s["deck_main"] if n in BY_NAME]
+            full = [(n, k) for n, k in edited_deck(sid, s["deck_main"]) if n in BY_NAME]
             ids_full = expand(full)
+            assert sid not in JOURNEY_DECK_EDITS or len(ids_full) == 40, f"{sid}: {len(ids_full)} cards"
+            missing.extend(f"deck-edit:{n}" for n in JOURNEY_DECK_EDITS.get(sid, {}) if n not in BY_NAME)
             attrs = {}
             races = {}
             for i in ids_full:
@@ -1212,6 +1244,7 @@ def build_enemy_decks(specs):
                 "ace_card": cid(s["ace_card"]) if s.get("ace_card") else None,
                 "decks": decks,
                 "extra": expand([(n, k) for n, k in extra_list if n in BY_NAME]),
+                **({"lp_factor": JOURNEY_LP_FACTOR[sid]} if sid in JOURNEY_LP_FACTOR else {}),
             })
     for sid, s in SPECIAL_ENEMIES.items():
         main = expand(s["main"])
@@ -1240,6 +1273,123 @@ def build_templates(specs, phantoms):
         out.append({"id": f"meta:{p['id']}", "source": "meta",
                     "main": expand([(n, k) for n, k in p["main"] if n in BY_NAME]),
                     "extra": expand([(n, k) for n, k in p.get("extra", []) if n in BY_NAME])})
+    return out
+
+
+# =====================================================================
+# 6b. Starting packs: the run starts by opening 5 packs (1 of 3 each time, 5 random cards each)
+# =====================================================================
+# A pack is a theme (monster Types) and the list of cards it can give: Level 1-4 Main Deck
+# monsters of those Types and Spells/Traps from the template decks built around them. Only cards
+# unlimited in Goat ("medium power": no Pot of Greed, Raigeki, ...). Types are cdb race bits.
+PACKS = [
+    ("dragon", "🐉", "Long tộc", "Dragons", [0x2000]),
+    ("warrior", "⚔️", "Chiến binh", "Warriors", [0x1]),
+    ("caster", "🔮", "Pháp sư", "Spellcasters", [0x2]),
+    ("fiend", "😈", "Ác ma", "Fiends", [0x8]),
+    ("machine", "⚙️", "Cỗ máy", "Machines", [0x20]),
+    ("beast", "🐺", "Dã thú", "Beasts", [0x4000, 0x8000]),
+    ("sea", "🌊", "Biển cả", "The Deep Sea", [0x40, 0x20000, 0x40000]),
+    ("swarm", "🐞", "Côn trùng & Cây cỏ", "Insects & Plants", [0x800, 0x400, 0x80000]),
+    ("fairy", "👼", "Thiên thần", "Fairies", [0x4]),
+    ("zombie", "💀", "Xác sống", "Zombies", [0x10]),
+    ("sky", "🦅", "Bầu trời", "The Sky", [0x200, 0x1000]),
+    ("earth", "🌋", "Đá & Lửa", "Rock & Fire", [0x100, 0x80, 0x10000]),
+]
+PACK_MONSTERS, PACK_SPELLS_TRAPS = 14, 8
+# Pack cards must be neutral: playable in any deck the 5 packs make, no strict conditions. Filtered by
+# rule in neutral_card() (names other cards, cannot be Normal Summoned, Spell/Trap tied to one Type) and
+# by name below.
+# Spells/Traps: need cards a pack cannot give, are locks that stall the duel, or are too situational
+PACK_ST_SKIP = {"Polymerization", "Fusion Gate", "Fusion Sage", "Ritual Weapon", "Contract with the Abyss",
+                "Exchange of the Spirit", "Last Turn", "Dark Magic Attack", "Thousand Knives", "Triangle Ecstasy Spark",
+                "Elegant Egotist", "The Flute of Summoning Dragon", "Toon World", "Shadow Spell",
+                "Metamorphosis", "Second Coin Toss", "Infinite Cards", "Card of Safe Return", "Jam Breeding Machine",
+                "Mask of Restrict", "Skill Drain", "Return from the Different Dimension", "Last Will", "Cold Wave",
+                "Ectoplasmer", "Messenger of Peace", "Mirror Wall", "DNA Surgery", "Soul Release",
+                "Blast Held by a Tribute", "Royal Decree", "Zero Gravity", "Gravity Bind", "Level Limit - Area B",
+                "Swords of Revealing Light", "Spell Canceller", "Rivalry of Warlords", "Gozen Match", "Ultimate Offering",
+                "Magical Hats", "Ojama Trio", "The Sanctuary in the Sky", "Salvage", "Terraforming", "Soul Exchange"}
+# Monsters: drawbacks that kill or lose the card, or effects that only work with a named card or Ritual
+PACK_MON_SKIP = {"Nuvia the Wicked", "Berserk Gorilla", "Shadowknight Archfiend", "Thunder Nyan Nyan", "Armor Exe",
+                 "Gaia Soul the Combustible Collective", "Jirai Gumo", "Parasite Paracide", "Gilasaurus",
+                 "Emissary of the Afterlife", "King of the Swamp", "Manju of the Ten Thousand Hands",
+                 "Senju of the Thousand Hands", "Sonic Bird", "Susa Soldier", "Castle of Dark Illusions", "Lekunga",
+                 "Lava Golem", "The Bistro Butcher", "The Immortal of Thunder", "Arsenal Bug", "Rescue Cat",
+                 "Heavy Mech Support Platform"}
+_RACE_WORDS = (r"dragon|warrior|spellcaster|fiend|machine|beast|beast-warrior|winged beast|insect|zombie|fairy|"
+               r"dinosaur|reptile|pyro|aqua|plant|thunder|rock|sea serpent|fish|psychic")
+_RACE_LOCK = re.compile(r"\b(" + _RACE_WORDS + r")(-type)? (monster|card)", re.I)
+
+
+def neutral_card(c):
+    """A card that works in any pack-built deck: names no other card, can be Normal Summoned, and (for a
+    Spell/Trap other than a Field Spell) is not tied to one monster Type."""
+    name, d = c["name_en"], c["desc_en"]
+    if name in PACK_ST_SKIP or name in PACK_MON_SKIP:
+        return False
+    for q in re.findall(r'"([^"]+)"', d):
+        if q != name and "Token" not in q and not (q == "Umi" and c["type"] & TYPE_FIELD):
+            return False
+    if c["type"] & TYPE_MONSTER:
+        return "cannot be normal summoned" not in d.lower()
+    if c["type"] & TYPE_FIELD:
+        return True
+    return not _RACE_LOCK.search(d)
+
+
+def build_packs(templates):
+    def plain_monster(c):
+        t = c["type"]
+        return (t & TYPE_MONSTER and not t & (TYPE_FUSION | TYPE_RITUAL | TYPE_TOKEN | TYPE_TRAPMONSTER | TYPE_TOON)
+                and 1 <= c["level"] <= 4 and c.get("limit_strict", 0) == 3 and c["id"] < 100000000
+                and neutral_card(c))
+
+    def plain_st(c):
+        t = c["type"]
+        return (t & (TYPE_SPELL | TYPE_TRAP) and not (t & TYPE_SPELL and t & TYPE_RITUAL)
+                and c.get("limit_strict", 0) == 3 and c["id"] < 100000000 and neutral_card(c))
+
+    used = {}  # card id -> number of template decks that play it
+    for tpl in templates:
+        for i in set(tpl["main"]):
+            used[i] = used.get(i, 0) + 1
+    out = []
+    for pid, icon, nv, ne, races in PACKS:
+        race_bits = 0
+        for r in races:
+            race_bits |= r
+        mons = [c for c in catalog if plain_monster(c) and c["race"] & race_bits]
+        # played in template decks first, then the strongest; one artwork per card
+        mons.sort(key=lambda c: (-used.get(c["id"], 0), -(c["atk"] or 0), c["id"]))
+        seen, pick = set(), []
+        for c in mons:
+            if c["rule_alias"] in seen:
+                continue
+            seen.add(c["rule_alias"])
+            pick.append(c["id"])
+            if len(pick) == PACK_MONSTERS:
+                break
+        # Spells/Traps of the templates whose monsters are mostly of these Types
+        st_score = {}
+        for tpl in templates:
+            ids = [BY_ID[i] for i in tpl["main"] if i in BY_ID]
+            monsters = [c for c in ids if c["type"] & TYPE_MONSTER]
+            if not monsters:
+                continue
+            share = sum(1 for c in monsters if c["race"] & race_bits) / len(monsters)
+            if share < 0.3:
+                continue
+            for c in ids:
+                if plain_st(c):
+                    st_score[c["id"]] = st_score.get(c["id"], 0) + share
+        sts = sorted(st_score, key=lambda i: (-st_score[i], i))
+        if len(sts) < PACK_SPELLS_TRAPS:  # top up with the Spells/Traps most played anywhere
+            extra = sorted((i for i in used if i in BY_ID and plain_st(BY_ID[i]) and i not in sts), key=lambda i: (-used[i], i))
+            sts += extra[: PACK_SPELLS_TRAPS - len(sts)]
+        cards = pick + sts[:PACK_SPELLS_TRAPS]
+        assert len(cards) >= 12, f"pack {pid}: only {len(cards)} cards"
+        out.append({"id": pid, "icon": icon, "name_vi": nv, "name_en": ne, "cards": cards})
     return out
 
 
@@ -1344,6 +1494,7 @@ def main():
         "modifiers.json": {"rules": MOD_RULES, "modifiers": MODIFIERS},
         "enemies.json": {"pools": ENEMY_POOLS, "special": ENEMY_SPECIAL, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "enemies": build_enemy_decks(specs)},
         "templates.json": build_templates(specs, phantoms),
+        "packs.json": build_packs(build_templates(specs, phantoms)),
         "fusion_bundles.json": {"fusion": fusions, "ritual": rituals},
         "card_tags.json": build_card_tags(),
     }

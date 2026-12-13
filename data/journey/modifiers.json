@@ -682,15 +682,15 @@
    "impl": "end_phase_damage",
    "name_vi": "Hoàng Hôn",
    "name_en": "Dusk",
-   "text_vi": "Mỗi End Phase của bạn, nếu lá này mặt ngửa: gây {v} sát thương cho đối thủ.",
-   "text_en": "During each of your End Phases, if this card is face-up: inflict {v} damage to your opponent.",
+   "text_vi": "Mỗi End Phase của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
+   "text_en": "During each of your End Phases, if this card is face-up: your opponent takes damage equal to {v}% of their starting LP.",
    "levels": [
     {
-     "v": 200,
+     "v": 3,
      "tier": "C"
     },
     {
-     "v": 400,
+     "v": 5,
      "tier": "B"
     }
    ],
@@ -1273,15 +1273,15 @@
    "impl": "standby_damage",
    "name_vi": "Thu Thuế",
    "name_en": "Tithe",
-   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: gây {v} sát thương cho đối thủ.",
-   "text_en": "During each of your Standby Phases, if this card is face-up: inflict {v} damage to your opponent.",
+   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
+   "text_en": "During each of your Standby Phases, if this card is face-up: your opponent takes damage equal to {v}% of their starting LP.",
    "levels": [
     {
-     "v": 50,
+     "v": 3,
      "tier": "B"
     },
     {
-     "v": 75,
+     "v": 5,
      "tier": "A"
     }
    ],

@@ -1,7 +1,7 @@
 // Special enemies: rare map nodes, enemy-only cores (C01..C06), a legendary buff as the reward.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData, SEEDS } from './helper.ts';
+import { loadData, SEEDS, draftedRun, plainRun } from './helper.ts';
 import * as R from '../../src/journey/run.ts';
 import * as E from '../../src/journey/env.ts';
 import { enemyLp } from '../../src/journey/enemies.ts';
@@ -10,7 +10,7 @@ import type { JourneyRun, MapNode } from '../../src/journey/types.ts';
 const d = loadData();
 const NOW = '2026-12-12T00:00:00.000Z';
 const spec = d.enemies.special!;
-const start = (seed: number): JourneyRun => ({ ...R.newRun(d, seed, NOW), screen: { type: 'map' } });
+const start = (seed: number): JourneyRun => ({ ...plainRun(seed, NOW), screen: { type: 'map' } });
 const win = (lp: number) => ({ winner: 'player' as const, player_lp: lp });
 const specials = (run: JourneyRun) => run.map.flat().filter((n) => n.special);
 
@@ -51,7 +51,7 @@ test('cores are never rolled for the player', () => {
   assert.equal(cores.size, 6);
   for (const id of [...E.poolIds(d), ...E.broadPoolIds(d), ...E.harmIds(d)]) assert.ok(!cores.has(id), id);
   for (const seed of SEEDS.slice(0, 50)) {
-    const run = R.newRun(d, seed, NOW);
+    const run = plainRun(seed, NOW);
     assert.ok(run.screen.type === 'start_env' && run.screen.slots.every((s) => !cores.has(s.env.id)));
   }
 });
@@ -60,7 +60,7 @@ test('special nodes: rare, fight nodes only, from floor 6, at most 2 per map, en
   let total = 0;
   let maps = 0;
   for (const seed of SEEDS) {
-    const run = R.newRun(d, seed, NOW);
+    const run = plainRun(seed, NOW);
     const sp = specials(run);
     total += sp.length;
     if (sp.length) maps++;

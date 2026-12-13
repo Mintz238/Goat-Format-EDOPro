@@ -1064,12 +1064,22 @@ namespace WindBot.Game.AI.Decks
         {
             if (Difficulty <= 1 && !Card.IsCode(GoatCardId.ManEaterBug)) return false;
             if (SetPreferredMonsters.Contains(Card.Id)) return true;
+            // every other Flip monster (its FLIP effect, or a Journey "when flipped" mod) is Set too, so it can happen
+            if (IsSetFlip(Card)) return true;
             return Card.Defense >= 1800 && Card.Attack < 1300;
+        }
+
+        /// <summary>A Flip monster that needs no Tribute: worth Setting rather than Normal Summoning face-up.</summary>
+        private static bool IsSetFlip(ClientCard card)
+        {
+            return card != null && card.HasType(CardType.Flip) && card.Level <= 4;
         }
 
         private bool GenericGoatSummon()
         {
             if (SetPreferredMonsters.Contains(Card.Id) && Difficulty >= 2)
+                return false;
+            if (IsSetFlip(Card) && Difficulty >= 2)
                 return false;
             if (Card.Level <= 4)
                 return true;

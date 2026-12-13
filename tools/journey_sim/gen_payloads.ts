@@ -14,7 +14,9 @@ const runtime = process.argv[3] === 'runtime';
 const out = [];
 for (let n = 0; n < count; n++) {
   const rng = makeRng(1000 + n);
-  let run = { ...R.newRun(d, 5000 + n), screen: { type: 'map' } } as ReturnType<typeof R.newRun>;
+  let run = R.newRun(d, 5000 + n);
+  while (run.screen.type === 'start_pack') run = R.packNext(R.packOpen(run, d, rng.int(0, run.screen.offers.length - 1)), d);
+  run = { ...run, screen: { type: 'map' } };
   // 14 modded cards of every tier, then 6 sigils of each kind
   for (let i = 0; i < 14; i++) {
     const [o] = modOffers(d, run.deck, 1, { C: 25, B: 30, A: 30, S: 15 }, rng);

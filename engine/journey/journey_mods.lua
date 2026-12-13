@@ -13,6 +13,11 @@ if Journey then return end
 Journey={}
 local J=Journey
 
+--LP of each player when the duel began: burn "over time" deals a share of it, so it keeps up with
+--the enemy LP of later floors. The scripts load while the cards are created, before any LP moves.
+JOURNEY_START_LP=JOURNEY_START_LP or {[0]=Duel.GetLP(0),[1]=Duel.GetLP(1)}
+local function start_share(p,pct) return math.floor(JOURNEY_START_LP[p]*pct/100) end
+
 --Applied through run.cdb; nothing to do here.
 J.STAT={power=true,armor=true,lighten=true,veteran=true,weak=true,frail=true,heavy=true}
 
@@ -371,7 +376,7 @@ J.CARD.farewell=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_TO_HAND},CATEGORY_DRAW,function(e,tp) draw(tp,1) end,from_field)
 end
 J.CARD.dusk=function(c,v,acts,desc)
-	my_phase(c,desc,PHASE_END,LOCATION_MZONE,CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end)
+	my_phase(c,desc,PHASE_END,LOCATION_MZONE,CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,start_share(1-tp,v),REASON_EFFECT) end)
 end
 J.CARD.testament=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_BE_MATERIAL},CATEGORY_DRAW,function(e,tp) draw(tp,1) end,
@@ -563,7 +568,7 @@ J.CARD.homeland=function(c,v)
 	aura(c,ST_RANGE,EFFECT_UPDATE_DEFENSE,v,true,false)
 end
 J.CARD.tithe=function(c,v,acts,desc)
-	my_phase(c,desc,PHASE_STANDBY,ST_RANGE,CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end)
+	my_phase(c,desc,PHASE_STANDBY,ST_RANGE,CATEGORY_DAMAGE,function(e,tp) Duel.Damage(1-tp,start_share(1-tp,v),REASON_EFFECT) end)
 end
 J.CARD.library=function(c,v,acts,desc)
 	my_phase(c,desc,PHASE_END,ST_RANGE,CATEGORY_DRAW,function(e,tp) draw(tp,1) end,

@@ -2,7 +2,7 @@
 // Golden Armor B57, and the Golden Card / Robber mods. All player-only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData, SEEDS } from './helper.ts';
+import { loadData, SEEDS, draftedRun, plainRun } from './helper.ts';
 import * as R from '../../src/journey/run.ts';
 import * as E from '../../src/journey/env.ts';
 import { duelModValue, modsForCard } from '../../src/journey/cards.ts';
@@ -19,7 +19,7 @@ const OPTS = { slot: 0, language: 'vi' as const, playerName: 'P' };
 
 /** A run standing on the duel screen of its first fight, with these buffs and this much gold. */
 function inDuel(seed: number, env: EnvInst[], gold: number, lp?: number): JourneyRun {
-  const run = { ...R.newRun(d, seed, NOW), screen: { type: 'map' } } as JourneyRun;
+  const run = { ...plainRun(seed, NOW), screen: { type: 'map' } } as JourneyRun;
   const node = run.map[0].find((n) => n.kind === 'fight')!;
   const duel = R.enterNode(run, d, node.id);
   assert.equal(duel.screen.type, 'duel');

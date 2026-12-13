@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadData, SEEDS, ID } from './helper.ts';
+import { loadData, SEEDS, ID, draftedRun, plainRun } from './helper.ts';
 import * as R from '../../src/journey/run.ts';
 import * as E from '../../src/journey/env.ts';
 import { makeRng } from '../../src/journey/rng.ts';
@@ -12,7 +12,7 @@ import type { JourneyRun, MapNode, RunScreen } from '../../src/journey/types.ts'
 
 const d = loadData();
 const NOW = '2026-12-11T00:00:00.000Z';
-const start = (seed: number): JourneyRun => ({ ...R.newRun(d, seed, NOW), screen: { type: 'map' } });
+const start = (seed: number): JourneyRun => ({ ...plainRun(seed, NOW), screen: { type: 'map' } });
 const win = (lp: number) => ({ winner: 'player' as const, player_lp: lp });
 const inst = (id: string, tier: number) => ({ id, tier });
 const shop = (extra: Partial<Extract<RunScreen, { type: 'shop' }>> = {}): RunScreen => ({
@@ -43,8 +43,8 @@ test('duplicates: numbers add, percentages multiply, card counts are capped', ()
 });
 
 test('texts are worded for the owner of the buff', () => {
-  assert.equal(E.instText(d, inst('B02', 0), 'player', 'vi').text, 'Cuối lượt của bạn: địch mất 100 LP.');
-  assert.equal(E.instText(d, inst('B02', 0), 'enemy', 'vi').text, 'Cuối lượt của địch: bạn mất 100 LP.');
+  assert.equal(E.instText(d, inst('B02', 0), 'player', 'vi').text, 'Cuối lượt của bạn: địch mất 4% LP lúc vào trận.');
+  assert.equal(E.instText(d, inst('B02', 0), 'enemy', 'vi').text, 'Cuối lượt của địch: bạn mất 4% LP lúc vào trận.');
   assert.equal(E.instText(d, inst('B05', 3), 'enemy', 'en').text, "The enemy's monsters gain 500 ATK.");
   assert.equal(E.instText(d, inst('B13', 3), 'player', 'vi').text, 'Mỗi lượt bạn được Triệu hồi Thường thêm 1 lần.');
   assert.equal(E.instText(d, inst('B51', 2), 'player', 'vi').text, 'Lá đầu tiên bạn rút mỗi lượt nhận 1 modify ngẫu nhiên (tối đa hạng A) trong trận này.');
@@ -112,7 +112,7 @@ test('entering a fight uses the enemy of the map, and damage reduction lowers it
   run = R.enterNode(run, d, run.map[0][0].id);
   assert.ok(run.screen.type === 'duel');
   assert.equal(run.screen.enemy.enemyId, foe.enemyId);
-  assert.equal(run.screen.enemy.lp, Math.round(enemyLp(d, 'fight', 1) * 0.9));
+  assert.equal(run.screen.enemy.lp, Math.round(enemyLp(d, 'fight', 1) * 0.8));
   assert.equal(buffedLp(d, 'fight', 1, [inst('B05', 0)]), enemyLp(d, 'fight', 1));
 });
 
@@ -134,7 +134,7 @@ test('duel payload: rule cards for both sides with their own codes, hand changes
 });
 
 test('start: three different buffs, each can be rolled again once', () => {
-  const run = R.newRun(d, 5, NOW);
+  const run = plainRun(5, NOW);
   assert.ok(run.screen.type === 'start_env');
   assert.equal(new Set(run.screen.slots.map((s) => s.env.id)).size, 3);
   const re = R.startReroll(run, d, 1);

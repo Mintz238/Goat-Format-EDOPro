@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData, SEEDS, ID } from './helper.ts';
+import { loadData, SEEDS, ID, draftedRun, plainRun } from './helper.ts';
 import * as R from '../../src/journey/run.ts';
 import { buffedLp } from '../../src/journey/enemies.ts';
 import { cardOf, isExtraDeck, modOffers, variantKey } from '../../src/journey/cards.ts';
@@ -12,13 +12,38 @@ const NOW = '2026-12-11T00:00:00.000Z';
 const win = (lp: number) => ({ winner: 'player' as const, player_lp: lp, turns: 5, damage_dealt: 3000, damage_taken: 1000 });
 
 /** A run past the starting buff choice, without taking a buff. */
-const start = (seed: number): JourneyRun => ({ ...R.newRun(d, seed, NOW), screen: { type: 'map' } });
+const start = (seed: number): JourneyRun => ({ ...plainRun(seed, NOW), screen: { type: 'map' } });
 
-test('a new run: starter deck, 4000 LP and max LP, starting gold, choosing a buff first', () => {
-  assert.equal(R.loadRun({ ...R.newRun(d, 1, NOW), version: 1 } as unknown as JourneyRun), null, 'old saved runs are dropped');
-  const run = R.newRun(d, 1, NOW);
-  assert.equal(run.deck.length, 25);
-  assert.ok(run.deck.every((c) => c.mods.length === 0));
+test('a new run: empty deck, 5 starting packs of 5 cards (the last one modded), then the starting buff', () => {
+  assert.equal(R.loadRun({ ...draftedRun(1, NOW), version: 1 } as unknown as JourneyRun), null, 'old saved runs are dropped');
+  const spec = d.economy.start_packs;
+  for (const seed of SEEDS.slice(0, 40)) {
+    let r = R.newRun(d, seed, NOW);
+    assert.equal(r.deck.length, 0);
+    assert.deepEqual(R.availableNodes(r), []);
+    for (let round = 1; round <= spec.rounds; round++) {
+      const s = r.screen;
+      assert.ok(s.type === 'start_pack' && s.round === round && s.opened === null);
+      assert.equal(new Set(s.offers).size, spec.choices, 'different packs');
+      assert.throws(() => R.packNext(r, d), 'a pack must be opened first');
+      const pick = round % spec.choices;
+      const pack = d.packs.find((p) => p.id === s.offers[pick])!;
+      const before = r.deck.length;
+      r = R.packOpen(r, d, pick);
+      assert.throws(() => R.packOpen(r, d, 0), 'one pack per round');
+      const opened = (r.screen as { opened: { base: number; mods: unknown[] }[] }).opened;
+      assert.equal(opened.length, spec.cards);
+      assert.equal(new Set(opened.map((c) => c.base)).size, spec.cards, 'different cards');
+      assert.ok(opened.every((c) => pack.cards.includes(c.base)), 'cards of that pack');
+      assert.ok(opened.every((c) => (round === spec.mod_round ? c.mods.length === 1 : c.mods.length === 0)), `mods in round ${round}`);
+      assert.equal(r.deck.length, before + spec.cards);
+      r = R.packNext(r, d);
+    }
+    assert.equal(r.screen.type, 'start_env');
+    assert.equal(r.deck.length, spec.rounds * spec.cards);
+    assert.equal(r.stats.cardsAdded, 0);
+  }
+  const run = plainRun(1, NOW);
   assert.equal(run.lp, 4000);
   assert.equal(run.maxLp, 4000);
   assert.equal(run.gold, d.economy.gold.start);
@@ -439,7 +464,7 @@ test('enemies and random gifts never roll the narrow (attribute or type) sigils'
     assert.ok(!narrow.includes(run.env[0].id));
   }
   for (const seed of SEEDS) {
-    for (const row of R.newRun(d, seed, NOW).map) for (const n of row) for (const e of n.foe?.env ?? []) assert.ok(!narrow.includes(e.id), `${seed} ${n.id}`);
+    for (const row of plainRun(seed, NOW).map) for (const n of row) for (const e of n.foe?.env ?? []) assert.ok(!narrow.includes(e.id), `${seed} ${n.id}`);
   }
 });
 
@@ -455,7 +480,7 @@ test('records are counted once per run; giving up a run is a loss', () => {
   prof = R.commitRun(prof, null, NOW);
   assert.equal(prof.run, null);
   assert.equal(prof.records.runs, 1);
-  prof = R.commitRun(prof, R.newRun(d, 14, NOW), NOW);
+  prof = R.commitRun(prof, plainRun(14, NOW), NOW);
   prof = R.commitRun(prof, null, NOW);
   assert.deepEqual([prof.records.runs, prof.records.losses], [2, 2]);
 });
@@ -479,7 +504,7 @@ test('a finished run is kept in the history with who ended it, and feeds the pro
   assert.equal(rec.totals?.nodes[node.kind], 1);
   assert.equal(rec.streak, 0);
   // giving up and abandoning are told apart
-  prof = R.commitRun(prof, R.newRun(d, 14, NOW), NOW);
+  prof = R.commitRun(prof, plainRun(14, NOW), NOW);
   prof = R.commitRun(prof, null, NOW);
   assert.equal(prof.records.history![0].end, 'gaveup');
   const third = start(15);
@@ -514,7 +539,7 @@ function eventCards(run: JourneyRun, pick: { action: string; count: number }): n
 
 /** Plays a whole run with a simple policy, winning every duel. */
 function playThrough(seed: number): { run: JourneyRun; duels: number; maxLpLost: number } {
-  let run = R.newRun(d, seed, NOW);
+  let run = plainRun(seed, NOW);
   let duels = 0;
   let maxLpLost = 0;
   for (let guard = 0; guard < 200 && run.screen.type !== 'over'; guard++) {

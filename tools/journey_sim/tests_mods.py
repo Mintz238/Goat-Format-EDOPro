@@ -117,6 +117,7 @@ case("ritual_burst", 800, RELINQUISHED, "T.use(%d)\n" % ILLUSION + e("burn", LP1
 case("ritual_ruin", 1, RELINQUISHED, "T.use(%d)\n" % ILLUSION + e("destroyed", N(1, "MZONE"), 0), RITUAL + [field(1, GEMINI)], where=HAND)
 case("spirit_flame", 500, ASURA, "T.summon(V[1])\nT.pass()\n" + e("returned", "T.n(0,LOCATION_HAND,V[1])", 1) + e("burn", LP1, 7500), where=HAND)
 case("bleeder", 200, OX, e("bled at standby", LP0, 7800), where=MZONE)
+case("dusk", 5, OX, "T.pass()\n" + e("dusk: 5% of the foe starting LP", LP1, 3800), where=MZONE, lp=(8000, 4000))
 
 # ---------------- Spells/Traps (after Dian Keto: +1000 LP)
 USE = "T.use(V[1])\n"
@@ -168,6 +169,7 @@ stay("grave_tax", 200, "T.run(function() Duel.Destroy(T.mon(1,%d),REASON_EFFECT)
 stay("mana_well", 300, "T.use(%d)\n" % DIAN + e("healed more", LP0, 9300), [hand(0, DIAN)])
 stay("veiled", 1, e("not a target", "T.find(1,LOCATION_SZONE,V[1]):IsCanBeEffectTarget()", "false"), owner=1)
 stay("parting_gift", 1, SAVE + "T.run(function() Duel.Destroy(T.find(0,LOCATION_SZONE,V[1]),REASON_EFFECT) end)\n" + e("drew", DELTA, 1))
+stay("tithe", 5, e("taxed: 5% of the foe starting LP", LP1, 3800), lp=(8000, 4000))
 stay("rust", 200, e("rusted", "T.atk(0,%d)" % OX, 1500), [field(0, OX)])
 case("wasteland", 200, MOUNTAIN, USE + e("atk", "T.atk(1,%d)" % GEMINI, 1700) + e("def", "T.def(1,%d)" % GEMINI, 700),
      [field(1, GEMINI)], where=HAND)
