@@ -371,132 +371,118 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
         </div>
       </div>
 
-      {/* Booster Pack Inspector Modal (Tier Drop Rates + Master Duel Detail + Full Card Grid) */}
+      {/* Booster Pack Inspector Modal (Full-Height Card Detail + Tier Drop Rates + Pack Card Grid) */}
       {inspectPack && inspectDropSummary && (
         <div className="modal-backdrop" onClick={() => setInspectPack(null)}>
           <div
             className="stone-panel gold-frame"
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: '95%',
-              height: '92%',
-              padding: 10,
-              display: 'flex',
-              flexDirection: 'column',
+              width: '96%',
+              height: '96%',
+              padding: 8,
+              display: 'grid',
+              gridTemplateColumns: 'clamp(225px, 28%, 265px) minmax(0, 1fr)',
+              gridTemplateRows: 'minmax(0, 1fr)',
               gap: 8,
               overflow: 'hidden',
             }}
           >
-            {/* Modal Top Header: name on one line, buy buttons and close on the right */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div
-                  className="gold-title"
-                  style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                  title={`[${inspectPack.code}] ${inspectPack.name_en} — ${inspectPack.name_vi}`}
-                >
-                  [{inspectPack.code}] {lang === 'vi' ? inspectPack.name_vi : inspectPack.name_en}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                <button
-                  className="btn-gold"
-                  style={{ fontSize: 11, padding: '5px 10px' }}
-                  disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price}
-                  onClick={() => handleBuy(inspectPack, 1)}
-                >
-                  {t.buyOne} ({inspectPack.price} DP)
-                </button>
-                <button
-                  className="btn-stone"
-                  style={{ fontSize: 11, padding: '5px 9px' }}
-                  disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price * 5}
-                  onClick={() => handleBuy(inspectPack, 5)}
-                >
-                  x5 ({inspectPack.price * 5})
-                </button>
-                <button
-                  className="btn-stone"
-                  style={{ fontSize: 11, padding: '5px 9px', borderColor: 'var(--gold-mid)', color: 'var(--gold-bright)' }}
-                  disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price * 20}
-                  onClick={() => handleBuy(inspectPack, 20)}
-                >
-                  x20 ({inspectPack.price * 20})
-                </button>
-                <button className="btn-danger" style={{ fontSize: 11, padding: '5px 9px' }} onClick={() => setInspectPack(null)}>
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            {/* Tier Filter & Drop Rate Bar */}
-            <div style={{ display: 'flex', gap: 5, flexWrap: 'nowrap', overflowX: 'auto', flexShrink: 0, paddingBottom: 1 }}>
-              <button
-                className={tierFilter === 'ALL' ? 'btn-gold' : 'btn-stone'}
-                style={{ fontSize: 10.5, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-                onClick={() => setTierFilter('ALL')}
-              >
-                {t.allTiers} ({inspectPack.card_count})
-              </button>
-              {RARITY_DESC.map((tier) => {
-                const cnt = inspectDropSummary.tierCounts[tier];
-                if (cnt === 0) return null;
-                const chance = inspectDropSummary.tierSlotPct[tier];
-                const meta = RARITY_META[tier];
-                const active = tierFilter === tier;
-                return (
-                  <button
-                    key={tier}
-                    onClick={() => setTierFilter(active ? 'ALL' : tier)}
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: 800,
-                      padding: '3px 8px',
-                      borderRadius: 4,
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0,
-                      color: active ? '#110d07' : meta.color,
-                      background: active ? meta.color : meta.bg,
-                      border: `1px solid ${meta.border}`,
-                    }}
-                  >
-                    {tier}: {fmtPct(chance)} ({cnt})
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* 2-Column Body: Left Master Duel CardDetailPanel + Right Pack Card Grid */}
-            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '215px 1fr', gap: 8, overflow: 'hidden', minHeight: 0 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minHeight: 0 }}>
-              <div style={{ flex: 1, minHeight: 0, display: 'grid' }}>
+            {/* Left Column: Full-Height CardDetailPanel (never crowded or overlapped by drop-rate info) */}
+            <div style={{ height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
               <CardDetailPanel
                 card={selectedCard?.card || null}
                 rarityOverride={selectedCard?.rarity}
                 language={lang}
                 allowForbidden={allowForbidden}
-                compactVertical
               />
-              </div>
-              <div style={{ flexShrink: 0, fontSize: 9.5, lineHeight: 1.35, color: 'var(--text-muted)', background: 'rgba(12, 9, 7, 0.92)', border: '1px solid #4d3b1f', borderRadius: 5, padding: '4px 7px' }}>
-                {selectedCard && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: 10.5, color: '#dcd0b8' }}>
-                    <span>
-                      {t.dropRatePerDraw}: <strong style={{ color: '#ffe07d' }}>{fmtPct(inspectDropSummary.perCardSlotPct[selectedCard.card.id] || 0)}</strong>
-                    </span>
-                    <span>
-                      {t.dropRatePerPack}: <strong style={{ color: '#8ef5aa' }}>{fmtPct(inspectDropSummary.perCardPackChance[selectedCard.card.id] || 0)}</strong>
-                    </span>
+            </div>
+
+            {/* Right Column: Header + Tier Filter Bar + Card Grid + Drop Rate & Pity Footer */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+              {/* Modal Top Header: name on one line, buy buttons and close on the right */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexShrink: 0, minWidth: 0 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div
+                    className="gold-title"
+                    style={{ fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                    title={`[${inspectPack.code}] ${inspectPack.name_en} — ${inspectPack.name_vi}`}
+                  >
+                    [{inspectPack.code}] {lang === 'vi' ? inspectPack.name_vi : inspectPack.name_en}
                   </div>
-                )}
-                <div>Alt-Art: <strong style={{ color: '#e6b8ff' }}>{Math.round(inspectPack.alt_art_chance * 100)}%</strong></div>
-                <div style={{ color: '#ffe08a' }}>★ {t.packPityRule}</div>
-              </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+                  <button
+                    className="btn-gold"
+                    style={{ fontSize: 10.5, padding: '4px 8px', whiteSpace: 'nowrap' }}
+                    disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price}
+                    onClick={() => handleBuy(inspectPack, 1)}
+                  >
+                    {t.buyOne} ({inspectPack.price} DP)
+                  </button>
+                  <button
+                    className="btn-stone"
+                    style={{ fontSize: 10.5, padding: '4px 8px', whiteSpace: 'nowrap' }}
+                    disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price * 5}
+                    onClick={() => handleBuy(inspectPack, 5)}
+                  >
+                    x5 ({inspectPack.price * 5})
+                  </button>
+                  <button
+                    className="btn-stone"
+                    style={{ fontSize: 10.5, padding: '4px 8px', borderColor: 'var(--gold-mid)', color: 'var(--gold-bright)', whiteSpace: 'nowrap' }}
+                    disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price * 20}
+                    onClick={() => handleBuy(inspectPack, 20)}
+                  >
+                    x20 ({inspectPack.price * 20})
+                  </button>
+                  <button className="btn-danger" style={{ fontSize: 10.5, padding: '4px 8px' }} onClick={() => setInspectPack(null)}>
+                    ✕
+                  </button>
+                </div>
               </div>
 
-              <div className="stone-panel scroll-pane" style={{ padding: 8 }}>
+              {/* Tier Filter & Drop Rate Bar */}
+              <div style={{ display: 'flex', gap: 5, flexWrap: 'nowrap', overflowX: 'auto', flexShrink: 0, paddingBottom: 1 }}>
+                <button
+                  className={tierFilter === 'ALL' ? 'btn-gold' : 'btn-stone'}
+                  style={{ fontSize: 10.5, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}
+                  onClick={() => setTierFilter('ALL')}
+                >
+                  {t.allTiers} ({inspectPack.card_count})
+                </button>
+                {RARITY_DESC.map((tier) => {
+                  const cnt = inspectDropSummary.tierCounts[tier];
+                  if (cnt === 0) return null;
+                  const chance = inspectDropSummary.tierSlotPct[tier];
+                  const meta = RARITY_META[tier];
+                  const active = tierFilter === tier;
+                  return (
+                    <button
+                      key={tier}
+                      onClick={() => setTierFilter(active ? 'ALL' : tier)}
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 800,
+                        padding: '3px 8px',
+                        borderRadius: 4,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        color: active ? '#110d07' : meta.color,
+                        background: active ? meta.color : meta.bg,
+                        border: `1px solid ${meta.border}`,
+                      }}
+                    >
+                      {tier}: {fmtPct(chance)} ({cnt})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Pack Card Grid */}
+              <div className="stone-panel scroll-pane" style={{ flex: 1, minHeight: 0, padding: 8 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(58px, 1fr))', gap: 6 }}>
                   {inspectedCards.map(({ card, rarity }, cIdx) => {
                     const owned = getOwnedCountForCard(card, profile.inventory);
@@ -530,6 +516,42 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Compact Drop Rate & Pity Rule Footer */}
+              <div
+                style={{
+                  flexShrink: 0,
+                  fontSize: 9.5,
+                  lineHeight: 1.35,
+                  color: 'var(--text-muted)',
+                  background: 'rgba(12, 9, 7, 0.92)',
+                  border: '1px solid #4d3b1f',
+                  borderRadius: 5,
+                  padding: '4px 8px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 2,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2px 12px', fontSize: 10, color: '#dcd0b8' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>
+                    {selectedCard && (
+                      <>
+                        <span>
+                          {t.dropRatePerDraw}: <strong style={{ color: '#ffe07d' }}>{fmtPct(inspectDropSummary.perCardSlotPct[selectedCard.card.id] || 0)}</strong>
+                        </span>
+                        <span>
+                          {t.dropRatePerPack}: <strong style={{ color: '#8ef5aa' }}>{fmtPct(inspectDropSummary.perCardPackChance[selectedCard.card.id] || 0)}</strong>
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <span>
+                    Alt-Art: <strong style={{ color: '#e6b8ff' }}>{Math.round(inspectPack.alt_art_chance * 100)}%</strong>
+                  </span>
+                </div>
+                <div style={{ color: '#ffe08a', fontSize: 9.5 }}>★ {t.packPityRule}</div>
               </div>
             </div>
           </div>
