@@ -1314,11 +1314,12 @@ def build_templates(specs, phantoms):
 
 
 # =====================================================================
-# 6b. Starting packs: the run starts by opening 5 packs (1 of 3 each time, 5 random cards each)
+# 6b. Starting packs: the run starts by opening 6 packs (1 of 5 each time, 5 random cards each)
 # =====================================================================
-# A pack is a theme (monster Types) and the list of cards it can give: Level 1-4 Main Deck
-# monsters of those Types and Spells/Traps from the template decks built around them. Only cards
-# unlimited in Goat ("medium power": no Pot of Greed, Raigeki, ...). Types are cdb race bits.
+# Tribe packs are a theme (monster Types) and the list of cards it can give: Main Deck monsters of
+# those Types (mostly Level 1-4, a few Level 5-6 and 7+ for Tribute Summons) and Spells/Traps from the
+# template decks built around them. Only cards unlimited in Goat ("medium power": no Pot of Greed,
+# Raigeki, ...). Types are cdb race bits.
 PACKS = [
     ("dragon", "🐉", "Long tộc", "Dragons", [0x2000]),
     ("warrior", "⚔️", "Chiến binh", "Warriors", [0x1]),
@@ -1333,10 +1334,17 @@ PACKS = [
     ("sky", "🦅", "Bầu trời", "The Sky", [0x200, 0x1000]),
     ("earth", "🌋", "Đá & Lửa", "Rock & Fire", [0x100, 0x80, 0x10000]),
 ]
-PACK_MONSTERS, PACK_SPELLS_TRAPS = 14, 8
-# The tribe sigil of each pack (data/journey/environments.json): a free one for opening enough of this pack.
+# monsters of a tribe pack by Level: (lowest, highest, how many)
+PACK_LEVELS = [(1, 3, 6), (4, 4, 6), (5, 6, 4), (7, 12, 2)]
+PACK_SPELLS_TRAPS = 8
+# How many strong Level 6+ monsters of the tribe a "boss card" gift picks from
+PACK_BOSSES = 3
+# The tribe sigil of each pack (data/journey/environments.json, +ATK/DEF) and its mechanic sigil, which
+# only pack combos give (see start_packs.combo in economy.json).
 PACK_SIGIL = {"dragon": "B42", "warrior": "B40", "caster": "B41", "fiend": "B43", "machine": "B44", "beast": "B45",
               "sea": "B65", "swarm": "B66", "fairy": "B67", "zombie": "B46", "sky": "B68", "earth": "B69"}
+PACK_MECH = {"dragon": "B70", "warrior": "B71", "caster": "B72", "fiend": "B73", "machine": "B74", "beast": "B75",
+             "zombie": "B76", "sea": "B77", "swarm": "B78", "fairy": "B79", "sky": "B80", "earth": "B81"}
 # "Glue" cards that tie a pack together: searchers and tribe Equips. They only have to work with the pack's own
 # cards (searchers need at least PACK_GLUE_TARGETS targets there), and replace the weakest cards of the pick.
 PACK_GLUE = {
@@ -1366,7 +1374,82 @@ PACK_SEARCH = {
     "Pyramid Turtle": lambda c: c["race"] == 0x10 and c["def"] <= 2000,
     "Flying Kamakiri #1": lambda c: c["attribute"] == 0x8 and c["atk"] <= 1500,
 }
-# Pack cards must be neutral: playable in any deck the 5 packs make, no strict conditions. Filtered by
+
+# Deck packs (2026-12-18): one Goat meta deck each, by hand. Every card still has to pass neutral_card()
+# (the user: pack cards never name another card), except DECK_PACK_ALLOW: cards the old tribe packs skipped
+# only for being situational, which these decks are built around. sigil/mech: existing pool sigils that fit.
+DECK_PACK_ALLOW = {"Metamorphosis", "Skill Drain", "Soul Exchange", "Ultimate Offering", "Berserk Gorilla", "Gilasaurus"}
+DECK_PACKS = [
+    ("burn", "🔥", "Hỏa công", "Burn", "B02", "B63",
+     ["Stealth Bird", "Des Koala", "Solar Flare Dragon", "Fire Princess", "Bowganian", "Cannon Soldier", "Giant Germ",
+      "Mask of Darkness", "Spirit Reaper", "Ultimate Baseball Kid", "Catapult Turtle", "Mr. Volcano", "Twin-Headed Fire Dragon",
+      "Barrel Dragon",
+      "Wave-Motion Cannon", "Just Desserts", "Secret Barrel", "Ookazi", "Tremendous Fire", "Hinotama", "Poison of the Old Man",
+      "Magic Cylinder", "Dark Room of Nightmare", "Scapegoat"],
+     ["Barrel Dragon", "Thestalos the Firestorm Monarch", "Infernal Flame Emperor"]),
+    ("flip", "🎭", "Lật úp", "Flip Control", "B60", "B19",
+     ["Magician of Faith", "Tsukuyomi", "Mask of Darkness", "Night Assailant", "Penguin Soldier", "Hane-Hane",
+      "Old Vindictive Magician", "Man-Eater Bug", "Morphing Jar", "Golem Sentry", "Guardian Sphinx", "Moai Interceptor Cannons",
+      "Criosphinx", "Neo Aqua Madoor",
+      "Book of Moon", "Book of Taiyou", "Time Seal", "Drop Off", "Scapegoat", "Metamorphosis", "Stop Defense", "Threatening Roar"],
+     ["Guardian Sphinx", "Moai Interceptor Cannons", "Hieracosphinx"]),
+    ("monarch", "👑", "Đế vương", "Monarchs", "B33", "B13",
+     ["Zaborg the Thunder Monarch", "Mobius the Frost Monarch", "Thestalos the Firestorm Monarch", "Granmarg the Rock Monarch",
+      "Airknight Parshath", "Magician of Faith", "Spirit Reaper", "Apprentice Magician", "Old Vindictive Magician",
+      "D.D. Scout Plane", "Sinister Serpent", "Mystic Tomato", "Giant Rat", "Mother Grizzly", "Kuriboh",
+      "Soul Exchange", "Brain Control", "Enemy Controller", "Book of Moon", "Creature Swap", "Ultimate Offering",
+      "Smashing Ground", "Dust Tornado"],
+     ["Jinzo", "Dark Ruler Ha Des", "Summoned Skull"]),
+    ("chaos", "☯️", "Hỗn mang", "Chaos", "B35", "B47",
+     ["Thunder Dragon", "Luminous Soldier", "Penumbral Soldier Lady", "D.D. Warrior Lady", "Blade Knight",
+      "Kycoo the Ghost Destroyer", "Magician of Faith", "Tsukuyomi", "Night Assailant", "Shining Angel", "Mystic Tomato",
+      "Magical Merchant", "Sinister Serpent", "Neo the Magic Swordsman",
+      "Book of Moon", "Scapegoat", "Metamorphosis", "Dimension Fusion", "Nobleman of Crossout", "Dust Tornado",
+      "Smashing Ground", "Sakuretsu Armor"],
+     ["Black Luster Soldier - Envoy of the Beginning", "Dark Magician of Chaos", "Chaos Sorcerer"]),
+    ("equip", "🗡️", "Trang bị", "Equip Beatdown", "B62", "B18",
+     ["Armed Samurai - Ben Kei", "Mataza the Zapper", "Hayabusa Knight", "Insect Knight", "Command Knight", "Blade Knight",
+      "Gemini Elf", "Vampire Lady", "Mystic Tomato", "Neo the Magic Swordsman", "Marauding Captain", "Little-Winguard",
+      "Freed the Matchless General", "Kaiser Glider", "Swift Gaia the Fierce Knight",
+      "Axe of Despair", "Malevolent Nuzzler", "Big Bang Shot", "Mask of Brutality", "United We Stand", "Mage Power",
+      "Fairy Meteor Crush", "Black Pendant", "Horn of the Unicorn", "Megamorph"],
+     ["Buster Blader", "Freed the Matchless General", "Dark Ruler Ha Des"]),
+    ("zoo", "🦍", "Mãnh thú", "Zoo Beatdown", "B07", "B09",
+     ["Bazoo the Soul-Eater", "Berserk Gorilla", "Enraged Battle Ox", "Pitch-Black Warwolf", "Chiron the Mage", "Giant Rat",
+      "Gyaku-Gire Panda", "Des Wombat", "Nimble Momonga", "Mad Sword Beast", "Big-Tusked Mammoth", "Ghost Knight of Jackal",
+      "Two Thousand Needles", "Big Koala", "Mystical Knight of Jackal",
+      "Smashing Ground", "Creature Swap", "Rush Recklessly", "Sakuretsu Armor", "Book of Moon", "Dust Tornado"],
+     ["Behemoth the King of All Animals", "Big Koala", "Mystical Knight of Jackal"]),
+    ("ninja", "🥷", "Ninja thứ nguyên", "Dimension Ninjas", "B28", "B10",
+     ["Strike Ninja", "Mystic Tomato", "D.D. Scout Plane", "Don Zaloog", "Spirit Reaper", "D.D. Warrior Lady", "D.D. Assailant",
+      "D.D. Survivor", "Shining Angel", "Lady Ninja Yae", "Armed Ninja", "D.D. Crazy Beast", "Different Dimension Dragon",
+      "Ninja Grandmaster Sasuke", "Kycoo the Ghost Destroyer", "Penumbral Soldier Lady",
+      "Dimension Fusion", "Shift", "Different Dimension Gate", "Book of Moon", "Dust Tornado", "Sakuretsu Armor"],
+     ["Different Dimension Dragon", "Dark Ruler Ha Des", "Kaiser Glider"]),
+    ("skilldrain", "🚫", "Phong ấn", "Skill Drain Beatdown", "B05", "B21",
+     ["Goblin Attack Force", "Zombyra the Dark", "Giant Orc", "Berserk Gorilla", "Gilasaurus", "Mad Dog of Darkness",
+      "Neo Bug", "Insect Knight", "Spear Dragon", "Archfiend Soldier", "Sonic Duck", "Dragon Zombie", "Dark Ruler Ha Des",
+      "Ryu Kokki", "Summoned Skull", "Fusilier Dragon, the Dual-Mode Beast",
+      "Skill Drain", "Solemn Judgment", "Smashing Ground", "Book of Moon", "Dust Tornado", "Rush Recklessly",
+      "Sakuretsu Armor"],
+     ["Fusilier Dragon, the Dual-Mode Beast", "Tyrant Dragon", "Dark Ruler Ha Des"]),
+    ("pacman", "👻", "Pacman", "Pacman", "B24", "B59",
+     ["Des Lacooda", "Stealth Bird", "Swarm of Scarabs", "Swarm of Locusts", "Tsukuyomi", "Penguin Soldier",
+      "Mask of Darkness", "Spirit Reaper", "Magician of Faith", "Golem Sentry", "Guardian Sphinx", "Moai Interceptor Cannons",
+      "Criosphinx", "Hieracosphinx", "Dark Jeroid",
+      "Wave-Motion Cannon", "Book of Moon", "Book of Taiyou", "Solemn Judgment", "Dust Tornado", "Waboku",
+      "Threatening Roar"],
+     ["Guardian Sphinx", "Criosphinx", "Moai Interceptor Cannons"]),
+    ("goat", "🐐", "Dê kiểm soát", "Goat Control", "B12", "B26",
+     ["Airknight Parshath", "Tsukuyomi", "Magician of Faith", "Asura Priest", "Spirit Reaper", "Night Assailant",
+      "D.D. Warrior Lady", "Kycoo the Ghost Destroyer", "Blade Knight", "Sinister Serpent", "Exiled Force",
+      "Thousand-Eyes Idol", "Luminous Soldier",
+      "Scapegoat", "Metamorphosis", "Book of Moon", "Smashing Ground", "Sakuretsu Armor", "Dust Tornado",
+      "Solemn Judgment", "Nobleman of Crossout", "Enemy Controller"],
+     ["Black Luster Soldier - Envoy of the Beginning", "Airknight Parshath", "Chaos Sorcerer"]),
+]
+
+# Pack cards must be neutral: playable in any deck the 6 packs make, no strict conditions. Filtered by
 # rule in neutral_card() (names other cards, cannot be Normal Summoned, Spell/Trap tied to one Type) and
 # by name below.
 # Spells/Traps: need cards a pack cannot give, are locks that stall the duel, or are too situational
@@ -1379,22 +1462,31 @@ PACK_ST_SKIP = {"Polymerization", "Fusion Gate", "Fusion Sage", "Ritual Weapon",
                 "Blast Held by a Tribute", "Royal Decree", "Zero Gravity", "Gravity Bind", "Level Limit - Area B",
                 "Swords of Revealing Light", "Spell Canceller", "Rivalry of Warlords", "Gozen Match", "Ultimate Offering",
                 "Magical Hats", "Ojama Trio", "The Sanctuary in the Sky", "Salvage", "Terraforming", "Soul Exchange"}
-# Monsters: drawbacks that kill or lose the card, or effects that only work with a named card or Ritual
+# Monsters: drawbacks that kill or lose the card, or effects that only work with a named card or Ritual;
+# from 2026-12-18 also weak or awkward Tribute monsters the Level 5+ slots would pick
 PACK_MON_SKIP = {"Nuvia the Wicked", "Berserk Gorilla", "Shadowknight Archfiend", "Thunder Nyan Nyan", "Armor Exe",
                  "Gaia Soul the Combustible Collective", "Jirai Gumo", "Parasite Paracide", "Gilasaurus",
                  "Emissary of the Afterlife", "King of the Swamp", "Manju of the Ten Thousand Hands",
                  "Senju of the Thousand Hands", "Sonic Bird", "Susa Soldier", "Castle of Dark Illusions", "Lekunga",
                  "Lava Golem", "The Bistro Butcher", "The Immortal of Thunder", "Arsenal Bug", "Rescue Cat",
-                 "Heavy Mech Support Platform"}
+                 "Heavy Mech Support Platform",
+                 "Maju Garzett", "Ultimate Obedient Fiend", "Insect Queen", "Aitsu", "Metallizing Parasite - Lunatite",
+                 "Millennium Shield", "Labyrinth Wall", "Woodborg Inpachi", "Batteryman AA", "Hade-Hane",
+                 "Moisture Creature", "Mind on Air"}
 _RACE_WORDS = (r"dragon|warrior|spellcaster|fiend|machine|beast|beast-warrior|winged beast|insect|zombie|fairy|"
                r"dinosaur|reptile|pyro|aqua|plant|thunder|rock|sea serpent|fish|psychic")
 _RACE_LOCK = re.compile(r"\b(" + _RACE_WORDS + r")(-type)? (monster|card)", re.I)
+# "(This card is always treated as an "Archfiend" card.)": a label, not a card it needs
+_TREATED_AS = re.compile(r"\(This card is (always|also) treated as [^)]*\)", re.I)
 
 
-def neutral_card(c):
+def neutral_card(c, allow=()):
     """A card that works in any pack-built deck: names no other card, can be Normal Summoned, and (for a
     Spell/Trap other than a Field Spell) is not tied to one monster Type."""
-    name, d = c["name_en"], c["desc_en"]
+    name = c["name_en"]
+    d = _TREATED_AS.sub("", c["desc_en"])
+    if name in allow:
+        return True
     if name in PACK_ST_SKIP or name in PACK_MON_SKIP:
         return False
     for q in re.findall(r'"([^"]+)"', d):
@@ -1407,13 +1499,14 @@ def neutral_card(c):
     return not _RACE_LOCK.search(d)
 
 
-def build_packs(templates):
-    def plain_monster(c):
-        t = c["type"]
-        return (t & TYPE_MONSTER and not t & (TYPE_FUSION | TYPE_RITUAL | TYPE_TOKEN | TYPE_TRAPMONSTER | TYPE_TOON)
-                and 1 <= c["level"] <= 4 and c.get("limit_strict", 0) == 3 and c["id"] < 100000000
-                and neutral_card(c))
+def plain_monster(c, lo=1, hi=12):
+    t = c["type"]
+    return (t & TYPE_MONSTER and not t & (TYPE_FUSION | TYPE_RITUAL | TYPE_TOKEN | TYPE_TRAPMONSTER | TYPE_TOON)
+            and lo <= c["level"] <= hi and c.get("limit_strict", 0) == 3 and c["id"] < 100000000
+            and c["atk"] >= 0 and neutral_card(c))
 
+
+def build_packs(templates):
     def plain_st(c):
         t = c["type"]
         return (t & (TYPE_SPELL | TYPE_TRAP) and not (t & TYPE_SPELL and t & TYPE_RITUAL)
@@ -1428,17 +1521,33 @@ def build_packs(templates):
         race_bits = 0
         for r in races:
             race_bits |= r
-        mons = [c for c in catalog if plain_monster(c) and c["race"] & race_bits]
-        # played in template decks first, then the strongest; one artwork per card
-        mons.sort(key=lambda c: (-used.get(c["id"], 0), -(c["atk"] or 0), c["id"]))
-        seen, pick = set(), []
-        for c in mons:
-            if c["rule_alias"] in seen:
-                continue
-            seen.add(c["rule_alias"])
-            pick.append(c["id"])
-            if len(pick) == PACK_MONSTERS:
-                break
+        glue = PACK_GLUE[pid]
+        # played in template decks first, then the strongest; one artwork per card; per Level band
+        seen, bands = set(), []
+        for lo, hi, n in PACK_LEVELS:
+            mons = [c for c in catalog if plain_monster(c, lo, hi) and c["race"] & race_bits]
+            mons.sort(key=lambda c: (-used.get(c["id"], 0), -(c["atk"] or 0), c["id"]))
+            band = []
+            for c in mons:
+                if c["rule_alias"] in seen:
+                    continue
+                if len(band) == n and c["name_en"] not in glue:
+                    continue
+                seen.add(c["rule_alias"])
+                band.append(c["id"])
+            # glue of another Type (Mystic Tomato is a Plant) joins the band of its Level
+            for name in glue:
+                g = BY_NAME[name]
+                if g["type"] & TYPE_MONSTER and lo <= g["level"] <= hi and g["id"] not in band:
+                    seen.add(g["rule_alias"])
+                    band.append(g["id"])
+            # glue monsters of this band push out its weakest other cards
+            while len(band) > n:
+                drop = next(i for i in range(len(band) - 1, -1, -1) if BY_ID[band[i]]["name_en"] not in glue)
+                seen.discard(BY_ID[band[drop]]["rule_alias"])
+                band.pop(drop)
+            bands.append(band)
+        pick = [i for b in bands for i in b]
         # Spells/Traps of the templates whose monsters are mostly of these Types
         st_score = {}
         for tpl in templates:
@@ -1457,24 +1566,63 @@ def build_packs(templates):
             extra = sorted((i for i in used if i in BY_ID and plain_st(BY_ID[i]) and i not in sts), key=lambda i: (-used[i], i))
             sts += extra[: PACK_SPELLS_TRAPS - len(sts)]
         sts = sts[:PACK_SPELLS_TRAPS]
-        for name in PACK_GLUE[pid]:
+        for name in glue:
             c = BY_NAME[name]
             assert c.get("limit_strict", 0) == 3, f"pack {pid}: {name} is not unlimited"
-            group = pick if c["type"] & TYPE_MONSTER else sts
-            if c["id"] in group:
+            if c["type"] & TYPE_MONSTER:
+                assert c["id"] in pick, f"pack {pid}: glue monster {name} not picked"
                 continue
-            # replace the last (weakest) card of the group that is not itself glue
-            drop = next(i for i in range(len(group) - 1, -1, -1) if BY_ID[group[i]]["name_en"] not in PACK_GLUE[pid])
-            group[drop] = c["id"]
+            if c["id"] in sts:
+                continue
+            # replace the last (weakest) Spell/Trap that is not itself glue
+            drop = next(i for i in range(len(sts) - 1, -1, -1) if BY_ID[sts[i]]["name_en"] not in glue)
+            sts[drop] = c["id"]
         cards = pick + sts
-        for name in PACK_GLUE[pid]:
+        for name in glue:
             if name in PACK_SEARCH:
                 n = sum(1 for i in pick if PACK_SEARCH[name](BY_ID[i]))
                 assert n >= PACK_GLUE_TARGETS, f"pack {pid}: {name} has only {n} targets"
-        assert len(cards) >= 12, f"pack {pid}: only {len(cards)} cards"
-        out.append({"id": pid, "icon": icon, "name_vi": nv, "name_en": ne, "sigil": PACK_SIGIL[pid], "cards": cards})
+        assert len(cards) >= 20, f"pack {pid}: only {len(cards)} cards"
+        # boss cards: the strongest Level 6+ monsters of the tribe, those the pack does not give first
+        strong = [c for c in catalog if plain_monster(c, 6, 12) and c["race"] & race_bits]
+        strong.sort(key=lambda c: (c["id"] in cards, -(c["atk"] or 0), c["id"]))
+        boss, seen_b = [], set()
+        for c in strong:
+            if c["rule_alias"] not in seen_b and len(boss) < PACK_BOSSES:
+                seen_b.add(c["rule_alias"])
+                boss.append(c["id"])
+        out.append({"id": pid, "kind": "tribe", "icon": icon, "name_vi": nv, "name_en": ne, "sigil": PACK_SIGIL[pid],
+                    "mech": PACK_MECH[pid], "boss": boss, "cards": cards})
+    for pid, icon, nv, ne, sigil, mech, names, bosses in DECK_PACKS:
+        cards = []
+        for name in names:
+            c = BY_NAME.get(name)
+            assert c, f"deck pack {pid}: {name} is not in the Goat pool"
+            assert neutral_card(c, DECK_PACK_ALLOW), f"deck pack {pid}: {name} is not neutral"
+            assert c["id"] not in cards, f"deck pack {pid}: {name} twice"
+            cards.append(c["id"])
+        assert len(cards) >= 20, f"deck pack {pid}: only {len(cards)} cards"
+        boss = [BY_NAME[n]["id"] for n in bosses]
+        out.append({"id": pid, "kind": "deck", "icon": icon, "name_vi": nv, "name_en": ne, "sigil": sigil,
+                    "mech": mech, "boss": boss, "cards": cards})
     return out
 
+
+def build_links():
+    """Card id -> ids of the cards its text names (Lord of D. for The Flute of Summoning Dragon). Rewards
+    and shops offer such a card a bit more often once the deck holds a card it names."""
+    links = {}
+    for c in catalog:
+        if c["id"] >= 100000000 or c["type"] & TYPE_TOKEN:
+            continue
+        named = []
+        for q in re.findall(r'"([^"]+)"', _TREATED_AS.sub("", c["desc_en"])):
+            n = BY_NAME.get(q)
+            if n and n["id"] != c["id"] and not n["type"] & TYPE_TOKEN and n["id"] not in named:
+                named.append(n["id"])
+        if named:
+            links[str(c["id"])] = named
+    return links
 
 # =====================================================================
 # 7. Fusion & Ritual bundles
@@ -1580,10 +1728,11 @@ def main():
         "packs.json": build_packs(build_templates(specs, phantoms)),
         "fusion_bundles.json": {"fusion": fusions, "ritual": rituals},
         "card_tags.json": build_card_tags(),
+        "links.json": build_links(),
     }
     for name, data in files.items():
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1 if name != "card_tags.json" else None)
+            json.dump(data, f, ensure_ascii=False, indent=1 if name not in ("card_tags.json", "links.json") else None)
     print(f"Wrote {len(files)} files to {OUT}")
     print(f"starter={len(starter)} mods={len(MODIFIERS)} (debuffs={len(DEBUFFS)}) "
           f"enemies={len(files['enemies.json']['enemies'])} templates={len(files['templates.json'])} "

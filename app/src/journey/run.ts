@@ -20,6 +20,9 @@ import type {
   MapNode,
   ModInst,
   ModOffer,
+  ComboGift,
+  PackCombo,
+  PackDef,
   RewardSource,
   RunCard,
   RunScreen,
@@ -208,32 +211,36 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
 
 // ---------------------------------------------------------------- starting packs
 
-/** How many of each pack (tribe) were opened. */
+/** How many of each pack were opened. */
 export function packCounts(run: JourneyRun): Map<string, number> {
   const counts = new Map<string, number>();
   for (const id of run.packPicks ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
   return counts;
 }
 
-/** `choices` different packs to choose from; after the first round one of them is the tribe opened most. */
+/** `choices` different packs to choose from; after the first round `keep` of them are the packs opened most. */
 function packOffers(data: JourneyData, rng: Rng, run?: JourneyRun): string[] {
-  const n = data.economy.start_packs.choices;
-  const counts = [...(run ? packCounts(run) : new Map<string, number>())];
-  const best = Math.max(0, ...counts.map(([, c]) => c));
-  const fav = best > 0 ? rng.pick(counts.filter(([, c]) => c === best).map(([id]) => id)) : null;
-  const rest = rng.shuffle(data.packs.map((p) => p.id).filter((id) => id !== fav)).slice(0, fav ? n - 1 : n);
-  return fav ? rng.shuffle([fav, ...rest]) : rest;
+  const sp = data.economy.start_packs;
+  const n = Math.min(sp.choices, data.packs.length);
+  const known = new Set(data.packs.map((p) => p.id));
+  // ties are broken at random: shuffled first, the sort keeps that order among equals
+  const kept = rng
+    .shuffle([...(run ? packCounts(run) : new Map<string, number>())].filter(([id]) => known.has(id)))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, Math.min(sp.keep ?? 1, n))
+    .map(([id]) => id);
+  const rest = rng.shuffle(data.packs.map((p) => p.id).filter((id) => !kept.includes(id))).slice(0, n - kept.length);
+  return rng.shuffle([...kept, ...rest]);
 }
 
-/** The free tribe sigil for opening enough packs of one tribe. */
-export function packBonus(run: JourneyRun, data: JourneyData): EnvInst | undefined {
-  const rule = data.economy.start_packs.bonus;
-  for (const [id, n] of packCounts(run)) {
-    if (n < rule.at) continue;
-    const pack = data.packs.find((p) => p.id === id);
-    if (pack) return { id: pack.sigil, tier: n >= rule.full_at ? rule.full_tier : rule.tier };
-  }
-  return undefined;
+/** The combo step a pack opened `count` times reached (-1: none). */
+export function comboStep(data: JourneyData, count: number): number {
+  const steps = data.economy.start_packs.combo.steps;
+  let step = -1;
+  steps.forEach((s, i) => {
+    if (count >= s.at) step = i;
+  });
+  return step;
 }
 
 /**
@@ -255,14 +262,41 @@ function startWeight(run: JourneyRun, data: JourneyData) {
   };
 }
 
-/** A random mod for a card of the last pack: the rolled tier, else the nearest lower one the card can take. */
-function packMod(data: JourneyData, card: RunCard, rng: Rng): ModInst | null {
-  const tier = (rng.weighted(data.economy.start_packs.mod_rates) ?? 'C') as Tier;
+/** A random mod of `tier` for `card`, else of the nearest lower tier the card can take. */
+function modAtMost(data: JourneyData, card: RunCard, tier: Tier, rng: Rng): ModInst | null {
   for (let i = TIERS.indexOf(tier); i >= 0; i--) {
     const mod = rollNewMod(data, card, TIERS[i], rng);
     if (mod) return mod;
   }
   return null;
+}
+
+/** A random mod for a card of the last pack: the rolled tier, else the nearest lower one the card can take. */
+function packMod(data: JourneyData, card: RunCard, rng: Rng): ModInst | null {
+  return modAtMost(data, card, (rng.weighted(data.economy.start_packs.mod_rates) ?? 'C') as Tier, rng);
+}
+
+/** `n` different cards of a pack; high-Level monsters weigh less (level_weight). */
+function packDraw(data: JourneyData, cards: readonly number[], n: number, rng: Rng): number[] {
+  const steps = [...(data.economy.start_packs.level_weight ?? [])].sort((a, b) => b.from - a.from);
+  const weight = (id: number) => {
+    const c = data.cards.get(id);
+    if (!c || !(c.type & 0x1)) return 1;
+    return steps.find((s) => c.level >= s.from)?.weight ?? 1;
+  };
+  const pool = [...new Set(cards)];
+  const out: number[] = [];
+  while (out.length < n && pool.length > 0) {
+    const total = pool.reduce((a, id) => a + weight(id), 0);
+    let r = rng.next() * total;
+    let i = 0;
+    for (; i < pool.length - 1; i++) {
+      r -= weight(pool[i]);
+      if (r < 0) break;
+    }
+    out.push(pool.splice(i, 1)[0]);
+  }
+  return out;
 }
 
 /** Opens starting pack `index`: `cards` different random cards of it join the deck (modded in the last round). */
@@ -274,7 +308,7 @@ export function packOpen(src: JourneyRun, data: JourneyData, index: number): Jou
   const spec = data.economy.start_packs;
   withRng(run, (rng) => {
     // different cards within one opening; the same pack opened again may give more than 3 copies (Journey has no limit)
-    const cards: RunCard[] = rng.shuffle([...new Set(pack.cards)]).slice(0, spec.cards).map((base) => ({ base, mods: [] }));
+    const cards: RunCard[] = packDraw(data, pack.cards, spec.cards, rng).map((base) => ({ base, mods: [] }));
     (run.packPicks ??= []).push(pack.id);
     if (s.round >= spec.mod_round) {
       for (const c of cards) {
@@ -290,7 +324,72 @@ export function packOpen(src: JourneyRun, data: JourneyData, index: number): Jou
   return run;
 }
 
-/** After looking at the opened cards: the next round, or (after the last) the starting buff. */
+type GiftKind = 'sigil' | 'mech' | 'boss' | 'mods';
+
+/** One gift of `kind` for a combo of `pack` at `step`, or null when the pack has nothing of that kind. */
+function comboGift(data: JourneyData, run: JourneyRun, pack: PackDef, kind: GiftKind, step: number, rng: Rng): ComboGift | null {
+  const spec = data.economy.start_packs.combo;
+  const tier = spec.steps[step].tier;
+  if (kind === 'sigil' || kind === 'mech') {
+    const id = kind === 'sigil' ? pack.sigil : pack.mech;
+    return id && data.envDefs.has(id) ? { kind, env: { id, tier } } : null;
+  }
+  if (kind === 'boss') {
+    const rule = spec.boss[step];
+    const ids = rng.shuffle([...new Set(pack.boss ?? [])].filter((id) => data.cards.has(id))).slice(0, rule.count);
+    if (ids.length === 0) return null;
+    const cards = ids.map((base) => {
+      const card: RunCard = { base, mods: [] };
+      const mod = rule.mod ? modAtMost(data, card, rule.mod, rng) : null;
+      if (mod) card.mods.push(mod);
+      return card;
+    });
+    return { kind, cards };
+  }
+  const rule = spec.mods[step];
+  const inPack = new Set(pack.cards);
+  const all = run.deck.map((card, index) => ({ card, index })).filter((x) => canAddMod(data, x.card));
+  const own = all.filter((x) => inPack.has(x.card.base));
+  const targets: { index: number; mod: ModInst }[] = [];
+  for (const x of [...rng.shuffle(own), ...rng.shuffle(all.filter((y) => !own.includes(y)))]) {
+    if (targets.length >= rule.count) break;
+    const mod = modAtMost(data, x.card, rule.tier, rng);
+    if (mod) targets.push({ index: x.index, mod });
+  }
+  return targets.length ? { kind, targets } : null;
+}
+
+/** The combos of the drafted packs, biggest first: each pack opened at least `steps[0].at` times. */
+export function packCombos(run: JourneyRun, data: JourneyData, rng: Rng): PackCombo[] {
+  const spec = data.economy.start_packs.combo;
+  const out: PackCombo[] = [];
+  const found = [...packCounts(run)]
+    .map(([id, count]) => ({ pack: data.packs.find((p) => p.id === id), count }))
+    .filter((x): x is { pack: PackDef; count: number } => !!x.pack)
+    .sort((a, b) => b.count - a.count);
+  for (const { pack, count } of found) {
+    const step = comboStep(data, count);
+    if (step < 0) continue;
+    const options: ComboGift[] = [];
+    for (const kind of rng.shuffle<GiftKind>(['sigil', 'mech', 'boss', 'mods'])) {
+      if (options.length >= spec.options) break;
+      const gift = comboGift(data, run, pack, kind, step, rng);
+      if (gift) options.push(gift);
+    }
+    if (options.length) out.push({ pack: pack.id, count, step, options });
+  }
+  return out;
+}
+
+/** The starting buff offer; buffs already owned (combo gifts) are left out. */
+function startEnvScreen(run: JourneyRun, data: JourneyData, rng: Rng): RunScreen {
+  const owned = new Set(run.env.map((e) => e.id));
+  const ids = playerPoolIds(data).filter((id) => !owned.has(id));
+  const slots = rollEnvs(data, ids, 3, data.env.rates.start, rng, 0, startWeight(run, data)).map((env) => ({ env, rerolled: false }));
+  return { type: 'start_env', slots };
+}
+
+/** After looking at the opened cards: the next round, or (after the last) the combo gifts and the starting buff. */
 export function packNext(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'start_pack');
@@ -300,11 +399,32 @@ export function packNext(src: JourneyRun, data: JourneyData): JourneyRun {
       run.screen = { type: 'start_pack', round: s.round + 1, offers: packOffers(data, rng, run), opened: null };
       return;
     }
-    const bonus = packBonus(run, data);
-    const ids = playerPoolIds(data).filter((id) => id !== bonus?.id);
-    const slots = rollEnvs(data, ids, 3, data.env.rates.start, rng, 0, startWeight(run, data)).map((env) => ({ env, rerolled: false }));
-    run.screen = { type: 'start_env', slots, bonus };
+    const combos = packCombos(run, data, rng);
+    run.screen = combos.length ? { type: 'start_gift', combos, index: 0 } : startEnvScreen(run, data, rng);
   });
+  return run;
+}
+
+/** Takes gift `option` of the current pack combo; after the last combo, the starting buff. */
+export function giftPick(src: JourneyRun, data: JourneyData, option: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'start_gift');
+  const combo = s.combos[s.index] ?? fail('no combo left');
+  const gift = combo.options[option] ?? fail(`no gift ${option}`);
+  if (gift.kind === 'sigil' || gift.kind === 'mech') run.env.push({ ...gift.env });
+  else if (gift.kind === 'boss') {
+    // part of the starting deck: not counted in stats.cardsAdded (nor the mods below in modsAdded)
+    for (const c of gift.cards) run.deck.push(cloneCard(c));
+  } else if (gift.kind === 'mods') {
+    for (const t of gift.targets) {
+      const card = run.deck[t.index];
+      // two combos may have picked the same card: a mod it can no longer take is skipped
+      if (!card || card.mods.some((m) => m.id === t.mod.id) || !canAddMod(data, card)) continue;
+      card.mods.push({ ...t.mod });
+    }
+  }
+  if (s.index + 1 < s.combos.length) s.index += 1;
+  else withRng(run, (rng) => (run.screen = startEnvScreen(run, data, rng)));
   return run;
 }
 
@@ -314,7 +434,7 @@ export function startReroll(src: JourneyRun, data: JourneyData, slot: number): J
   const s = expect(run, 'start_env');
   const cur = s.slots[slot] ?? fail(`no slot ${slot}`);
   if (cur.rerolled) fail('this buff was already rolled again');
-  const taken = new Set([...s.slots.map((x) => x.env.id), ...(s.bonus ? [s.bonus.id] : [])]);
+  const taken = new Set([...s.slots.map((x) => x.env.id), ...(s.bonus ? [s.bonus.id] : []), ...run.env.map((e) => e.id)]);
   const [env] = withRng(run, (rng) =>
     rollEnvs(data, playerPoolIds(data).filter((id) => !taken.has(id)), 1, data.env.rates.start, rng, 0, startWeight(run, data)),
   );
@@ -326,6 +446,7 @@ export function startPick(src: JourneyRun, slot: number): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'start_env');
   run.env.push((s.slots[slot] ?? fail(`no slot ${slot}`)).env);
+  // runs saved before v1.15.0 may still carry the old free tribe sigil
   if (s.bonus) run.env.push(s.bonus);
   run.screen = { type: 'map' };
   return run;
@@ -694,6 +815,13 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     return { main, extra };
   };
   const player = split(run.deck);
+  // Virtual Fusion pool: every Fusion Monster of the game waits in the player's Extra Deck, so Polymerization
+  // (or Metamorphosis, Fusion Gate, ...) works with the right materials without owning the Fusion. Fusions the
+  // deck owns (they may carry mods) are already there. The Journey duel skips the Extra Deck size check.
+  const ownedExtra = new Set(run.deck.filter((c) => isExtraDeck(cardOf(data, c.base))).map((c) => ruleId(data, c.base)));
+  for (const f of data.bundles.fusion) {
+    if (!ownedExtra.has(ruleId(data, f.id)) && data.cards.has(f.id)) player.extra.push(f.id);
+  }
   const bot = split([...enemy.main, ...enemy.extra]);
   // Legacy / Blessing hand out mods during the duel: they are rolled here (so the usual rules of which mod
   // fits which card apply) and each one gets a hidden variant row whose str1 is its text.

@@ -629,6 +629,117 @@ RULES.B64=function(c,p,v)
 	end)
 end
 
+---------------------------------------------------------------- tribe combo sigils (2026-12-18)
+--Only pack combos of the starting draft give these (environments.json "combo"): one mechanic per tribe.
+
+--B70: the owner's Dragons pierce Defense Position monsters, for v more.
+RULES.B70=function(c,p,v)
+	aura(c,p,EFFECT_PIERCE,nil,true,false,of_race(RACE_DRAGON))
+	on_damage(c,p,false,true,function(val,r)
+		local a,d=Duel.GetAttacker(),Duel.GetAttackTarget()
+		if battle(r) and a and d and a:IsControler(p) and a:IsRace(RACE_DRAGON) and d:IsDefensePos() then return val+v end
+		return val
+	end)
+end
+--B71: a Warrior of the owner that destroys a monster by battle gains v ATK for good.
+RULES.B71=function(c,p,v)
+	on(c,p,EVENT_BATTLE_DESTROYING,function(e,tp,eg)
+		for tc in aux.Next(eg) do
+			if tc:IsControler(p) and tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE) and tc:IsRace(RACE_WARRIOR) then
+				atk_on(c,tc,v)
+			end
+		end
+	end)
+end
+--B72: each Spell of the owner gives their Spellcasters v ATK until the End Phase.
+RULES.B72=function(c,p,v)
+	on_spell(c,p,p,function()
+		aura(c,p,EFFECT_UPDATE_ATTACK,v,true,false,of_race(RACE_SPELLCASTER),nil,nil,PHASE_END)
+	end)
+end
+--B73: each Fiend of the owner destroyed burns v.
+RULES.B73=function(c,p,v)
+	on(c,p,EVENT_DESTROYED,function(e,tp,eg) damage(1-p,v*monsters_destroyed(eg,p,RACE_FIEND)) end)
+end
+--B74: at the owner's Standby Phase their face-up Machines gain v ATK for good.
+RULES.B74=function(c,p,v)
+	each_turn(c,p,PHASE_STANDBY,p,function()
+		local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and tc:IsRace(RACE_MACHINE) end,p,LOCATION_MZONE,0,nil)
+		for tc in aux.Next(g) do atk_on(c,tc,v) end
+	end)
+end
+--B75: Beasts/Beast-Warriors of the owner gain v ATK per other one the owner controls.
+local BEASTS=RACE_BEAST|RACE_BEASTWARRIOR
+RULES.B75=function(c,p,v)
+	stats(c,p,function(e,tc)
+		return v*Duel.GetMatchingGroupCount(function(x) return x:IsFaceup() and x:IsRace(BEASTS) end,p,LOCATION_MZONE,0,tc)
+	end,true,false,of_race(BEASTS))
+end
+--B76: at the owner's Standby Phase, with no monster, a random Level v or lower Zombie comes back from the GY.
+RULES.B76=function(c,p,v)
+	local holder=nil
+	each_turn(c,p,PHASE_STANDBY,p,function()
+		if monsters(p)>0 or (Duel.GetLocationCount(p,LOCATION_MZONE))<=0 then return end
+		local g=Duel.GetMatchingGroup(function(tc)
+			return tc:IsMonster() and tc:IsRace(RACE_ZOMBIE) and tc:IsLevelBelow(v)
+				and tc:IsCanBeSpecialSummoned(holder,0,p,false,false)
+		end,p,LOCATION_GRAVE,0,nil)
+		if #g==0 then return end
+		Duel.SpecialSummon(g:RandomSelect(p,1),0,p,p,false,false,POS_FACEUP_ATTACK)
+	end)
+	--IsCanBeSpecialSummoned needs an effect: the rule card's own
+	holder=Effect.CreateEffect(c)
+end
+--B77: each attack of the owner's Aqua/Fish/Sea Serpent burns v.
+local SEA=RACE_AQUA|RACE_FISH|RACE_SEASERPENT
+RULES.B77=function(c,p,v)
+	on(c,p,EVENT_ATTACK_ANNOUNCE,function()
+		local a=Duel.GetAttacker()
+		if a and a:IsControler(p) and a:IsRace(SEA) then damage(1-p,v) end
+	end)
+end
+--B78: after a battle of the owner's Insect/Plant/Reptile, the opposing monster loses v ATK/DEF for good.
+local SWARM=RACE_INSECT|RACE_PLANT|RACE_REPTILE
+RULES.B78=function(c,p,v)
+	on(c,p,EVENT_BATTLED,function()
+		local a,d=Duel.GetAttacker(),Duel.GetAttackTarget()
+		if not (a and d) then return end
+		local mine,foe=a,d
+		if d:IsControler(p) then mine,foe=d,a end
+		if not (mine:IsControler(p) and mine:IsRace(SWARM) and foe:IsControler(1-p)) then return end
+		if not (foe:IsRelateToBattle() and foe:IsFaceup() and foe:IsLocation(LOCATION_MZONE)) then return end
+		atk_on(c,foe,-v)
+		local e=Effect.CreateEffect(c)
+		e:SetType(EFFECT_TYPE_SINGLE)
+		e:SetCode(EFFECT_UPDATE_DEFENSE)
+		e:SetValue(-v)
+		e:SetReset(RESET_EVENT+RESETS_STANDARD)
+		foe:RegisterEffect(e)
+	end)
+end
+--B79: at the owner's Standby Phase they gain v LP per face-up Fairy they control.
+RULES.B79=function(c,p,v)
+	each_turn(c,p,PHASE_STANDBY,p,function()
+		heal(p,v*Duel.GetMatchingGroupCount(function(tc) return tc:IsFaceup() and tc:IsRace(RACE_FAIRY) end,p,LOCATION_MZONE,0,nil))
+	end)
+end
+--B80: direct attacks of the owner's Winged Beasts/Thunders deal v more.
+local SKY=RACE_WINGEDBEAST|RACE_THUNDER
+RULES.B80=function(c,p,v)
+	on_damage(c,p,false,true,function(val,r)
+		local a=Duel.GetAttacker()
+		if battle(r) and a and a:IsControler(p) and a:IsRace(SKY) and Duel.GetAttackTarget()==nil then return val+v end
+		return val
+	end)
+end
+--B81: at the opponent's Standby Phase they lose v per face-up Rock/Pyro/Dinosaur of the owner.
+local EARTH=RACE_ROCK|RACE_PYRO|RACE_DINOSAUR
+RULES.B81=function(c,p,v)
+	each_turn(c,p,PHASE_STANDBY,1-p,function()
+		damage(1-p,v*Duel.GetMatchingGroupCount(function(tc) return tc:IsFaceup() and tc:IsRace(EARTH) end,p,LOCATION_MZONE,0,nil))
+	end)
+end
+
 --Groups of the data of B50/B51 (run.ts runtimeModData): flat numbers, per group
 --[member count, member codes..., mod count, hidden variant codes...]. Returns
 --{members={[code]=true}, mods={codes in order}} for each group.

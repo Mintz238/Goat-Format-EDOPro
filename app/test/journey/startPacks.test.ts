@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as R from '../../src/journey/run.ts';
+import * as E from '../../src/journey/env.ts';
+import { makeRng } from '../../src/journey/rng.ts';
 import type { JourneyData, JourneyRun } from '../../src/journey/types.ts';
 import { loadData } from './helper.ts';
 
 const d = loadData();
-const NOW = '2026-12-14T00:00:00.000Z';
+const NOW = '2026-12-18T00:00:00.000Z';
+const spec = d.economy.start_packs;
 const picks = (run: JourneyRun) => [...R.packCounts(run).values()];
 
 /** Opens all packs, taking `wanted` whenever it is offered, else the first offer. */
@@ -18,54 +21,172 @@ function draft(data: JourneyData, seed: number, wanted?: string): JourneyRun {
   return run;
 }
 
-test('after the first pack, the tribe opened most is always offered again', () => {
+/** A drafted run whose packs were `packPicks` (the deck stays the one drafted). */
+const withPicks = (seed: number, packPicks: string[]): JourneyRun => ({ ...draft(d, seed), packPicks, env: [] });
+
+test('6 rounds of 1 out of 5 packs; from round 2 the 2 packs opened most are always offered', () => {
+  assert.equal(spec.rounds, 6);
+  assert.equal(spec.choices, 5);
   for (let seed = 1; seed <= 200; seed++) {
     let run = R.newRun(d, seed, NOW);
     while (run.screen.type === 'start_pack') {
-      const counts = R.packCounts(run);
-      if (counts.size) {
-        const best = Math.max(...counts.values());
-        const favourites = [...counts].filter(([, n]) => n === best).map(([id]) => id);
-        assert.ok(run.screen.offers.some((id) => favourites.includes(id)), `seed ${seed}`);
+      const counts = [...R.packCounts(run)].sort((a, b) => b[1] - a[1]);
+      const offers = run.screen.offers;
+      assert.equal(new Set(offers).size, spec.choices);
+      if (counts.length) {
+        const best = counts[0][1];
+        assert.ok(offers.some((id) => R.packCounts(run).get(id) === best), `seed ${seed}: the favourite`);
+        const opened = offers.filter((id) => R.packCounts(run).has(id)).length;
+        assert.ok(opened >= Math.min(spec.keep, counts.length), `seed ${seed}: ${spec.keep} opened packs`);
       }
-      assert.equal(new Set(run.screen.offers).size, d.economy.start_packs.choices);
-      run = R.packNext(R.packOpen(run, d, seed % 3), d);
+      run = R.packNext(R.packOpen(run, d, seed % spec.choices), d);
     }
-    assert.equal(picks(run).reduce((a, b) => a + b, 0), 5);
+    assert.equal(picks(run).reduce((a, b) => a + b, 0), 6);
   }
 });
 
-test('one tribe all the way: 25 cards, its sigil free at epic', () => {
+test('pack cards never name another card; every pack has its sigils and boss cards', () => {
+  const lua = new Set(d.env.defs.map((x) => x.id));
+  for (const p of d.packs) {
+    for (const id of p.cards) assert.deepEqual(d.links[String(id)] ?? [], [], `${p.id}: ${d.cards.get(id)?.name_en} names a card`);
+    assert.ok(lua.has(p.sigil), `${p.id} sigil`);
+    assert.ok(p.mech && lua.has(p.mech), `${p.id} mechanic sigil`);
+    assert.ok((p.boss ?? []).length >= 2 && p.boss!.every((id) => d.cards.has(id)), `${p.id} bosses`);
+    assert.ok(p.cards.length >= 20 && p.cards.length <= 27, `${p.id}: ${p.cards.length} cards`);
+  }
+  assert.equal(d.packs.length, 22);
+  assert.equal(new Set(d.packs.map((p) => p.id)).size, 22);
+  const tribes = d.packs.filter((p) => p.kind === 'tribe');
+  assert.equal(tribes.length, 12);
+  for (const p of tribes) {
+    assert.ok(d.envDefs.get(p.sigil)?.narrow, p.id);
+    assert.ok(d.envDefs.get(p.mech!)?.combo, `${p.id}: its mechanic sigil is combo-only`);
+    const levels = p.cards.map((id) => d.cards.get(id)!).filter((c) => c.type & 1).map((c) => c.level);
+    assert.ok(levels.filter((l) => l >= 5).length >= 4, `${p.id}: Level 5+`);
+    assert.ok(levels.filter((l) => l <= 3).length >= 5, `${p.id}: Level 1-3`);
+  }
+  assert.equal(new Set(tribes.map((p) => p.sigil)).size, tribes.length);
+  assert.equal(new Set(tribes.map((p) => p.mech)).size, tribes.length);
+});
+
+test('combo-only sigils are never offered at random', () => {
+  const combo = d.env.defs.filter((x) => x.combo).map((x) => x.id);
+  assert.equal(combo.length, 12);
+  for (const pool of [E.playerPoolIds(d), E.giftPoolIds(d), E.broadPoolIds(d)]) assert.ok(combo.every((id) => !pool.includes(id)));
+});
+
+test('high-Level monsters come out of a pack less often', () => {
+  const pack = d.packs.find((p) => p.id === 'dragon')!;
+  const high = new Set(pack.cards.filter((id) => (d.cards.get(id)!.level ?? 0) >= 5));
+  let got = 0;
+  let total = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    let run = R.newRun(d, seed, NOW);
+    if (run.screen.type !== 'start_pack') continue;
+    const i = run.screen.offers.indexOf('dragon');
+    if (i < 0) continue;
+    run = R.packOpen(run, d, i);
+    const opened = (run.screen as { opened: { base: number }[] }).opened;
+    got += opened.filter((c) => high.has(c.base)).length;
+    total += opened.length;
+  }
+  const share = got / total;
+  console.log('dragon pack: Level 5+ share', share.toFixed(3), 'of the list', (high.size / pack.cards.length).toFixed(3));
+  assert.ok(total > 100);
+  assert.ok(share < (high.size / pack.cards.length) * 0.8);
+});
+
+test('combos: 2 packs = small gift, 3-4 = big, 5-6 = big one tier up; several combos at once', () => {
+  const run = withPicks(3, ['dragon', 'dragon', 'dragon', 'warrior', 'warrior', 'fairy']);
+  const combos = R.packCombos(run, d, makeRng(1));
+  assert.deepEqual(
+    combos.map((c) => [c.pack, c.count, c.step]),
+    [
+      ['dragon', 3, 1],
+      ['warrior', 2, 0],
+    ],
+  );
+  assert.deepEqual(R.packCombos(withPicks(3, ['dragon', 'warrior', 'fairy', 'sea', 'sky', 'earth']), d, makeRng(1)), []);
+  const five = R.packCombos(withPicks(3, ['zoo', 'zoo', 'zoo', 'zoo', 'zoo', 'goat']), d, makeRng(2));
+  assert.deepEqual(five.map((c) => [c.pack, c.step]), [['zoo', 2]]);
+  const four = R.packCombos(withPicks(3, ['zoo', 'zoo', 'zoo', 'zoo', 'goat', 'goat']), d, makeRng(2));
+  assert.deepEqual(four.map((c) => [c.pack, c.step]), [['zoo', 1], ['goat', 0]]);
+  for (let seed = 1; seed <= 60; seed++) {
+    for (const c of R.packCombos(run, d, makeRng(seed))) {
+      const pack = d.packs.find((p) => p.id === c.pack)!;
+      assert.equal(c.options.length, spec.combo.options);
+      assert.equal(new Set(c.options.map((g) => g.kind)).size, c.options.length, 'different kinds');
+      const tier = spec.combo.steps[c.step].tier;
+      for (const g of c.options) {
+        if (g.kind === 'sigil') assert.deepEqual(g.env, { id: pack.sigil, tier });
+        if (g.kind === 'mech') assert.deepEqual(g.env, { id: pack.mech, tier });
+        if (g.kind === 'boss') {
+          assert.equal(g.cards.length, spec.combo.boss[c.step].count);
+          assert.ok(g.cards.every((x) => pack.boss!.includes(x.base)));
+        }
+        if (g.kind === 'mods') {
+          assert.equal(g.targets.length, spec.combo.mods[c.step].count);
+          assert.equal(new Set(g.targets.map((x) => x.index)).size, g.targets.length);
+        }
+      }
+    }
+  }
+});
+
+test('combo gifts: chosen one by one, then the starting buff without the sigils already owned', () => {
+  let found = 0;
+  for (let seed = 1; seed <= 300 && found < 40; seed++) {
+    let run = draft(d, seed, 'dragon');
+    if (run.screen.type !== 'start_gift') continue;
+    found++;
+    const n = run.screen.combos.length;
+    let i = 0;
+    while (run.screen.type === 'start_gift') {
+      const s = run.screen;
+      assert.equal(s.index, i);
+      const option = (seed + i) % s.combos[s.index].options.length;
+      const gift = s.combos[s.index].options[option];
+      const before = run;
+      run = R.giftPick(run, d, option);
+      if (gift.kind === 'sigil' || gift.kind === 'mech') assert.deepEqual(run.env.at(-1), gift.env);
+      if (gift.kind === 'boss') assert.equal(run.deck.length, before.deck.length + gift.cards.length);
+      if (gift.kind === 'mods') {
+        const added = run.deck.reduce((a, c) => a + c.mods.length, 0) - before.deck.reduce((a, c) => a + c.mods.length, 0);
+        assert.ok(added >= 1 && added <= gift.targets.length);
+      }
+      i++;
+    }
+    assert.equal(i, n);
+    assert.ok(run.screen.type === 'start_env');
+    const owned = new Set(run.env.map((e) => e.id));
+    assert.ok(run.screen.slots.every((x) => !owned.has(x.env.id)));
+    const picked = R.startPick(run, 0);
+    assert.equal(picked.env.length, run.env.length + 1);
+    assert.equal(picked.stats.cardsAdded, 0);
+  }
+  assert.ok(found >= 20, `${found} drafts with combos`);
+});
+
+test('one pack all the way: 30 cards and one combo of the top step', () => {
   for (const pack of d.packs) {
     let seed = 1;
     let run = draft(d, seed, pack.id);
-    // the first offer may not hold the tribe: find a seed where it does
-    while (R.packCounts(run).get(pack.id) !== 5) run = draft(d, ++seed, pack.id);
-    assert.equal(run.deck.length, 25);
-    assert.ok(run.screen.type === 'start_env');
-    assert.deepEqual(run.screen.bonus, { id: pack.sigil, tier: 2 });
-    assert.ok(run.screen.slots.every((s) => s.env.id !== pack.sigil));
-    const picked = R.startPick(run, 0);
-    assert.equal(picked.env.length, 2);
-    assert.ok(picked.env.some((e) => e.id === pack.sigil));
+    // the first offer may not hold the pack: find a seed where it does
+    while (R.packCounts(run).get(pack.id) !== 6) run = draft(d, ++seed, pack.id);
+    assert.equal(run.deck.length, 30);
+    assert.ok(run.screen.type === 'start_gift');
+    assert.deepEqual(run.screen.combos.map((c) => [c.pack, c.step]), [[pack.id, 2]]);
   }
-});
-
-test('bonus sigil: none below 3 packs, common at 3 or 4', () => {
-  const run = draft(d, 1);
-  const two: JourneyRun = { ...run, packPicks: ['caster', 'caster', 'warrior', 'warrior', 'dragon'] };
-  assert.equal(R.packBonus(two, d), undefined);
-  const three: JourneyRun = { ...run, packPicks: ['caster', 'caster', 'caster', 'warrior', 'dragon'] };
-  assert.deepEqual(R.packBonus(three, d), { id: 'B41', tier: 0 });
 });
 
 test('narrow sigils of the first offer follow the packs opened', () => {
   const share = (wanted: string | undefined, sigil: string) => {
     let any = 0;
     let own = 0;
-    const N = 3000;
+    const N = 2000;
     for (let seed = 1; seed <= N; seed++) {
-      const run = draft(d, seed, wanted);
+      let run = draft(d, seed, wanted);
+      while (run.screen.type === 'start_gift') run = R.giftPick(run, d, 0);
       assert.ok(run.screen.type === 'start_env');
       const ids = run.screen.slots.map((s) => s.env.id);
       if (ids.some((id) => d.envDefs.get(id)!.narrow)) any++;
@@ -79,7 +200,15 @@ test('narrow sigils of the first offer follow the packs opened', () => {
   assert.ok(mixed.any < 0.15);
 });
 
-test('every pack has a tribe sigil with a rule', () => {
-  for (const p of d.packs) assert.ok(d.envDefs.get(p.sigil)?.narrow, p.id);
-  assert.equal(new Set(d.packs.map((p) => p.sigil)).size, d.packs.length);
+test('a run saved mid-draft before v1.15.0 goes on: 3 offers, round 5 of the old 5, an old free sigil', () => {
+  let run = R.newRun(d, 9, NOW);
+  assert.ok(run.screen.type === 'start_pack');
+  run = { ...run, screen: { ...run.screen, offers: run.screen.offers.slice(0, 3) } };
+  for (let round = 1; run.screen.type === 'start_pack'; round++) run = R.packNext(R.packOpen(run, d, 0), d);
+  assert.equal(run.deck.length, 30);
+  const old: JourneyRun = { ...run, env: [], screen: { type: 'start_env', slots: [{ env: { id: 'B05', tier: 0 }, rerolled: false }], bonus: { id: 'B42', tier: 0 } } };
+  assert.deepEqual(R.startPick(old, 0).env, [
+    { id: 'B05', tier: 0 },
+    { id: 'B42', tier: 0 },
+  ]);
 });

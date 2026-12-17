@@ -14,7 +14,7 @@ const win = (lp: number) => ({ winner: 'player' as const, player_lp: lp, turns: 
 /** A run past the starting buff choice, without taking a buff. */
 const start = (seed: number): JourneyRun => ({ ...plainRun(seed, NOW), screen: { type: 'map' } });
 
-test('a new run: empty deck, 5 starting packs of 5 cards (the last one modded), then the starting buff', () => {
+test('a new run: empty deck, 6 starting packs of 5 cards (the last one modded), combo gifts, then the starting buff', () => {
   assert.equal(R.loadRun({ ...draftedRun(1, NOW), version: 1 } as unknown as JourneyRun), null, 'old saved runs are dropped');
   const spec = d.economy.start_packs;
   for (const seed of SEEDS.slice(0, 40)) {
@@ -39,8 +39,10 @@ test('a new run: empty deck, 5 starting packs of 5 cards (the last one modded), 
       assert.equal(r.deck.length, before + spec.cards);
       r = R.packNext(r, d);
     }
+    assert.equal(r.deck.length, spec.rounds * spec.cards, 'the drafted deck');
+    while (r.screen.type === 'start_gift') r = R.giftPick(r, d, 0);
     assert.equal(r.screen.type, 'start_env');
-    assert.equal(r.deck.length, spec.rounds * spec.cards);
+    assert.ok(r.deck.length >= spec.rounds * spec.cards);
     assert.equal(r.stats.cardsAdded, 0);
   }
   const run = plainRun(1, NOW);
@@ -143,7 +145,8 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
   const frail = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'frail')!;
   assert.deepEqual(frail.stats, { atk: 0, def: -300, level: 0 });
   assert.equal(p.mainIds.filter((id) => id === might.code).length, 2);
-  assert.equal(p.mainIds.length + p.extraIds.length, run.deck.length);
+  // the Extra Deck also holds the virtual Fusion pool: every Fusion of the game
+  assert.equal(p.mainIds.length + p.extraIds.length, run.deck.length + d.bundles.fusion.length);
   assert.equal(p.variants.filter((v) => v.base === ID.battleOx).length, 2);
   assert.ok(p.variants.some((v) => p.botDeckIds.main.includes(v.code)), 'elite has variants');
   assert.ok(!p.variants.some((v) => v.mods.length === 0));
@@ -151,14 +154,22 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
   assert.ok(p.mainIds.includes(d.starter.main[0]));
 });
 
-test('extra deck cards go to extraIds', () => {
+test('extra deck cards go to extraIds, next to the virtual Fusion pool', () => {
   let run = start(8);
   const fusion = d.bundles.fusion[0];
-  run = { ...run, deck: [...run.deck, { base: fusion.id, mods: [] }] };
+  run = { ...run, deck: [...run.deck, { base: fusion.id, mods: [{ id: 'power', lv: 0 }] }] };
   run = R.enterNode(run, d, run.map[0][0].id);
   const p = R.buildDuelPayload(run, d, { slot: 1, language: 'vi', playerName: 'P' });
-  assert.deepEqual(p.extraIds, [fusion.id]);
   assert.ok(isExtraDeck(cardOf(d, fusion.id)));
+  // the owned (modded) copy instead of the pool's plain one; every other Fusion once
+  const owned = p.variants.find((v) => v.base === fusion.id)!;
+  assert.ok(p.extraIds.includes(owned.code));
+  assert.ok(!p.extraIds.includes(fusion.id));
+  assert.equal(p.extraIds.length, d.bundles.fusion.length);
+  for (const f of d.bundles.fusion.slice(1)) assert.ok(p.extraIds.includes(f.id), String(f.id));
+  // a deck without Fusions still gets the whole pool
+  const bare = R.buildDuelPayload(R.enterNode(start(8), d, start(8).map[0][0].id), d, { slot: 1, language: 'vi', playerName: 'P' });
+  assert.deepEqual([...bare.extraIds].sort(), d.bundles.fusion.map((f) => f.id).sort());
 });
 
 function restOn(seed: number, lp = 9000): JourneyRun {

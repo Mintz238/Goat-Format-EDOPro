@@ -98,10 +98,64 @@ export function rewardOffers(
   const out: Offer[] = [];
   for (const tpl of templates) {
     const tier = forcedTier ?? rollTier(data, source, rng, floor);
-    const offer = makeOffer(data, tpl, tier, avoid, rng) ?? anyTemplateOffer(data, tier, avoid, rng);
+    const offer =
+      linkedOffer(data, deck, tier, avoid, rng) ?? makeOffer(data, tpl, tier, avoid, rng) ?? anyTemplateOffer(data, tier, avoid, rng);
     if (offer) out.push(offer);
   }
   return out;
+}
+
+/**
+ * Cards linked by name to the deck: a card whose text names a card of the deck (Lord of D. in the deck:
+ * The Flute of Summoning Dragon), or a card named by one (the Flute: Lord of D.). Only cards rewards can
+ * give anyway (template decks and packs).
+ */
+export function linkedCards(data: JourneyData, deck: RunCard[]): number[] {
+  const have = new Set(deck.map((c) => ruleId(data, c.base)));
+  const pool = new Set<number>();
+  for (const t of data.templates) t.main.forEach((id) => pool.add(id));
+  for (const p of data.packs) p.cards.forEach((id) => pool.add(id));
+  const out = new Set<number>();
+  for (const id of pool) {
+    if (have.has(ruleId(data, id))) continue;
+    if ((data.links[String(id)] ?? []).some((n) => have.has(ruleId(data, n)))) out.add(id);
+  }
+  for (const c of deck) {
+    for (const n of data.links[String(c.base)] ?? []) if (pool.has(n) && !have.has(ruleId(data, n))) out.add(n);
+  }
+  return [...out].filter((id) => {
+    const c = data.cards.get(id);
+    return !!c && !isExtraDeck(c) && !isToken(c) && canGetAnyMod(data, id);
+  });
+}
+
+/** With chance link_chance, a modded card linked by name to the deck (linkedCards). */
+function linkedOffer(data: JourneyData, deck: RunCard[], tier: Tier, avoid: Set<number>, rng: Rng, price = 0): Offer | null {
+  if (rng.next() >= (data.economy.link_chance ?? 0)) return null;
+  const ids = linkedCards(data, deck).filter((id) => !avoid.has(ruleId(data, id)));
+  if (!ids.length) return null;
+  const id = rng.pick(ids);
+  const card: RunCard = { base: id, mods: [] };
+  const mod = rollNewMod(data, card, tier, rng);
+  if (!mod) return null;
+  card.mods.push(mod);
+  avoid.add(ruleId(data, id));
+  return { card, tier: cardTier(data, card), price, sold: false };
+}
+
+/** The deck holds every material of at least one Fusion that Polymerization summons. */
+export function canFuse(data: JourneyData, deck: RunCard[]): boolean {
+  const have = new Map<number, number>();
+  for (const c of deck) {
+    const id = ruleId(data, c.base);
+    have.set(id, (have.get(id) ?? 0) + 1);
+  }
+  return data.bundles.fusion.some((b) => {
+    if (!b.spells.length) return false;
+    const need = new Map<number, number>();
+    for (const m of b.materials) need.set(ruleId(data, m), (need.get(ruleId(data, m)) ?? 0) + 1);
+    return [...need].every(([id, n]) => (have.get(id) ?? 0) >= n);
+  });
 }
 
 function anyTemplateOffer(data: JourneyData, tier: Tier, avoid: Set<number>, rng: Rng, price = 0): Offer | null {
@@ -134,11 +188,24 @@ export function shopStock(data: JourneyData, deck: RunCard[], picks: number, rng
   for (let i = 0; i < shop.cards_offered; i++) {
     let tier = rollTier(data, 'event', rng);
     if (tier === 'S' && !shop.sells_tier_s) tier = 'A';
-    const o = makeOffer(data, rng.pick(pool), tier, avoid, rng) ?? anyTemplateOffer(data, tier, avoid, rng);
+    const o =
+      linkedOffer(data, deck, tier, avoid, rng) ?? makeOffer(data, rng.pick(pool), tier, avoid, rng) ?? anyTemplateOffer(data, tier, avoid, rng);
     if (!o) continue;
     if (o.tier === 'S' && !shop.sells_tier_s) continue;
     o.price = shop.card_price[o.tier] ?? shop.card_price.A ?? 0;
     out.push(o);
+  }
+  // Polymerization used to be sold by the Fusion shop only: with all materials of a Fusion in the deck,
+  // any shop may sell it too (the Fusion itself waits in the virtual Fusion pool)
+  const poly = data.bundles.fusion.find((b) => b.spells.length)?.spells[0];
+  if (poly !== undefined && canFuse(data, deck) && rng.next() < (shop.poly_chance ?? 0)) {
+    const card: RunCard = { base: poly, mods: [] };
+    let tier = rollTier(data, 'event', rng);
+    if (tier === 'S' && !shop.sells_tier_s) tier = 'A';
+    const mod = rollNewMod(data, card, tier, rng);
+    if (mod) card.mods.push(mod);
+    const t = cardTier(data, card);
+    out.push({ card, tier: t, price: shop.card_price[t] ?? shop.card_price.A ?? 0, sold: false });
   }
   return out;
 }

@@ -24,6 +24,8 @@ export interface JourneyRawData {
   packs: PackDef[];
   bundles: BundlesFile;
   tags: Record<string, string[]>;
+  /** card id -> ids of the cards its text names */
+  links: Record<string, number[]>;
   env: EnvFile;
 }
 

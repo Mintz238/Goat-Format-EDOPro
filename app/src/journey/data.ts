@@ -9,6 +9,7 @@ import templates from '../../../data/journey/templates.json';
 import packs from '../../../data/journey/packs.json';
 import bundles from '../../../data/journey/fusion_bundles.json';
 import tags from '../../../data/journey/card_tags.json';
+import links from '../../../data/journey/links.json';
 import env from '../../../data/journey/environments.json';
 import type { JCard, JourneyData } from './types.ts';
 import { buildJourneyData } from './load.ts';
@@ -18,7 +19,7 @@ let cached: { cards: readonly JCard[]; data: JourneyData } | null = null;
 
 export function getJourneyData(catalogCards: readonly JCard[]): JourneyData {
   if (cached && cached.cards === catalogCards) return cached.data;
-  const raw = { starter, economy, modifiers, events, enemies, templates, packs, bundles, tags, env } as unknown as JourneyRawData;
+  const raw = { starter, economy, modifiers, events, enemies, templates, packs, bundles, tags, links, env } as unknown as JourneyRawData;
   const data = buildJourneyData(raw, catalogCards);
   cached = { cards: catalogCards, data };
   return data;

@@ -92,6 +92,8 @@ export interface EnvDef {
   player_only?: boolean;
   /** exists at this tier only: offered only when a roll lands on it */
   only_tier?: number;
+  /** a tribe's mechanic sigil: only pack combos of the starting draft give it */
+  combo?: boolean;
   /** never offered again while owned */
   unique?: boolean;
   /** shown instead of the number: value_names[value - 1] */
@@ -161,12 +163,26 @@ export interface EconomyFile {
   start_packs: {
     rounds: number;
     choices: number;
+    /** after the first round, this many of the offers are packs already opened (those opened most) */
+    keep: number;
     cards: number;
     mod_round: number;
     mod_rates: Record<Tier, number>;
-    /** opening `at` packs of one tribe gives its sigil free (tier `tier`), `full_at` packs: tier `full_tier` */
-    bonus: { at: number; tier: number; full_at: number; full_tier: number };
+    /** a monster of Level `from` or higher is drawn from a pack with this weight (others 1); highest `from` first */
+    level_weight: { from: number; weight: number }[];
+    /** opening the same pack `at` times gives a gift of step `tier` (the highest step reached counts) */
+    combo: {
+      steps: { at: number; tier: number }[];
+      /** gifts to choose from per combo */
+      options: number;
+      /** per step: boss cards added, with a mod of this tier or none */
+      boss: { count: number; mod: Tier | null }[];
+      /** per step: cards of the pack in the deck that get a mod of this tier */
+      mods: { count: number; tier: Tier }[];
+    };
   };
+  /** chance that a reward or shop card is one that names a card of the deck (Lord of D. -> Flute) */
+  link_chance: number;
   gold: { start: number } & Record<FightKind, [number, number]>;
   shop: {
     card_price: Partial<Record<Tier, number>>;
@@ -177,6 +193,8 @@ export interface EconomyFile {
     lp: { amounts: { to_floor: number; lp: number }[]; price: number; price_step: number };
     cards_offered: number;
     sells_tier_s: boolean;
+    /** chance that a shop sells Polymerization when the deck holds all materials of a Fusion */
+    poly_chance: number;
   };
   fusion_shop: { bundles_offered: number; fusion_price: number; ritual_price: number };
   rest: { heal_pct: number; or_add_mod: boolean };
@@ -285,8 +303,14 @@ export interface EnemiesFile {
 /** A starting pack: its theme and every card it can give (data/journey/packs.json). */
 export interface PackDef {
   id: string;
-  /** the tribe sigil of this pack */
+  /** tribe: monsters of some Types; deck: one Goat meta deck */
+  kind?: 'tribe' | 'deck';
+  /** the sigil of this pack (tribe packs: +ATK/DEF of the tribe) */
   sigil: string;
+  /** the mechanic sigil pack combos give */
+  mech?: string;
+  /** strong monsters a boss-card gift picks from */
+  boss?: number[];
   icon: string;
   name_vi: string;
   name_en: string;
@@ -336,6 +360,8 @@ export interface JourneyData {
   packs: PackDef[];
   bundles: BundlesFile;
   tags: Record<string, string[]>;
+  /** card id -> ids of the cards its text names (rewards favour them once the deck holds one) */
+  links: Record<string, number[]>;
   env: EnvFile;
   envDefs: Map<string, EnvDef>;
   cards: Map<number, JCard>;
@@ -387,6 +413,20 @@ export interface Offer {
   sold: boolean;
 }
 
+/** One gift of a pack combo: a sigil, boss cards (mods rolled already) or mods on cards of the deck. */
+export type ComboGift =
+  | { kind: 'sigil' | 'mech'; env: EnvInst }
+  | { kind: 'boss'; cards: RunCard[] }
+  | { kind: 'mods'; targets: { index: number; mod: ModInst }[] };
+
+/** A pack opened `count` times: gift step `step` (0 small, 1 big, 2 big raised a tier), choose one of `options`. */
+export interface PackCombo {
+  pack: string;
+  count: number;
+  step: number;
+  options: ComboGift[];
+}
+
 export interface BundleOffer {
   kind: 'fusion' | 'ritual';
   id: number;
@@ -434,6 +474,8 @@ export type RunScreen =
   | { type: 'map' }
   /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened */
   | { type: 'start_pack'; round: number; offers: string[]; opened: RunCard[] | null; openedIndex?: number }
+  /** gifts of the pack combos, one combo after the other (`index`); then the starting buff */
+  | { type: 'start_gift'; combos: PackCombo[]; index: number }
   | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[]; bonus?: EnvInst }
   /** challenge: the altar's duel; trial: the trial event's duel */
   | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean; trial?: boolean }

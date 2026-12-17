@@ -22,6 +22,7 @@ export function loadData(): JourneyData {
     packs: read('journey/packs.json'),
     bundles: read('journey/fusion_bundles.json'),
     tags: read('journey/card_tags.json'),
+    links: read('journey/links.json'),
     env: read('journey/environments.json'),
   };
   cached = buildJourneyData(raw, read('catalog.json').cards);
@@ -44,11 +45,13 @@ export function draftedRun(seed: number, now?: string): JourneyRun {
   const d = loadData();
   let run = R.newRun(d, seed, now);
   while (run.screen.type === 'start_pack') run = R.packNext(R.packOpen(run, d, 0), d);
+  while (run.screen.type === 'start_gift') run = R.giftPick(run, d, 0);
   return run;
 }
 
-/** draftedRun with the old fixed 25-card deck (no mods): for tests that count mods or look for given cards. */
+/** draftedRun with the old fixed 25-card deck (no mods) and no sigils: for tests that count mods or look for given cards. */
 export function plainRun(seed: number, now?: string): JourneyRun {
   const d = loadData();
-  return { ...draftedRun(seed, now), deck: [...d.starter.main, ...d.starter.extra].map((base) => ({ base, mods: [] })) };
+  // without the sigils pack combos gave
+  return { ...draftedRun(seed, now), env: [], deck: [...d.starter.main, ...d.starter.extra].map((base) => ({ base, mods: [] })) };
 }

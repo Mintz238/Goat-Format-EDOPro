@@ -27,6 +27,7 @@ for (let n = 0; n < runs; n++) {
   const rng = makeRng(seed * 977 + 5);
   let run = R.newRun(d, seed);
   while (run.screen.type === 'start_pack') run = R.packNext(R.packOpen(run, d, rng.int(0, run.screen.offers.length - 1)), d);
+  while (run.screen.type === 'start_gift') run = R.giftPick(run, d, rng.int(0, run.screen.combos[run.screen.index].options.length - 1));
   run = R.startPick(run, rng.int(0, 2));
   for (let step = 0; step < 400 && run.screen.type !== 'over'; step++) {
     const s = run.screen;

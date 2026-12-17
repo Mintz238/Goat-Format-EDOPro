@@ -16,6 +16,7 @@ for (let n = 0; n < count; n++) {
   const rng = makeRng(1000 + n);
   let run = R.newRun(d, 5000 + n);
   while (run.screen.type === 'start_pack') run = R.packNext(R.packOpen(run, d, rng.int(0, run.screen.offers.length - 1)), d);
+  while (run.screen.type === 'start_gift') run = R.giftPick(run, d, rng.int(0, run.screen.combos[run.screen.index].options.length - 1));
   run = { ...run, screen: { type: 'map' } };
   // 14 modded cards of every tier, then 6 sigils of each kind
   for (let i = 0; i < 14; i++) {

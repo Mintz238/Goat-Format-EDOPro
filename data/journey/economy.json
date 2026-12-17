@@ -1,16 +1,25 @@
 {
  "player_lp_start": 4000,
+ "link_chance": 0.2,
  "start_packs": {
-  "rounds": 5,
-  "choices": 3,
+  "rounds": 6,
+  "choices": 5,
+  "keep": 2,
   "cards": 5,
-  "mod_round": 5,
+  "mod_round": 6,
   "mod_rates": {
    "C": 50,
    "B": 35,
    "A": 15,
    "S": 0
-  }, "bonus": { "at": 3, "tier": 0, "full_at": 5, "full_tier": 2 }
+  },
+  "level_weight": [{ "from": 7, "weight": 0.35 }, { "from": 5, "weight": 0.6 }],
+  "combo": {
+   "steps": [{ "at": 2, "tier": 0 }, { "at": 3, "tier": 1 }, { "at": 5, "tier": 2 }],
+   "options": 3,
+   "boss": [{ "count": 1, "mod": null }, { "count": 2, "mod": null }, { "count": 2, "mod": "A" }],
+   "mods": [{ "count": 2, "tier": "B" }, { "count": 2, "tier": "A" }, { "count": 3, "tier": "A" }]
+  }
  },
  "enemy_lp": {
   "base": 2000,
@@ -84,6 +93,7 @@
   ]
  },
  "shop": {
+  "poly_chance": 0.35,
   "card_price": {
    "C": 50,
    "B": 75,

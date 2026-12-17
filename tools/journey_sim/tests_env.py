@@ -165,6 +165,32 @@ runtime("B51", "B51", [1, MOKEY, 3, V1, V2, V3], [(MOKEY, [("power", 300)]), (MO
         + NEXT_TURN + e("turn 5: third mod", flag(0, "LOCATION_HAND", MOKEY, V3), 1),
         decks=[[MOKEY] * 20, [MOKEY] * 20])
 
+# tribe combo sigils B70-B81 (2026-12-18): only pack combos give them
+AQUA, FISH, WINGED, ROCK, PYRO, INSECT = 2118022, 13429800, 21817254, 10262698, 5388481, 3134241
+case("B70", 200, ATTACK_ON_MY_TURN + e("dragon pierced", LP1, 6000), [field(0, DRAGON[0]), field(1, MOKEY, DEFENSE)])
+case("B70", 200, ATTACK_ON_MY_TURN + e("not a dragon", LP1, 8000), [field(0, OX), field(1, MOKEY, DEFENSE)])
+case("B71", 200, ATTACK_ON_MY_TURN + e("warrior grew", atk(0, WARRIOR[0]), 1700) + NEXT_TURN + e("still", atk(0, WARRIOR[0]), 1700),
+     [field(0, WARRIOR[0]), field(1, MOKEY)])
+case("B72", 200, "T.use(%d)\n" % DIAN + e("caster", atk(0, CASTER[0]), 1300) + e("other", atk(0, OX), 1700) + "T.pass()\n"
+     + e("over at the end of the turn", atk(0, CASTER[0]), 1100), [field(0, CASTER[0]), field(0, OX), hand(0, DIAN)])
+case("B73", 300, OPPONENT_ATTACKS + e("fiend died: burn", LP1, 7700), [field(0, FIEND[0]), field(1, GEMINI)])
+case("B73", 300, OPPONENT_ATTACKS + e("other died: nothing", LP1, 8000), [field(0, MOKEY), field(1, GEMINI)])
+case("B74", 100, "T.run(function() A0=T.atk(0,%d) end)\n" % MACHINE[0] + NEXT_TURN + e("machine grew", "T.atk(0,%d)-A0" % MACHINE[0], 100)
+     + e("other", atk(0, OX), 1700), [field(0, MACHINE[0]), field(0, OX)])
+case("B75", 150, e("two beasts", atk(0, OX), 1850) + e("other", atk(0, GEMINI), 1900), [field(0, OX), field(0, OX), field(0, GEMINI)])
+case("B75", 150, e("alone", atk(0, OX), 1700), [field(0, OX)])
+case("B76", 3, NEXT_TURN + e("zombie back", "T.n(0,LOCATION_MZONE,%d)" % ZOMBIE[0], 1), [grave(0, ZOMBIE[0])])
+case("B76", 3, NEXT_TURN + e("not with a monster", "T.n(0,LOCATION_MZONE,%d)" % ZOMBIE[0], 0), [grave(0, ZOMBIE[0]), field(0, OX)])
+case("B77", 150, ATTACK_ON_MY_TURN + e("aqua attack", LP1, 6350), [field(0, AQUA)])
+case("B77", 150, ATTACK_ON_MY_TURN + e("fish attack", LP1, 6250), [field(0, FISH)])
+case("B78", 200, OPPONENT_ATTACKS + e("poisoned atk", atk(1, GEMINI), 1700) + e("poisoned def", dfn(1, GEMINI), 700),
+     [field(0, INSECT), field(1, GEMINI)])
+case("B78", 200, OPPONENT_ATTACKS + e("other: nothing", atk(1, GEMINI), 1900), [field(0, MOKEY), field(1, GEMINI)])
+case("B79", 150, "T.run(function() L0=T.lp(0) end)\n" + NEXT_TURN + e("two fairies", "T.lp(0)-L0", 300), [field(0, MOKEY), field(0, MOKEY)])
+case("B80", 200, ATTACK_ON_MY_TURN + e("winged direct", LP1, 7050), [field(0, WINGED)])
+case("B80", 200, ATTACK_ON_MY_TURN + e("not direct", LP1, 8000), [field(0, WINGED), field(1, MOKEY, DEFENSE)])
+case("B81", 100, "T.pass()\n" + e("two earth monsters", LP1, 7800), [field(0, ROCK), field(0, PYRO), field(0, OX)])
+
 if __name__ == "__main__":
     wanted = sys.argv[1:]
     cases = [c for c in CASES if not wanted or c.name in wanted]

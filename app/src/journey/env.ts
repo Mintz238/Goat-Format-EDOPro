@@ -21,11 +21,12 @@ export const harmIds = (data: JourneyData) => data.env.defs.filter((d) => d.kind
 export const broadPoolIds = (data: JourneyData) => livePool(data).filter((d) => !d.narrow && !d.player_only).map((d) => d.id);
 /** Field buffs: the player gets them only from the field event. */
 export const fieldIds = (data: JourneyData) => livePool(data).filter((d) => d.field).map((d) => d.id);
-/** What the player is offered (start, elites, shop, altar, events): no field buffs, nothing unique already owned. */
+/** What the player is offered (start, elites, shop, altar, events): no field buffs, no combo-only tribe sigils,
+ * nothing unique already owned. */
 export function playerPoolIds(data: JourneyData, owned: readonly EnvInst[] = []): string[] {
   const have = new Set(owned.map((e) => e.id));
   return livePool(data)
-    .filter((d) => !d.field && !(d.unique && have.has(d.id)))
+    .filter((d) => !d.field && !d.combo && !(d.unique && have.has(d.id)))
     .map((d) => d.id);
 }
 /** Random gifts to the player (event gains, the special enemy's reward): the player's pool without narrow buffs. */

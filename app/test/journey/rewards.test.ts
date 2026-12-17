@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData, SEEDS } from './helper.ts';
 import { makeRng } from '../../src/journey/rng.ts';
-import { rankTemplates, rewardOffers, rewardTemplates, shopStock, similarity, bundleStock, bundleCards } from '../../src/journey/rewards.ts';
+import { rankTemplates, rewardOffers, rewardTemplates, shopStock, similarity, bundleStock, bundleCards, linkedCards, canFuse } from '../../src/journey/rewards.ts';
 import { cardTier, isExtraDeck, cardOf, ruleId } from '../../src/journey/cards.ts';
 import type { RunCard } from '../../src/journey/types.ts';
 
@@ -83,4 +83,49 @@ test('fusion shop offers 2 bundles with materials, monster and spell', () => {
       assert.ok(cards.length >= 2);
     }
   }
+});
+
+const LORD_OF_D = 17985575;
+const FLUTE = 43973174;
+const POLY = 24094653;
+
+test('cards linked by name: owning Lord of D. makes the Flute show up more often, both ways', () => {
+  const base = deckOf(d.starter.main);
+  assert.ok(!linkedCards(d, base).includes(FLUTE));
+  assert.ok(linkedCards(d, [...base, { base: LORD_OF_D, mods: [] }]).includes(FLUTE));
+  assert.ok(linkedCards(d, [...base, { base: FLUTE, mods: [] }]).includes(LORD_OF_D));
+  // owned already: not offered as a "link"
+  assert.ok(!linkedCards(d, [...base, { base: LORD_OF_D, mods: [] }, { base: FLUTE, mods: [] }]).includes(FLUTE));
+  const count = (deck: RunCard[]) => {
+    let n = 0;
+    for (const seed of SEEDS) n += rewardOffers(d, deck, 3, 'fight', makeRng(seed)).filter((o) => o.card.base === FLUTE).length;
+    return n;
+  };
+  const without = count(base);
+  const withLord = count([...base, { base: LORD_OF_D, mods: [] }]);
+  console.log('Flute in rewards: without Lord of D.', without, 'with', withLord);
+  assert.ok(withLord > without);
+});
+
+test('Polymerization: any shop may sell it once the deck holds all materials of a Fusion', () => {
+  const f = d.bundles.fusion.find((b) => b.spells.length)!;
+  const base = deckOf(d.starter.main);
+  const full = [...base, ...deckOf(f.materials)];
+  assert.ok(!canFuse(d, base));
+  assert.ok(!canFuse(d, [...base, ...deckOf(f.materials.slice(1))]));
+  assert.ok(canFuse(d, full));
+  let withPoly = 0;
+  for (const seed of SEEDS) {
+    assert.ok(!shopStock(d, base, 3, makeRng(seed)).some((o) => o.card.base === POLY));
+    const stock = shopStock(d, full, 3, makeRng(seed));
+    const poly = stock.filter((o) => o.card.base === POLY);
+    assert.ok(poly.length <= 1);
+    if (poly.length) {
+      withPoly++;
+      assert.ok(poly[0].price > 0 && !poly[0].sold);
+    }
+  }
+  const share = withPoly / SEEDS.length;
+  console.log('shops selling Polymerization', share.toFixed(2));
+  assert.ok(share > 0.1 && share < 0.7, 'a chance, not every shop');
 });
