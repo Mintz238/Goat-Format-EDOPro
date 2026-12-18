@@ -1708,10 +1708,12 @@ void Game::DrawJourneyBig() {
 		driver->draw2DRectangle(JourneyFade(0xc4000000, a), stripRc);
 		const wchar_t* kind = s.modify ? (isVi ? L"MODIFY" : L"MODIFIER") : (s.mine ? (isVi ? L"ẤN KÝ CỦA BẠN" : L"YOUR SIGIL") : (isVi ? L"ẤN KÝ CỦA ĐỊCH" : L"ENEMY SIGIL"));
 		const irr::u32 kindCol = s.mine ? 0xff7ee08a : 0xffff8a8a;
-		const irr::core::recti kindRc(stripRc.UpperLeftCorner.X + Scale(6), stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - Scale(40), stripRc.LowerRightCorner.Y);
+		const std::wstring tierText = std::wstring(isVi ? L"BẬC " : L"TIER ") + tierNames[tier];
+		const int tierW = static_cast<int>(textFont->getDimensionustring(tierText.c_str()).Width) + Scale(10);
+		const irr::core::recti kindRc(stripRc.UpperLeftCorner.X + Scale(6), stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - tierW - Scale(4), stripRc.LowerRightCorner.Y);
 		textFont->drawustring(kind, kindRc, JourneyFade(kindCol, a), false, true, &stripRc);
-		const irr::core::recti tierRc(stripRc.LowerRightCorner.X - Scale(40), stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - Scale(6), stripRc.LowerRightCorner.Y);
-		textFont->drawustring((std::wstring(isVi ? L"BẬC " : L"TIER ") + tierNames[tier]).c_str(), tierRc, JourneyFade(tiers[tier], a), true, true, &stripRc);
+		const irr::core::recti tierRc(stripRc.LowerRightCorner.X - tierW, stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - Scale(4), stripRc.LowerRightCorner.Y);
+		textFont->drawustring(tierText.c_str(), tierRc, JourneyFade(tiers[tier], a), true, true, &stripRc);
 		const irr::core::recti effRc(stripRc.UpperLeftCorner.X, stripRc.LowerRightCorner.Y + pad, stripRc.LowerRightCorner.X, stripRc.LowerRightCorner.Y + pad + effH);
 		driver->draw2DRectangle(JourneyFade(effects[tier], a), effRc);
 		driver->draw2DRectangleOutline(effRc, JourneyFade((tiers[tier] & 0xffffff) | 0x66000000, a));
