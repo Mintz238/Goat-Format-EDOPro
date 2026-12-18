@@ -123,12 +123,14 @@ const TX = {
     packMonsters: 'Quái thú',
     packSpellTrap: 'Phép & Bẫy',
     packModHint: 'Pack cuối: mọi lá nhận được đều có 1 modify ngẫu nhiên!',
+    packReroll: '🎲 Đổi 5 pack khác',
+    packRerollHint: 'Chỉ ở lượt đầu: đổi không giới hạn để chọn pack khởi đầu theo ý bạn.',
     packCounts: (m: number, st: number) => `${m} quái thú · ${st} phép/bẫy`,
     packOpen: 'Chọn pack',
     packGot: (name: string) => `Bạn nhận được từ pack ${name}`,
     packNext: 'Tiếp tục',
     packDeck: (n: number) => `Bộ bài: ${n} lá`,
-    packSigil: (a: string, b: string) => `Ấn ký: ${a} · ${b}`,
+    packSigil: (n: number) => `${n} ấn ký riêng`,
     packKind: { tribe: 'Tộc', deck: 'Deck meta' },
     packComboHint: (a: number, b: number, c: number) =>
       `Combo pack cùng loại: ${a} pack = quà nhỏ · ${b} pack = quà lớn · ${c} pack = quà lớn +1 bậc. Một bộ bài có thể có nhiều combo cùng lúc.`,
@@ -292,12 +294,14 @@ const TX = {
     packMonsters: 'Monsters',
     packSpellTrap: 'Spells & Traps',
     packModHint: 'Last pack: every card you get carries a random modifier!',
+    packReroll: '🎲 Roll 5 new packs',
+    packRerollHint: 'First round only: roll as often as you like to pick the pack you start with.',
     packCounts: (m: number, st: number) => `${m} monsters · ${st} Spells/Traps`,
     packOpen: 'Choose pack',
     packGot: (name: string) => `You got from the ${name} pack`,
     packNext: 'Continue',
     packDeck: (n: number) => `Deck: ${n} cards`,
-    packSigil: (a: string, b: string) => `Sigils: ${a} · ${b}`,
+    packSigil: (n: number) => `${n} own sigils`,
     packKind: { tribe: 'Tribe', deck: 'Meta deck' },
     packComboHint: (a: number, b: number, c: number) =>
       `Same-pack combos: ${a} packs = small gift · ${b} packs = big gift · ${c} packs = big gift, one tier up. A deck can have several combos.`,
@@ -1488,6 +1492,23 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           </div>
           <PackProgress data={data} run={run} lang={lang} t={t} />
           <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packHint(sp.cards, packs.length)}</div>
+          {s.round === 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                className="btn-stone"
+                data-journey="pack-reroll"
+                style={{ fontSize: 12, padding: '3px 12px' }}
+                onClick={() => {
+                  setPackInspect(null);
+                  setPackCard(null);
+                  act(() => R.packReroll(run, data), 'click');
+                }}
+              >
+                {t.packReroll}
+              </button>
+              <span style={{ fontSize: 10, color: '#9c8a70' }}>{t.packRerollHint}</span>
+            </div>
+          )}
           {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>}
           <div style={{ display: 'flex', gap: 7, justifyContent: 'center', alignItems: 'stretch', flex: 1, padding: '4px 0' }}>
             {packs.map((p, i) => {
@@ -1573,7 +1594,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                     <div style={{ fontSize: 12.5, fontWeight: 900, color: 'var(--gold-bright)' }}>{packName(p)}</div>
                     <div style={{ fontSize: 10, color: '#c9b79a' }}>{t.packCounts(monsters, p.cards.length - monsters)}</div>
                     <div style={{ fontSize: 9.5, color: '#9ee0ff' }}>{t.packKind[p.kind ?? 'tribe']}</div>
-                    <div style={{ fontSize: 9.5, color: '#e0b654' }}>{t.packSigil(envName(p.sigil), p.mech ? envName(p.mech) : '—')}</div>
+                    <div style={{ fontSize: 9.5, color: '#e0b654' }}>{t.packSigil(p.sigils.length)}</div>
                   </div>
                   <button className="btn-gold" data-journey={`pack-open-${i}`} style={{ fontSize: 13, marginTop: 'auto' }} onClick={() => openPack(i)}>
                     {t.packOpen}
@@ -1628,7 +1649,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 <div style={{ fontSize: 11, color: '#e0b654', fontWeight: 800 }}>{t.packGiftsTitle}</div>
                 <div style={{ fontSize: 10.5, color: '#c9b79a' }}>{t.packGiftsHint(sp.combo.steps[0].at)}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 5 }}>
-                  {[ip.sigil, ip.mech].filter((id): id is string => !!id && data.envDefs.has(id)).map((id) => (
+                  {ip.sigils.filter((id) => data.envDefs.has(id)).map((id) => (
                     <EnvCard key={id} data={data} env={instView(data, { id, tier: 0 })} owner="player" lang={lang} />
                   ))}
                 </div>

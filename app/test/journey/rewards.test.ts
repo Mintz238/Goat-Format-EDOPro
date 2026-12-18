@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData, SEEDS } from './helper.ts';
 import { makeRng } from '../../src/journey/rng.ts';
-import { rankTemplates, rewardOffers, rewardTemplates, shopStock, similarity, bundleStock, bundleCards, linkedCards, canFuse } from '../../src/journey/rewards.ts';
+import { rankTemplates, rewardOffers, rewardTemplates, shopStock, similarity, bundleStock, bundleCards, linkedCards, canFuse, polyChance, isPoly } from '../../src/journey/rewards.ts';
 import { cardTier, isExtraDeck, cardOf, ruleId } from '../../src/journey/cards.ts';
 import type { RunCard } from '../../src/journey/types.ts';
 
@@ -107,25 +107,67 @@ test('cards linked by name: owning Lord of D. makes the Flute show up more often
   assert.ok(withLord > without);
 });
 
-test('Polymerization: any shop may sell it once the deck holds all materials of a Fusion', () => {
+test('Polymerization: only with every material of a Fusion in the deck; 20% without it, 5% with it, halved per skip', () => {
   const f = d.bundles.fusion.find((b) => b.spells.length)!;
-  const base = deckOf(d.starter.main);
+  const base = deckOf(d.starter.main).filter((c) => c.base !== POLY);
   const full = [...base, ...deckOf(f.materials)];
+  const owned = [...full, ...deckOf([POLY])];
   assert.ok(!canFuse(d, base));
   assert.ok(!canFuse(d, [...base, ...deckOf(f.materials.slice(1))]));
   assert.ok(canFuse(d, full));
+  assert.equal(polyChance(d, base, 0), 0);
+  assert.equal(polyChance(d, full, 0), 0.2);
+  assert.equal(polyChance(d, full, 1), 0.1);
+  assert.equal(polyChance(d, full, 2), 0.05);
+  assert.equal(polyChance(d, owned, 0), 0.05);
+  assert.equal(polyChance(d, owned, 1), 0.025);
+  const rate = (deck: RunCard[], skips: number) => {
+    let n = 0;
+    for (const seed of SEEDS) {
+      const stock = shopStock(d, deck, 3, makeRng(seed), skips);
+      const poly = stock.filter((o) => isPoly(d, o.card.base));
+      assert.ok(poly.length <= 1);
+      if (poly.length) {
+        n++;
+        assert.ok(poly[0].price > 0 && !poly[0].sold && poly[0].poly);
+      }
+    }
+    return n / SEEDS.length;
+  };
+  const noFuse = rate(base, 0);
+  const first = rate(full, 0);
+  const skipped = rate(full, 2);
+  const have = rate(owned, 0);
+  console.log('shops selling Polymerization: cannot fuse', noFuse, 'first', first.toFixed(2), 'skipped twice', skipped.toFixed(2), 'owned', have.toFixed(2));
+  assert.equal(noFuse, 0);
+  assert.ok(first > 0.1 && first < 0.32, `first ${first}`);
+  assert.ok(skipped < first / 2 + 0.05, `skipped ${skipped}`);
+  assert.ok(have < first / 2, `owned ${have}`);
+});
+
+test('Polymerization never comes from rewards, events or links when the deck cannot fuse; a fight reward may carry it when it can', () => {
+  const f = d.bundles.fusion.find((b) => b.spells.length)!;
+  const base = deckOf(d.starter.main).filter((c) => c.base !== POLY);
+  const full = [...base, ...deckOf(f.materials)];
   let withPoly = 0;
   for (const seed of SEEDS) {
-    assert.ok(!shopStock(d, base, 3, makeRng(seed)).some((o) => o.card.base === POLY));
-    const stock = shopStock(d, full, 3, makeRng(seed));
-    const poly = stock.filter((o) => o.card.base === POLY);
+    for (const src of ['fight', 'event'] as const) {
+      assert.ok(!rewardOffers(d, base, 3, src, makeRng(seed), undefined, 5, 0).some((o) => isPoly(d, o.card.base)));
+    }
+    // an event reward (no polySkips) never carries it
+    assert.ok(!rewardOffers(d, full, 3, 'event', makeRng(seed)).some((o) => isPoly(d, o.card.base)));
+    // 3 offers, one of them replaced
+    const offers = rewardOffers(d, full, 3, 'fight', makeRng(seed), undefined, 5, 0);
+    assert.equal(offers.length, 3);
+    const poly = offers.filter((o) => o.poly);
     assert.ok(poly.length <= 1);
     if (poly.length) {
       withPoly++;
-      assert.ok(poly[0].price > 0 && !poly[0].sold);
+      assert.ok(poly[0].card.mods.length > 0);
     }
   }
   const share = withPoly / SEEDS.length;
-  console.log('shops selling Polymerization', share.toFixed(2));
-  assert.ok(share > 0.1 && share < 0.7, 'a chance, not every shop');
+  console.log('fight rewards carrying Polymerization', share.toFixed(2));
+  assert.ok(share > 0.1 && share < 0.32);
+  for (const t of d.templates) assert.ok(!linkedCards(d, deckOf(t.main)).some((id) => isPoly(d, id)));
 });

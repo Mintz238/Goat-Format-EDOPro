@@ -37,7 +37,7 @@ for (let n = 0; n < count; n++) {
     variants: p.variants.map((v) => ({ code: v.code, base: v.base, mods: v.mods })),
     deck0: [...p.mainIds, ...p.extraIds],
     deck1: [...p.botDeckIds.main, ...p.botDeckIds.extra],
-    rules0: p.playerRules.map((r) => [r.env, r.value, r.data ?? null]),
+    rules0: [...p.playerRules, ...p.systemRules].map((r) => [r.env, r.value, r.data ?? null]),
     rules1: p.botRules.map((r) => [r.env, r.value]),
     enemy: enemy.enemyId,
   });

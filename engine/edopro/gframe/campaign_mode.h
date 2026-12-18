@@ -38,6 +38,7 @@ struct CampaignLaunchConfig {
 	// Environment buffs: rule cards (rows of extra_cdb) kept outside the field, and opening hand changes.
 	std::vector<uint32_t> player_rule_cards;
 	std::vector<uint32_t> bot_rule_cards;
+	std::vector<uint32_t> system_rule_cards;
 	int player_hand_bonus{ 0 };       // added to the human's opening hand, may be negative
 	int bot_hand_bonus{ 0 };
 	// Goat Pro debug APK only: adb debug bridge (see goat_debug.h).

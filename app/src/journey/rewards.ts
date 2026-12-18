@@ -63,7 +63,8 @@ export function rollTier(data: JourneyData, source: RewardSource, rng: Rng, floo
 function pickTemplateCard(data: JourneyData, tpl: TemplateDeck, avoid: Set<number>, rng: Rng): number | null {
   const pool = [...new Set(tpl.main)].filter((id) => {
     const c = data.cards.get(id);
-    return !!c && !isExtraDeck(c) && !isToken(c) && !avoid.has(ruleId(data, id)) && canGetAnyMod(data, id);
+    // Polymerization only comes from polyOffer (the deck must be able to fuse)
+    return !!c && !isExtraDeck(c) && !isToken(c) && !isPoly(data, id) && !avoid.has(ruleId(data, id)) && canGetAnyMod(data, id);
   });
   return pool.length ? rng.pick(pool) : null;
 }
@@ -82,7 +83,8 @@ function makeOffer(data: JourneyData, tpl: TemplateDeck, tier: Tier, avoid: Set<
 
 /**
  * The cards offered after a win (or by an event). `forcedTier` replaces the tier roll
- * (Blood Pact gives tier-A cards).
+ * (Blood Pact gives tier-A cards). `polySkips` (run.polySkips) lets Polymerization take the place of one offer
+ * (polyOffer); without it, as for events, it never shows up.
  */
 export function rewardOffers(
   data: JourneyData,
@@ -92,6 +94,7 @@ export function rewardOffers(
   rng: Rng,
   forcedTier?: Tier,
   floor = 1,
+  polySkips?: number,
 ): Offer[] {
   const templates = rewardTemplates(data, deck, picks, rng);
   const avoid = new Set<number>();
@@ -101,6 +104,11 @@ export function rewardOffers(
     const offer =
       linkedOffer(data, deck, tier, avoid, rng) ?? makeOffer(data, tpl, tier, avoid, rng) ?? anyTemplateOffer(data, tier, avoid, rng);
     if (offer) out.push(offer);
+  }
+  if (polySkips !== undefined && out.length > 0 && rng.next() < polyChance(data, deck, polySkips)) {
+    const i = rng.int(0, out.length - 1);
+    const poly = polyOffer(data, out[i].tier, rng);
+    if (poly) out[i] = poly;
   }
   return out;
 }
@@ -125,7 +133,7 @@ export function linkedCards(data: JourneyData, deck: RunCard[]): number[] {
   }
   return [...out].filter((id) => {
     const c = data.cards.get(id);
-    return !!c && !isExtraDeck(c) && !isToken(c) && canGetAnyMod(data, id);
+    return !!c && !isExtraDeck(c) && !isToken(c) && !isPoly(data, id) && canGetAnyMod(data, id);
   });
 }
 
@@ -141,6 +149,40 @@ function linkedOffer(data: JourneyData, deck: RunCard[], tier: Tier, avoid: Set<
   card.mods.push(mod);
   avoid.add(ruleId(data, id));
   return { card, tier: cardTier(data, card), price, sold: false };
+}
+
+/** The card id of Polymerization (the spell the Fusion bundles need), if any. */
+export function polyId(data: JourneyData): number | undefined {
+  return data.bundles.fusion.find((b) => b.spells.length)?.spells[0];
+}
+
+/** Is `base` Polymerization (any alternate art)? */
+export function isPoly(data: JourneyData, base: number): boolean {
+  const p = polyId(data);
+  return p !== undefined && ruleId(data, base) === ruleId(data, p);
+}
+
+/**
+ * Chance that a shop or a fight reward carries Polymerization: 0 unless the deck can fuse (canFuse); with the
+ * card already in the deck `poly.chance_owned`, else `poly.chance`, halved (skip_factor) for every time it was
+ * offered and not taken (run.polySkips).
+ */
+export function polyChance(data: JourneyData, deck: RunCard[], skips: number): number {
+  const p = data.economy.poly;
+  if (!canFuse(data, deck)) return 0;
+  const owned = deck.some((c) => isPoly(data, c.base));
+  return (owned ? p.chance_owned : p.chance) * Math.pow(p.skip_factor, Math.max(0, skips));
+}
+
+/** Polymerization with a mod of `tier` (or the nearest tier it can take); null if it cannot carry a mod. */
+export function polyOffer(data: JourneyData, tier: Tier, rng: Rng, price = 0): Offer | null {
+  const base = polyId(data);
+  if (base === undefined || !data.cards.has(base)) return null;
+  const card: RunCard = { base, mods: [] };
+  const mod = rollNewMod(data, card, tier, rng);
+  if (!mod) return null;
+  card.mods.push(mod);
+  return { card, tier: cardTier(data, card), price, sold: false, poly: true };
 }
 
 /** The deck holds every material of at least one Fusion that Polymerization summons. */
@@ -179,7 +221,7 @@ export function randomThemedCard(data: JourneyData, deck: RunCard[], picks: numb
  * Shop stock: `cards_offered` cards from the 6 most similar templates (random templates before the
  * first pick). Tiers use the event rates; tier S is never sold (sells_tier_s = false).
  */
-export function shopStock(data: JourneyData, deck: RunCard[], picks: number, rng: Rng): Offer[] {
+export function shopStock(data: JourneyData, deck: RunCard[], picks: number, rng: Rng, polySkips = 0): Offer[] {
   const shop = data.economy.shop;
   const ranked = picks === 0 ? rng.shuffle(data.templates) : rankTemplates(data, deck, rng);
   const pool = ranked.slice(0, Math.max(1, data.economy.reward_slots.random_rank_range[1]));
@@ -196,16 +238,15 @@ export function shopStock(data: JourneyData, deck: RunCard[], picks: number, rng
     out.push(o);
   }
   // Polymerization used to be sold by the Fusion shop only: with all materials of a Fusion in the deck,
-  // any shop may sell it too (the Fusion itself waits in the virtual Fusion pool)
-  const poly = data.bundles.fusion.find((b) => b.spells.length)?.spells[0];
-  if (poly !== undefined && canFuse(data, deck) && rng.next() < (shop.poly_chance ?? 0)) {
-    const card: RunCard = { base: poly, mods: [] };
+  // any shop may sell it too (the Fusion itself waits in the virtual Fusion pool). Chance: polyChance.
+  if (rng.next() < polyChance(data, deck, polySkips)) {
     let tier = rollTier(data, 'event', rng);
     if (tier === 'S' && !shop.sells_tier_s) tier = 'A';
-    const mod = rollNewMod(data, card, tier, rng);
-    if (mod) card.mods.push(mod);
-    const t = cardTier(data, card);
-    out.push({ card, tier: t, price: shop.card_price[t] ?? shop.card_price.A ?? 0, sold: false });
+    const o = polyOffer(data, tier, rng);
+    if (o && !(o.tier === 'S' && !shop.sells_tier_s)) {
+      o.price = shop.card_price[o.tier] ?? shop.card_price.A ?? 0;
+      out.push(o);
+    }
   }
   return out;
 }

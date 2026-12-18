@@ -276,6 +276,7 @@ async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang
   });
   writeJourneyRules(txn, files, scriptDir, optArray(p, 'playerRules'));
   writeJourneyRules(txn, files, scriptDir, optArray(p, 'botRules'));
+  writeJourneyRules(txn, files, scriptDir, optArray(p, 'systemRules'));
 
   await host.cdb({ db: runDb, attach: [['src', srcDb]], pre: createSql.map((sql) => ({ sql })), txn });
   for (const [path, text] of files) await host.writeText(path, text);
@@ -363,6 +364,8 @@ export async function launchDuel(host: DuelHost, payload: Json): Promise<DuelRes
     if (journey) {
       launchCfg.player_rule_cards = ruleCodes(optArray(p, 'playerRules'));
       launchCfg.bot_rule_cards = ruleCodes(optArray(p, 'botRules'));
+      // the player's system rules (Fusion pool): rule cards that are no sigils, so the sigil list leaves them out
+      launchCfg.system_rule_cards = ruleCodes(optArray(p, 'systemRules'));
       launchCfg.player_hand_bonus = optInt(p, 'playerHandBonus', 0);
       launchCfg.bot_hand_bonus = optInt(p, 'botHandBonus', 0);
       // Variants live only in this duel's run.cdb, so a replay could not be watched later.

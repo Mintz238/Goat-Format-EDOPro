@@ -777,7 +777,6 @@ J.CARD.robber=function(c,v)
 	e:SetCode(EVENT_BATTLE_DESTROYING)
 	e:SetCondition(function(e,...) local h=e:GetHandler() return h:IsControler(h:GetOwner()) and aux.bdocon(e,...) end)
 	e:SetOperation(function(e)
-		Duel.Hint(HINT_CARD,0,e:GetHandler():GetOriginalCode())
 		Debug.Message("JOURNEY_GOLD "..v)
 	end)
 	c:RegisterEffect(e)
@@ -1265,6 +1264,34 @@ local function run_base(c,base)
 	return acts
 end
 
+--Tells the client which modifier fires: its card (name) and text (line `desc`) go up on the screen, once
+--per turn big and then small (HINT_JOURNEY, ocgcore-journey-hint.patch). desc = aux.Stringid(variant,i).
+HINT_JOURNEY=HINT_JOURNEY or 204
+function J.show(tp,desc)
+	if desc then Duel.Hint(HINT_JOURNEY,tp,desc) end
+end
+--Registers the effects `fn` puts on card c so that each shows modifier `desc` when it runs. Only effects with an
+--operation and an event of their own: not Activate effects (wrap_after shows those) nor EVENT_ADJUST ones.
+local function with_show(c,desc,fn)
+	if not desc then return fn() end
+	local reg=Card.RegisterEffect
+	Card.RegisterEffect=function(rc,e,...)
+		if rc==c and not e:IsHasType(EFFECT_TYPE_ACTIVATE) and e:GetCode()~=EVENT_ADJUST then
+			local op=e:GetOperation()
+			if op then
+				e:SetOperation(function(e,tp,...)
+					J.show(e:GetHandlerPlayer(),desc)
+					return op(e,tp,...)
+				end)
+			end
+		end
+		return reg(rc,e,...)
+	end
+	local ok,err=pcall(fn)
+	Card.RegisterEffect=reg
+	if not ok then error(err,0) end
+end
+
 local function wrap_after(e,bonuses)
 	local op=e:GetOperation()
 	e:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
@@ -1273,6 +1300,7 @@ local function wrap_after(e,bonuses)
 			Duel.BreakEffect()
 		end
 		for _,b in ipairs(bonuses) do
+			J.show(tp,b[3])
 			b[1](e,tp,b[2])
 		end
 	end)
@@ -1284,11 +1312,12 @@ function J.Apply(c,base,mods)
 	local code=c:GetOriginalCode() --the variant's own code
 	for i,m in ipairs(mods) do
 		local id,v=m[1],m[2]
+		local desc=(code>=1900000000 and i<=16) and aux.Stringid(code,i-1) or nil
 		if J.AFTER[id] then
 			local list=AFTER_LAST[id] and last or after
-			list[#list+1]={J.AFTER[id],v}
+			list[#list+1]={J.AFTER[id],v,desc}
 		elseif J.CARD[id] then
-			J.CARD[id](c,v,acts,(code>=1900000000 and i<=16) and aux.Stringid(code,i-1) or nil)
+			with_show(c,desc,function() J.CARD[id](c,v,acts,desc) end)
 		elseif not J.STAT[id] then
 			Debug.Message("Journey: unknown modifier "..tostring(id))
 		end
@@ -1332,9 +1361,9 @@ function J.Grant(tc,holder)
 	if GRANT_STAT[id] then
 		for _,s in ipairs(GRANT_STAT[id]) do single(tc,s[1],s[2]*v) end
 	elseif J.AFTER[id] then
-		for _,e in ipairs({tc:GetActivateEffect()}) do wrap_after(e,{{J.AFTER[id],v}}) end
+		for _,e in ipairs({tc:GetActivateEffect()}) do wrap_after(e,{{J.AFTER[id],v,desc}}) end
 	elseif J.CARD[id] then
-		J.CARD[id](tc,v,{tc:GetActivateEffect()},desc)
+		with_show(tc,desc,function() J.CARD[id](tc,v,{tc:GetActivateEffect()},desc) end)
 	else
 		return false
 	end

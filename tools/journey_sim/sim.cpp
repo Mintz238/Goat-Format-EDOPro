@@ -514,6 +514,10 @@ int run_duel(const std::vector<std::string>& lines) {
 				++bt.chain_depth;
 			} else if(type == MSG_CHAIN_END) {
 				bt.chain_depth = 0;
+			} else if(type == MSG_HINT && size >= 11 && data[at + 1] == 204) { // HINT_JOURNEY: a sigil or modifier fired
+				uint64_t desc = 0;
+				std::memcpy(&desc, &data[at + 3], 8);
+				std::printf("HINT204 %d %llu\n", static_cast<int>(data[at + 2]), static_cast<unsigned long long>(desc));
 			} else if(type == MSG_HINT && size >= 11 && data[at + 1] == HINT_SELECTMSG) {
 				std::memcpy(&bt.hint, &data[at + 3], 8);
 			} else if((type >= MSG_SELECT_BATTLECMD && type <= MSG_SELECT_UNSELECT_CARD) ||  type == MSG_ANNOUNCE_RACE || type == MSG_ANNOUNCE_ATTRIB || type == MSG_ANNOUNCE_CARD || type == MSG_ANNOUNCE_NUMBER)

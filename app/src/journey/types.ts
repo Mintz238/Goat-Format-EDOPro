@@ -94,6 +94,10 @@ export interface EnvDef {
   only_tier?: number;
   /** a tribe's mechanic sigil: only pack combos of the starting draft give it */
   combo?: boolean;
+  /** the Types (cdb race bits) a tribe sigil is about: decks full of them make it fit an enemy */
+  race?: number;
+  /** a combo sigil an enemy may roll too (passive, the bot needs no plan for it) */
+  enemy_ok?: boolean;
   /** never offered again while owned */
   unique?: boolean;
   /** shown instead of the number: value_names[value - 1] */
@@ -112,11 +116,24 @@ export interface EnvDef {
   text_en_forever?: string;
 }
 
+export interface EnemyFit {
+  chance: number;
+  /** share of the deck's monsters of a tribe / an Attribute that makes its sigils fit */
+  race_share: number;
+  attribute_share: number;
+  /** count: monsters of Level 5+ ('big'), 'spell', 'trap' cards at least `min`; share: 'low' = share of
+   * monsters of Level 4 or lower at least `min` */
+  rules: { count?: 'big' | 'spell' | 'trap'; share?: 'low'; min: number; ids: string[] }[];
+}
+
 export interface EnvFile {
   tiers: { vi: string; en: string }[];
   hand_cap: { more: number; fewer: number };
   rates: { start: number[]; enemy: FloorRates[]; reward: FloorRates[] };
-  enemy_extra: Record<FightKind, number>;
+  /** extra sigils of an enemy (besides its own), by floor and kind */
+  enemy_extra: { to_floor: number; fight: number; elite: number; boss: number }[];
+  /** sigils that fit the enemy's deck: each extra slot takes one with probability `chance` */
+  enemy_fit: EnemyFit;
   enemy_lp_factor: { ids: string[]; mult: number };
   shop: { chance: number; price: number[] };
   altar: {
@@ -180,6 +197,9 @@ export interface EconomyFile {
       /** per step: cards of the pack in the deck that get a mod of this tier */
       mods: { count: number; tier: Tier }[];
     };
+    /** a sigil of a pack opened `at` times (the highest step reached counts) may replace one offer of an elite
+     * reward, altar, event pick or shop: chance `p` once per screen */
+    pack_sigil: { chance: { at: number; p: number }[] };
   };
   /** chance that a reward or shop card is one that names a card of the deck (Lord of D. -> Flute) */
   link_chance: number;
@@ -193,10 +213,14 @@ export interface EconomyFile {
     lp: { amounts: { to_floor: number; lp: number }[]; price: number; price_step: number };
     cards_offered: number;
     sells_tier_s: boolean;
-    /** chance that a shop sells Polymerization when the deck holds all materials of a Fusion */
-    poly_chance: number;
   };
   fusion_shop: { bundles_offered: number; fusion_price: number; ritual_price: number };
+  /**
+   * Polymerization outside the Fusion shop, only while the deck holds every material of a Fusion that needs it:
+   * `chance` without Polymerization in the deck, `chance_owned` with it; every time one is offered and not taken
+   * the chance is multiplied by `skip_factor` (run.polySkips), and getting one resets that count.
+   */
+  poly: { chance: number; chance_owned: number; skip_factor: number };
   rest: { heal_pct: number; or_add_mod: boolean };
   /** extra max LP for beating the elite on these floors */
   elite_bonus: { floors: number[]; lp: number };
@@ -290,10 +314,19 @@ export interface SpecialSpec {
   pool: string[];
 }
 
+export interface EnemyModRow {
+  to_floor: number;
+  count: [number, number];
+  tiers: Tier[];
+  /** final boss: how many of the modded cards get a second mod (default 3) */
+  second?: number;
+}
+
 export interface EnemiesFile {
   pools: Record<FightKind, string[]>;
   special?: SpecialSpec;
-  mods: Record<FightKind, { count: [number, number]; tiers: Tier[] }>;
+  /** modded cards of an enemy deck by kind and floor (the first row whose to_floor reaches the floor) */
+  mods: Record<FightKind, EnemyModRow[]>;
   /** debuffed enemy cards, e.g. fights on floors 1-2 */
   debuffs: Partial<Record<FightKind, { floors: [number, number]; count: [number, number] }>>;
   deck_by_floor: Record<string, [number, number]>;
@@ -305,9 +338,11 @@ export interface PackDef {
   id: string;
   /** tribe: monsters of some Types; deck: one Goat meta deck */
   kind?: 'tribe' | 'deck';
-  /** the sigil of this pack (tribe packs: +ATK/DEF of the tribe) */
-  sigil: string;
-  /** the mechanic sigil pack combos give */
+  /** tribe packs: the +ATK/DEF sigil of the tribe (weighs the first sigil offer by packs opened); deck packs have none */
+  sigil?: string;
+  /** the 3 sigils of this pack: only combos of the starting draft give them, and rare finds later in the run */
+  sigils: string[];
+  /** old saves (before v1.16): the pack's mechanic sigil, now one of `sigils` */
   mech?: string;
   /** strong monsters a boss-card gift picks from */
   boss?: number[];
@@ -348,6 +383,7 @@ export interface JCard {
   def: number;
   level: number;
   attribute?: number;
+  race?: number;
 }
 
 export interface JourneyData {
@@ -411,6 +447,8 @@ export interface Offer {
   tier: Tier;
   price: number;
   sold: boolean;
+  /** Polymerization offered by polyOffer (counts for run.polySkips) */
+  poly?: boolean;
 }
 
 /** One gift of a pack combo: a sigil, boss cards (mods rolled already) or mods on cards of the deck. */
@@ -544,6 +582,8 @@ export interface JourneyRun {
   path: string[];
   /** pack ids opened while building the starting deck */
   packPicks?: string[];
+  /** times Polymerization was offered (shop, fight reward) and not taken since the last one was obtained */
+  polySkips?: number;
   lp: number;
   /** recovery stops here; raised by shop purchases and the two forced elites */
   maxLp: number;

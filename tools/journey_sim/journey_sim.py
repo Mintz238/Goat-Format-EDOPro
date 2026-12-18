@@ -42,11 +42,13 @@ class Case:
     """cards: [(player, code or "v1", location, position)], variants: [(base, [(mod, value)])]"""
 
     def __init__(self, name, lua, cards=(), variants=(), rules0=(), rules1=(), lp=(8000, 8000), deck=20,
-                 hand=(0, 0), seed=1, mode="drive", prompts=600, decks=None):
+                 hand=(0, 0), seed=1, mode="drive", prompts=600, decks=None, shown=None):
         self.name, self.lua, self.cards, self.variants = name, lua, list(cards), list(variants)
         self.rules = [list(rules0), list(rules1)]
         self.lp, self.deck, self.hand, self.seed, self.mode, self.prompts = lp, deck, hand, seed, mode, prompts
         self.decks = decks  # optional: [main codes of player 0, of player 1] instead of filler
+        # optional: the sigils/modifiers the client is told about (HINT_JOURNEY), in order: (owner, card code, line)
+        self.shown = shown
 
 
 def adb(*args, check=True):
@@ -194,9 +196,31 @@ def setup_device():
     adb("shell", f"chmod 755 {DEVICE}/journey_sim")
 
 
+def run_cases_local(cases):
+    """GOAT_SIM_LOCAL=1: runs the cases with journey_sim.exe on this PC (python tools/journey_sim/build_win.py)."""
+    import batch
+    global ROWS
+    batch.prepare()  # loads ROWS, copies scripts and cards next to the exe, sets DEVICE to that folder
+    shutil.copy(os.path.join(HERE, "prelude.lua"), os.path.join(batch.LOCAL_DIR, "prelude.lua"))
+    work = tempfile.mkdtemp(prefix="journey_sim_")
+    out = []
+    try:
+        for i, case in enumerate(cases):
+            folder = os.path.join(work, str(i))
+            prepare(case, folder, folder.replace("\\", "/"))
+            r = subprocess.run([batch.LOCAL_EXE, os.path.join(folder, "scenario.txt").replace("\\", "/")],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+            out.append((case, (r.stdout + r.stderr).strip().splitlines()))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return out
+
+
 def run_cases(cases, verbose=False):
     """Returns [(case, output lines)]."""
     global ROWS
+    if os.environ.get("GOAT_SIM_LOCAL", "") not in ("", "0"):
+        return run_cases_local(cases)
     ROWS = base_rows()
     setup_device()
     work = tempfile.mkdtemp(prefix="journey_sim_")
@@ -223,6 +247,11 @@ def report(results, verbose=False):
     for case, lines in results:
         checks = [ln for ln in lines if ln.startswith(("MSG PASS ", "MSG FAIL "))]
         bad = [ln for ln in lines if ln.startswith(("ERR ", "MSG FAIL "))]
+        if getattr(case, "shown", None) is not None:
+            got = [(int(ln.split()[1]), int(ln.split()[2]) >> 20, int(ln.split()[2]) & 0xFFFFF) for ln in lines if ln.startswith("HINT204 ")]
+            checks.append("MSG PASS shown" if got == list(case.shown) else "MSG FAIL shown")
+            if got != list(case.shown):
+                bad.append(f"MSG FAIL shown: got {got} want {list(case.shown)}")
         end = next((ln for ln in lines if ln.startswith("END ")), "END crashed")
         ok = not bad and end.startswith("END done") and bool(checks)
         passed += sum(1 for ln in checks if ln.startswith("MSG PASS "))

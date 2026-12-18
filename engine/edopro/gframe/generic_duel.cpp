@@ -681,6 +681,7 @@ void GenericDuel::TPResult(DuelPlayer* dp, uint8_t tp) {
 		};
 		add_rules(cfg.player_rule_cards, human_team);
 		add_rules(cfg.bot_rule_cards, static_cast<uint8_t>(1 - human_team));
+		add_rules(cfg.system_rule_cards, human_team);
 	}
 	for(size_t j = 0; j < players.home.size(); j++) {
 		auto& dueler = players.home[j];
@@ -901,6 +902,7 @@ void GenericDuel::Sending(CoreUtils::Packet& packet, int& return_value, bool& re
 			break;
 		}
 		case 10:
+		case 204: /* HINT_JOURNEY */
 		case 201:
 		case 202:
 		case 203: {

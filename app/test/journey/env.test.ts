@@ -6,7 +6,7 @@ import * as R from '../../src/journey/run.ts';
 import * as E from '../../src/journey/env.ts';
 import { makeRng } from '../../src/journey/rng.ts';
 import { generateMap, findNode } from '../../src/journey/map.ts';
-import { assignFoes, buffedLp, enemyLp } from '../../src/journey/enemies.ts';
+import { assignFoes, buffedLp, enemyLp, fitFor } from '../../src/journey/enemies.ts';
 import { rollTier } from '../../src/journey/rewards.ts';
 import type { JourneyRun, MapNode, RunScreen } from '../../src/journey/types.ts';
 
@@ -70,10 +70,17 @@ test('the map shows who waits on every fight node, with 1, 2 or 3 buffs (one mor
     for (const n of map.flat()) {
       if (n.kind === 'fight' || n.kind === 'elite' || n.kind === 'boss') {
         assert.ok(d.enemies.pools[n.kind].includes(n.foe!.enemyId));
-        const base = { fight: 1, elite: 2, boss: 3 }[n.kind];
+        // its own sigil plus the extra ones of its kind and floor (enemy_extra), one more with a field buff
+        const base = 1 + E.enemyExtra(d, n.kind, n.floor);
         const field = n.foe!.env.slice(0, base).some((x) => d.envDefs.get(x.id)!.field);
         assert.equal(n.foe!.env.length, base + (field ? 1 : 0));
-        assert.ok(n.foe!.env.every((x) => !d.envDefs.get(x.id)!.player_only && !d.envDefs.get(x.id)!.narrow));
+        // player-only and narrow sigils only when they fit the enemy's deck (and enemy_ok for combo ones)
+        const fit = fitFor(d, n.foe!.enemyId, n.floor);
+        for (const x of n.foe!.env.slice(1)) {
+          const def = d.envDefs.get(x.id)!;
+          if (def.player_only || def.narrow) assert.ok(fit.includes(x.id), `${x.id} does not fit ${n.foe!.enemyId}`);
+          if (def.combo) assert.ok(def.enemy_ok);
+        }
         assert.equal(n.foe!.env[0].id, E.signatureOf(d, n.foe!.enemyId).id);
         assert.equal(new Set(n.foe!.env.map((x) => x.id)).size, n.foe!.env.length);
         if (n.floor <= 8) assert.ok(n.foe!.env.every((x) => x.tier <= 1));
@@ -258,7 +265,8 @@ test('altar: the curse gives both buffs; the challenge is an elite with one more
   assert.equal(fight.screen.enemy.kind, 'elite');
   // a field buff helps the player too, so its holder gets one more buff
   const hasField = fight.screen.enemy.env.some((e) => E.envDef(d, e.id).field);
-  assert.equal(fight.screen.enemy.env.length, hasField ? 4 : 3);
+  const base = 1 + E.enemyExtra(d, 'elite', fight.screen.enemy.floor) + 1;
+  assert.equal(fight.screen.enemy.env.length, base + (hasField ? 1 : 0));
   const won = R.applyDuelResult(fight, d, win(2000), NOW);
   assert.ok(won.screen.type === 'env_pick' && won.screen.source === 'altar');
   assert.ok(won.screen.offers.every((o) => o.tier >= 2));

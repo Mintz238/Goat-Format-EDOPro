@@ -102,17 +102,77 @@ export function rollEnvs(
  * An enemy's buffs: its signature one, then `extra` random ones from the shared pool. A field buff helps the
  * player too, so an enemy holding one gets one more random buff (once).
  */
-export function enemyEnv(data: JourneyData, enemyId: string, kind: FightKind, floor: number, rng: Rng, extra = data.env.enemy_extra[kind]): EnvInst[] {
+export function enemyEnv(
+  data: JourneyData,
+  enemyId: string,
+  kind: FightKind,
+  floor: number,
+  rng: Rng,
+  extra = enemyExtra(data, kind, floor),
+  fit: readonly string[] = [],
+): EnvInst[] {
   const rates = ratesOn(data.env.rates.enemy, floor);
   const own = signatureOf(data, enemyId);
   // a core has one strength: always the top tier
   const sig = { id: own.id, tier: own.kind === 'core' ? own.values.length - 1 : rollEnvTier(rates, rng) };
-  const list = [sig, ...rollEnvs(data, broadPoolIds(data), extra, rates, rng)];
+  const list: EnvInst[] = [sig];
+  const taken = new Set([sig.id]);
+  // each extra slot: a sigil that fits the enemy's deck (enemyFitIds), else any broad one
+  const one = (): EnvInst | null => {
+    const chosen = fit.filter((id) => !taken.has(id));
+    if (chosen.length && rng.next() < data.env.enemy_fit.chance) {
+      const id = rng.pick(chosen);
+      return { id, tier: envDef(data, id).only_tier ?? rollEnvTier(rates, rng) };
+    }
+    return rollEnvs(data, broadPoolIds(data).filter((id) => !taken.has(id)), 1, rates, rng)[0] ?? null;
+  };
+  for (let i = 0; i < extra; i++) {
+    const e = one();
+    if (!e) break;
+    list.push(e);
+    taken.add(e.id);
+  }
+  // a field buff helps the player too: one more buff for the enemy
   if (list.some((e) => envDef(data, e.id).field)) {
-    const taken = new Set(list.map((e) => e.id));
-    list.push(...rollEnvs(data, broadPoolIds(data).filter((id) => !taken.has(id)), 1, rates, rng));
+    const e = one();
+    if (e) list.push(e);
   }
   return list;
+}
+
+/** Extra sigils (besides its own) an enemy of `kind` gets on `floor`. */
+export function enemyExtra(data: JourneyData, kind: FightKind, floor: number): number {
+  const t = data.env.enemy_extra;
+  return (t.find((r) => floor <= r.to_floor) ?? t[t.length - 1])[kind];
+}
+
+/**
+ * Sigils that suit an enemy's deck (card ids): the ones of a tribe or an Attribute most monsters belong to,
+ * Level 5+ sigils for a deck of big monsters, Spell/Trap sigils for a Spell/Trap heavy one, and low-Level
+ * ones for a deck of small monsters. Combo sigils only when marked enemy_ok.
+ */
+export function enemyFitIds(data: JourneyData, deck: readonly number[]): string[] {
+  const spec = data.env.enemy_fit;
+  const cards = deck.map((id) => data.cards.get(id)).filter((c): c is NonNullable<typeof c> => !!c);
+  const monsters = cards.filter((c) => c.type & 0x1);
+  const out = new Set<string>();
+  const shareOf = (test: (c: (typeof cards)[number]) => boolean) => (monsters.length ? monsters.filter(test).length / monsters.length : 0);
+  for (const d of livePool(data)) {
+    if (d.combo && !d.enemy_ok) continue;
+    if (d.race !== undefined && shareOf((c) => ((c.race ?? 0) & d.race!) !== 0) >= spec.race_share) out.add(d.id);
+    if (d.attribute !== undefined && shareOf((c) => ((c.attribute ?? 0) & d.attribute!) !== 0) >= spec.attribute_share) out.add(d.id);
+  }
+  const counts = {
+    big: monsters.filter((c) => c.level >= 5).length,
+    spell: cards.filter((c) => c.type & 0x2).length,
+    trap: cards.filter((c) => c.type & 0x4).length,
+  };
+  const low = shareOf((c) => c.level <= 4);
+  for (const r of spec.rules) {
+    const have = r.count ? counts[r.count] : r.share === 'low' ? low : 0;
+    if (have >= r.min) r.ids.forEach((id) => data.envDefs.has(id) && out.add(id));
+  }
+  return [...out];
 }
 
 export interface CombinedEnv {

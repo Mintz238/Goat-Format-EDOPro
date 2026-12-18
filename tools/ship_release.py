@@ -230,7 +230,7 @@ def build_signed_apk(vmeta):
         env["PATH"] = os.path.join(JDK_HOME, "bin") + os.pathsep + env.get("PATH", "")
 
     android_dir = os.path.join(ROOT, "android")
-    gradle_cmd = "gradlew.bat" if os.name == "nt" else "./gradlew"
+    gradle_cmd = os.path.join(android_dir, "gradlew.bat") if os.name == "nt" else "./gradlew"
     run_cmd([gradle_cmd, "assembleRelease"], cwd=android_dir, env=env)
 
     out_dir = os.path.join(android_dir, "build", "outputs", "apk", "release")

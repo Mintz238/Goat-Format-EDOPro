@@ -69,8 +69,9 @@ test('special nodes: rare, fight nodes only, from floor 6, at most 2 per map, en
       assert.equal(n.kind, 'fight');
       assert.ok(n.floor >= spec.from_floor);
       assert.ok(spec.pool.includes(n.foe!.enemyId), `${seed}: ${n.foe!.enemyId}`);
-      // the core alone, at its top tier
-      assert.deepEqual(n.foe!.env, [{ id: E.signatureOf(d, n.foe!.enemyId).id, tier: 3 }]);
+      // the core at its top tier, then what a normal fight of that floor gets
+      assert.deepEqual(n.foe!.env[0], { id: E.signatureOf(d, n.foe!.enemyId).id, tier: 3 });
+      assert.ok(n.foe!.env.length >= 1 + E.enemyExtra(d, 'fight', n.floor) + (spec.extra_env ?? 0));
     }
     for (const n of run.map.flat().filter((x) => !x.special && x.foe)) assert.ok(!spec.pool.includes(n.foe!.enemyId));
   }
@@ -89,7 +90,7 @@ test('a special enemy is fought like an elite and pays one legendary buff, which
   assert.equal(enemy.lp, enemyLp(d, 'elite', node.floor));
   assert.ok(enemy.main.some((c) => c.mods.length > 0), 'elite mods');
   const payload = R.buildDuelPayload(r, d, { slot: 0, language: 'vi', playerName: 'T' });
-  assert.equal(payload.botRules.length, 1);
+  assert.equal(payload.botRules.length, new Set(enemy.env.map((e) => e.id)).size);
   assert.equal(payload.botRules[0].env, E.signatureOf(d, enemy.enemyId).id);
 
   const goldBefore = r.gold;
@@ -100,7 +101,8 @@ test('a special enemy is fought like an elite and pays one legendary buff, which
   assert.equal(r.stats.elitesWon, 1);
   const first = r.screen.env;
   assert.equal(first.tier, 3);
-  assert.ok(E.broadPoolIds(d).includes(first.id));
+  // from the player's gift pool (no narrow sigils)
+  assert.ok(E.giftPoolIds(d).includes(first.id));
 
   r = R.coreReroll(r, d);
   assert.ok(r.screen.type === 'core_reward' && r.screen.rerolled);

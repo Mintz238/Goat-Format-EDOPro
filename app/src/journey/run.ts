@@ -55,6 +55,7 @@ import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } f
 import {
   envWeight,
   combineEnv,
+  enemyExtra,
   envDef,
   fieldIds,
   giftPoolIds,
@@ -64,6 +65,7 @@ import {
   pickEnvAt,
   playerPoolIds,
   ratesOn,
+  RULE_BASE,
   rollEnvs,
   rollEnvTier,
   ruleCards,
@@ -219,7 +221,7 @@ export function packCounts(run: JourneyRun): Map<string, number> {
 }
 
 /** `choices` different packs to choose from; after the first round `keep` of them are the packs opened most. */
-function packOffers(data: JourneyData, rng: Rng, run?: JourneyRun): string[] {
+function packOffers(data: JourneyData, rng: Rng, run?: JourneyRun, avoid: readonly string[] = []): string[] {
   const sp = data.economy.start_packs;
   const n = Math.min(sp.choices, data.packs.length);
   const known = new Set(data.packs.map((p) => p.id));
@@ -229,8 +231,22 @@ function packOffers(data: JourneyData, rng: Rng, run?: JourneyRun): string[] {
     .sort((a, b) => b[1] - a[1])
     .slice(0, Math.min(sp.keep ?? 1, n))
     .map(([id]) => id);
-  const rest = rng.shuffle(data.packs.map((p) => p.id).filter((id) => !kept.includes(id))).slice(0, n - kept.length);
+  const others = data.packs.map((p) => p.id).filter((id) => !kept.includes(id));
+  // `avoid` (a roll of round 1): the packs just shown only come back when too few others exist
+  const fresh = others.filter((id) => !avoid.includes(id));
+  const pool = fresh.length >= n - kept.length ? fresh : others;
+  const rest = rng.shuffle(pool).slice(0, n - kept.length);
   return rng.shuffle([...kept, ...rest]);
+}
+
+/** Round 1 only, before a pack is opened: rolls 5 other packs (no limit, free), so the start can be chosen. */
+export function packReroll(src: JourneyRun, data: JourneyData): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'start_pack');
+  if (s.round !== 1) fail('packs can only be rolled again in the first round');
+  if (s.opened) fail('the pack of this round is already open');
+  s.offers = withRng(run, (rng) => packOffers(data, rng, undefined, s.offers));
+  return run;
 }
 
 /** The combo step a pack opened `count` times reached (-1: none). */
@@ -324,16 +340,11 @@ export function packOpen(src: JourneyRun, data: JourneyData, index: number): Jou
   return run;
 }
 
-type GiftKind = 'sigil' | 'mech' | 'boss' | 'mods';
+type GiftKind = 'boss' | 'mods';
 
 /** One gift of `kind` for a combo of `pack` at `step`, or null when the pack has nothing of that kind. */
 function comboGift(data: JourneyData, run: JourneyRun, pack: PackDef, kind: GiftKind, step: number, rng: Rng): ComboGift | null {
   const spec = data.economy.start_packs.combo;
-  const tier = spec.steps[step].tier;
-  if (kind === 'sigil' || kind === 'mech') {
-    const id = kind === 'sigil' ? pack.sigil : pack.mech;
-    return id && data.envDefs.has(id) ? { kind, env: { id, tier } } : null;
-  }
   if (kind === 'boss') {
     const rule = spec.boss[step];
     const ids = rng.shuffle([...new Set(pack.boss ?? [])].filter((id) => data.cards.has(id))).slice(0, rule.count);
@@ -370,11 +381,20 @@ export function packCombos(run: JourneyRun, data: JourneyData, rng: Rng): PackCo
   for (const { pack, count } of found) {
     const step = comboStep(data, count);
     if (step < 0) continue;
-    const options: ComboGift[] = [];
-    for (const kind of rng.shuffle<GiftKind>(['sigil', 'mech', 'boss', 'mods'])) {
+    // 2 different sigils of the pack the player does not own yet, then 1 gift of boss cards or card mods
+    // (the other of the two, then the pack's third sigil, make up for a missing one)
+    const owned = new Set(run.env.map((e) => e.id));
+    const tier = spec.steps[step].tier;
+    const sigils = rng.shuffle((pack.sigils ?? []).filter((id) => data.envDefs.has(id) && !owned.has(id)));
+    const options: ComboGift[] = sigils.slice(0, 2).map((id) => ({ kind: 'sigil', env: { id, tier } }));
+    for (const kind of rng.shuffle<GiftKind>(['boss', 'mods'])) {
       if (options.length >= spec.options) break;
       const gift = comboGift(data, run, pack, kind, step, rng);
       if (gift) options.push(gift);
+    }
+    for (const id of sigils.slice(2)) {
+      if (options.length >= spec.options) break;
+      options.push({ kind: 'sigil', env: { id, tier } });
     }
     if (options.length) out.push({ pack: pack.id, count, step, options });
   }
@@ -543,7 +563,7 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
         run.screen = { type: 'rest', nodeId: node.id, offers: rollModOffers(data, run, rng) };
         break;
       case 'shop': {
-        const cards = shopStock(data, run.deck, run.picks, rng);
+        const cards = shopStock(data, run.deck, run.picks, rng, run.polySkips ?? 0);
         const modOffers = rollModOffers(data, run, rng);
         run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers, modUsed: false, envOffer: shopEnvOffer(data, run, node.floor, rng), lpUsed: false };
         break;
@@ -594,6 +614,8 @@ export function leaveNode(src: JourneyRun): JourneyRun {
   } else if (t !== 'rest' && t !== 'shop' && t !== 'fusion_shop' && t !== 'altar' && t !== 'trial') {
     fail(`cannot leave screen ${t}`);
   }
+  // Polymerization on offer and left behind makes the next one less likely (economy.poly)
+  if (run.screen.type === 'shop' && run.screen.cards.some((o) => o.poly && !o.sold)) run.polySkips = (run.polySkips ?? 0) + 1;
   run.screen = { type: 'map' };
   return run;
 }
@@ -602,9 +624,37 @@ export function leaveNode(src: JourneyRun): JourneyRun {
 
 const floorOf = (run: JourneyRun, nodeId: string) => findNode(run.map, nodeId)?.floor ?? 1;
 
+/**
+ * Rare find: with a chance that grows with the packs the player drafted, one of `offers` becomes an own sigil of a
+ * pack opened at least `chance[0].at` times (weighted by how often), one the player neither owns nor is offered.
+ * The tier stays that of the replaced slot. Rolled once per screen; never for legendary, curse, gift or first offers.
+ */
+export function packSigilFind(data: JourneyData, run: JourneyRun, rng: Rng, offers: EnvInst[]): EnvInst[] {
+  const spec = data.economy.start_packs.pack_sigil;
+  const counts = packCounts(run);
+  const best = Math.max(0, ...counts.values());
+  const step = [...spec.chance].reverse().find((s) => best >= s.at);
+  if (!step || offers.length === 0 || rng.next() >= step.p) return offers;
+  const taken = new Set([...run.env.map((e) => e.id), ...offers.map((o) => o.id)]);
+  const weights: Record<string, number> = {};
+  for (const [packId, n] of counts) {
+    if (n < spec.chance[0].at) continue;
+    for (const id of data.packs.find((p) => p.id === packId)?.sigils ?? []) {
+      if (data.envDefs.has(id) && !taken.has(id)) weights[id] = Math.max(weights[id] ?? 0, n);
+    }
+  }
+  const id = rng.weighted(weights);
+  if (id === null) return offers;
+  const slot = Math.floor(rng.next() * offers.length);
+  const out = [...offers];
+  out[slot] = { id, tier: out[slot].tier };
+  return out;
+}
+
 function shopEnvOffer(data: JourneyData, run: JourneyRun, floor: number, rng: Rng) {
   if (rng.next() >= data.env.shop.chance) return null;
-  const [env] = rollEnvs(data, playerPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, floor), rng);
+  const rolled = rollEnvs(data, playerPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, floor), rng);
+  const [env] = packSigilFind(data, run, rng, rolled);
   return env ? { env, price: data.env.shop.price[env.tier], sold: false } : null;
 }
 
@@ -626,7 +676,8 @@ function rollCurse(data: JourneyData, run: JourneyRun, floor: number, rng: Rng):
 /** "Choose 1 of 3" buffs of at least `minTier`. */
 function envPick(data: JourneyData, run: JourneyRun, rng: Rng, nodeId: string, source: 'elite' | 'altar' | 'event', minTier: number): RunScreen {
   const rates = ratesOn(data.env.rates.reward, floorOf(run, nodeId));
-  return { type: 'env_pick', nodeId, source, offers: rollEnvs(data, playerPoolIds(data, ownedForPools(run)), data.env.altar.choices, rates, rng, minTier) };
+  const rolled = rollEnvs(data, playerPoolIds(data, ownedForPools(run)), data.env.altar.choices, rates, rng, minTier);
+  return { type: 'env_pick', nodeId, source, offers: packSigilFind(data, run, rng, rolled) };
 }
 
 /** The reward of a special enemy: a random top-tier buff from the player's pool (never a narrow one). */
@@ -697,7 +748,7 @@ export function altarChallenge(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'altar');
   withRng(run, (rng) => {
-    const enemy = planEnemy(data, 'elite', floorOf(run, s.nodeId), run.usedEnemies, rng, undefined, data.env.enemy_extra.elite + 1);
+    const enemy = planEnemy(data, 'elite', floorOf(run, s.nodeId), run.usedEnemies, rng, undefined, enemyExtra(data, 'elite', floorOf(run, s.nodeId)) + 1);
     run.usedEnemies.push(enemy.enemyId);
     refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng);
     openDuel(data, run, rng, { type: 'duel', nodeId: s.nodeId, enemy, challenge: true });
@@ -816,11 +867,13 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
   };
   const player = split(run.deck);
   // Virtual Fusion pool: every Fusion Monster of the game waits in the player's Extra Deck, so Polymerization
-  // (or Metamorphosis, Fusion Gate, ...) works with the right materials without owning the Fusion. Fusions the
-  // deck owns (they may carry mods) are already there. The Journey duel skips the Extra Deck size check.
-  const ownedExtra = new Set(run.deck.filter((c) => isExtraDeck(cardOf(data, c.base))).map((c) => ruleId(data, c.base)));
-  for (const f of data.bundles.fusion) {
-    if (!ownedExtra.has(ruleId(data, f.id)) && data.cards.has(f.id)) player.extra.push(f.id);
+  // (or Metamorphosis, Fusion Gate, ...) works with the right materials without owning the Fusion. A plain copy
+  // of each is added to the deck's own Fusions (they may carry mods), and the FUSIONPOOL rule (journey_env.lua)
+  // brings a new copy whenever one leaves the Extra Deck: copies are unlimited. The Journey duel skips the Extra
+  // Deck size check.
+  const poolCodes = data.bundles.fusion.filter((f) => data.cards.has(f.id)).map((f) => f.id);
+  for (const code of poolCodes) {
+    if (!player.extra.includes(code)) player.extra.push(code);
   }
   const bot = split([...enemy.main, ...enemy.extra]);
   // Legacy / Blessing hand out mods during the duel: they are rolled here (so the usual rules of which mod
@@ -847,6 +900,17 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     runtime[r.env] ? { ...r, data: runtime[r.env] } : r,
   );
   const botRules = ruleCards(data, enemy.env, 'enemy', opts.language, playerRules.length);
+  // system rules belong to the player, but are no sigils: the duel never lists or shows them
+  const systemRules = [
+    {
+      code: RULE_BASE + playerRules.length + botRules.length + 1,
+      env: 'FUSIONPOOL',
+      value: 0,
+      name: opts.language === 'en' ? 'Fusion pool' : 'Kho Fusion',
+      text: opts.language === 'en' ? 'Every Fusion Monster waits in your Extra Deck, without limit.' : 'Mọi quái Dung hợp luôn có trong Extra Deck của bạn, không giới hạn.',
+      data: poolCodes,
+    },
+  ];
   const def = enemyDef(data, enemy.enemyId);
   const progress = Math.max(0, Math.min(1, (enemy.floor - 1) / Math.max(1, lastFloor(run.map) - 1)));
   const autoDifficulty =
@@ -875,6 +939,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     playerLpCap: run.maxLp,
     playerRules,
     botRules,
+    systemRules,
     playerHandBonus: handBonus(data, run.env),
     botHandBonus: handBonus(data, enemy.env),
   };
@@ -1079,7 +1144,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
       run.screen = envPick(data, run, rng, s.nodeId, s.challenge ? 'altar' : 'elite', s.challenge ? data.env.altar.challenge_min_tier : 0);
       return;
     }
-    const offers = rewardOffers(data, run.deck, run.picks, kind, rng, undefined, s.enemy.floor);
+    const offers = rewardOffers(data, run.deck, run.picks, kind, rng, undefined, s.enemy.floor, run.polySkips ?? 0);
     run.screen = { type: 'reward', nodeId: s.nodeId, source: kind, offers };
   });
   return run;
@@ -1104,13 +1169,17 @@ export function takeReward(src: JourneyRun, data: JourneyData, index: number): J
   const offer = s.offers[index] ?? fail(`no reward ${index}`);
   addCards(run, Array.from({ length: pickCopies(run, data, offer.card, s.source) }, () => offer.card));
   run.picks++;
+  // taking Polymerization resets its odds; taking another card while it was on offer lowers them
+  if (offer.poly) run.polySkips = 0;
+  else if (s.offers.some((o) => o.poly)) run.polySkips = (run.polySkips ?? 0) + 1;
   run.screen = { type: 'map' };
   return run;
 }
 
 export function skipReward(src: JourneyRun): JourneyRun {
   const run = clone(src);
-  expect(run, 'reward');
+  const s = expect(run, 'reward');
+  if (s.offers.some((o) => o.poly)) run.polySkips = (run.polySkips ?? 0) + 1;
   run.screen = { type: 'map' };
   return run;
 }
@@ -1176,6 +1245,7 @@ export function shopBuyCard(src: JourneyRun, data: JourneyData, index: number): 
   offer.sold = true;
   addCards(run, Array.from({ length: pickCopies(run, data, offer.card, 'shop') }, () => offer.card));
   run.picks++;
+  if (offer.poly) run.polySkips = 0;
   return run;
 }
 
@@ -1262,6 +1332,8 @@ export function buyBundle(src: JourneyRun, data: JourneyData, index: number): Jo
   run.gold -= offer.price;
   offer.sold = true;
   addCards(run, bundleCards(data, offer));
+  // a Fusion bundle carries Polymerization: its odds start over
+  if (offer.kind === 'fusion' && data.bundles.fusion.find((b) => b.id === offer.id)?.spells.length) run.polySkips = 0;
   return run;
 }
 

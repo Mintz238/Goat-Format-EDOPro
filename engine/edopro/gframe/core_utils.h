@@ -115,5 +115,6 @@ PacketStream ParseMessages(const Duel* duel);
 #define HINT_SKILL_COVER  201
 #define HINT_SKILL_FLIP   202
 #define HINT_SKILL_REMOVE 203
+#define HINT_JOURNEY      204 /* Goat Pro Journey: a sigil or modifier fired (data = Stringid(code,i)) */
 
 #endif

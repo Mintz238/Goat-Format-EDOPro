@@ -6,7 +6,11 @@
   "name_vi": "Long tộc",
   "name_en": "Dragons",
   "sigil": "B42",
-  "mech": "B70",
+  "sigils": [
+   "B70",
+   "B112",
+   "B113"
+  ],
   "boss": [
    39111158,
    76862289,
@@ -48,7 +52,11 @@
   "name_vi": "Chiến binh",
   "name_en": "Warriors",
   "sigil": "B40",
-  "mech": "B71",
+  "sigils": [
+   "B71",
+   "B114",
+   "B115"
+  ],
   "boss": [
    6368038,
    16589042,
@@ -90,7 +98,11 @@
   "name_vi": "Pháp sư",
   "name_en": "Spellcasters",
   "sigil": "B41",
-  "mech": "B72",
+  "sigils": [
+   "B72",
+   "B116",
+   "B117"
+  ],
   "boss": [
    38999506,
    49563947,
@@ -132,7 +144,11 @@
   "name_vi": "Ác ma",
   "name_en": "Fiends",
   "sigil": "B43",
-  "mech": "B73",
+  "sigils": [
+   "B73",
+   "B118",
+   "B119"
+  ],
   "boss": [
    61370518,
    65403020,
@@ -173,7 +189,11 @@
   "name_vi": "Cỗ máy",
   "name_en": "Machines",
   "sigil": "B44",
-  "mech": "B74",
+  "sigils": [
+   "B74",
+   "B120",
+   "B121"
+  ],
   "boss": [
    18891691,
    81480460,
@@ -215,7 +235,11 @@
   "name_vi": "Dã thú",
   "name_en": "Beasts",
   "sigil": "B45",
-  "mech": "B75",
+  "sigils": [
+   "B75",
+   "B122",
+   "B123"
+  ],
   "boss": [
    98745000,
    49888191,
@@ -257,7 +281,11 @@
   "name_vi": "Biển cả",
   "name_en": "The Deep Sea",
   "sigil": "B65",
-  "mech": "B77",
+  "sigils": [
+   "B77",
+   "B126",
+   "B127"
+  ],
   "boss": [
    98434877,
    4929256,
@@ -298,7 +326,11 @@
   "name_vi": "Côn trùng & Cây cỏ",
   "name_en": "Insects & Plants",
   "sigil": "B66",
-  "mech": "B78",
+  "sigils": [
+   "B78",
+   "B128",
+   "B129"
+  ],
   "boss": [
    37957847,
    39674352,
@@ -340,7 +372,11 @@
   "name_vi": "Thiên thần",
   "name_en": "Fairies",
   "sigil": "B67",
-  "mech": "B79",
+  "sigils": [
+   "B79",
+   "B130",
+   "B131"
+  ],
   "boss": [
    68007326,
    31447217,
@@ -382,7 +418,11 @@
   "name_vi": "Xác sống",
   "name_en": "Zombies",
   "sigil": "B46",
-  "mech": "B76",
+  "sigils": [
+   "B76",
+   "B124",
+   "B125"
+  ],
   "boss": [
    71200730,
    57281778,
@@ -423,7 +463,11 @@
   "name_vi": "Bầu trời",
   "name_en": "The Sky",
   "sigil": "B68",
-  "mech": "B80",
+  "sigils": [
+   "B80",
+   "B132",
+   "B133"
+  ],
   "boss": [
    25955164,
    28143906,
@@ -465,7 +509,11 @@
   "name_vi": "Đá & Lửa",
   "name_en": "Rock & Fire",
   "sigil": "B69",
-  "mech": "B81",
+  "sigils": [
+   "B81",
+   "B134",
+   "B135"
+  ],
   "boss": [
    19847532,
    82260502,
@@ -506,8 +554,11 @@
   "icon": "🔥",
   "name_vi": "Hỏa công",
   "name_en": "Burn",
-  "sigil": "B02",
-  "mech": "B63",
+  "sigils": [
+   "B82",
+   "B83",
+   "B84"
+  ],
   "boss": [
    81480460,
    26205777,
@@ -546,8 +597,11 @@
   "icon": "🎭",
   "name_vi": "Lật úp",
   "name_en": "Flip Control",
-  "sigil": "B60",
-  "mech": "B19",
+  "sigils": [
+   "B85",
+   "B86",
+   "B87"
+  ],
   "boss": [
    40659562,
    45159319,
@@ -584,8 +638,11 @@
   "icon": "👑",
   "name_vi": "Đế vương",
   "name_en": "Monarchs",
-  "sigil": "B33",
-  "mech": "B13",
+  "sigils": [
+   "B88",
+   "B89",
+   "B90"
+  ],
   "boss": [
    77585513,
    53982768,
@@ -623,8 +680,11 @@
   "icon": "☯️",
   "name_vi": "Hỗn mang",
   "name_en": "Chaos",
-  "sigil": "B35",
-  "mech": "B47",
+  "sigils": [
+   "B91",
+   "B92",
+   "B93"
+  ],
   "boss": [
    72989439,
    40737112,
@@ -661,8 +721,11 @@
   "icon": "🗡️",
   "name_vi": "Trang bị",
   "name_en": "Equip Beatdown",
-  "sigil": "B62",
-  "mech": "B18",
+  "sigils": [
+   "B94",
+   "B95",
+   "B96"
+  ],
   "boss": [
    78193831,
    49681811,
@@ -702,8 +765,11 @@
   "icon": "🦍",
   "name_vi": "Mãnh thú",
   "name_en": "Zoo Beatdown",
-  "sigil": "B07",
-  "mech": "B09",
+  "sigils": [
+   "B97",
+   "B98",
+   "B99"
+  ],
   "boss": [
    22996376,
    42129512,
@@ -739,8 +805,11 @@
   "icon": "🥷",
   "name_vi": "Ninja thứ nguyên",
   "name_en": "Dimension Ninjas",
-  "sigil": "B28",
-  "mech": "B10",
+  "sigils": [
+   "B100",
+   "B101",
+   "B102"
+  ],
   "boss": [
    50939127,
    53982768,
@@ -777,8 +846,11 @@
   "icon": "🚫",
   "name_vi": "Phong ấn",
   "name_en": "Skill Drain Beatdown",
-  "sigil": "B05",
-  "mech": "B21",
+  "sigils": [
+   "B103",
+   "B104",
+   "B105"
+  ],
   "boss": [
    51632798,
    94568601,
@@ -816,8 +888,11 @@
   "icon": "👻",
   "name_vi": "Pacman",
   "name_en": "Pacman",
-  "sigil": "B24",
-  "mech": "B59",
+  "sigils": [
+   "B106",
+   "B107",
+   "B108"
+  ],
   "boss": [
    40659562,
    18654201,
@@ -854,8 +929,11 @@
   "icon": "🐐",
   "name_vi": "Dê kiểm soát",
   "name_en": "Goat Control",
-  "sigil": "B12",
-  "mech": "B26",
+  "sigils": [
+   "B109",
+   "B110",
+   "B111"
+  ],
   "boss": [
    72989439,
    18036057,

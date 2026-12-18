@@ -2310,6 +2310,69 @@ bool ClientField::OnCommonEvent(const irr::SEvent& event, bool& stopPropagation)
 		break;
 	}
 	case irr::EET_MOUSE_INPUT_EVENT: {
+		// Goat Pro Journey: scrolling the sigil list (bar, wheel, dragging); nothing below it hears these
+		if(mainGame->journeyEnvVisible || mainGame->journeyEnvDrag) {
+			auto& g = *mainGame;
+			const irr::core::vector2di pos(event.MouseInput.X, event.MouseInput.Y);
+			auto scrollTo = [&g](int v) { g.journeyEnvScroll = std::clamp(v, 0, g.journeyEnvMax); };
+			auto fromTrack = [&g, &scrollTo](int y) {
+				const int span = std::max(1, g.journeyEnvTrack.getHeight() - g.journeyEnvThumb.getHeight());
+				scrollTo((y - g.journeyEnvTrack.UpperLeftCorner.Y - g.journeyEnvThumb.getHeight() / 2) * g.journeyEnvMax / span);
+			};
+			const bool onList = g.journeyEnvVisible && g.journeyEnvRect.isPointInside(pos);
+			const bool onBar = g.journeyEnvMax > 0 && g.journeyEnvVisible
+				&& irr::core::recti(g.journeyEnvTrack.UpperLeftCorner.X - g.Scale(8), g.journeyEnvTrack.UpperLeftCorner.Y,
+					g.journeyEnvTrack.LowerRightCorner.X + g.Scale(4), g.journeyEnvTrack.LowerRightCorner.Y).isPointInside(pos);
+			switch(event.MouseInput.Event) {
+			case irr::EMIE_MOUSE_WHEEL:
+				if(onList || onBar) {
+					if(g.journeyEnvMax > 0)
+						scrollTo(g.journeyEnvScroll - static_cast<int>(event.MouseInput.Wheel * 3 * g.journeyEnvLine));
+					stopPropagation = true;
+					return true;
+				}
+				break;
+			case irr::EMIE_LMOUSE_PRESSED_DOWN:
+				if(onBar) {
+					g.journeyEnvDrag = 2;
+					if(!g.journeyEnvThumb.isPointInside(pos))
+						fromTrack(pos.Y);
+					g.journeyEnvDragY = pos.Y;
+					g.journeyEnvDragFrom = g.journeyEnvScroll;
+					stopPropagation = true;
+					return true;
+				}
+				if(onList) {
+					g.journeyEnvDrag = 1;
+					g.journeyEnvDragY = pos.Y;
+					g.journeyEnvDragFrom = g.journeyEnvScroll;
+					stopPropagation = true;
+					return true;
+				}
+				break;
+			case irr::EMIE_MOUSE_MOVED:
+				if(g.journeyEnvDrag == 1) {
+					scrollTo(g.journeyEnvDragFrom + (g.journeyEnvDragY - pos.Y));
+					stopPropagation = true;
+					return true;
+				}
+				if(g.journeyEnvDrag == 2) {
+					const int span = std::max(1, g.journeyEnvTrack.getHeight() - g.journeyEnvThumb.getHeight());
+					scrollTo(g.journeyEnvDragFrom + (pos.Y - g.journeyEnvDragY) * g.journeyEnvMax / span);
+					stopPropagation = true;
+					return true;
+				}
+				break;
+			case irr::EMIE_LMOUSE_LEFT_UP:
+				if(g.journeyEnvDrag) {
+					g.journeyEnvDrag = 0;
+					stopPropagation = true;
+					return true;
+				}
+				break;
+			default: break;
+			}
+		}
 		auto SimulateMouse = [device=mainGame->device.get(), &event](irr::EMOUSE_INPUT_EVENT type) {
 			irr::SEvent simulated = event;
 			simulated.MouseInput.Event = type;

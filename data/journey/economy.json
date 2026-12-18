@@ -19,7 +19,8 @@
    "options": 3,
    "boss": [{ "count": 1, "mod": null }, { "count": 2, "mod": null }, { "count": 2, "mod": "A" }],
    "mods": [{ "count": 2, "tier": "B" }, { "count": 2, "tier": "A" }, { "count": 3, "tier": "A" }]
-  }
+  },
+  "pack_sigil": { "chance": [{ "at": 2, "p": 0.08 }, { "at": 3, "p": 0.12 }, { "at": 5, "p": 0.16 }] }
  },
  "enemy_lp": {
   "base": 2000,
@@ -93,7 +94,6 @@
   ]
  },
  "shop": {
-  "poly_chance": 0.35,
   "card_price": {
    "C": 50,
    "B": 75,
@@ -135,6 +135,11 @@
   "bundles_offered": 2,
   "fusion_price": 150,
   "ritual_price": 170
+ },
+ "poly": {
+  "chance": 0.2,
+  "chance_owned": 0.05,
+  "skip_factor": 0.5
  },
  "rest": {
   "heal_pct": 40,

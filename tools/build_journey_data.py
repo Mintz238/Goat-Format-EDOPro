@@ -1003,10 +1003,23 @@ ENEMY_POOLS = {
 # Fights on the first floors are easier: a few random cards of the enemy deck carry a debuff.
 ENEMY_DEBUFFS = {"fight": {"floors": [1, 4], "count": [3, 5]}}
 ENEMY_DECK_BY_FLOOR = {"easy": [1, 5], "mid": [6, 14], "full": [15, 24]}
+# How many different cards of the enemy's deck carry mods (each card all its copies), and their tiers, by floor
+# (v1.16: more modded cards every floor range). "second": cards of a final boss that carry a second mod.
 ENEMY_MODS = {
-    "fight": {"count": [2, 3], "tiers": ["C", "B"]},
-    "elite": {"count": [4, 6], "tiers": ["B", "A"]},
-    "boss": {"count": [8, 10], "tiers": ["A", "S"]},
+    "fight": [
+        {"to_floor": 5, "count": [0, 0], "tiers": ["C"]},
+        {"to_floor": 8, "count": [1, 2], "tiers": ["C", "B"]},
+        {"to_floor": 14, "count": [2, 4], "tiers": ["C", "B"]},
+        {"to_floor": 24, "count": [4, 6], "tiers": ["B", "A"]},
+    ],
+    "elite": [
+        {"to_floor": 8, "count": [4, 6], "tiers": ["B", "A"]},
+        {"to_floor": 16, "count": [6, 8], "tiers": ["B", "A"]},
+        {"to_floor": 24, "count": [8, 10], "tiers": ["B", "A", "S"]},
+    ],
+    "boss": [
+        {"to_floor": 24, "count": [12, 14], "tiers": ["A", "S"], "second": 5},
+    ],
 }
 
 # Special enemies (map nodes marked "special"): each has a core (environments.json kind
@@ -1339,12 +1352,22 @@ PACK_LEVELS = [(1, 3, 6), (4, 4, 6), (5, 6, 4), (7, 12, 2)]
 PACK_SPELLS_TRAPS = 8
 # How many strong Level 6+ monsters of the tribe a "boss card" gift picks from
 PACK_BOSSES = 3
-# The tribe sigil of each pack (data/journey/environments.json, +ATK/DEF) and its mechanic sigil, which
-# only pack combos give (see start_packs.combo in economy.json).
+# The tribe sigil of each tribe pack (data/journey/environments.json, +ATK/DEF): it is what the first sigil offer
+# weighs by packs opened (startWeight). Not a gift any more.
 PACK_SIGIL = {"dragon": "B42", "warrior": "B40", "caster": "B41", "fiend": "B43", "machine": "B44", "beast": "B45",
               "sea": "B65", "swarm": "B66", "fairy": "B67", "zombie": "B46", "sky": "B68", "earth": "B69"}
-PACK_MECH = {"dragon": "B70", "warrior": "B71", "caster": "B72", "fiend": "B73", "machine": "B74", "beast": "B75",
-             "zombie": "B76", "sea": "B77", "swarm": "B78", "fairy": "B79", "sky": "B80", "earth": "B81"}
+# The 3 sigils of each pack (2026-12-18, plan.md 2.2): only pack combos give them, plus rare finds on a run
+# (start_packs.pack_sigil in economy.json). Tribe packs: the mechanic sigil B70-B81 and two new ones.
+PACK_SIGILS = {
+    "burn": ["B82", "B83", "B84"], "flip": ["B85", "B86", "B87"], "monarch": ["B88", "B89", "B90"],
+    "chaos": ["B91", "B92", "B93"], "equip": ["B94", "B95", "B96"], "zoo": ["B97", "B98", "B99"],
+    "ninja": ["B100", "B101", "B102"], "skilldrain": ["B103", "B104", "B105"], "pacman": ["B106", "B107", "B108"],
+    "goat": ["B109", "B110", "B111"],
+    "dragon": ["B70", "B112", "B113"], "warrior": ["B71", "B114", "B115"], "caster": ["B72", "B116", "B117"],
+    "fiend": ["B73", "B118", "B119"], "machine": ["B74", "B120", "B121"], "beast": ["B75", "B122", "B123"],
+    "zombie": ["B76", "B124", "B125"], "sea": ["B77", "B126", "B127"], "swarm": ["B78", "B128", "B129"],
+    "fairy": ["B79", "B130", "B131"], "sky": ["B80", "B132", "B133"], "earth": ["B81", "B134", "B135"],
+}
 # "Glue" cards that tie a pack together: searchers and tribe Equips. They only have to work with the pack's own
 # cards (searchers need at least PACK_GLUE_TARGETS targets there), and replace the weakest cards of the pick.
 PACK_GLUE = {
@@ -1377,70 +1400,70 @@ PACK_SEARCH = {
 
 # Deck packs (2026-12-18): one Goat meta deck each, by hand. Every card still has to pass neutral_card()
 # (the user: pack cards never name another card), except DECK_PACK_ALLOW: cards the old tribe packs skipped
-# only for being situational, which these decks are built around. sigil/mech: existing pool sigils that fit.
+# only for being situational, which these decks are built around.
 DECK_PACK_ALLOW = {"Metamorphosis", "Skill Drain", "Soul Exchange", "Ultimate Offering", "Berserk Gorilla", "Gilasaurus"}
 DECK_PACKS = [
-    ("burn", "🔥", "Hỏa công", "Burn", "B02", "B63",
+    ("burn", "🔥", "Hỏa công", "Burn",
      ["Stealth Bird", "Des Koala", "Solar Flare Dragon", "Fire Princess", "Bowganian", "Cannon Soldier", "Giant Germ",
       "Mask of Darkness", "Spirit Reaper", "Ultimate Baseball Kid", "Catapult Turtle", "Mr. Volcano", "Twin-Headed Fire Dragon",
       "Barrel Dragon",
       "Wave-Motion Cannon", "Just Desserts", "Secret Barrel", "Ookazi", "Tremendous Fire", "Hinotama", "Poison of the Old Man",
       "Magic Cylinder", "Dark Room of Nightmare", "Scapegoat"],
      ["Barrel Dragon", "Thestalos the Firestorm Monarch", "Infernal Flame Emperor"]),
-    ("flip", "🎭", "Lật úp", "Flip Control", "B60", "B19",
+    ("flip", "🎭", "Lật úp", "Flip Control",
      ["Magician of Faith", "Tsukuyomi", "Mask of Darkness", "Night Assailant", "Penguin Soldier", "Hane-Hane",
       "Old Vindictive Magician", "Man-Eater Bug", "Morphing Jar", "Golem Sentry", "Guardian Sphinx", "Moai Interceptor Cannons",
       "Criosphinx", "Neo Aqua Madoor",
       "Book of Moon", "Book of Taiyou", "Time Seal", "Drop Off", "Scapegoat", "Metamorphosis", "Stop Defense", "Threatening Roar"],
      ["Guardian Sphinx", "Moai Interceptor Cannons", "Hieracosphinx"]),
-    ("monarch", "👑", "Đế vương", "Monarchs", "B33", "B13",
+    ("monarch", "👑", "Đế vương", "Monarchs",
      ["Zaborg the Thunder Monarch", "Mobius the Frost Monarch", "Thestalos the Firestorm Monarch", "Granmarg the Rock Monarch",
       "Airknight Parshath", "Magician of Faith", "Spirit Reaper", "Apprentice Magician", "Old Vindictive Magician",
       "D.D. Scout Plane", "Sinister Serpent", "Mystic Tomato", "Giant Rat", "Mother Grizzly", "Kuriboh",
       "Soul Exchange", "Brain Control", "Enemy Controller", "Book of Moon", "Creature Swap", "Ultimate Offering",
       "Smashing Ground", "Dust Tornado"],
      ["Jinzo", "Dark Ruler Ha Des", "Summoned Skull"]),
-    ("chaos", "☯️", "Hỗn mang", "Chaos", "B35", "B47",
+    ("chaos", "☯️", "Hỗn mang", "Chaos",
      ["Thunder Dragon", "Luminous Soldier", "Penumbral Soldier Lady", "D.D. Warrior Lady", "Blade Knight",
       "Kycoo the Ghost Destroyer", "Magician of Faith", "Tsukuyomi", "Night Assailant", "Shining Angel", "Mystic Tomato",
       "Magical Merchant", "Sinister Serpent", "Neo the Magic Swordsman",
       "Book of Moon", "Scapegoat", "Metamorphosis", "Dimension Fusion", "Nobleman of Crossout", "Dust Tornado",
       "Smashing Ground", "Sakuretsu Armor"],
      ["Black Luster Soldier - Envoy of the Beginning", "Dark Magician of Chaos", "Chaos Sorcerer"]),
-    ("equip", "🗡️", "Trang bị", "Equip Beatdown", "B62", "B18",
+    ("equip", "🗡️", "Trang bị", "Equip Beatdown",
      ["Armed Samurai - Ben Kei", "Mataza the Zapper", "Hayabusa Knight", "Insect Knight", "Command Knight", "Blade Knight",
       "Gemini Elf", "Vampire Lady", "Mystic Tomato", "Neo the Magic Swordsman", "Marauding Captain", "Little-Winguard",
       "Freed the Matchless General", "Kaiser Glider", "Swift Gaia the Fierce Knight",
       "Axe of Despair", "Malevolent Nuzzler", "Big Bang Shot", "Mask of Brutality", "United We Stand", "Mage Power",
       "Fairy Meteor Crush", "Black Pendant", "Horn of the Unicorn", "Megamorph"],
      ["Buster Blader", "Freed the Matchless General", "Dark Ruler Ha Des"]),
-    ("zoo", "🦍", "Mãnh thú", "Zoo Beatdown", "B07", "B09",
+    ("zoo", "🦍", "Mãnh thú", "Zoo Beatdown",
      ["Bazoo the Soul-Eater", "Berserk Gorilla", "Enraged Battle Ox", "Pitch-Black Warwolf", "Chiron the Mage", "Giant Rat",
       "Gyaku-Gire Panda", "Des Wombat", "Nimble Momonga", "Mad Sword Beast", "Big-Tusked Mammoth", "Ghost Knight of Jackal",
       "Two Thousand Needles", "Big Koala", "Mystical Knight of Jackal",
       "Smashing Ground", "Creature Swap", "Rush Recklessly", "Sakuretsu Armor", "Book of Moon", "Dust Tornado"],
      ["Behemoth the King of All Animals", "Big Koala", "Mystical Knight of Jackal"]),
-    ("ninja", "🥷", "Ninja thứ nguyên", "Dimension Ninjas", "B28", "B10",
+    ("ninja", "🥷", "Ninja thứ nguyên", "Dimension Ninjas",
      ["Strike Ninja", "Mystic Tomato", "D.D. Scout Plane", "Don Zaloog", "Spirit Reaper", "D.D. Warrior Lady", "D.D. Assailant",
       "D.D. Survivor", "Shining Angel", "Lady Ninja Yae", "Armed Ninja", "D.D. Crazy Beast", "Different Dimension Dragon",
       "Ninja Grandmaster Sasuke", "Kycoo the Ghost Destroyer", "Penumbral Soldier Lady",
       "Dimension Fusion", "Shift", "Different Dimension Gate", "Book of Moon", "Dust Tornado", "Sakuretsu Armor"],
      ["Different Dimension Dragon", "Dark Ruler Ha Des", "Kaiser Glider"]),
-    ("skilldrain", "🚫", "Phong ấn", "Skill Drain Beatdown", "B05", "B21",
+    ("skilldrain", "🚫", "Phong ấn", "Skill Drain Beatdown",
      ["Goblin Attack Force", "Zombyra the Dark", "Giant Orc", "Berserk Gorilla", "Gilasaurus", "Mad Dog of Darkness",
       "Neo Bug", "Insect Knight", "Spear Dragon", "Archfiend Soldier", "Sonic Duck", "Dragon Zombie", "Dark Ruler Ha Des",
       "Ryu Kokki", "Summoned Skull", "Fusilier Dragon, the Dual-Mode Beast",
       "Skill Drain", "Solemn Judgment", "Smashing Ground", "Book of Moon", "Dust Tornado", "Rush Recklessly",
       "Sakuretsu Armor"],
      ["Fusilier Dragon, the Dual-Mode Beast", "Tyrant Dragon", "Dark Ruler Ha Des"]),
-    ("pacman", "👻", "Pacman", "Pacman", "B24", "B59",
+    ("pacman", "👻", "Pacman", "Pacman",
      ["Des Lacooda", "Stealth Bird", "Swarm of Scarabs", "Swarm of Locusts", "Tsukuyomi", "Penguin Soldier",
       "Mask of Darkness", "Spirit Reaper", "Magician of Faith", "Golem Sentry", "Guardian Sphinx", "Moai Interceptor Cannons",
       "Criosphinx", "Hieracosphinx", "Dark Jeroid",
       "Wave-Motion Cannon", "Book of Moon", "Book of Taiyou", "Solemn Judgment", "Dust Tornado", "Waboku",
       "Threatening Roar"],
      ["Guardian Sphinx", "Criosphinx", "Moai Interceptor Cannons"]),
-    ("goat", "🐐", "Dê kiểm soát", "Goat Control", "B12", "B26",
+    ("goat", "🐐", "Dê kiểm soát", "Goat Control",
      ["Airknight Parshath", "Tsukuyomi", "Magician of Faith", "Asura Priest", "Spirit Reaper", "Night Assailant",
       "D.D. Warrior Lady", "Kycoo the Ghost Destroyer", "Blade Knight", "Sinister Serpent", "Exiled Force",
       "Thousand-Eyes Idol", "Luminous Soldier",
@@ -1592,8 +1615,8 @@ def build_packs(templates):
                 seen_b.add(c["rule_alias"])
                 boss.append(c["id"])
         out.append({"id": pid, "kind": "tribe", "icon": icon, "name_vi": nv, "name_en": ne, "sigil": PACK_SIGIL[pid],
-                    "mech": PACK_MECH[pid], "boss": boss, "cards": cards})
-    for pid, icon, nv, ne, sigil, mech, names, bosses in DECK_PACKS:
+                    "sigils": PACK_SIGILS[pid], "boss": boss, "cards": cards})
+    for pid, icon, nv, ne, names, bosses in DECK_PACKS:
         cards = []
         for name in names:
             c = BY_NAME.get(name)
@@ -1603,8 +1626,8 @@ def build_packs(templates):
             cards.append(c["id"])
         assert len(cards) >= 20, f"deck pack {pid}: only {len(cards)} cards"
         boss = [BY_NAME[n]["id"] for n in bosses]
-        out.append({"id": pid, "kind": "deck", "icon": icon, "name_vi": nv, "name_en": ne, "sigil": sigil,
-                    "mech": mech, "boss": boss, "cards": cards})
+        out.append({"id": pid, "kind": "deck", "icon": icon, "name_vi": nv, "name_en": ne,
+                    "sigils": PACK_SIGILS[pid], "boss": boss, "cards": cards})
     return out
 
 

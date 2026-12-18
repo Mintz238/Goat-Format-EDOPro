@@ -1,0 +1,134 @@
+--- a/field.h
++++ b/field.h
+@@ -642,6 +642,7 @@
+ 	void change_position(card_set targets, effect* reason_effect, uint8_t reason_player, uint8_t au, uint8_t ad, uint8_t du, uint8_t dd, uint32_t flag, bool enable = false);
+ 	void change_position(card* target, effect* reason_effect, uint8_t reason_player, uint8_t npos, uint32_t flag, bool enable = false);
+ 	void operation_replace(uint32_t type, uint16_t step, group* targets);
++	void hint_effect(effect* peffect, uint32_t code);
+ 	void select_tribute_cards(card* target, uint8_t playerid, bool cancelable, uint16_t min, uint16_t max, uint8_t toplayer, uint32_t zone);
+ 
+ 	bool parse_response_cards(bool cancelable);
+--- a/ocgapi_constants.h
++++ b/ocgapi_constants.h
+@@ -312,6 +312,7 @@
+ #define HINT_NUMBER     9
+ #define HINT_CARD       10
+ #define HINT_ZONE       11
++#define HINT_JOURNEY    204 /* Goat Pro Journey: sigil/modify rule effect fired (data = description) */
+ 
+ /* Card Hints */
+ #define CHINT_TURN        1
+--- a/operations.cpp
++++ b/operations.cpp
+@@ -391,6 +391,22 @@
+ 	target->position_param |= flag;
+ 	emplace_process<Processors::ChangePos>(ng, reason_effect, reason_player, enable);
+ }
++/* HINT_CARD for the owner of an effect; Journey rule cards (code >= 1900000000) have no picture, so they send
++   HINT_JOURNEY (204) with the effect description (aux.Stringid(code,i)) instead. */
++void field::hint_effect(effect* peffect, uint32_t code) {
++	auto message = pduel->new_message(MSG_HINT);
++	if(code >= 1900000000u) {
++		uint8_t pl = peffect->get_owner_player();
++		message->write<uint8_t>(HINT_JOURNEY);
++		message->write<uint8_t>(pl > 1 ? 0 : pl);
++		message->write<uint64_t>(peffect->description ? peffect->description : (static_cast<uint64_t>(code) << 20));
++	} else {
++		message->write<uint8_t>(HINT_CARD);
++		message->write<uint8_t>(0);
++		message->write<uint64_t>(code);
++	}
++}
++
+ void field::operation_replace(uint32_t type, uint16_t step, group* targets) {
+ 	int32_t is_destroy = (type == EFFECT_DESTROY_REPLACE) ? TRUE : FALSE;
+ 	auto pr = effects.continuous_effect.equal_range(type);
+@@ -3926,10 +3942,7 @@
+ 		}
+ 		for (auto& peffect : indestructable_effect_set) {
+ 			peffect->dec_count();
+-			auto message = pduel->new_message(MSG_HINT);
+-			message->write<uint8_t>(HINT_CARD);
+-			message->write<uint8_t>(0);
+-			message->write<uint64_t>(peffect->owner->data.code);
++			hint_effect(peffect, peffect->owner->data.code);
+ 		}
+ 		operation_replace(EFFECT_DESTROY_REPLACE, 5, targets);
+ 		return FALSE;
+@@ -4025,10 +4038,7 @@
+ 					pduel->lua->add_param<LuaParam::INT>(pcard->current.reason);
+ 					pduel->lua->add_param<LuaParam::INT>(pcard->current.reason_player);
+ 					if(peff->check_value_condition(3)) {
+-						auto message = pduel->new_message(MSG_HINT);
+-						message->write<uint8_t>(HINT_CARD);
+-						message->write<uint8_t>(0);
+-						message->write<uint64_t>(peff->owner->data.code);
++						hint_effect(peff, peff->owner->data.code);
+ 						indes = true;
+ 						break;
+ 					}
+@@ -4055,10 +4065,7 @@
+ 						pduel->lua->add_param<LuaParam::INT>(pcard->current.reason_player);
+ 						if(peff->check_value_condition(3)) {
+ 							peff->dec_count();
+-							auto message = pduel->new_message(MSG_HINT);
+-							message->write<uint8_t>(HINT_CARD);
+-							message->write<uint8_t>(0);
+-							message->write<uint64_t>(peff->owner->data.code);
++							hint_effect(peff, peff->owner->data.code);
+ 							indes = true;
+ 						}
+ 					} else {
+@@ -4069,10 +4076,7 @@
+ 						if(ct) {
+ 							auto it = pcard->indestructable_effects.emplace(peff->id, 0);
+ 							if(++it.first->second <= ct) {
+-								auto message = pduel->new_message(MSG_HINT);
+-								message->write<uint8_t>(HINT_CARD);
+-								message->write<uint8_t>(0);
+-								message->write<uint64_t>(peff->owner->data.code);
++								hint_effect(peff, peff->owner->data.code);
+ 								indes = true;
+ 							}
+ 						}
+@@ -4205,12 +4209,8 @@
+ 		return FALSE;
+ 	}
+ 	case 3: {
+-		for(auto& peffect : core.dec_count_reserve) {
+-			auto message = pduel->new_message(MSG_HINT);
+-			message->write<uint8_t>(HINT_CARD);
+-			message->write<uint8_t>(0);
+-			message->write<uint64_t>(peffect->get_handler()->data.code);
+-		}
++		for(auto& peffect : core.dec_count_reserve)
++			hint_effect(peffect, peffect->get_handler()->data.code);
+ 		auto sendtargets = pduel->new_group(targets->container);
+ 		sendtargets->is_readonly = true;
+ 		operation_replace(EFFECT_SEND_REPLACE, 5, sendtargets);
+--- a/processor.cpp
++++ b/processor.cpp
+@@ -2429,10 +2429,7 @@
+ 		if(bd[0]) {
+ 			effect* indestructable_effect = core.attacker->is_affected_by_effect(EFFECT_INDESTRUCTABLE_BATTLE, core.attack_target);
+ 			if(indestructable_effect) {
+-				auto message = pduel->new_message(MSG_HINT);
+-				message->write<uint8_t>(HINT_CARD);
+-				message->write<uint8_t>(0);
+-				message->write<uint64_t>(indestructable_effect->owner->data.code);
++				hint_effect(indestructable_effect, indestructable_effect->owner->data.code);
+ 				bd[0] = false;
+ 			} else
+ 				core.attacker->set_status(STATUS_BATTLE_RESULT, TRUE);
+@@ -2440,10 +2437,7 @@
+ 		if(bd[1]) {
+ 			effect* indestructable_effect = core.attack_target->is_affected_by_effect(EFFECT_INDESTRUCTABLE_BATTLE, core.attacker);
+ 			if(indestructable_effect) {
+-				auto message = pduel->new_message(MSG_HINT);
+-				message->write<uint8_t>(HINT_CARD);
+-				message->write<uint8_t>(0);
+-				message->write<uint64_t>(indestructable_effect->owner->data.code);
++				hint_effect(indestructable_effect, indestructable_effect->owner->data.code);
+ 				bd[1] = false;
+ 			} else
+ 				core.attack_target->set_status(STATUS_BATTLE_RESULT, TRUE);

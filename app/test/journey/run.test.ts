@@ -5,6 +5,7 @@ import * as R from '../../src/journey/run.ts';
 import { buffedLp } from '../../src/journey/enemies.ts';
 import { cardOf, isExtraDeck, modOffers, variantKey } from '../../src/journey/cards.ts';
 import { makeRng } from '../../src/journey/rng.ts';
+import { fitFor } from '../../src/journey/enemies.ts';
 import type { JourneyRun } from '../../src/journey/types.ts';
 
 const d = loadData();
@@ -161,12 +162,19 @@ test('extra deck cards go to extraIds, next to the virtual Fusion pool', () => {
   run = R.enterNode(run, d, run.map[0][0].id);
   const p = R.buildDuelPayload(run, d, { slot: 1, language: 'vi', playerName: 'P' });
   assert.ok(isExtraDeck(cardOf(d, fusion.id)));
-  // the owned (modded) copy instead of the pool's plain one; every other Fusion once
+  // the owned (modded) copy and the pool's plain one; every other Fusion once
   const owned = p.variants.find((v) => v.base === fusion.id)!;
   assert.ok(p.extraIds.includes(owned.code));
-  assert.ok(!p.extraIds.includes(fusion.id));
-  assert.equal(p.extraIds.length, d.bundles.fusion.length);
-  for (const f of d.bundles.fusion.slice(1)) assert.ok(p.extraIds.includes(f.id), String(f.id));
+  assert.ok(p.extraIds.includes(fusion.id));
+  assert.equal(p.extraIds.length, d.bundles.fusion.length + 1);
+  for (const f of d.bundles.fusion) assert.ok(p.extraIds.includes(f.id), String(f.id));
+  // the FUSIONPOOL system rule keeps one copy of each in the Extra Deck, without limit
+  assert.equal(p.systemRules.length, 1);
+  const sys = p.systemRules[0];
+  assert.equal(sys.env, 'FUSIONPOOL');
+  assert.deepEqual([...sys.data].sort(), d.bundles.fusion.map((f) => f.id).sort());
+  const codes = [...p.playerRules, ...p.botRules, ...p.systemRules].map((r) => r.code);
+  assert.equal(new Set(codes).size, codes.length, 'rule card codes are unique');
   // a deck without Fusions still gets the whole pool
   const bare = R.buildDuelPayload(R.enterNode(start(8), d, start(8).map[0][0].id), d, { slot: 1, language: 'vi', playerName: 'P' });
   assert.deepEqual([...bare.extraIds].sort(), d.bundles.fusion.map((f) => f.id).sort());
@@ -475,7 +483,9 @@ test('enemies and random gifts never roll the narrow (attribute or type) sigils'
     assert.ok(!narrow.includes(run.env[0].id));
   }
   for (const seed of SEEDS) {
-    for (const row of plainRun(seed, NOW).map) for (const n of row) for (const e of n.foe?.env ?? []) assert.ok(!narrow.includes(e.id), `${seed} ${n.id}`);
+    // enemies take them only when they fit the deck the enemy plays
+    for (const row of plainRun(seed, NOW).map)
+      for (const n of row) for (const e of n.foe?.env ?? []) assert.ok(!narrow.includes(e.id) || fitFor(d, n.foe!.enemyId, n.floor).includes(e.id), `${seed} ${n.id}`);
   }
 });
 
@@ -748,4 +758,30 @@ test('sanitizeRun drops removed mods and clamps levels, and keeps a clean run as
   assert.equal(clean.deck[1], dirty.deck[1], 'untouched cards are shared');
   assert.ok(clean.screen.type === 'rest' && clean.screen.offers.length === 1 && clean.screen.offers[0].mod.id === known.id);
   assert.equal(dirty.deck[0].mods.length, 2, 'the input is not changed');
+});
+
+test('Polymerization odds: leaving it in a shop or taking another reward counts a skip; getting it resets', () => {
+  const POLY = 24094653;
+  const poly = { card: { base: POLY, mods: [] }, tier: 'C' as const, price: 50, sold: false, poly: true };
+  const other = { card: { base: 1, mods: [] }, tier: 'C' as const, price: 50, sold: false };
+  const shop = (cards: typeof poly[]): JourneyRun => ({
+    ...start(3),
+    screen: { type: 'shop', nodeId: 'x', cards, removeUsed: false, modOffers: [], modUsed: false, envOffer: null, lpUsed: false },
+  });
+  assert.equal(R.leaveNode(shop([poly, other])).polySkips, 1);
+  assert.equal(R.leaveNode({ ...shop([poly]), polySkips: 2 }).polySkips, 3);
+  assert.equal(R.leaveNode(shop([other])).polySkips, undefined);
+  assert.equal(R.leaveNode(shop([{ ...poly, sold: true }])).polySkips, undefined);
+  const bought = R.shopBuyCard({ ...shop([{ ...poly, price: 0 }]), polySkips: 3 }, d, 0);
+  assert.equal(bought.polySkips, 0);
+  const reward = (offers: (typeof poly)[], skips = 0): JourneyRun => ({
+    ...start(4),
+    polySkips: skips,
+    screen: { type: 'reward', nodeId: 'x', source: 'fight', offers },
+  });
+  assert.equal(R.takeReward(reward([poly, other], 2), d, 1).polySkips, 3);
+  assert.equal(R.takeReward(reward([poly, other], 2), d, 0).polySkips, 0);
+  assert.equal(R.skipReward(reward([poly, other], 1)).polySkips, 2);
+  assert.equal(R.takeReward(reward([other], 1), d, 0).polySkips, 1);
+  assert.equal(R.skipReward(reward([other], 1)).polySkips, 1);
 });

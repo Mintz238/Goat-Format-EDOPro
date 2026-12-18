@@ -49,8 +49,12 @@ test('pack cards never name another card; every pack has its sigils and boss car
   const lua = new Set(d.env.defs.map((x) => x.id));
   for (const p of d.packs) {
     for (const id of p.cards) assert.deepEqual(d.links[String(id)] ?? [], [], `${p.id}: ${d.cards.get(id)?.name_en} names a card`);
-    assert.ok(lua.has(p.sigil), `${p.id} sigil`);
-    assert.ok(p.mech && lua.has(p.mech), `${p.id} mechanic sigil`);
+    assert.equal(p.sigils.length, 3, `${p.id}: 3 sigils`);
+    assert.equal(new Set(p.sigils).size, 3, `${p.id}: different sigils`);
+    for (const id of p.sigils) {
+      assert.ok(lua.has(id), `${p.id} ${id}`);
+      assert.ok(d.envDefs.get(id)!.combo && d.envDefs.get(id)!.unique, `${p.id}: ${id} is combo-only and unique`);
+    }
     assert.ok((p.boss ?? []).length >= 2 && p.boss!.every((id) => d.cards.has(id)), `${p.id} bosses`);
     assert.ok(p.cards.length >= 20 && p.cards.length <= 27, `${p.id}: ${p.cards.length} cards`);
   }
@@ -59,19 +63,23 @@ test('pack cards never name another card; every pack has its sigils and boss car
   const tribes = d.packs.filter((p) => p.kind === 'tribe');
   assert.equal(tribes.length, 12);
   for (const p of tribes) {
-    assert.ok(d.envDefs.get(p.sigil)?.narrow, p.id);
-    assert.ok(d.envDefs.get(p.mech!)?.combo, `${p.id}: its mechanic sigil is combo-only`);
+    assert.ok(d.envDefs.get(p.sigil!)?.narrow, p.id);
+    assert.ok(p.sigils.every((id) => d.envDefs.get(id)!.narrow && d.envDefs.get(id)!.player_only), `${p.id}: own sigils are narrow and player-only`);
     const levels = p.cards.map((id) => d.cards.get(id)!).filter((c) => c.type & 1).map((c) => c.level);
     assert.ok(levels.filter((l) => l >= 5).length >= 4, `${p.id}: Level 5+`);
     assert.ok(levels.filter((l) => l <= 3).length >= 5, `${p.id}: Level 1-3`);
   }
   assert.equal(new Set(tribes.map((p) => p.sigil)).size, tribes.length);
-  assert.equal(new Set(tribes.map((p) => p.mech)).size, tribes.length);
+  // no sigil is shared between packs: 22 packs x 3
+  assert.equal(new Set(d.packs.flatMap((p) => p.sigils)).size, 66);
+  for (const p of d.packs.filter((x) => x.kind === 'deck')) assert.equal(p.sigil, undefined, `${p.id}: a deck pack has no stat sigil`);
+  // the tribe packs keep their old mechanic sigil as the first one
+  assert.deepEqual(tribes.map((p) => p.sigils[0]).sort(), ['B70', 'B71', 'B72', 'B73', 'B74', 'B75', 'B76', 'B77', 'B78', 'B79', 'B80', 'B81']);
 });
 
 test('combo-only sigils are never offered at random', () => {
   const combo = d.env.defs.filter((x) => x.combo).map((x) => x.id);
-  assert.equal(combo.length, 12);
+  assert.equal(combo.length, 66);
   for (const pool of [E.playerPoolIds(d), E.giftPoolIds(d), E.broadPoolIds(d)]) assert.ok(combo.every((id) => !pool.includes(id)));
 });
 
@@ -115,11 +123,17 @@ test('combos: 2 packs = small gift, 3-4 = big, 5-6 = big one tier up; several co
     for (const c of R.packCombos(run, d, makeRng(seed))) {
       const pack = d.packs.find((p) => p.id === c.pack)!;
       assert.equal(c.options.length, spec.combo.options);
-      assert.equal(new Set(c.options.map((g) => g.kind)).size, c.options.length, 'different kinds');
+      // 2 different sigils of the pack, then 1 gift of boss cards or card mods
+      const sigils = c.options.filter((g) => g.kind === 'sigil');
+      assert.equal(sigils.length, 2, 'two sigils');
+      assert.equal(new Set(sigils.map((g) => (g.kind === 'sigil' ? g.env.id : ''))).size, 2, 'different sigils');
+      assert.ok(['boss', 'mods'].includes(c.options.find((g) => g.kind !== 'sigil')!.kind));
       const tier = spec.combo.steps[c.step].tier;
       for (const g of c.options) {
-        if (g.kind === 'sigil') assert.deepEqual(g.env, { id: pack.sigil, tier });
-        if (g.kind === 'mech') assert.deepEqual(g.env, { id: pack.mech, tier });
+        if (g.kind === 'sigil') {
+          assert.ok(pack.sigils.includes(g.env.id), `${g.env.id} belongs to ${pack.id}`);
+          assert.equal(g.env.tier, tier);
+        }
         if (g.kind === 'boss') {
           assert.equal(g.cards.length, spec.combo.boss[c.step].count);
           assert.ok(g.cards.every((x) => pack.boss!.includes(x.base)));
@@ -131,6 +145,66 @@ test('combos: 2 packs = small gift, 3-4 = big, 5-6 = big one tier up; several co
       }
     }
   }
+});
+
+test('combo sigils the player already owns are never offered again; a missing one is made up for', () => {
+  const run = withPicks(3, ['zoo', 'zoo', 'zoo', 'zoo', 'zoo', 'goat']);
+  const zoo = d.packs.find((p) => p.id === 'zoo')!;
+  for (let seed = 1; seed <= 40; seed++) {
+    // owns one of the three: the other two are offered
+    const own1 = { ...run, env: [{ id: zoo.sigils[seed % 3], tier: 0 }] };
+    const [c1] = R.packCombos(own1, d, makeRng(seed));
+    const ids1 = c1.options.flatMap((g) => (g.kind === 'sigil' ? [g.env.id] : []));
+    assert.equal(ids1.length, 2);
+    assert.ok(!ids1.includes(zoo.sigils[seed % 3]));
+    // owns two: one sigil is left, the other two gifts fill the choice
+    const own2 = { ...run, env: zoo.sigils.slice(0, 2).map((id) => ({ id, tier: 0 })) };
+    const [c2] = R.packCombos(own2, d, makeRng(seed));
+    assert.equal(c2.options.length, spec.combo.options);
+    assert.deepEqual(
+      c2.options.flatMap((g) => (g.kind === 'sigil' ? [g.env.id] : [])),
+      [zoo.sigils[2]],
+    );
+    assert.deepEqual(c2.options.map((g) => g.kind).filter((k) => k !== 'sigil').sort(), ['boss', 'mods']);
+  }
+});
+
+test('an own sigil of a drafted pack sometimes replaces an offer: 0% under 2 packs, then 8% / 12% / 16%', () => {
+  const offers = [
+    { id: 'B05', tier: 0 },
+    { id: 'B07', tier: 1 },
+    { id: 'B09', tier: 2 },
+  ];
+  const rate = (picks: string[], env: { id: string; tier: number }[] = []) => {
+    const run = { ...withPicks(3, picks), env };
+    let hit = 0;
+    const N = 6000;
+    for (let seed = 1; seed <= N; seed++) {
+      const out = R.packSigilFind(d, run, makeRng(seed), offers);
+      assert.equal(out.length, 3);
+      const changed = out.map((o, i) => (o.id !== offers[i].id ? i : -1)).filter((i) => i >= 0);
+      assert.ok(changed.length <= 1);
+      if (changed.length) {
+        hit++;
+        const o = out[changed[0]];
+        assert.equal(o.tier, offers[changed[0]].tier, 'the tier of the replaced slot');
+        const owner = d.packs.filter((p) => p.sigils.includes(o.id)).map((p) => p.id);
+        assert.ok(owner.some((id) => R.packCounts(run).get(id)! >= 2), `${o.id} comes from a pack opened twice`);
+        assert.ok(!env.some((e) => e.id === o.id));
+      }
+    }
+    return hit / N;
+  };
+  assert.equal(rate(['zoo', 'goat', 'fairy', 'sea', 'sky', 'earth']), 0);
+  assert.equal(rate([]), 0);
+  const two = rate(['zoo', 'zoo', 'goat', 'fairy', 'sea', 'sky']);
+  const three = rate(['zoo', 'zoo', 'zoo', 'goat', 'fairy', 'sea']);
+  const five = rate(['zoo', 'zoo', 'zoo', 'zoo', 'zoo', 'goat']);
+  console.log('own sigil encounter rates:', two.toFixed(3), three.toFixed(3), five.toFixed(3));
+  assert.ok(Math.abs(two - 0.08) < 0.02 && Math.abs(three - 0.12) < 0.02 && Math.abs(five - 0.16) < 0.02);
+  // everything of the pack is owned: nothing to find
+  const zoo = d.packs.find((p) => p.id === 'zoo')!;
+  assert.equal(rate(['zoo', 'zoo', 'zoo', 'zoo', 'zoo', 'zoo'], zoo.sigils.map((id) => ({ id, tier: 0 }))), 0);
 });
 
 test('combo gifts: chosen one by one, then the starting buff without the sigils already owned', () => {
@@ -197,7 +271,8 @@ test('narrow sigils of the first offer follow the packs opened', () => {
   const mixed = share(undefined, 'B41');
   console.log('first offer, random packs: narrow', mixed.any.toFixed(3));
   console.log('first offer, spellcaster packs: narrow', share('caster', 'B41').any.toFixed(3));
-  assert.ok(mixed.any < 0.15);
+  // (a pack no longer hands out its tribe's stat sigil as a gift, so it can be offered here: a bit above v1.15.0's 0.13)
+  assert.ok(mixed.any < 0.2);
 });
 
 test('a run saved mid-draft before v1.15.0 goes on: 3 offers, round 5 of the old 5, an old free sigil', () => {
@@ -211,4 +286,29 @@ test('a run saved mid-draft before v1.15.0 goes on: 3 offers, round 5 of the old
     { id: 'B05', tier: 0 },
     { id: 'B42', tier: 0 },
   ]);
+});
+
+test('round 1 packs can be rolled again without limit; from round 2 and after opening they cannot', () => {
+  let run = R.newRun(d, 77, NOW);
+  const seen = new Set<string>(run.screen.type === 'start_pack' ? run.screen.offers : []);
+  for (let i = 0; i < 12; i++) {
+    const before = run.screen.type === 'start_pack' ? run.screen.offers : [];
+    run = R.packReroll(run, d);
+    assert.equal(run.screen.type, 'start_pack');
+    const now = run.screen.type === 'start_pack' ? run.screen.offers : [];
+    assert.equal(now.length, spec.choices);
+    assert.equal(new Set(now).size, spec.choices);
+    assert.ok(now.every((id) => !before.includes(id)), 'a roll shows 5 other packs');
+    assert.equal(run.screen.type === 'start_pack' && run.screen.round, 1);
+    now.forEach((id) => seen.add(id));
+  }
+  assert.ok(seen.size > spec.choices * 2, 'rolling reaches many packs');
+  // the same seed rolls the same way
+  assert.deepEqual(R.packReroll(R.newRun(d, 9, NOW), d).screen, R.packReroll(R.newRun(d, 9, NOW), d).screen);
+  const opened = R.packOpen(run, d, 0);
+  assert.throws(() => R.packReroll(opened, d), /already open/);
+  const round2 = R.packNext(opened, d);
+  assert.equal(round2.screen.type === 'start_pack' && round2.screen.round, 2);
+  assert.throws(() => R.packReroll(round2, d), /first round/);
+  assert.throws(() => R.packReroll(R.packNext(R.packOpen(R.newRun(d, 5, NOW), d, 0), d), d), /first round/);
 });

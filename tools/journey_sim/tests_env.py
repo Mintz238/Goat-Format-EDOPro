@@ -191,6 +191,43 @@ case("B80", 200, ATTACK_ON_MY_TURN + e("winged direct", LP1, 7050), [field(0, WI
 case("B80", 200, ATTACK_ON_MY_TURN + e("not direct", LP1, 8000), [field(0, WINGED), field(1, MOKEY, DEFENSE)])
 case("B81", 100, "T.pass()\n" + e("two earth monsters", LP1, 7800), [field(0, ROCK), field(0, PYRO), field(0, OX)])
 
+# system rule FUSIONPOOL (2026-12-18): the Extra Deck always holds one copy of every Fusion in its data
+BICK, BLACK_SKULL, CRASS, DREAM, POLY = 25655502, 11901678, 93889755, 13215230, 24094653
+POOL = [BICK, BLACK_SKULL, 63519819]
+X_BICK = "T.n(0,LOCATION_EXTRA,%d)" % BICK
+USE_POLY = "T.use(%d)\n" % POLY
+CASES.append(Case("FUSIONPOOL fills the Extra Deck", e("Bickuribox", X_BICK, 1) + e("all three", "T.count(0,LOCATION_EXTRA)", 3),
+                  cards=[field(0, OX)], rules0=[("FUSIONPOOL", 0, POOL)]))
+CASES.append(Case("FUSIONPOOL: the same Fusion again and again",
+                  USE_POLY + e("1st", "T.n(0,LOCATION_MZONE,%d)" % BICK, 1) + e("refilled 1", X_BICK, 1)
+                  + USE_POLY + e("2nd", "T.n(0,LOCATION_MZONE,%d)" % BICK, 2) + e("refilled 2", X_BICK, 1)
+                  + USE_POLY + e("3rd", "T.n(0,LOCATION_MZONE,%d)" % BICK, 3) + e("size stays", "T.count(0,LOCATION_EXTRA)", 3),
+                  cards=[hand(0, POLY)] * 3 + [hand(0, c) for c in (CRASS, DREAM) * 3], rules0=[("FUSIONPOOL", 0, POOL)]))
+CASES.append(Case("FUSIONPOOL: no Polymerization, no Fusion",
+                  e("nothing summoned", "T.count(0,LOCATION_MZONE)", 2) + e("pool intact", "T.count(0,LOCATION_EXTRA)", 3),
+                  cards=[hand(0, CRASS), field(0, CRASS), field(0, DREAM)], rules0=[("FUSIONPOOL", 0, POOL)]))
+CASES.append(Case("FUSIONPOOL: the foe gets none",
+                  e("foe extra", "T.count(1,LOCATION_EXTRA)", 0), cards=[field(0, OX)], rules0=[("FUSIONPOOL", 0, POOL)]))
+
+# sigils and modifiers tell the client what fired (HINT_JOURNEY 204, 2026-12-18): who, which card, which line
+RB, VB = 1_950_000_000, 1_900_000_000
+CASES.append(Case("SHOW: a sigil at the start of the duel is quiet", e("healed", LP0, 8500), rules0=[("B14", 500)], shown=[]))
+CASES.append(Case("SHOW: B18 shows itself when a Spell heals", "T.use(%d)\n" % DIAN + e("healed", LP0, 9150),
+                  cards=[hand(0, DIAN)], rules0=[("B18", 150)], shown=[(0, RB + 1, 0)]))
+CASES.append(Case("SHOW: B19 of the owner shows for the foe's Summon", "T.pass()\nT.summon(%d)\n" % OX + e("taxed", LP1, 7850),
+                  cards=[hand(1, OX)], rules0=[("B19", 150)], shown=[(0, RB + 1, 0)]))
+CASES.append(Case("SHOW: a foe sigil is shown as the foe's", "T.pass()\nT.pass()\nT.summon(%d)\n" % OX + e("taxed", LP0, 7850),
+                  cards=[hand(0, OX)], rules1=[("B19", 150)], shown=[(1, RB + 1, 0)]))
+CASES.append(Case("SHOW: B31 protection is shown by the core", "T.run(function() Duel.Destroy(T.find(0,LOCATION_SZONE,%d),REASON_EFFECT) end)\n" % DIAN + e("kept", N(0, "SZONE"), 1),
+                  cards=[(0, DIAN, SZONE, SET)], rules0=[("B31", 1)], shown=[(0, RB + 1, 0)]))
+CASES.append(Case("SHOW: B03 shows when it cuts battle damage", OPPONENT_ATTACKS + e("hit", LP0 + "<8000", "true"),
+                  cards=[field(1, GEMINI)], rules0=[("B03", 50)], shown=[(0, RB + 1, 0)]))
+CASES.append(Case("SHOW: a stat sigil is silent", e("buffed", atk(0, OX), 1750), cards=[field(0, OX)], rules0=[("B05", 50)], shown=[]))
+CASES.append(Case("SHOW: a modifier on the field shows its own line", ATTACK_ON_MY_TURN + e("burn and hit", LP1, 5800),
+                  cards=[(0, "v1", MZONE, ATTACK)], variants=[(OX, [("power", 100), ("flame_charge", 400)])], shown=[(0, VB + 1, 1)]))
+CASES.append(Case("SHOW: a bonus of a Spell shows the modifier", "T.use(V[1])\n" + e("healed", LP0, 9500),
+                  cards=[(0, "v1", HAND, SET)], variants=[(DIAN, [("blessing", 500)])], shown=[(0, VB + 1, 0)]))
+
 if __name__ == "__main__":
     wanted = sys.argv[1:]
     cases = [c for c in CASES if not wanted or c.name in wanted]

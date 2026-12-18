@@ -214,3 +214,9 @@ Bước 1 là rủi ro lớn nhất. Chưa kiểm chứng: lá luật nhận đ�
 4. Hai trần cho Tiếp tế (6) và Kiệt sức (4).
 
 Bot không được sửa trong kế hoạch này, và không tính toán theo buff.
+
+## 8. Cập nhật v1.16
+
+- Ấn ký riêng của pack (B82–B135): xem [PACK_SIGILS.md](PACK_SIGILS.md).
+- Địch mạnh hơn: `rates.enemy` (bậc), `enemy_extra` (thêm ấn ký theo tầng: 0/1/2, 1/2/3, 2/3/5), `enemy_fit` (ấn ký hợp bộ bài).
+- Danh mục trong BUFF_CATALOG.md không còn được sinh tự động (đã cũ); dùng data/journey/environments.json làm nguồn.

@@ -941,6 +941,7 @@ void Game::DrawGUI() {
 		}
 	}
 	env->drawAll();
+	journeyEnvVisible = false;
 	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel && wInfos && wInfos->isVisible() && wInfos->getActiveTab() == 0 && cardInfoBg) {
 		const auto cardRect = cardInfoBg->getAbsolutePosition();
 		const bool isVi = CampaignMode::GetLanguage() == "vi";
@@ -951,7 +952,7 @@ void Game::DrawGUI() {
 			driver->draw2DRectangle(cardRect, irr::video::SColor(0xf41d1711), irr::video::SColor(0xf41d1711), irr::video::SColor(0xf80c0907), irr::video::SColor(0xf80c0907));
 			driver->draw2DRectangleOutline(cardRect, irr::video::SColor(0xffa67e30));
 			const int left = cardRect.UpperLeftCorner.X + Scale(10);
-			const int right = cardRect.LowerRightCorner.X - Scale(10);
+			const int right = cardRect.LowerRightCorner.X - Scale(10) - Scale(8); // the scroll bar sits right of the text
 			const irr::core::recti view(cardRect.UpperLeftCorner.X, cardRect.UpperLeftCorner.Y + Scale(6),
 				cardRect.LowerRightCorner.X, cardRect.LowerRightCorner.Y - Scale(6));
 			const int lineH = static_cast<int>(textFont->getDimensionustring(L"Ag").Height) + Scale(1);
@@ -1010,19 +1011,30 @@ void Game::DrawGUI() {
 			const int top = cardRect.UpperLeftCorner.Y + Scale(8);
 			y = top;
 			layout();
-			// longer than the panel: scroll down slowly, resting at both ends
+			// longer than the panel: the player scrolls it (bar, wheel or drag; event_handler.cpp)
 			const int over = y - Scale(6) - view.LowerRightCorner.Y;
-			int offset = 0;
-			if(over > 0) {
-				const uint32_t holdMs = 3000;
-				const uint32_t moveMs = std::max<uint32_t>(1, static_cast<uint32_t>(over) * 1000u / std::max(1, Scale(30)));
-				const uint32_t t = device->getTimer()->getTime() % (moveMs + holdMs * 2);
-				if(t > holdMs)
-					offset = t >= holdMs + moveMs ? over : static_cast<int>(static_cast<uint64_t>(over) * (t - holdMs) / moveMs);
-			}
+			journeyEnvMax = std::max(0, over);
+			journeyEnvScroll = std::clamp(journeyEnvScroll, 0, journeyEnvMax);
+			journeyEnvLine = lineH;
+			journeyEnvRect = view;
+			journeyEnvVisible = true;
 			drawing = true;
-			y = top - offset;
+			y = top - journeyEnvScroll;
 			layout();
+			journeyEnvThumb = irr::core::recti();
+			journeyEnvTrack = irr::core::recti();
+			if(journeyEnvMax > 0) {
+				journeyEnvTrack = irr::core::recti(cardRect.LowerRightCorner.X - Scale(12), view.UpperLeftCorner.Y + Scale(2),
+					cardRect.LowerRightCorner.X - Scale(4), view.LowerRightCorner.Y - Scale(2));
+				const int trackH = journeyEnvTrack.getHeight();
+				const int contentH = journeyEnvMax + view.getHeight();
+				const int thumbH = std::clamp(trackH * view.getHeight() / std::max(1, contentH), std::min(trackH, Scale(24)), trackH);
+				const int thumbY = journeyEnvTrack.UpperLeftCorner.Y + (trackH - thumbH) * journeyEnvScroll / journeyEnvMax;
+				journeyEnvThumb = irr::core::recti(journeyEnvTrack.UpperLeftCorner.X, thumbY, journeyEnvTrack.LowerRightCorner.X, thumbY + thumbH);
+				driver->draw2DRectangle(irr::video::SColor(0x90000000), journeyEnvTrack);
+				driver->draw2DRectangleOutline(journeyEnvTrack, irr::video::SColor(0x66a67e30));
+				driver->draw2DRectangle(irr::video::SColor(journeyEnvDrag == 2 ? 0xfff2c870 : 0xffa67e30), journeyEnvThumb);
+			}
 		} else if(showingcard == 0) {
 			// Idle Stone Tablet when no card is selected (replaces plain black void)
 			driver->draw2DRectangle(cardRect, irr::video::SColor(0xec1d1711), irr::video::SColor(0xec1d1711), irr::video::SColor(0xf40c0907), irr::video::SColor(0xf40c0907));
@@ -1614,7 +1626,138 @@ void Game::DrawGUI() {
 		}
 	}
 }
+// Goat Pro Journey: word-wraps text to a pixel width with the given font.
+static std::vector<std::wstring> JourneyWrap(irr::gui::CGUITTFont* font, const std::wstring& text, int width) {
+	std::vector<std::wstring> lines;
+	size_t start = 0;
+	while(start <= text.size()) {
+		size_t nl = text.find(L'\n', start);
+		if(nl == std::wstring::npos)
+			nl = text.size();
+		const auto paragraph = text.substr(start, nl - start);
+		std::wstring current;
+		for(size_t pos = 0; pos <= paragraph.size();) {
+			size_t end = paragraph.find(L' ', pos);
+			if(end == std::wstring::npos)
+				end = paragraph.size();
+			const auto word = paragraph.substr(pos, end - pos);
+			const auto next = current.empty() ? word : current + L" " + word;
+			if(!current.empty() && static_cast<int>(font->getDimensionustring(next.c_str()).Width) > width) {
+				lines.push_back(current);
+				current = word;
+			} else
+				current = next;
+			pos = end + 1;
+		}
+		lines.push_back(current);
+		start = nl + 1;
+	}
+	return lines;
+}
+static irr::video::SColor JourneyFade(irr::u32 argb, float a) {
+	irr::video::SColor c(argb);
+	c.setAlpha(static_cast<irr::u32>(static_cast<float>(c.getAlpha()) * std::clamp(a, 0.0f, 1.0f)));
+	return c;
+}
+// The card shown when a sigil or modifier fires: tier colours, name bar, owner strip, wrapped effect text. No picture.
+void Game::DrawJourneyBig() {
+	if(!textFont || !guiFont) {
+		showcard = 0;
+		return;
+	}
+	constexpr float total = 45.0f;
+	const float t = showcardp;
+	float a = 1.0f;
+	if(t < 6.0f)
+		a = t / 6.0f;
+	else if(t > total - 8.0f)
+		a = (total - t) / 8.0f;
+	if(a > 0.0f) {
+		const bool isVi = CampaignMode::GetLanguage() != "en";
+		const auto& s = journeyBig;
+		static const irr::u32 tiers[4] = { 0xffd2e0f0, 0xff5cb8ff, 0xffd082ff, 0xffffe066 };
+		static const irr::u32 bgTops[4] = { 0xf2425a73, 0xf2254f91, 0xf2683b87, 0xf29e741c };
+		static const irr::u32 bgBots[4] = { 0xf5141c26, 0xf50c1933, 0xf5241133, 0xf5362405 };
+		static const irr::u32 headers[4] = { 0xc40e141c, 0xc40a162e, 0xc41c0c2a, 0xc4261a04 };
+		static const irr::u32 effects[4] = { 0xdc0a0e14, 0xdc081022, 0xdc140a1e, 0xdc181004 };
+		static const wchar_t* tierNames[4] = { L"C", L"B", L"A", L"S" };
+		const int tier = std::clamp(s.tier, 0, 3);
+		const int pad = Scale(10);
+		const int cardW = Scale(264);
+		const int lineH = static_cast<int>(textFont->getDimensionustring(L"Ag").Height) + Scale(1);
+		const int nameH = static_cast<int>(guiFont->getDimensionustring(L"Ag").Height) + Scale(12);
+		const int stripH = lineH + Scale(6);
+		auto lines = JourneyWrap(textFont, s.text, cardW - pad * 4);
+		const int maxLines = std::max(3, (ResizeY(560) - nameH - stripH - pad * 4) / lineH);
+		if(static_cast<int>(lines.size()) > maxLines)
+			lines.resize(maxLines);
+		const int effH = std::max(lineH * 3, static_cast<int>(lines.size()) * lineH) + pad * 2;
+		const int cardH = nameH + stripH + effH + pad * 4;
+		const int cx = ResizeX(663);
+		const int cy = ResizeY(318);
+		const irr::core::recti card(cx - cardW / 2, cy - cardH / 2, cx + cardW / 2, cy + cardH / 2);
+		driver->draw2DRectangle(JourneyFade(0x90000000, a), irr::core::recti(card.UpperLeftCorner.X - 4, card.UpperLeftCorner.Y - 4, card.LowerRightCorner.X + 4, card.LowerRightCorner.Y + 4));
+		driver->draw2DRectangle(card, JourneyFade(bgTops[tier], a), JourneyFade(bgTops[tier], a), JourneyFade(bgBots[tier], a), JourneyFade(bgBots[tier], a));
+		driver->draw2DRectangleOutline(card, JourneyFade(tiers[tier], a));
+		driver->draw2DRectangleOutline(irr::core::recti(card.UpperLeftCorner.X + 2, card.UpperLeftCorner.Y + 2, card.LowerRightCorner.X - 2, card.LowerRightCorner.Y - 2), JourneyFade((tiers[tier] & 0xffffff) | 0x99000000, a));
+		const irr::core::recti nameRc(card.UpperLeftCorner.X + pad, card.UpperLeftCorner.Y + pad, card.LowerRightCorner.X - pad, card.UpperLeftCorner.Y + pad + nameH);
+		driver->draw2DRectangle(JourneyFade(headers[tier], a), nameRc);
+		driver->draw2DRectangleOutline(nameRc, JourneyFade((tiers[tier] & 0xffffff) | 0x99000000, a));
+		guiFont->drawustring(s.name.c_str(), nameRc, JourneyFade(0xfffff2cc, a), true, true, &nameRc);
+		const irr::core::recti stripRc(nameRc.UpperLeftCorner.X, nameRc.LowerRightCorner.Y + pad, nameRc.LowerRightCorner.X, nameRc.LowerRightCorner.Y + pad + stripH);
+		driver->draw2DRectangle(JourneyFade(0xc4000000, a), stripRc);
+		const wchar_t* kind = s.modify ? (isVi ? L"MODIFY" : L"MODIFIER") : (s.mine ? (isVi ? L"ẤN KÝ CỦA BẠN" : L"YOUR SIGIL") : (isVi ? L"ẤN KÝ CỦA ĐỊCH" : L"ENEMY SIGIL"));
+		const irr::u32 kindCol = s.mine ? 0xff7ee08a : 0xffff8a8a;
+		const irr::core::recti kindRc(stripRc.UpperLeftCorner.X + Scale(6), stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - Scale(40), stripRc.LowerRightCorner.Y);
+		textFont->drawustring(kind, kindRc, JourneyFade(kindCol, a), false, true, &stripRc);
+		const irr::core::recti tierRc(stripRc.LowerRightCorner.X - Scale(40), stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - Scale(6), stripRc.LowerRightCorner.Y);
+		textFont->drawustring((std::wstring(isVi ? L"BẬC " : L"TIER ") + tierNames[tier]).c_str(), tierRc, JourneyFade(tiers[tier], a), true, true, &stripRc);
+		const irr::core::recti effRc(stripRc.UpperLeftCorner.X, stripRc.LowerRightCorner.Y + pad, stripRc.LowerRightCorner.X, stripRc.LowerRightCorner.Y + pad + effH);
+		driver->draw2DRectangle(JourneyFade(effects[tier], a), effRc);
+		driver->draw2DRectangleOutline(effRc, JourneyFade((tiers[tier] & 0xffffff) | 0x66000000, a));
+		int y = effRc.UpperLeftCorner.Y + pad;
+		for(const auto& line : lines) {
+			const irr::core::recti rc(effRc.UpperLeftCorner.X + pad, y, effRc.LowerRightCorner.X - pad, y + lineH);
+			textFont->drawustring(line.c_str(), rc, JourneyFade(0xffd4c4a8, a), false, true, &effRc);
+			y += lineH;
+		}
+	}
+	showcardp += static_cast<float>(delta_time) * 60.0f / 1000.0f;
+	if(showcardp >= total)
+		showcard = 0;
+}
+// Later activations of the same sigil in a turn: one fading line each (3 at most), the duel does not stop.
+void Game::DrawJourneyToasts() {
+	if(journeyToasts.empty() || !textFont)
+		return;
+	constexpr float life = 1200.0f;
+	const int lineH = static_cast<int>(textFont->getDimensionustring(L"Ag").Height) + Scale(8);
+	const int x = ResizeX(312);
+	int y = ResizeY(286);
+	for(auto it = journeyToasts.begin(); it != journeyToasts.end();) {
+		it->age += static_cast<float>(delta_time);
+		if(it->age >= life) {
+			it = journeyToasts.erase(it);
+			continue;
+		}
+		float a = 1.0f;
+		if(it->age < 150.0f)
+			a = it->age / 150.0f;
+		else if(it->age > life - 400.0f)
+			a = (life - it->age) / 400.0f;
+		static const irr::u32 tiers[4] = { 0xffd2e0f0, 0xff5cb8ff, 0xffd082ff, 0xffffe066 };
+		const std::wstring label = (it->mine ? L"+ " : L"- ") + it->name;
+		const int w = static_cast<int>(textFont->getDimensionustring(label.c_str()).Width) + Scale(16);
+		const irr::core::recti rc(x, y, x + w, y + lineH);
+		driver->draw2DRectangle(JourneyFade(0xc0140e08, a), rc);
+		driver->draw2DRectangleOutline(rc, JourneyFade(tiers[std::clamp(it->tier, 0, 3)], a));
+		textFont->drawustring(label.c_str(), rc, JourneyFade(it->mine ? 0xffbdf0c4 : 0xffffc2c2, a), true, true, &rc);
+		y += lineH + Scale(3);
+		++it;
+	}
+}
 void Game::DrawSpec() {
+	DrawJourneyToasts();
 	const auto drawrect2 = ResizeWin(574, 150, 574 + CARD_IMG_WIDTH, 150 + CARD_IMG_HEIGHT);
 	if(showcard) {
 		switch(showcard) {
@@ -1711,6 +1854,9 @@ void Game::DrawSpec() {
 			}
 			break;
 		}
+		case 20:
+			DrawJourneyBig();
+			break;
 		case 100: {
 			if(showcardp < 60) {
 				driver->draw2DImage(imageManager.tHand[(showcardcode >> 16) & 0x3], Resize(615, showcarddif));

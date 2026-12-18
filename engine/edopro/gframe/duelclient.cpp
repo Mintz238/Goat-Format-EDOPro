@@ -1033,6 +1033,10 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 		mainGame->dInfo.lp[0] = 0;
 		mainGame->dInfo.lp[1] = 0;
 		mainGame->dInfo.turn = 0;
+		mainGame->journeyEnvScroll = 0;
+		mainGame->journeyEnvDrag = 0;
+		mainGame->journeyToasts.clear();
+		mainGame->journeySeen.clear();
 		mainGame->dInfo.time_left[0] = 0;
 		mainGame->dInfo.time_left[1] = 0;
 		mainGame->dInfo.time_player = 2;
@@ -1510,7 +1514,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		uint64_t data = CompatRead<uint32_t, uint64_t>(pbuf);
 		if(type != HINT_SELECTMSG)
 			PerformQueuedPanelConfirm();
-		if(mainGame->dInfo.isCatchingUp && type < HINT_SKILL)
+		if(mainGame->dInfo.isCatchingUp && (type < HINT_SKILL || type == HINT_JOURNEY))
 			return true;
 		if(mainGame->dInfo.isReplay && (type == HINT_EVENT || type == HINT_MESSAGE || type == HINT_SELECTMSG || type == HINT_EFFECT))
 			return true;
@@ -1581,6 +1585,66 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->stACMessage->setText(text.data());
 			mainGame->PopupElement(mainGame->wACMessage, 20);
 			mainGame->WaitFrameSignal(40, lock);
+			break;
+		}
+		case HINT_JOURNEY: {
+			// Goat Pro Journey: a sigil / modifier fired. data = Stringid(code, i): sigils i = 0, modifiers i = line.
+			if(!CampaignMode::IsJourneyMode())
+				break;
+			std::unique_lock<epro::mutex> lock(mainGame->gMutex);
+			// aux.Stringid(code, i) = (code << 20) | i
+			const auto code = static_cast<uint32_t>(data >> 20);
+			const auto idx = static_cast<size_t>(data & 0xfffff);
+			Game::JourneyShow show;
+			show.mine = player == 0;
+			show.name = std::wstring{ gDataManager->GetName(code) };
+			std::wstring text{ gDataManager->GetText(code) };
+			if(!text.empty() && text[0] >= 0xE000 && text[0] <= 0xE003) {
+				// a sigil: rule card, its text starts with U+E000 + tier
+				show.tier = text[0] - 0xE000;
+				text.erase(0, 1);
+			} else {
+				// a modifier: the idx-th line of the text that starts with a tier marker
+				show.modify = true;
+				size_t found = 0;
+				std::wstring line;
+				for(size_t pos = 0; pos <= text.size();) {
+					size_t end = text.find(L'\n', pos);
+					if(end == std::wstring::npos)
+						end = text.size();
+					if(end > pos && text[pos] >= 0xE000 && text[pos] <= 0xE003 && found++ == idx) {
+						show.tier = text[pos] - 0xE000;
+						line = text.substr(pos + 1, end - pos - 1);
+						break;
+					}
+					pos = end + 1;
+				}
+				text = line;
+			}
+			show.text = text;
+			if(show.name.empty())
+				show.name = CampaignMode::GetLanguage() == "en" ? L"Modifier" : L"Modify";
+			if(show.name.empty() || (show.text.empty() && show.name.empty()))
+				break;
+			mainGame->AddLog(std::wstring{ show.mine ? L"[+] " : L"[-] " } + show.name + (text.empty() ? L"" : L": " + text));
+			const uint64_t key = data | (static_cast<uint64_t>(show.mine ? 0 : 1) << 40);
+			auto& seen = mainGame->journeySeen;
+			if(std::find(seen.begin(), seen.end(), key) != seen.end()) {
+				// again in the same turn: a small fading line, the duel keeps going
+				mainGame->journeyToasts.push_back(show);
+				if(mainGame->journeyToasts.size() > 3)
+					mainGame->journeyToasts.erase(mainGame->journeyToasts.begin());
+				break;
+			}
+			seen.push_back(key);
+			mainGame->journeyBig = std::move(show);
+			mainGame->showcarddif = 0;
+			mainGame->showcardp = 0;
+			mainGame->showcard = 20;
+			Play(SoundManager::SFX::ACTIVATE);
+			mainGame->WaitFrameSignal(45, lock);
+			if(mainGame->showcard == 20)
+				mainGame->showcard = 0;
 			break;
 		}
 		case HINT_CARD: {
@@ -3087,6 +3151,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		/*const auto player = */mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));
 		auto lock = LockIf();
 		mainGame->dInfo.turn++;
+		mainGame->journeySeen.clear();
 		if(!mainGame->dInfo.isReplay && !mainGame->dInfo.isSingleMode && mainGame->dInfo.player_type < (mainGame->dInfo.team1 + mainGame->dInfo.team2)) {
 			if(CampaignMode::IsActive()) {
 				if(mainGame->btnPause) mainGame->btnPause->setVisible(true);

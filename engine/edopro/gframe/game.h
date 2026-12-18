@@ -690,6 +690,28 @@ public:
 	uint32_t showcardcode;
 	float showcarddif;
 	float showcardp;
+	// Goat Pro Journey: the sigil or modifier that just fired (HINT_JOURNEY): one big card per effect and turn, small lines afterwards
+	struct JourneyShow {
+		std::wstring name, text;
+		int tier{ 0 };
+		bool mine{ true };
+		bool modify{ false };
+		float age{ 0 };
+	};
+	JourneyShow journeyBig;
+	std::vector<JourneyShow> journeyToasts;
+	std::vector<uint64_t> journeySeen;
+	// Goat Pro Journey: the sigil list of the card panel scrolls with a bar, the wheel and by dragging
+	int journeyEnvScroll{ 0 };
+	int journeyEnvMax{ 0 };
+	int journeyEnvLine{ 16 };
+	int journeyEnvDrag{ 0 }; // 0 none, 1 list, 2 thumb
+	int journeyEnvDragY{ 0 };
+	int journeyEnvDragFrom{ 0 };
+	bool journeyEnvVisible{ false };
+	irr::core::recti journeyEnvRect, journeyEnvTrack, journeyEnvThumb;
+	void DrawJourneyBig();
+	void DrawJourneyToasts();
 	bool is_attacking;
 	float attack_sv;
 	irr::core::vector3df atk_r;

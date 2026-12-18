@@ -46,36 +46,101 @@
   ]
  },
  "mods": {
-  "fight": {
-   "count": [
-    2,
-    3
-   ],
-   "tiers": [
-    "C",
-    "B"
-   ]
-  },
-  "elite": {
-   "count": [
-    4,
-    6
-   ],
-   "tiers": [
-    "B",
-    "A"
-   ]
-  },
-  "boss": {
-   "count": [
-    8,
-    10
-   ],
-   "tiers": [
-    "A",
-    "S"
-   ]
-  }
+  "fight": [
+   {
+    "to_floor": 5,
+    "count": [
+     0,
+     0
+    ],
+    "tiers": [
+     "C"
+    ]
+   },
+   {
+    "to_floor": 8,
+    "count": [
+     1,
+     2
+    ],
+    "tiers": [
+     "C",
+     "B"
+    ]
+   },
+   {
+    "to_floor": 14,
+    "count": [
+     2,
+     4
+    ],
+    "tiers": [
+     "C",
+     "B"
+    ]
+   },
+   {
+    "to_floor": 24,
+    "count": [
+     4,
+     6
+    ],
+    "tiers": [
+     "B",
+     "A"
+    ]
+   }
+  ],
+  "elite": [
+   {
+    "to_floor": 8,
+    "count": [
+     4,
+     6
+    ],
+    "tiers": [
+     "B",
+     "A"
+    ]
+   },
+   {
+    "to_floor": 16,
+    "count": [
+     6,
+     8
+    ],
+    "tiers": [
+     "B",
+     "A"
+    ]
+   },
+   {
+    "to_floor": 24,
+    "count": [
+     8,
+     10
+    ],
+    "tiers": [
+     "B",
+     "A",
+     "S"
+    ]
+   }
+  ],
+  "boss": [
+   {
+    "to_floor": 24,
+    "count": [
+     12,
+     14
+    ],
+    "tiers": [
+     "A",
+     "S"
+    ],
+    "second": 5
+   }
+  ]
  },
  "debuffs": {
   "fight": {

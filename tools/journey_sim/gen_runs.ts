@@ -65,7 +65,7 @@ for (let n = 0; n < runs; n++) {
           extra0: p.extraIds,
           main1: p.botDeckIds.main,
           extra1: p.botDeckIds.extra,
-          rules0: p.playerRules.map((r) => [r.env, r.value, r.data ?? null]),
+          rules0: [...p.playerRules, ...p.systemRules].map((r) => [r.env, r.value, r.data ?? null]),
           rules1: p.botRules.map((r) => [r.env, r.value, null]),
           env0: run.env,
           env1: s.enemy.env,

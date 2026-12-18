@@ -1,9 +1,9 @@
 // Enemies: who you fight on a node, their LP and deck (Elite/Boss get modded cards).
 
-import type { EnemyDef, EnemyPlan, FightKind, JourneyData, MapNode, RunCard } from './types.ts';
+import type { EnemyDef, EnemyModRow, EnemyPlan, FightKind, JourneyData, MapNode, RunCard } from './types.ts';
 import type { Rng } from './rng.ts';
 import { canGetAnyMod, rollDebuff, rollNewMod } from './cards.ts';
-import { enemyEnv } from './env.ts';
+import { enemyEnv, enemyExtra, enemyFitIds } from './env.ts';
 
 /** base + per_floor × (floor − 1), × elite_mult / boss_mult, capped (data/journey/economy.json enemy_lp). */
 export function enemyLp(data: JourneyData, kind: FightKind, floor: number): number {
@@ -23,6 +23,12 @@ export function enemyDef(data: JourneyData, id: string): EnemyDef {
   const e = data.enemies.enemies.find((x) => x.id === id);
   if (!e) throw new Error(`Journey: unknown enemy ${id}`);
   return e;
+}
+
+/** The mod row of enemies.json that applies to `kind` on `floor`. */
+export function modRow(data: JourneyData, kind: FightKind, floor: number): EnemyModRow {
+  const rows = data.enemies.mods[kind];
+  return rows.find((r) => floor <= r.to_floor) ?? rows[rows.length - 1];
 }
 
 /** Which of an enemy's deck lists to use on this floor (fight enemies have easy/mid, the rest one full list). */
@@ -62,11 +68,18 @@ export function placeSpecials(data: JourneyData, map: MapNode[][], rng: Rng) {
   }
 }
 
-/** Buffs of the enemy on node n. */
+/** Sigils that fit the deck an enemy plays on `floor` (env.enemyFitIds). */
+export function fitFor(data: JourneyData, enemyId: string, floor: number): string[] {
+  const enemy = enemyDef(data, enemyId);
+  return enemyFitIds(data, enemy.decks[deckKeyFor(data, enemy, floor)] ?? []);
+}
+
+/** Buffs of the enemy on node n. A special enemy (elite fight) gets what a normal fight gets, plus its extra_env. */
 function foeEnv(data: JourneyData, n: MapNode, enemyId: string, rng: Rng) {
+  const fit = fitFor(data, enemyId, n.floor);
   return n.special
-    ? enemyEnv(data, enemyId, 'elite', n.floor, rng, data.enemies.special?.extra_env ?? 0)
-    : enemyEnv(data, enemyId, n.kind as FightKind, n.floor, rng);
+    ? enemyEnv(data, enemyId, 'elite', n.floor, rng, enemyExtra(data, 'fight', n.floor) + (data.enemies.special?.extra_env ?? 0), fit)
+    : enemyEnv(data, enemyId, n.kind as FightKind, n.floor, rng, undefined, fit);
 }
 
 /**
@@ -122,27 +135,14 @@ export function planEnemy(
   const pool = data.enemies.pools[kind];
   const fresh = pool.filter((id) => !used.includes(id));
   const enemy = enemyDef(data, foe?.enemyId ?? rng.pick(fresh.length ? fresh : pool));
-  const env = foe?.env ?? enemyEnv(data, enemy.id, kind, floor, rng, extraEnv);
+  const env = foe?.env ?? enemyEnv(data, enemy.id, kind, floor, rng, extraEnv, fitFor(data, enemy.id, floor));
   const main: RunCard[] = enemy.decks[deckKeyFor(data, enemy, floor)].map((base) => ({ base, mods: [] }));
   const extra: RunCard[] = enemy.extra.map((base) => ({ base, mods: [] }));
 
-  // Buff scaling by fight kind and floor: early fights get no buffs; late fights, elites, and bosses get more & higher-tier mods.
-  const spec = data.enemies.mods[kind];
-  let count = 0;
-  let tiers = spec.tiers;
-  if (kind === 'fight') {
-    if (floor >= 15) {
-      count = rng.int(spec.count[0], spec.count[1]);
-      tiers = ['B', 'A'];
-    } else if (floor >= 6) {
-      count = rng.int(1, Math.max(1, spec.count[0]));
-    }
-  } else if (kind === 'elite') {
-    count = rng.int(spec.count[0], spec.count[1]) + (floor >= 13 ? 1 : 0);
-    if (floor >= 13) tiers = ['B', 'A', 'S'];
-  } else {
-    count = rng.int(spec.count[0], spec.count[1]);
-  }
+  // Mods scale with kind and floor (enemies.json mods): early fights have none; later ones, elites and bosses more of them, of higher tiers.
+  const spec = modRow(data, kind, floor);
+  const count = rng.int(spec.count[0], spec.count[1]);
+  const tiers = spec.tiers;
   if (count > 0 && tiers.length) {
     const ids = [...new Set(main.map((c) => c.base))].filter((id) => canGetAnyMod(data, id));
     const order = rng.shuffle(ids);
@@ -156,9 +156,9 @@ export function planEnemy(
       for (const c of main) if (c.base === id) c.mods.push({ ...mod });
       moddedIds.push(id);
     }
-    // Final boss: ace card and up to 2 more modded cards carry a second mod.
+    // Final boss: the ace card and more modded cards (spec.second, default 3) carry a second mod.
     if (kind === 'boss') {
-      for (const id of moddedIds.slice(0, 3)) {
+      for (const id of moddedIds.slice(0, spec.second ?? 3)) {
         const sample = main.find((c) => c.base === id);
         if (!sample) continue;
         const mod2 = rollNewMod(data, sample, rng.pick(tiers), rng, undefined, true);
