@@ -80,6 +80,8 @@ case("gnaw", 2, OX, "T.run(function() D=T.count(1,LOCATION_DECK) end)\n" + ATTAC
 case("pickpocket", 1, OX, ATTACK_ON_MY_TURN + e("discarded", N(1, "GRAVE") + ">=1", "true"), where=MZONE, hand=(0, 3))
 case("plunder", 1, OX, NEXT_TURN + SAVE + "T.battle()\n" + e("drew", DELTA, 1), where=MZONE)
 case("sunder", 1, OX, ATTACK_ON_MY_TURN + e("set card gone", N(1, "SZONE"), 0), [(1, DIAN, SZONE, SET)], where=MZONE)
+case("ambush", 75, OX, ATTACK_ON_MY_TURN + e("direct, 75% of 1700", LP1, 6725) + e("untouched", N(1, "MZONE"), 1),
+     [field(1, MOKEY)], where=MZONE)
 case("flank", 1, OX, ATTACK_ON_MY_TURN + e("direct", LP1, 6300) + e("untouched", N(1, "MZONE"), 2),
      [field(1, MOKEY), field(1, MOKEY)], where=MZONE)
 case("overrun", 1, OX, ATTACK_ON_MY_TURN + e("both destroyed", N(1, "MZONE"), 0), [field(1, MOKEY), field(1, MOKEY)], where=MZONE)
@@ -196,10 +198,47 @@ case("wasteland", 200, MOUNTAIN, USE + e("atk", "T.atk(1,%d)" % GEMINI, 1700) + 
      [field(1, GEMINI)], where=HAND)
 case("fertile_land", 300, MOUNTAIN, USE + "T.summon(%d)\n" % OX + e("healed", LP0, 8300), [hand(0, OX)], where=HAND)
 # ---------------- Equip Spells (Black Pendant: +500 ATK)
-case("wind_wings", 2200, PENDANT, USE + ATTACK_ON_MY_TURN + e("direct", LP1, 5800), [field(0, OX), field(1, MOKEY)], where=HAND)
+case("wind_wings", 50, PENDANT, USE + ATTACK_ON_MY_TURN + e("direct, 50% of 2200", LP1, 6900), [field(0, OX), field(1, MOKEY)], where=HAND)
 case("charm", 1, PENDANT, USE + OPPONENT_ATTACKS + e("survived", N(0, "MZONE"), 1), [field(0, MOKEY), field(1, GEMINI)], where=HAND)
 case("war_trophy", 500, PENDANT, USE + ATTACK_ON_MY_TURN + e("battle and trophy", LP1, 5600), [field(0, OX), field(1, MOKEY)], where=HAND)
 case("harvest", 1, PENDANT, USE + NEXT_TURN + SAVE + "T.battle()\n" + e("drew", DELTA, 1), [field(0, OX)], where=HAND)
+
+# ---------------- effect amplifiers (2026-12-21): they add to what the card's own effect really did
+POT, DUO, HINOTAMA, REINFORCE, RETURNING, SMASHING = 55144522, 44763025, 46130346, 32807846, 95281259, 97169186
+SOUL_RELEASE, REBORN, RUSH, MASK, BOOK, JAMMER, MST = 5758500, 83764718, 70046172, 57882509, 14087893, 77414722, 5318639
+CELTIC, BLADE = 91152256, 11321183
+
+
+def deck(p, code):
+    return (p, code, DECK, SET)
+
+
+case("fx_draw", 2, POT, SAVE + USE + e("2 + 2 more, minus Pot", DELTA, 3), where=HAND)
+case("fx_select", 1, POT, SAVE + USE + e("drew 2, bottomed 1, minus Pot", DELTA, 0), where=HAND)
+case("fx_discard", 1, DUO, USE + e("random + chosen + 1 more", N(1, "HAND"), 2), [hand(1, MOKEY)] * 5, where=HAND)
+case("fx_search", 1, REINFORCE, SAVE + USE + e("searched 1 + 1 more, minus spell", DELTA, 1),
+     [deck(0, CELTIC)] * 2 + [deck(0, MOKEY)] * 2, where=HAND)
+case("fx_salvage", 1, RETURNING, SAVE + USE + e("took 1 + 1 more, minus spell", DELTA, 1),
+     [grave(0, CELTIC), grave(0, BLADE), grave(0, MOKEY)], where=HAND)
+case("fx_burn", 50, HINOTAMA, USE + e("500 + 50%", LP1, 7250), where=HAND)
+case("fx_heal", 100, DIAN, USE + e("1000 + 100%", LP0, 10000), where=HAND)
+case("fx_leech", 50, HINOTAMA, USE + e("burn 500, gain 250", LP0, 8250) + e("burn", LP1, 7500), where=HAND)
+case("fx_sweep", 1, SMASHING, USE + e("both destroyed", N(1, "MZONE"), 0), [field(1, GEMINI), field(1, MOKEY)], where=HAND)
+case("fx_ashes", 50, SMASHING, USE + e("lost half of its ATK", LP1, 7050), [field(1, GEMINI)], where=HAND)
+case("fx_revive_power", 400, REBORN, USE + e("revived stronger", "T.atk(0,%d)" % OX, 2100), [grave(0, OX)], where=HAND)
+case("fx_double_summon", 1, REBORN, USE + e("two monsters", N(0, "MZONE"), 2), [grave(0, OX), deck(0, MOKEY)], where=HAND)
+case("fx_boost", 100, RUSH, USE + e("700 + 700", "T.atk(0,%d)" % OX, 3100), [field(0, OX)], where=HAND)
+CURSE = 41398771
+case("fx_weaken", 100, CURSE, "T.sset(V[1])\nT.pass()\nT.pass()\n" + USE + e("lost more", "T.atk(1,%d)" % GEMINI, 900), [field(1, GEMINI), hand(0, MOKEY)], where=HAND)
+case("fx_void", 1, SOUL_RELEASE, USE + e("field banished too", N(1, "MZONE"), 0), [grave(1, MOKEY), field(1, GEMINI)], where=HAND)
+TRUNADE = 42703248
+case("fx_homeward", 1, TRUNADE, USE + e("trap and monster bounced", N(1, "MZONE"), 0), [(1, JAR, SZONE, SET), field(1, GEMINI)], where=HAND)
+case("fx_lockdown", 1, TRUNADE, USE + "T.pass()\n" + e("cannot be set again", "T.find(1,LOCATION_HAND,%d):IsSSetable()" % JAR, "false") + "T.pass()\nT.pass()\n" + e("free again", "T.find(1,LOCATION_HAND,%d):IsSSetable()" % JAR, "true"), [(1, JAR, SZONE, SET)], where=HAND)
+case("fx_flip_def", 1, BOOK, USE + e("both in defense", "Duel.GetMatchingGroupCount(Card.IsDefensePos,0,0,LOCATION_MZONE,nil)", 2),
+     [field(1, GEMINI), field(1, MOKEY)], where=HAND)
+JAMMER_SET = "T.sset(V[1])\nT.pass()\nT.pass()\n" + SAVE + "T.use(%d,V[1])\n" % DIAN
+case("fx_counter_draw", 1, JAMMER, JAMMER_SET + e("negated, discarded, drew", DELTA, -1) + e("not healed", LP0, 8000), [hand(0, DIAN), hand(0, MOKEY)], where=HAND)
+case("fx_retort", 500, JAMMER, JAMMER_SET + e("opponent lost LP", LP1, 7500), [hand(0, DIAN), hand(0, MOKEY)], where=HAND)
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

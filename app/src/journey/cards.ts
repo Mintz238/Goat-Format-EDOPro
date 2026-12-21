@@ -90,7 +90,11 @@ export function modFits(data: JourneyData, mod: ModDef, id: number): boolean {
     case 'spirit_monster':
       groupOk = isMonster(c) && has(TYPE_SPIRIT);
       break;
+    case 'any':
+      groupOk = isMonster(c) || isSpellTrap(c);
+      break;
   }
+  if (mod.require && !mod.require.some((t) => tags.includes(t))) return false;
   return groupOk && !mod.exclude.some((t) => tags.includes(t));
 }
 
@@ -211,7 +215,9 @@ export function rollSharedMod(data: JourneyData, cards: readonly RunCard[], tier
   for (let i = r; i >= 0; i--) order.push(TIERS[i]);
   for (let i = r + 1; i <= tierRank(top); i++) order.push(TIERS[i]);
   for (const t of order) {
-    const cands = newModCandidates(data, cards[0], t).filter((m) => cards.every((c) => canTakeMod(data, c, m)));
+    const cands = newModCandidates(data, cards[0], t).filter(
+      (m) => !data.mods.get(m.id)?.no_grant && cards.every((c) => canTakeMod(data, c, m)),
+    );
     if (cands.length) return rng.pick(cands);
   }
   return null;

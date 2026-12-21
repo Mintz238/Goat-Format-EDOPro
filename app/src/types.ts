@@ -407,6 +407,8 @@ export interface RemoteUpdateManifest {
   versionName?: string;
   appVersionCode?: number;
   minAppVersionCode?: number;
+  /** RUN_VERSION of the release: a different number means a saved Journey run is dropped by the update */
+  journeyRunVersion?: number;
   contentVersion?: number;
   releaseUrl?: string;
   changelog?: { vi?: string; en?: string };

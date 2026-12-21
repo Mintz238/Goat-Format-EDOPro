@@ -113,11 +113,12 @@ MODIFIERS = [
      "text_en": "When this card is Normal Summoned or flipped face-up: inflict {v} damage to your opponent.",
      "levels": [{"v": 300, "tier": "C"}, {"v": 600, "tier": "B"}, {"v": 900, "tier": "A"}],
      "exclude": ["special_summon_only"]},
-    {"id": "ambush", "group": "monster", "impl": "direct_attack_if_low",
+    {"id": "ambush", "group": "monster", "impl": "direct_attack_low_atk",
      "name_vi": "Đột Kích", "name_en": "Ambush",
-     "text_vi": "Lá này có thể tấn công trực tiếp nếu ATK của nó ≤ {v}.",
-     "text_en": "This card can attack directly if its ATK is {v} or less.",
-     "levels": [{"v": 1000, "tier": "B"}, {"v": 1500, "tier": "A"}], "exclude": []},
+     "text_vi": "Lá này có thể tấn công trực tiếp; khi đó sát thương chiến đấu gây ra là {v}% (kể cả khi ATK của nó tăng lên sau này).",
+     "text_en": "This card can attack directly; when it does, the battle damage it inflicts is {v}% (even if its ATK is raised later).",
+     "levels": [{"v": 50, "tier": "C"}, {"v": 75, "tier": "B"}, {"v": 100, "tier": "A"}],
+     "exclude": ["atk_unknown", "atk_1000_plus"]},
     # ---------------- spells / traps ----------------
     {"id": "insight", "group": "spelltrap", "impl": "after_resolve_draw",
      "name_vi": "Tri Thức", "name_en": "Insight",
@@ -740,9 +741,10 @@ MODIFIERS_EXTRA = [
       "Khi lá này mặt ngửa trên sân: mỗi lần bạn Triệu hồi Thường, hồi {v} LP.",
       "While this card is face-up: gain {v} LP each time you Normal Summon.", [(300, "C"), (600, "B")]),
     # Equip Spells
-    M("wind_wings", "equip", "equip_direct_if_low", "Cánh Gió", "Wind Wings",
-      "Quái được trang bị có ATK ≤ {v} có thể tấn công trực tiếp.",
-      "The equipped monster can attack directly while its ATK is {v} or less.", [(1500, "B"), (2200, "A")]),
+    M("wind_wings", "equip", "equip_direct_reduced", "Cánh Gió", "Wind Wings",
+      "Quái được trang bị có thể tấn công trực tiếp; khi đó sát thương chiến đấu gây ra là {v}%.",
+      "The equipped monster can attack directly; when it does, the battle damage it inflicts is {v}%.",
+      [(20, "C"), (35, "B"), (50, "A")]),
     M("charm", "equip", "equip_battle_indes", "Hộ Mệnh", "Charm",
       "Mỗi lượt 1 lần, quái được trang bị không bị phá hủy trong chiến đấu.",
       "Once per turn, the equipped monster cannot be destroyed by battle.", [(1, "A")]),
@@ -840,6 +842,97 @@ for _m in MODIFIERS:
 for _m in DEBUFFS:
     _m["kind"] = "debuff"
 MODIFIERS += DEBUFFS
+
+# ---------------------------------------------------------------------
+# Effect amplifiers (2026-12-21): only for cards whose own effect already does the thing (tag fx_*).
+# Lua: J.AMP in engine/journey/journey_mods.lua measures what the effect really did and adds the bonus.
+# ---------------------------------------------------------------------
+def AMP(id, nv, ne, tv, te, levels, req, exclude=(), group="any"):
+    return M(id, group, "amp_" + id, nv, ne, tv, te, levels, exclude, require=list(req), no_grant=True, kind="buff")
+
+MODIFIERS_AMP = [
+    AMP("fx_draw", "Bội Thu", "Bountiful Draw",
+        "Nếu hiệu ứng của lá này khiến bạn rút bài: rút thêm {v} lá.",
+        "If this card's effect makes you draw: draw {v} more.", [(1, "B"), (2, "A")], ["fx_draw"]),
+    AMP("fx_select", "Chọn Lọc", "Selective Draw",
+        "Nếu hiệu ứng của lá này khiến bạn rút bài: sau đó đặt 1 lá trên tay xuống đáy Deck.",
+        "If this card's effect makes you draw: then put 1 card from your hand on the bottom of your Deck.",
+        [(1, "C")], ["fx_draw"]),
+    AMP("fx_discard", "Ép Bỏ", "Forced Discard",
+        "Nếu hiệu ứng của lá này khiến đối thủ bỏ bài: họ bỏ ngẫu nhiên thêm {v} lá trên tay.",
+        "If this card's effect makes your opponent discard: they discard {v} more random card(s) from their hand.",
+        [(1, "B"), (2, "A")], ["fx_opp_discard"]),
+    AMP("fx_search", "Tìm Kỹ", "Thorough Search",
+        "Nếu hiệu ứng của lá này thêm lá từ Deck của bạn lên tay: thêm ngẫu nhiên {v} lá cùng loại (quái/Phép/Bẫy) từ Deck lên tay.",
+        "If this card's effect adds a card from your Deck to your hand: add {v} more random card(s) of the same kind (monster/Spell/Trap) from your Deck.",
+        [(1, "B"), (2, "A")], ["fx_search"]),
+    AMP("fx_salvage", "Hồi Kho", "Deep Salvage",
+        "Nếu hiệu ứng của lá này thêm lá từ Mộ của bạn lên tay: thêm ngẫu nhiên {v} lá cùng loại (quái/Phép/Bẫy) từ Mộ lên tay.",
+        "If this card's effect adds a card from your Graveyard to your hand: add {v} more random card(s) of the same kind from your Graveyard.",
+        [(1, "B"), (2, "A")], ["fx_grave_to_hand"]),
+    AMP("fx_burn", "Bùng Cháy", "Blaze",
+        "Nếu hiệu ứng của lá này gây sát thương cho đối thủ: gây thêm {v}% lượng sát thương đó.",
+        "If this card's effect inflicts damage to your opponent: inflict {v}% more of that damage.",
+        [(25, "C"), (50, "B"), (100, "A")], ["fx_damage"]),
+    AMP("fx_heal", "Hồi Dồi Dào", "Abundant Recovery",
+        "Nếu hiệu ứng của lá này giúp bạn hồi LP: hồi thêm {v}% lượng LP đó.",
+        "If this card's effect makes you gain LP: gain {v}% more of that LP.",
+        [(25, "C"), (50, "B"), (100, "A")], ["fx_recover"]),
+    AMP("fx_leech", "Hút Ngược", "Leech",
+        "Nếu hiệu ứng của lá này gây sát thương cho đối thủ: bạn hồi LP bằng {v}% lượng sát thương đó.",
+        "If this card's effect inflicts damage to your opponent: you gain LP equal to {v}% of that damage.",
+        [(50, "B")], ["fx_damage"]),
+    AMP("fx_sweep", "Quét Sạch", "Clean Sweep",
+        "Nếu hiệu ứng của lá này phá hủy bài của đối thủ: phá hủy ngẫu nhiên thêm {v} lá trên sân của họ.",
+        "If this card's effect destroys your opponent's cards: destroy {v} more random card(s) your opponent controls.",
+        [(1, "B"), (2, "A")], ["fx_destroy"]),
+    AMP("fx_ashes", "Tro Tàn", "Ashes",
+        "Nếu hiệu ứng của lá này phá hủy quái của đối thủ: họ mất LP bằng {v}% tổng ATK của các quái đó.",
+        "If this card's effect destroys your opponent's monsters: they lose LP equal to {v}% of those monsters' total ATK.",
+        [(25, "B"), (50, "A")], ["fx_destroy"]),
+    AMP("fx_void", "Hư Vô", "Oblivion",
+        "Nếu hiệu ứng của lá này loại bỏ bài của đối thủ: loại bỏ ngẫu nhiên thêm 1 lá trên sân của họ.",
+        "If this card's effect banishes your opponent's cards: banish 1 more random card your opponent controls.",
+        [(1, "A")], ["fx_banish"]),
+    AMP("fx_homeward", "Hồi Hương", "Homecoming",
+        "Nếu hiệu ứng của lá này trả lá của đối thủ về tay: trả ngẫu nhiên thêm {v} lá trên sân của họ về tay.",
+        "If this card's effect returns your opponent's cards to the hand: return {v} more random card(s) your opponent controls to the hand.",
+        [(1, "B"), (2, "A")], ["fx_bounce"]),
+    AMP("fx_lockdown", "Rút Nước", "Drained Away",
+        "Nếu hiệu ứng của lá này trả lá của đối thủ về tay: các lá đó không thể Triệu hồi, úp hay đặt cho đến hết lượt kế của đối thủ.",
+        "If this card's effect returns your opponent's cards to the hand: those cards cannot be Summoned or Set until the end of your opponent's next turn.",
+        [(1, "B")], ["fx_bounce"]),
+    AMP("fx_revive_power", "Hồi Sinh Mạnh", "Empowered Revival",
+        "Nếu hiệu ứng của lá này Triệu hồi Đặc biệt quái từ Mộ: các quái đó được +{v} ATK vĩnh viễn.",
+        "If this card's effect Special Summons monsters from the Graveyard: they gain {v} ATK permanently.",
+        [(200, "C"), (400, "B"), (600, "A")], ["fx_revive"]),
+    AMP("fx_double_summon", "Triệu Hồi Kép", "Double Summon",
+        "Nếu hiệu ứng của lá này Triệu hồi Đặc biệt quái: Triệu hồi Đặc biệt thêm ngẫu nhiên 1 quái cấp 4 trở xuống từ Deck của bạn.",
+        "If this card's effect Special Summons monsters: also Special Summon 1 random Level 4 or lower monster from your Deck.",
+        [(1, "A")], ["fx_sspecial"]),
+    AMP("fx_boost", "Cường Hóa", "Empower",
+        "Nếu hiệu ứng của lá này tăng ATK/DEF quái của bạn: tăng thêm {v}% lượng đó đến hết lượt.",
+        "If this card's effect raises your monsters' ATK/DEF: raise it by {v}% more until the end of this turn.",
+        [(25, "C"), (50, "B"), (100, "A")], ["fx_atk_up"], ["stays_on_field"]),
+    AMP("fx_weaken", "Suy Yếu Sâu", "Deep Weakness",
+        "Nếu hiệu ứng của lá này làm quái của đối thủ mất ATK/DEF: họ mất thêm {v}% lượng đó đến hết lượt.",
+        "If this card's effect lowers your opponent's monsters' ATK/DEF: they lose {v}% more until the end of this turn.",
+        [(25, "C"), (50, "B"), (100, "A")], ["fx_atk_down"], ["stays_on_field"]),
+    AMP("fx_flip_def", "Đổi Thế", "Forced Stance",
+        "Nếu hiệu ứng của lá này đổi thế trận quái của đối thủ: 1 quái mặt ngửa tấn công khác của họ ngẫu nhiên chuyển sang thế thủ.",
+        "If this card's effect changes the battle position of your opponent's monsters: another random face-up Attack Position monster they control is changed to Defense Position.",
+        [(1, "B")], ["fx_position"], ["stays_on_field"]),
+    AMP("fx_counter_draw", "Chống Vô Hiệu", "Counter Draw",
+        "Nếu hiệu ứng của lá này vô hiệu hóa thành công: rút {v} lá.",
+        "If this card's effect successfully negates: draw {v} card.",
+        [(1, "B")], ["fx_negate"]),
+    AMP("fx_retort", "Phản Kích", "Counterstrike",
+        "Nếu hiệu ứng của lá này phá hủy bài của đối thủ hoặc vô hiệu hóa thành công: đối thủ mất {v} LP.",
+        "If this card's effect destroys your opponent's cards or successfully negates: your opponent loses {v} LP.",
+        [(500, "B"), (1000, "A")], ["fx_destroy", "fx_negate"], [], "quick"),
+]
+MODIFIERS += MODIFIERS_AMP
+
 
 # =====================================================================
 # Balance pass 1 (2026-12-12), from tools/journey_sim balance lab (bot mirror duels, LP 4000, 10 copies).
@@ -972,6 +1065,7 @@ MOD_RULES = {
         "ritual_monster": "Ritual monsters",
         "fusion_monster": "Fusion monsters",
         "spirit_monster": "Spirit monsters",
+        "any": "Any monster or Spell/Trap (effect amplifiers also need a require tag)",
     },
 }
 
@@ -1691,6 +1785,36 @@ def build_bundles():
 # =====================================================================
 # 8. Card tags used by modifier exclusion rules
 # =====================================================================
+
+# Effect-type tags (fx_*): what a card's own effect does, read from its text. Used by the effect amplifiers.
+_FX_UNTIL = r"until the end (of|phase)|during the end phase"
+FX_RX = {
+    "fx_draw": r"\bdraw (\d+|a|one|two|three) cards?\b|\bdraw until\b",
+    "fx_opp_discard": r"your opponent (randomly )?discards?|opponent discards|discard[^.;]*from your opponent'?s? hand|your opponent (must|chooses?)[^.;]*discard|each player (discards?|sends)",
+    "fx_search": r"from your deck to your hand",
+    "fx_grave_to_hand": r"graveyard[^.]*to your hand|(add|return)[^.;]*to your hand[^.;]*graveyard",
+    "fx_damage": r"inflict[s]? [^.;]*damage to your opponent|inflict[s]? \d+ damage|damage to your opponent equal",
+    "fx_recover": r"\bgain[s]? [^.;]*(life points|lp)\b",
+    "fx_destroy": r"\bdestroy\b(?! this card)[^.;]*(opponent|all (monsters|spell|trap|cards)|target|1 (monster|spell|trap|card|face)|that monster|attacking|face-up)",
+    "fx_banish": r"\bbanish(?!ed)\b",
+    "fx_bounce": r"return [^.;]*to the (owner'?s? )?hand|return [^.;]*to (their|its) owner'?s hand|return [^.;]*to their hand",
+    "fx_revive": r"special summon[^.;]*from (your|either|the|a)[^.;]*graveyard",
+    "fx_sspecial": r"special summon (1|2|3|a|up to|\d)",
+    "fx_atk_up": r"(\bgains?|increases?|\+\d+|up by|raise)[^.;]*\b(atk|def)\b[^.;]*(" + _FX_UNTIL + r")|(" + _FX_UNTIL + r")[^.;]*\bgains?\b",
+    "fx_atk_down": r"(\bloses?|decreases?|reduces?|halved?|lower)[^.;]*\b(atk|def)\b[^.;]*(" + _FX_UNTIL + r")|(" + _FX_UNTIL + r")[^.;]*\bloses?\b",
+    "fx_position": r"change [^.;]*(to|into) (face-up )?(defense|attack) position|change [^.;]*battle position",
+    "fx_negate": r"\bnegate (the |its |that )?(activation|summon|effect)",
+}
+_FX_RX = {k: re.compile(v) for k, v in FX_RX.items()}
+
+
+def fx_tags(c):
+    d = c["desc_en"].lower().replace("\n", " ")
+    d = re.sub(r"(when|if|each time|whenever|after) you draw[^.;]*", " ", d)
+    d = d.replace("draw phase", " ")
+    return [k for k, rx in _FX_RX.items() if rx.search(d)]
+
+
 def build_card_tags():
     tags = {}
     exodia = {"Exodia the Forbidden One", "Left Arm of the Forbidden One", "Right Arm of the Forbidden One",
@@ -1726,8 +1850,12 @@ def build_card_tags():
                 tg.append("level_1")
             if c["atk"] < 0:
                 tg.append("atk_unknown")
+            if c["atk"] >= 1000:
+                tg.append("atk_1000_plus")
             if c["def"] < 0:
                 tg.append("def_unknown")
+        if t & (TYPE_MONSTER | TYPE_SPELL | TYPE_TRAP):
+            tg += fx_tags(c)
         if c["name_en"] in exodia:
             tg.append("exodia")
         if tg:

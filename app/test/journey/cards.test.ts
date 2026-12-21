@@ -49,7 +49,7 @@ test('card-type groups: Continuous, Field, Quick-Play/Trap, Flip, Ritual, Fusion
   assert.ok(groups('Relinquished').has('ritual_monster'));
   assert.ok(groups('Thousand-Eyes Restrict').has('fusion_monster'));
   assert.ok(groups('Asura Priest').has('spirit_monster'));
-  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 146); // 134 + Golden Card, Robber, 9 defense/Spell-Trap mods, Thick Hide back (2026-12-13)
+  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 166); // 134 + Golden Card, Robber, 9 defense/Spell-Trap mods, Thick Hide back (2026-12-13), + 20 effect amplifiers (2026-12-21)
   assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'debuff').length, 26);
 });
 
@@ -153,4 +153,19 @@ test('a card can keep getting mods until no new one fits', () => {
   assert.ok(card.mods.length >= 8, `only ${card.mods.length} mods`);
   assert.equal(new Set(card.mods.map((m) => m.id)).size, card.mods.length);
   assert.deepEqual(modOffers(d, [card], 3, RATES, rng), []);
+});
+
+test('effect amplifiers only fit cards whose own effect does that; Ambush only fits cards with a base ATK under 1000', () => {
+  const byName = (n: string) => [...d.cards.values()].find((c) => c.name_en === n)!.id;
+  const ids = (n: string) => new Set(modsForCard(d, byName(n)).map((m) => m.id));
+  assert.ok(ids('Pot of Greed').has('fx_draw'));
+  assert.ok(!ids('Fissure').has('fx_draw'));
+  assert.ok(ids('Hinotama').has('fx_burn'));
+  assert.ok(!ids('Pot of Greed').has('fx_burn'));
+  assert.ok(ids('Hane-Hane').has('fx_homeward'));
+  assert.ok(ids('Hane-Hane').has('ambush'), 'Hane-Hane has 450 ATK');
+  assert.ok(!ids('Battle Ox').has('ambush'), 'Battle Ox has 1700 ATK');
+  assert.ok(!ids('Battle Ox').has('fx_draw'));
+  assert.ok(mod('ambush').no_grant !== true);
+  assert.ok(mod('fx_draw').no_grant, 'amplifiers are never handed out during a duel');
 });

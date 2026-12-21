@@ -280,13 +280,31 @@ J.CARD.impact=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_SUMMON_SUCCESS,EVENT_FLIP},CATEGORY_DAMAGE,
 		function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end)
 end
-J.CARD.ambush=function(c,v)
-	local e=Effect.CreateEffect(c)
-	e:SetType(EFFECT_TYPE_SINGLE)
-	e:SetCode(EFFECT_DIRECT_ATTACK)
-	e:SetCondition(function(e) return e:GetHandler():IsAttackBelow(v) end)
-	c:RegisterEffect(e)
+--Direct attack that is only possible because of a mod (the foe controls monsters): damage is v% of the attacker's ATK.
+local function direct_reduced(c,v,equip)
+	local function atker(e)
+		local h=e:GetHandler()
+		return equip and h:GetEquipTarget() or h
+	end
+	local e1=Effect.CreateEffect(c)
+	e1:SetType(equip and EFFECT_TYPE_EQUIP or EFFECT_TYPE_SINGLE)
+	e1:SetCode(EFFECT_DIRECT_ATTACK)
+	c:RegisterEffect(e1)
+	local e2=Effect.CreateEffect(c)
+	e2:SetType(equip and EFFECT_TYPE_EQUIP or EFFECT_TYPE_SINGLE)
+	e2:SetCode(EFFECT_CHANGE_BATTLE_DAMAGE)
+	e2:SetValue(function(e,damp)
+		local ac=atker(e)
+		if ac and Duel.GetAttacker()==ac and Duel.GetAttackTarget()==nil
+			and damp==1-ac:GetControler()
+			and Duel.GetFieldGroupCount(damp,LOCATION_MZONE,0)>0 then
+			return math.floor(math.max(ac:GetAttack(),0)*v/100)
+		end
+		return -1
+	end)
+	c:RegisterEffect(e2)
 end
+J.CARD.ambush=function(c,v) direct_reduced(c,v,false) end
 
 J.CARD.vampire=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_BATTLE_DAMAGE},CATEGORY_RECOVER,function(e,tp) Duel.Recover(tp,v,REASON_EFFECT) end,
@@ -1112,16 +1130,7 @@ J.CARD.parting_gift=function(c,v,acts,desc)
 end
 
 --Equip Spells
-J.CARD.wind_wings=function(c,v)
-	local e=Effect.CreateEffect(c)
-	e:SetType(EFFECT_TYPE_EQUIP)
-	e:SetCode(EFFECT_DIRECT_ATTACK)
-	e:SetCondition(function(e)
-		local ec=e:GetHandler():GetEquipTarget()
-		return ec~=nil and ec:IsAttackBelow(v)
-	end)
-	c:RegisterEffect(e)
-end
+J.CARD.wind_wings=function(c,v) direct_reduced(c,v,true) end
 J.CARD.charm=function(c,v)
 	local e=Effect.CreateEffect(c)
 	e:SetType(EFFECT_TYPE_EQUIP)
@@ -1247,21 +1256,295 @@ J.CARD.unanswerable=function(c,v,acts)
 	end
 end
 
+
+--Effect amplifiers (data "amp" mods): they only exist on cards whose own effect already does the thing
+--(draws, burns, destroys ...). While the card's effect resolves, the Duel functions below report what it
+--really did into J.rec; afterwards each amplifier adds its bonus to that. A negated effect never
+--runs its operation, so it gets no bonus. Costs are not measured: only the operation.
+J.rec=nil
+local function each_card(t,fn)
+	if t==nil then return end
+	if t.GetCode then
+		fn(t)
+	else
+		for tc in aux.Next(t) do fn(tc) end
+	end
+end
+local function new_rec(tp)
+	local r={tp=tp,draw={[0]=0,[1]=0},dmg={[0]=0,[1]=0},heal={[0]=0,[1]=0},disc={[0]=0,[1]=0},
+		destroyed_opp=0,destroyed_atk=0,banished_opp=0,search={},salvage={},bounce={},revived={},
+		ss=0,pos_opp={},negated=false,atk0={},def0={}}
+	for tc in aux.Next(Duel.GetFieldGroup(0,LOCATION_MZONE,LOCATION_MZONE)) do
+		if tc:IsFaceup() then
+			r.atk0[tc:GetCardID()]=tc:GetAttack()
+			r.def0[tc:GetCardID()]=tc:GetDefense()
+		end
+	end
+	return r
+end
+local function hook(name,after)
+	local orig=Duel[name]
+	if not orig then return end
+	Duel[name]=function(...)
+		local r=J.rec
+		if not r then return orig(...) end
+		local args=table.pack(...)
+		local pre=after.pre and after.pre(r,args)
+		local out=table.pack(orig(...))
+		after.post(r,args,out,pre)
+		return table.unpack(out,1,out.n)
+	end
+end
+if not J.hooked then
+	J.hooked=true
+	hook("Draw",{post=function(r,a,o) r.draw[a[1]]=r.draw[a[1]]+(o[1] or 0) end})
+	hook("Damage",{post=function(r,a,o) r.dmg[a[1]]=r.dmg[a[1]]+(o[1] or 0) end})
+	hook("Recover",{post=function(r,a,o) r.heal[a[1]]=r.heal[a[1]]+(o[1] or 0) end})
+	hook("DiscardHand",{post=function(r,a,o) r.disc[a[1]]=r.disc[a[1]]+(o[1] or 0) end})
+	hook("SendtoGrave",{pre=function(r,a)
+		local n={[0]=0,[1]=0}
+		if a[2] and (a[2]&REASON_DISCARD)~=0 then each_card(a[1],function(tc) n[tc:GetControler()]=n[tc:GetControler()]+1 end) end
+		return n
+	end,post=function(r,a,o,n)
+		if o[1] and o[1]>0 then for p=0,1 do r.disc[p]=r.disc[p]+n[p] end end
+	end})
+	hook("Destroy",{post=function(r,a,o)
+		if not o[1] or o[1]==0 then return end
+		each_card(Duel.GetOperatedGroup(),function(tc)
+			if tc:GetPreviousControler()==1-r.tp then
+				r.destroyed_opp=r.destroyed_opp+1
+				if tc:IsPreviousLocation(LOCATION_MZONE) then r.destroyed_atk=r.destroyed_atk+math.max(tc:GetPreviousAttackOnField(),0) end
+			end
+		end)
+	end})
+	hook("Remove",{post=function(r,a,o)
+		if not o[1] or o[1]==0 then return end
+		each_card(Duel.GetOperatedGroup(),function(tc)
+			if tc:GetPreviousControler()==1-r.tp then r.banished_opp=r.banished_opp+1 end
+		end)
+	end})
+	hook("SendtoHand",{post=function(r,a,o)
+		if not o[1] or o[1]==0 then return end
+		each_card(Duel.GetOperatedGroup(),function(tc)
+			if tc:IsPreviousLocation(LOCATION_DECK) and tc:GetPreviousControler()==r.tp then
+				r.search[#r.search+1]=tc:GetType()
+			elseif tc:IsPreviousLocation(LOCATION_GRAVE) and tc:GetPreviousControler()==r.tp then
+				r.salvage[#r.salvage+1]=tc:GetType()
+			elseif tc:IsPreviousLocation(LOCATION_ONFIELD) and tc:GetPreviousControler()==1-r.tp then
+				r.bounce[#r.bounce+1]=tc
+			end
+		end)
+	end})
+	hook("SpecialSummon",{post=function(r,a,o)
+		if not o[1] or o[1]==0 then return end
+		each_card(Duel.GetOperatedGroup(),function(tc)
+			r.ss=r.ss+1
+			if tc:IsPreviousLocation(LOCATION_GRAVE) then r.revived[#r.revived+1]=tc end
+		end)
+	end})
+	hook("SpecialSummonStep",{post=function(r,a,o)
+		if o[1] then
+			r.ss=r.ss+1
+			if a[1]:IsPreviousLocation(LOCATION_GRAVE) then r.revived[#r.revived+1]=a[1] end
+		end
+	end})
+	hook("ChangePosition",{post=function(r,a,o)
+		if not o[1] or o[1]==0 then return end
+		each_card(Duel.GetOperatedGroup(),function(tc)
+			if tc:GetControler()==1-r.tp then r.pos_opp[tc:GetCardID()]=true end
+		end)
+	end})
+	for _,n in ipairs({"NegateActivation","NegateEffect","NegateSummon"}) do
+		hook(n,{post=function(r,a,o) if o[1] then r.negated=true end end})
+	end
+end
+
+--Bonus of one amplifier: AMP.id={cond=function(r,tp,v) -> bool, run=function(e,tp,r,v)}
+J.AMP={}
+local function opp_field_random(tp,v)
+	local g=Duel.GetFieldGroup(tp,0,LOCATION_ONFIELD)
+	if #g==0 then return nil end
+	return g:RandomSelect(tp,math.min(v,#g))
+end
+local function same_kind(t)
+	return function(c)
+		if t&TYPE_MONSTER~=0 then return c:IsMonster() end
+		if t&TYPE_SPELL~=0 then return c:IsSpell() end
+		return c:IsTrap()
+	end
+end
+J.AMP.fx_draw={
+	cond=function(r,tp) return r.draw[tp]>0 end,
+	run=function(e,tp,r,v) draw(tp,v) end}
+J.AMP.fx_select={
+	cond=function(r,tp) return r.draw[tp]>0 and count(tp,LOCATION_HAND)>0 end,
+	run=function(e,tp,r,v)
+		local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_HAND,0,1,1,nil)
+		if #g>0 then Duel.SendtoDeck(g,nil,SEQ_DECKBOTTOM,REASON_EFFECT) end
+	end}
+J.AMP.fx_discard={
+	cond=function(r,tp) return r.disc[1-tp]>0 end,
+	run=function(e,tp,r,v) J.AFTER.harass(e,tp,v) end}
+J.AMP.fx_search={
+	cond=function(r,tp) return #r.search>0 end,
+	run=function(e,tp,r,v) random_to_hand(tp,LOCATION_DECK,v,same_kind(r.search[1])) end}
+J.AMP.fx_salvage={
+	cond=function(r,tp) return #r.salvage>0 end,
+	run=function(e,tp,r,v) random_to_hand(tp,LOCATION_GRAVE,v,same_kind(r.salvage[1])) end}
+J.AMP.fx_burn={
+	cond=function(r,tp,v) return math.floor(r.dmg[1-tp]*v/100)>0 end,
+	run=function(e,tp,r,v) Duel.Damage(1-tp,math.floor(r.dmg[1-tp]*v/100),REASON_EFFECT) end}
+J.AMP.fx_heal={
+	cond=function(r,tp,v) return math.floor(r.heal[tp]*v/100)>0 end,
+	run=function(e,tp,r,v) Duel.Recover(tp,math.floor(r.heal[tp]*v/100),REASON_EFFECT) end}
+J.AMP.fx_leech={
+	cond=function(r,tp,v) return math.floor(r.dmg[1-tp]*v/100)>0 end,
+	run=function(e,tp,r,v) Duel.Recover(tp,math.floor(r.dmg[1-tp]*v/100),REASON_EFFECT) end}
+J.AMP.fx_sweep={
+	cond=function(r,tp) return r.destroyed_opp>0 and count(1-tp,LOCATION_ONFIELD)>0 end,
+	run=function(e,tp,r,v)
+		local sg=opp_field_random(tp,v)
+		if sg then Duel.Destroy(sg,REASON_EFFECT) end
+	end}
+J.AMP.fx_ashes={
+	cond=function(r,tp,v) return math.floor(r.destroyed_atk*v/100)>0 end,
+	run=function(e,tp,r,v) Duel.Damage(1-tp,math.floor(r.destroyed_atk*v/100),REASON_EFFECT) end}
+J.AMP.fx_void={
+	cond=function(r,tp) return r.banished_opp>0 and count(1-tp,LOCATION_ONFIELD)>0 end,
+	run=function(e,tp,r,v)
+		local sg=opp_field_random(tp,v)
+		if sg then Duel.Remove(sg,POS_FACEUP,REASON_EFFECT) end
+	end}
+J.AMP.fx_homeward={
+	cond=function(r,tp) return #r.bounce>0 and count(1-tp,LOCATION_ONFIELD)>0 end,
+	run=function(e,tp,r,v)
+		local g=Duel.GetMatchingGroup(Card.IsAbleToHand,tp,0,LOCATION_ONFIELD,nil)
+		if #g==0 then return end
+		Duel.SendtoHand(g:RandomSelect(tp,math.min(v,#g)),nil,REASON_EFFECT)
+	end}
+J.AMP.fx_lockdown={
+	cond=function(r,tp) return #r.bounce>0 end,
+	run=function(e,tp,r,v)
+		for _,tc in ipairs(r.bounce) do
+			if tc:IsLocation(LOCATION_HAND) then
+				local id=tc:GetCardID()
+				for _,code in ipairs({EFFECT_CANNOT_SUMMON,EFFECT_CANNOT_MSET,EFFECT_CANNOT_SSET}) do
+					local e1=Effect.CreateEffect(e:GetHandler())
+					e1:SetType(EFFECT_TYPE_FIELD)
+					e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+					e1:SetCode(code)
+					e1:SetTargetRange(1,1)
+					e1:SetTarget(function(e,c) return c:GetCardID()==id end)
+					e1:SetReset(RESET_PHASE+PHASE_END+RESET_OPPO_TURN)
+					Duel.RegisterEffect(e1,tp)
+				end
+			end
+		end
+	end}
+J.AMP.fx_revive_power={
+	cond=function(r) return #r.revived>0 end,
+	run=function(e,tp,r,v)
+		for _,tc in ipairs(r.revived) do
+			if tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE) then lose_atk(tc,tc,v) end
+		end
+	end}
+J.AMP.fx_double_summon={
+	cond=function(r,tp) return r.ss>0 and (Duel.GetLocationCount(tp,LOCATION_MZONE))>0 end,
+	run=function(e,tp,r,v)
+		local g=Duel.GetMatchingGroup(function(c) return low_monster(c) and c:IsCanBeSpecialSummoned(e,0,tp,false,false) end,tp,LOCATION_DECK,0,nil)
+		if #g==0 then return end
+		Duel.SpecialSummon(g:RandomSelect(tp,1),0,tp,tp,false,false,POS_FACEUP)
+	end}
+local function stat_diffs(r,tp,mine,sign)
+	local out={}
+	for tc in aux.Next(Duel.GetFieldGroup(tp,LOCATION_MZONE,LOCATION_MZONE)) do
+		if tc:IsFaceup() and ((tc:GetControler()==tp)==mine) then
+			local id=tc:GetCardID()
+			local da=r.atk0[id] and (tc:GetAttack()-r.atk0[id]) or 0
+			local dd=r.def0[id] and (tc:GetDefense()-r.def0[id]) or 0
+			if sign*da>0 or sign*dd>0 then out[#out+1]={tc,sign*da>0 and da or 0,sign*dd>0 and dd or 0} end
+		end
+	end
+	return out
+end
+local function stat_until_eot(src,tc,code,val)
+	if val==0 then return end
+	local e1=Effect.CreateEffect(src)
+	e1:SetType(EFFECT_TYPE_SINGLE)
+	e1:SetCode(code)
+	e1:SetValue(val)
+	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
+	tc:RegisterEffect(e1)
+end
+J.AMP.fx_boost={
+	cond=function(r,tp) return #stat_diffs(r,tp,true,1)>0 end,
+	run=function(e,tp,r,v)
+		for _,d in ipairs(stat_diffs(r,tp,true,1)) do
+			stat_until_eot(e:GetHandler(),d[1],EFFECT_UPDATE_ATTACK,math.floor(d[2]*v/100))
+			stat_until_eot(e:GetHandler(),d[1],EFFECT_UPDATE_DEFENSE,math.floor(d[3]*v/100))
+		end
+	end}
+J.AMP.fx_weaken={
+	cond=function(r,tp) return #stat_diffs(r,tp,false,-1)>0 end,
+	run=function(e,tp,r,v)
+		for _,d in ipairs(stat_diffs(r,tp,false,-1)) do
+			stat_until_eot(e:GetHandler(),d[1],EFFECT_UPDATE_ATTACK,math.floor(d[2]*v/100))
+			stat_until_eot(e:GetHandler(),d[1],EFFECT_UPDATE_DEFENSE,math.floor(d[3]*v/100))
+		end
+	end}
+J.AMP.fx_flip_def={
+	cond=function(r,tp)
+		for _ in pairs(r.pos_opp) do return true end
+		return false
+	end,
+	run=function(e,tp,r,v)
+		local g=Duel.GetMatchingGroup(function(c) return c:IsFaceup() and c:IsAttackPos() and not r.pos_opp[c:GetCardID()] end,tp,0,LOCATION_MZONE,nil)
+		if #g>0 then Duel.ChangePosition(g:RandomSelect(tp,1),POS_FACEUP_DEFENSE) end
+	end}
+J.AMP.fx_counter_draw={
+	cond=function(r) return r.negated end,
+	run=function(e,tp,r,v) draw(tp,v) end}
+J.AMP.fx_retort={
+	cond=function(r) return r.negated or r.destroyed_opp>0 end,
+	run=function(e,tp,r,v) Duel.Damage(1-tp,v,REASON_EFFECT) end}
+
+--Wraps the operation of effect e so that the amplifiers `amps` {{def,v,desc},..} see what it did.
+local function wrap_amp(e,amps)
+	local op=e:GetOperation()
+	if not op then return end
+	e:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
+		local prev=J.rec
+		local rec=new_rec(tp)
+		J.rec=rec
+		op(e,tp,eg,ep,ev,re,r,rp)
+		J.rec=prev
+		local broke=false
+		for _,a in ipairs(amps) do
+			if a[1].cond(rec,tp,a[2]) then
+				if not broke then Duel.BreakEffect() broke=true end
+				J.show(tp,a[3])
+				a[1].run(e,tp,rec,a[2])
+			end
+		end
+	end)
+end
+
 --Runs base.initial_effect(c) and returns the Activate effects it registered on c.
 local function run_base(c,base)
-	local acts={}
-	if not base.initial_effect then return acts end --Normal Monsters have no script
+	local acts,all={},{}
+	if not base.initial_effect then return acts,all end --Normal Monsters have no script
 	local reg=Card.RegisterEffect
 	Card.RegisterEffect=function(rc,e,...)
-		if rc==c and e:IsHasType(EFFECT_TYPE_ACTIVATE) then
-			acts[#acts+1]=e
+		if rc==c then
+			all[#all+1]=e
+			if e:IsHasType(EFFECT_TYPE_ACTIVATE) then acts[#acts+1]=e end
 		end
 		return reg(rc,e,...)
 	end
 	local ok,err=pcall(base.initial_effect,c)
 	Card.RegisterEffect=reg
 	if not ok then error(err,0) end
-	return acts
+	return acts,all
 end
 
 --Tells the client which modifier fires: its card (name) and text (line `desc`) go up on the screen, once
@@ -1307,8 +1590,8 @@ local function wrap_after(e,bonuses)
 end
 
 function J.Apply(c,base,mods)
-	local acts=run_base(c,base)
-	local after,last={},{}
+	local acts,all=run_base(c,base)
+	local after,last,amps={},{},{}
 	local code=c:GetOriginalCode() --the variant's own code
 	for i,m in ipairs(mods) do
 		local id,v=m[1],m[2]
@@ -1316,10 +1599,17 @@ function J.Apply(c,base,mods)
 		if J.AFTER[id] then
 			local list=AFTER_LAST[id] and last or after
 			list[#list+1]={J.AFTER[id],v,desc}
+		elseif J.AMP[id] then
+			amps[#amps+1]={J.AMP[id],v,desc}
 		elseif J.CARD[id] then
 			with_show(c,desc,function() J.CARD[id](c,v,acts,desc) end)
 		elseif not J.STAT[id] then
 			Debug.Message("Journey: unknown modifier "..tostring(id))
+		end
+	end
+	if #amps>0 then
+		for _,e in ipairs(all) do
+			if e:GetCode()~=EVENT_ADJUST then wrap_amp(e,amps) end
 		end
 	end
 	for _,b in ipairs(last) do after[#after+1]=b end
@@ -1362,6 +1652,8 @@ function J.Grant(tc,holder)
 		for _,s in ipairs(GRANT_STAT[id]) do single(tc,s[1],s[2]*v) end
 	elseif J.AFTER[id] then
 		for _,e in ipairs({tc:GetActivateEffect()}) do wrap_after(e,{{J.AFTER[id],v,desc}}) end
+	elseif J.AMP[id] then
+		return false --measures the card's own effect: only built into the variant, never granted in a duel
 	elseif J.CARD[id] then
 		with_show(tc,desc,function() J.CARD[id](tc,v,{tc:GetActivateEffect()},desc) end)
 	else

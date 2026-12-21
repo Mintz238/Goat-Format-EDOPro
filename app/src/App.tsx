@@ -50,6 +50,7 @@ import { DpBreakdownLine, PostDuelModal, PostDuelSummaryData } from './component
 import { JourneyView } from './components/JourneyView';
 import { getJourneyData } from './journey/data';
 import type { JourneyRun } from './journey/types';
+import { RUN_VERSION as JOURNEY_RUN_VERSION } from './journey/types';
 import {
   applyDuelResult as applyJourneyDuelResult,
   buildDuelPayload as buildJourneyDuelPayload,
@@ -83,6 +84,8 @@ export const App: React.FC = () => {
   const [updateCheck, setUpdateCheck] = useState<UpdateCheckResult | null>(null);
   const [updateProgress, setUpdateProgress] = useState<UpdateProgressEvent | null>(null);
   const [showUpdateModal, setShowUpdateModal] = useState<boolean>(false);
+  /** update waiting for the player to confirm that the Journey run in progress will be lost */
+  const [runLossWarning, setRunLossWarning] = useState<UpdateCheckResult | null>(null);
   const [hasCheckedStartup, setHasCheckedStartup] = useState<boolean>(false);
   const vp = useViewportScale(activeProfile?.settings.aspectRatio, activeProfile?.settings.safeArea);
 
@@ -159,7 +162,7 @@ export const App: React.FC = () => {
     }
   }, [activeProfile, hasCheckedStartup]);
 
-  const triggerUpdateDownload = async (checkRes?: UpdateCheckResult | null) => {
+  const triggerUpdateDownload = async (checkRes?: UpdateCheckResult | null, confirmed = false) => {
     const target = checkRes ?? updateCheck;
     if (!target || !target.updateAvailable || target.updateType === 'none') return;
     if (!window.goatAPI?.startUpdate) {
@@ -168,6 +171,11 @@ export const App: React.FC = () => {
       } else {
         window.open(target.releaseUrl, '_blank');
       }
+      return;
+    }
+    const newRunVersion = target.remote?.journeyRunVersion;
+    if (!confirmed && activeProfile?.journey?.run && newRunVersion !== undefined && newRunVersion !== JOURNEY_RUN_VERSION) {
+      setRunLossWarning(target);
       return;
     }
     setUpdateProgress({
@@ -822,6 +830,43 @@ export const App: React.FC = () => {
         )}
         </div>
       </div>
+
+      {runLossWarning && (
+        <div className="modal-backdrop">
+          <div className="stone-panel gold-frame" style={{ padding: '22px 26px', maxWidth: 480, width: '92%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div className="gold-title" style={{ fontSize: 18 }}>
+              ⚠ {lang === 'vi' ? 'Run Hành Trình sẽ bị hủy' : 'Your Journey run will be lost'}
+            </div>
+            <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>
+              {lang === 'vi'
+                ? 'Bản cập nhật này thay đổi dữ liệu Hành Trình nên run đang chơi dở không thể tiếp tục và sẽ bị hủy (tính là thua). Nếu muốn, hãy chọn "Để sau" rồi chơi xong run này trước khi cập nhật.'
+                : 'This update changes Journey data, so the run in progress cannot continue and will be abandoned (counted as a loss). If you prefer, choose "Later" and finish this run before updating.'}
+            </div>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              <button
+                className="btn-stone"
+                onClick={() => {
+                  audio.playSfx('click');
+                  setRunLossWarning(null);
+                }}
+              >
+                {t.updateLaterBtn}
+              </button>
+              <button
+                className="btn-danger"
+                onClick={() => {
+                  audio.playSfx('confirm');
+                  const target = runLossWarning;
+                  setRunLossWarning(null);
+                  void triggerUpdateDownload(target, true);
+                }}
+              >
+                {lang === 'vi' ? 'Vẫn cập nhật' : 'Update anyway'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showUpdateModal && updateCheck?.ok && updateCheck.updateAvailable && (
         <div className="modal-backdrop">

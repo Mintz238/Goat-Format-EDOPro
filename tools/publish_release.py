@@ -14,6 +14,14 @@ STAGE_DIR = os.path.join(ROOT, "release_stage")
 JDK_HOME = os.path.join(ROOT, "tools", "jdk21", "jdk-21.0.13.1+2")
 
 
+def journey_run_version():
+    """RUN_VERSION from app/src/journey/types.ts (saved Journey runs of another version are dropped on update)."""
+    import re as _re
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "journey", "types.ts")
+    m = _re.search(r"RUN_VERSION\s*=\s*(\d+)", open(path, encoding="utf-8").read())
+    return int(m.group(1)) if m else None
+
+
 def load_version():
     with open(VERSION_JSON, "r", encoding="utf-8") as f:
         return json.load(f)
@@ -190,6 +198,7 @@ def main():
         "versionName": vmeta["versionName"],
         "appVersionCode": vmeta["appVersionCode"],
         "minAppVersionCode": vmeta.get("minAppVersionCode", 1),
+        "journeyRunVersion": journey_run_version(),
         "contentVersion": vmeta["contentVersion"],
         "releaseUrl": release_url,
         "changelog": {

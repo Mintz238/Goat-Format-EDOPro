@@ -34,6 +34,14 @@ FORBIDDEN_STAGE_RE = re.compile(r"(\.(jks|keystore|apk)$|(^|/)local\.properties$
 MAX_TRACKED_FILE_BYTES = 50 * 1024 * 1024
 
 
+def journey_run_version():
+    """RUN_VERSION from app/src/journey/types.ts (saved Journey runs of another version are dropped on update)."""
+    import re as _re
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "journey", "types.ts")
+    m = _re.search(r"RUN_VERSION\s*=\s*(\d+)", open(path, encoding="utf-8").read())
+    return int(m.group(1)) if m else None
+
+
 def load_json(path, default=None):
     if not os.path.exists(path):
         return default if default is not None else {}
@@ -564,6 +572,7 @@ def main():
         "versionName": next_version,
         "appVersionCode": next_app_code,
         "minAppVersionCode": next_vmeta.get("minAppVersionCode", 1),
+        "journeyRunVersion": journey_run_version(),
         "contentVersion": next_content_ver,
         "releaseUrl": release_url,
         "changelog": {

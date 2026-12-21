@@ -115,7 +115,11 @@ class Catalog:
             "ritual_monster": monster and bool(t & TYPE_RITUAL),
             "fusion_monster": monster and bool(t & TYPE_FUSION),
             "spirit_monster": monster and bool(t & TYPE_SPIRIT),
+            "any": monster or spelltrap,
         }.get(g, False)
+        req = mod.get("require")
+        if req and not any(x in tags for x in req):
+            return False
         return ok and not any(x in tags for x in mod.get("exclude", []))
 
     def max_level(self, mod, code):

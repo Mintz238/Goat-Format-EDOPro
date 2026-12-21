@@ -225,13 +225,13 @@ Cột "Bậc" = hạng từng cấp (C/B/A/S).
 | reclaim | Tái Chế | spelltrap | Sau khi lá này giải quyết xong: xáo ngẫu nhiên X lá từ Mộ của bạn trở lại Deck. | 2 / 4 | CB |
 | clamp | Áp Chế | spelltrap | Sau khi lá này giải quyết xong: nếu đối thủ nhiều quái hơn bạn, phá hủy ngẫu nhiên 1 quái của họ. | 1 | B |
 | chain_enfeeble | Nối Chuỗi Suy Yếu | quick | Nếu lá này được kích hoạt ở mắt xích 2 trở lên: sau khi giải quyết xong, mọi quái mặt ngửa của đối thủ mất X ATK đến hết lượt. | 500 / 1000 | CB |
-| wind_wings | Cánh Gió | equip | Quái được trang bị có ATK ≤ X có thể tấn công trực tiếp. | 1500 / 2200 | BA |
+| wind_wings | Cánh Gió | equip | Quái được trang bị có thể tấn công trực tiếp; sát thương chiến đấu gây ra là X%. | 20 / 35 / 50 | CBA |
 
 ### 4. Khả năng tấn công (xuyên/đánh thêm/trực tiếp) (7)
 | id | Tên | Áp cho | Hiệu ứng | Giá trị | Bậc |
 |---|---|---|---|---|---|
 | pierce | Xuyên Giáp | monster | Nếu lá này tấn công quái thế thủ có DEF thấp hơn ATK của nó, gây sát thương xuyên thủ. | 1 | C |
-| ambush | Đột Kích | monster | Lá này có thể tấn công trực tiếp nếu ATK của nó ≤ X. | 1000 / 1500 | BA |
+| ambush | Đột Kích | monster | Chỉ cho lá có ATK gốc < 1000. Lá này có thể tấn công trực tiếp; sát thương chiến đấu gây ra là X% (kể cả khi ATK tăng sau này). | 50 / 75 / 100 | CBA |
 | double_attack | Song Kích | monster | Lá này có thể tấn công 2 lần mỗi Battle Phase. | 1 | A |
 | keen_edge | Lưỡi Bén | equip | Quái được trang bị lá này gây sát thương xuyên thủ. | 1 | B |
 | twin_blades | Song Kiếm | equip | Quái được trang bị lá này có thể tấn công 2 lần mỗi Battle Phase. | 1 | S |
@@ -388,4 +388,4 @@ Cột "Bậc" = hạng từng cấp (C/B/A/S).
 - **flip_monster** (6 modify): Flip monsters
 - **ritual_monster** (4 modify): Ritual monsters
 - **fusion_monster** (4 modify): Fusion monsters
-- **spirit_monster** (2 modify): Spirit monsters
+- **spirit_monster** (2 modify): Spirit monsters

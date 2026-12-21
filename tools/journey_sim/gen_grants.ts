@@ -9,7 +9,7 @@ for (const t of d.templates) [...t.main, ...t.extra].forEach((id) => pool.add(id
 for (const b of [...d.bundles.fusion, ...d.bundles.ritual]) [b.id, ...b.materials, ...b.spells].forEach((id) => pool.add(id));
 const ids = [...pool].filter((id) => d.cards.has(id)).sort((a, b) => a - b);
 const out: { mod: string; value: number; base: number; where: string }[] = [];
-for (const mod of d.modifiers.modifiers.filter((m) => m.kind === 'buff')) {
+for (const mod of d.modifiers.modifiers.filter((m) => m.kind === 'buff' && !m.no_grant)) {
   // up to 3 different cards per mod
   let n = 0;
   for (const id of ids) {

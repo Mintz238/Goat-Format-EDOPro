@@ -21,7 +21,8 @@ export type ModGroup =
   | 'flip_monster'
   | 'ritual_monster'
   | 'fusion_monster'
-  | 'spirit_monster';
+  | 'spirit_monster'
+  | 'any';
 
 export interface ModLevel {
   v: number;
@@ -47,6 +48,10 @@ export interface ModDef {
   implement_last?: boolean;
   /** only the player's cards get it (gold mods: enemies have no gold) */
   player_only?: boolean;
+  /** the card needs at least one of these tags (fx_* = what its own effect does) */
+  require?: string[];
+  /** never handed out during a duel (Legacy/Blessing sigils) */
+  no_grant?: boolean;
 }
 
 export interface ModifiersFile {
@@ -569,7 +574,7 @@ export interface RunStats {
 }
 
 /** Saved runs of another version are dropped (see run.ts loadRun). */
-export const RUN_VERSION = 3;
+export const RUN_VERSION = 4;
 
 export interface JourneyRun {
   version: typeof RUN_VERSION;
