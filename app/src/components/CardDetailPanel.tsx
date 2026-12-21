@@ -13,6 +13,9 @@ import {
   STAT_ICONS,
 } from '../utils/rarity';
 import { CardArtwork } from './CardArtwork';
+import { FoilLayer } from './FoilLayer';
+import { foilPointerProps } from '../utils/foilPointer';
+import { RARITY_META } from '../utils/rarity';
 
 interface Props {
   card: CardEntry | null;
@@ -237,7 +240,8 @@ export const CardDetailPanel: React.FC<Props> = ({
   const attrIcon = getAttrIconPath(card);
   const raceIcon = getRaceIcon(card, language);
   const stIcon = getSpellTrapIcon(card, language);
-  const kindTag = getCardKindTag(card, language);
+  // Spell/Trap kind is already shown by its icon, so only monsters get a text line (race / type)
+  const kindTag = isMonsterCard(card) ? getCardKindTag(card, language) : '';
   const palette = getCardFramePalette(card);
   const isMonster = isMonsterCard(card);
 
@@ -259,6 +263,8 @@ export const CardDetailPanel: React.FC<Props> = ({
   const atkText = card.atk < 0 ? '?' : String(card.atk);
   const defText = card.def < 0 ? '?' : String(card.def);
   const foilVars = hideRarity ? {} : getShimmerJitterVars(displayId, 3);
+  const rarityColor = RARITY_META[rarity].color;
+  const showStrip = Boolean(raceIcon || stIcon || kindTag || isMonster || !hideRarity || card.pre_errata);
   const frameClass = hideRarity
     ? (modGlowTier ? `journey-mod-glow journey-mod-glow-${modGlowTier}` : '')
     : `card-frame-foil card-frame-foil-${rarity}`;
@@ -266,6 +272,7 @@ export const CardDetailPanel: React.FC<Props> = ({
   return (
     <div
       className={frameClass}
+      {...(hideRarity || rarity === 'C' ? undefined : foilPointerProps(5))}
       style={{
         ...foilVars,
         height: '100%',
@@ -290,15 +297,17 @@ export const CardDetailPanel: React.FC<Props> = ({
           gap: 6,
           padding: compactVertical ? '3px 6px' : '5px 9px',
           borderRadius: 5,
-          background: palette.headerBg,
+          background: `linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0) 55%), ${palette.headerBg}`,
           border: `1.5px solid ${palette.innerBorder}`,
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.14)',
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(0,0,0,0.45)',
           flexShrink: 0,
           minWidth: 0,
         }}
       >
         <div
+          className={!hideRarity && (rarity === 'S' || rarity === 'SS' || rarity === 'SSS') ? 'foil-name' : undefined}
           style={{
+            ['--name-col' as string]: palette.titleColor,
             fontFamily: 'var(--font-ui)',
             fontWeight: 800,
             fontSize: compactVertical ? 11.5 : 14.5,
@@ -319,7 +328,8 @@ export const CardDetailPanel: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* 2. Quick Info Strip (Thông tin nhanh của lá bài) */}
+      {/* 2. Quick Info Strip: icons first, text only for monster race/type */}
+      {showStrip && (
       <div
         style={{
           display: 'flex',
@@ -341,18 +351,20 @@ export const CardDetailPanel: React.FC<Props> = ({
           {stIcon && (
             <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={compactVertical ? 13 : 15} height={compactVertical ? 13 : 15} />
           )}
-          <span
-            style={{
-              fontSize: compactVertical ? 9.8 : 11,
-              fontWeight: 700,
-              color: '#f5ecd8',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {kindTag}
-          </span>
+          {kindTag && (
+            <span
+              style={{
+                fontSize: compactVertical ? 9.8 : 11,
+                fontWeight: 700,
+                color: '#f5ecd8',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {kindTag}
+            </span>
+          )}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
@@ -374,6 +386,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           )}
         </div>
       </div>
+      )}
 
       {/* 3. Framed Card Artwork with Side ATK / DEF for Monsters */}
       <div
@@ -385,8 +398,9 @@ export const CardDetailPanel: React.FC<Props> = ({
           gap: compactVertical ? 4 : 8,
           padding: compactVertical ? '4px 3px' : '6px 8px',
           borderRadius: 7,
-          background: 'rgba(10, 8, 6, 0.56)',
+          background: 'radial-gradient(ellipse at 50% 40%, rgba(255,255,255,0.07), rgba(10, 8, 6, 0.6) 70%)',
           border: `2px solid ${palette.innerBorder}`,
+          boxShadow: hideRarity || rarity === 'C' ? 'inset 0 0 10px rgba(0,0,0,0.5)' : `inset 0 0 12px rgba(0,0,0,0.5), inset 0 0 0 1px ${rarityColor}33`,
           flexShrink: 0,
         }}
       >
@@ -506,6 +520,7 @@ export const CardDetailPanel: React.FC<Props> = ({
       </ScrollText>
 
       {actions && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', flexShrink: 0 }}>{actions}</div>}
+      {!hideRarity && <FoilLayer rarity={rarity} behind />}
     </div>
   );
 };

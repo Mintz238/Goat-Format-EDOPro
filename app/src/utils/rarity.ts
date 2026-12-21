@@ -105,8 +105,9 @@ export function getArtRarity(card: CardEntry, artId?: number): Rarity {
   return normalizeRarity(card.rarity);
 }
 
+/** Every tier above C carries a foil layer (the look itself is chosen by the tier class in foil.css). */
 export function isSparkleRarity(rarity: Rarity): boolean {
-  return rarity === 'S' || rarity === 'SS' || rarity === 'SSS';
+  return rarity !== 'C';
 }
 
 export function getCardSparkleVariant(cardId: number): number {
@@ -125,7 +126,9 @@ export function getShimmerJitterVars(cardId: number, idx = 0): CSSProperties {
     ['--shimmer-delay' as string]: `${delayMs}ms`,
     ['--shimmer-dur' as string]: `${durMs}ms`,
     ['--sparkle-angle' as string]: `${angleDeg}deg`,
-    ['--sparkle-hue' as string]: `${hueShift}deg`,
+    ['--sparkle-hue' as string]: `${hueShift * 2}deg`,
+    ['--star-dx' as string]: `${((seed >>> 12) % 13) - 6}%`,
+    ['--star-dy' as string]: `${((seed >>> 20) % 13) - 6}%`,
   };
 }
 

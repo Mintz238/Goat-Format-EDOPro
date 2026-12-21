@@ -1,7 +1,9 @@
 import React from 'react';
 import { CardEntry, Finish, Language, Rarity } from '../types';
 import { getCardLimit } from '../utils/deckRules';
-import { getArtRarity, getCardSparkleVariant, getShimmerJitterVars, isSparkleRarity } from '../utils/rarity';
+import { getArtRarity, getShimmerJitterVars, isSparkleRarity } from '../utils/rarity';
+import { FoilLayer } from './FoilLayer';
+import { foilPointerProps } from '../utils/foilPointer';
 import { missingPic } from '../utils/missingPic';
 
 interface Props {
@@ -46,12 +48,11 @@ export const CardTile: React.FC<Props> = ({
   const isAlt = displayId !== card.id;
   const tier: Rarity = rarityOverride || getArtRarity(card, displayId);
   const hasSparkle = isSparkleRarity(tier);
-  const sparkleClass = hasSparkle ? ` sparkle-v${getCardSparkleVariant(displayId)}` : '';
   const jitterVars = hasSparkle ? getShimmerJitterVars(displayId, jitterIndex) : {};
 
   return (
     <div
-      className={`card-tile tier-${tier}${sparkleClass}`}
+      className={`card-tile tier-${tier}`}
       style={{
         ...jitterVars,
         opacity: dimmed ? 0.34 : 1,
@@ -63,6 +64,7 @@ export const CardTile: React.FC<Props> = ({
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onPointerDown={onPointerDown}
+      {...(hasSparkle ? foilPointerProps(8) : undefined)}
       onContextMenu={(e) => {
         if (onRightClick) {
           e.preventDefault();
@@ -71,6 +73,7 @@ export const CardTile: React.FC<Props> = ({
       }}
     >
       <img src={`goat://pics/${displayId}.jpg`} loading="lazy" alt="" draggable={false} onError={missingPic} />
+      <FoilLayer rarity={tier} rich={false} artId={displayId} region="card" />
       {limit < 3 && <div className={`ban-orb ban-${limit}`}>{limit === 0 ? '' : limit}</div>}
       {!hideTierBadge && <div className={`badge-tier badge-tier-${tier}`}>{tier}</div>}
       {deckQty !== undefined && (

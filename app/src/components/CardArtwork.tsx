@@ -1,6 +1,7 @@
 import React from 'react';
 import { Rarity } from '../types';
-import { getCardSparkleVariant, getShimmerJitterVars, isSparkleRarity } from '../utils/rarity';
+import { getShimmerJitterVars, isSparkleRarity } from '../utils/rarity';
+import { FoilLayer } from './FoilLayer';
 import { missingPic } from '../utils/missingPic';
 
 interface Props {
@@ -29,7 +30,6 @@ export const CardArtwork: React.FC<Props> = ({
   modGlowTier = null,
 }) => {
   const hasSparkle = !hideRarity && isSparkleRarity(rarity);
-  const sparkleClass = hasSparkle ? ` sparkle-v${getCardSparkleVariant(artId)}` : '';
   const jitterStyle = hasSparkle ? getShimmerJitterVars(artId, size) : {};
   const tierClass = hideRarity ? '' : ` tier-${rarity}`;
   const modGlowClass = modGlowTier ? ` journey-mod-glow journey-mod-glow-${modGlowTier}` : '';
@@ -39,10 +39,11 @@ export const CardArtwork: React.FC<Props> = ({
 
   return (
     <div
-      className={`card-artwork-box gyro-tilt-card${tierClass}${sparkleClass}${modGlowClass}`}
+      className={`card-artwork-box gyro-tilt-card${tierClass}${modGlowClass}`}
       style={{ ...dimStyle, ...jitterStyle }}
     >
       <img src={`goat://pics/${artId}.jpg`} alt="" title={alt} onError={missingPic} />
+      {hasSparkle && <FoilLayer rarity={rarity} artId={artId} region="art" />}
       {!hideTierBadge && !hideRarity && <div className={`badge-tier badge-tier-${rarity}`}>{rarity}</div>}
       {isAlt && <div className="badge-alt">ALT</div>}
     </div>

@@ -16,6 +16,8 @@ function updateRootGyroVars(nx: number, ny: number) {
   const mag = Math.min(1, Math.hypot(x, y));
   const glint = (0.28 + mag * 0.65).toFixed(2);
 
+  root.style.setProperty('--gyro-fx', pctX);
+  root.style.setProperty('--gyro-fy', pctY);
   root.style.setProperty('--gyro-x', `${pctX}%`);
   root.style.setProperty('--gyro-y', `${pctY}%`);
   root.style.setProperty('--gyro-angle', `${angle}deg`);
@@ -26,6 +28,8 @@ function updateRootGyroVars(nx: number, ny: number) {
 
 function resetRootGyroVars() {
   const root = document.documentElement;
+  root.style.removeProperty('--gyro-fx');
+  root.style.removeProperty('--gyro-fy');
   root.style.removeProperty('--gyro-x');
   root.style.removeProperty('--gyro-y');
   root.style.removeProperty('--gyro-angle');

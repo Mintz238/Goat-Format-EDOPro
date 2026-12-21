@@ -1630,8 +1630,8 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					SetShowMark(hovered_card, false);
 				}
 				if(mcard) {
-					if(mcard != clicked_card)
-						mainGame->wCmdMenu->setVisible(false);
+					// PC: the action menu stays open while the mouse travels over other cards to reach it;
+					// it closes on a click outside it (see the left-click handler), not on hover.
 					if(hovered_location == LOCATION_HAND) {
 						mcard->is_hovered = true;
 						MoveCard(mcard, 5);

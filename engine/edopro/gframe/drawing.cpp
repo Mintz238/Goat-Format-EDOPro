@@ -12,6 +12,198 @@
 #include "custom_skin_enum.h"
 #include "image_manager.h"
 #include "fmt.h"
+#include <algorithm>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+// ---------------------------------------------------------------------------------------------
+// Rarity foil for the in-duel card panel (S / SS / SSS): glints sit on the picture's own bright
+// detail, the sweep only lights those cells, the frame behind keeps a generic sweep.
+// ---------------------------------------------------------------------------------------------
+namespace {
+struct FoilSpot { float x, y, s; }; // 0..1 inside the art window, s = strength 0..1
+struct FoilDetail {
+	std::vector<FoilSpot> glints;
+	irr::video::ITexture* tex = nullptr; // smooth highlight map: white, alpha = highlight strength
+};
+std::unordered_map<uint32_t, FoilDetail> s_foilDetail;
+
+void FoilBoxBlur(const float* src, float* dst, int w, int h, int r) {
+	std::vector<float> tmp(static_cast<size_t>(w) * h);
+	for(int y = 0; y < h; y++)
+		for(int x = 0; x < w; x++) {
+			float sum = 0.0f;
+			int n = 0;
+			for(int d = -r; d <= r; d++) {
+				const int xx = x + d;
+				if(xx < 0 || xx >= w) continue;
+				sum += src[y * w + xx];
+				n++;
+			}
+			tmp[y * w + x] = sum / static_cast<float>(n);
+		}
+	for(int y = 0; y < h; y++)
+		for(int x = 0; x < w; x++) {
+			float sum = 0.0f;
+			int n = 0;
+			for(int d = -r; d <= r; d++) {
+				const int yy = y + d;
+				if(yy < 0 || yy >= h) continue;
+				sum += tmp[yy * w + x];
+				n++;
+			}
+			dst[y * w + x] = sum / static_cast<float>(n);
+		}
+}
+
+// Layer maths on the art window: picture minus its own blur = what stands out (highlights, fine
+// bright detail). That map becomes a smooth alpha texture, and the star spots are its peaks.
+FoilDetail ComputeFoilDetail(irr::video::IVideoDriver* driver, irr::video::ITexture* tex, uint32_t code) {
+	constexpr int G = 128;
+	FoilDetail out;
+	static float lum[G * G], base[G * G], score[G * G], soft[G * G];
+	bool ok = false;
+	if(tex) {
+		const auto fmt = tex->getColorFormat();
+		const auto sz = tex->getOriginalSize();
+		const int bpp = (fmt == irr::video::ECF_A8R8G8B8) ? 4 : ((fmt == irr::video::ECF_R8G8B8) ? 3 : 0);
+		if(bpp && sz.Width > 16 && sz.Height > 16) {
+			if(auto* data = static_cast<const uint8_t*>(tex->lock(irr::video::ETLM_READ_ONLY))) {
+				const int pitch = static_cast<int>(tex->getPitch());
+				const float x0 = sz.Width * 0.125f, x1 = sz.Width * 0.875f;
+				const float y0 = sz.Height * 0.185f, y1 = sz.Height * 0.695f;
+				for(int gy = 0; gy < G; gy++) {
+					for(int gx = 0; gx < G; gx++) {
+						float sum = 0.0f;
+						for(int sy = 0; sy < 2; sy++)
+							for(int sx = 0; sx < 2; sx++) {
+								const int px = static_cast<int>(x0 + (x1 - x0) * (gx + (sx + 0.5f) / 2.0f) / G);
+								const int py = static_cast<int>(y0 + (y1 - y0) * (gy + (sy + 0.5f) / 2.0f) / G);
+								const uint8_t* p = data + py * pitch + px * bpp;
+								sum += 0.2126f * p[2] + 0.7152f * p[1] + 0.0722f * p[0]; // stored B,G,R(,A)
+							}
+						lum[gy * G + gx] = sum / (4.0f * 255.0f);
+					}
+				}
+				tex->unlock();
+				ok = true;
+			}
+		}
+	}
+	if(ok) {
+		FoilBoxBlur(lum, base, G, G, 10);
+		for(int i = 0; i < G * G; i++) {
+			const float t = std::min(1.0f, std::max(0.0f, (lum[i] - 0.55f) / 0.4f));
+			const float bright = t * t * (3.0f - 2.0f * t);
+			const float peak = std::max(0.0f, lum[i] - base[i]);
+			score[i] = std::min(1.0f, bright * 0.55f + peak * 4.2f);
+		}
+		FoilBoxBlur(score, soft, G, G, 2);
+		std::vector<uint32_t> px(static_cast<size_t>(G) * G);
+		for(int i = 0; i < G * G; i++) {
+			const irr::u32 a = static_cast<irr::u32>(std::min(1.0f, soft[i] * 1.5f) * 255.0f);
+			px[i] = (a << 24) | 0x00ffffffu;
+		}
+		if(auto* img = driver->createImageFromData(irr::video::ECF_A8R8G8B8, irr::core::dimension2du(G, G), px.data(), false, false)) {
+			const std::string name = "goat_foil_" + std::to_string(code);
+			out.tex = driver->addTexture(irr::io::path(name.c_str()), img);
+			img->drop();
+		}
+		// star spots: strongest local peaks, kept apart
+		std::vector<FoilSpot> cand;
+		for(int y = 8; y < G - 8; y++)
+			for(int x = 8; x < G - 8; x++) {
+				const float v = soft[y * G + x];
+				if(v < 0.3f) continue;
+				bool mx = true;
+				for(int dy = -6; dy <= 6 && mx; dy++)
+					for(int dx = -6; dx <= 6; dx++)
+						if((dx || dy) && soft[(y + dy) * G + x + dx] > v) { mx = false; break; }
+				if(mx) cand.push_back({(x + 0.5f) / G, (y + 0.5f) / G, std::min(1.0f, v * 1.3f)});
+			}
+		std::sort(cand.begin(), cand.end(), [](const FoilSpot& a, const FoilSpot& b) { return a.s > b.s; });
+		for(const auto& c : cand) {
+			bool apart = true;
+			for(const auto& g : out.glints)
+				if(std::hypot(g.x - c.x, g.y - c.y) < 0.22f) apart = false;
+			if(apart) out.glints.push_back(c);
+			if(out.glints.size() >= 6) break;
+		}
+	}
+	// dark picture / unreadable texture: a few seeded spots so the card never looks dead
+	const float seeds[3][3] = {{0.27f, 0.30f, 0.5f}, {0.72f, 0.62f, 0.45f}, {0.60f, 0.20f, 0.4f}};
+	for(int i = 0; out.glints.size() < 3 && i < 3; i++)
+		out.glints.push_back({seeds[i][0] + ((code >> (i * 3)) % 7) * 0.01f, seeds[i][1], seeds[i][2]});
+	return out;
+}
+
+// soft diagonal band profile: u = position along the diagonal (0..1), c = band centre, bw = half width
+float FoilBand(float u, float c, float bw) {
+	const float d = std::fabs(u - c) / bw;
+	if(d >= 1.0f) return 0.0f;
+	const float v = std::cos(d * 1.5707963f);
+	return v * v;
+}
+
+// Walks a grid over `r`; every cell gets the band value at its four corners (shared with its
+// neighbours, so the result is smooth, not blocky) and is skipped when all four are ~0.
+template<typename F>
+void FoilCells(const irr::core::recti& r, int cols, int rowH, float centre, float bw, float floorA, F&& draw) {
+	const int W = r.getWidth(), H = r.getHeight();
+	if(W <= 0 || H <= 0) return;
+	const int rows = std::max(1, (H + rowH - 1) / rowH);
+	auto u = [&](float fx, float fy) { return fx * 0.55f + fy * 0.45f; };
+	for(int row = 0; row < rows; row++) {
+		const float fy0 = static_cast<float>(row) / rows, fy1 = static_cast<float>(row + 1) / rows;
+		for(int col = 0; col < cols; col++) {
+			const float fx0 = static_cast<float>(col) / cols, fx1 = static_cast<float>(col + 1) / cols;
+			const float uu[4] = {u(fx0, fy0), u(fx1, fy0), u(fx0, fy1), u(fx1, fy1)}; // LU, RU, LD, RD
+			float a[4];
+			float mx = 0.0f;
+			for(int k = 0; k < 4; k++) {
+				a[k] = std::max(floorA, FoilBand(uu[k], centre, bw));
+				mx = std::max(mx, a[k]);
+			}
+			if(mx < 0.01f) continue;
+			const irr::core::recti cell(r.UpperLeftCorner.X + col * W / cols, r.UpperLeftCorner.Y + row * H / rows,
+				r.UpperLeftCorner.X + (col + 1) * W / cols, r.UpperLeftCorner.Y + (row + 1) * H / rows);
+			draw(cell, uu, a, fx0, fy0, fx1, fy1);
+		}
+	}
+}
+
+// 4-point star glint centred on (cx, cy), radius r, strength a 0..1
+void DrawGlint(irr::video::IVideoDriver* driver, int cx, int cy, int r, float a, irr::video::SColor col) {
+	if(a <= 0.02f || r < 2) return;
+	const auto alpha = [&](float k) { return static_cast<irr::u32>(std::min(255.0f, 255.0f * a * k)); };
+	const irr::video::SColor arm(alpha(0.85f), col.getRed(), col.getGreen(), col.getBlue());
+	const irr::video::SColor armEnd(0, col.getRed(), col.getGreen(), col.getBlue());
+	const irr::video::SColor core(alpha(1.0f), 255, 255, 255);
+	const int t = std::max(1, r / 5);
+	// horizontal arm: fades towards both ends
+	driver->draw2DRectangle(irr::core::recti(cx - r, cy - t / 2, cx, cy - t / 2 + t), armEnd, arm, armEnd, arm);
+	driver->draw2DRectangle(irr::core::recti(cx, cy - t / 2, cx + r, cy - t / 2 + t), arm, armEnd, arm, armEnd);
+	// vertical arm
+	driver->draw2DRectangle(irr::core::recti(cx - t / 2, cy - r, cx - t / 2 + t, cy), armEnd, armEnd, arm, arm);
+	driver->draw2DRectangle(irr::core::recti(cx - t / 2, cy, cx - t / 2 + t, cy + r), arm, arm, armEnd, armEnd);
+	const int c = std::max(1, r / 4);
+	driver->draw2DRectangle(core, irr::core::recti(cx - c / 2, cy - c / 2, cx - c / 2 + c, cy - c / 2 + c));
+}
+
+float FoilTwinkle(irr::u32 nowMs, irr::u32 period, irr::u32 offset) {
+	const float ph = static_cast<float>((nowMs + offset) % period) / static_cast<float>(period);
+	const float v = std::sin(ph * 3.14159265f);
+	return v * v * v * v;
+}
+
+irr::video::SColor FoilHue(float h, irr::u32 a) {
+	const float r = 0.5f + 0.5f * std::sin(h);
+	const float g = 0.5f + 0.5f * std::sin(h + 2.094f);
+	const float b = 0.5f + 0.5f * std::sin(h + 4.188f);
+	return irr::video::SColor(a, static_cast<irr::u32>(120 + 135 * r), static_cast<irr::u32>(120 + 135 * g), static_cast<irr::u32>(120 + 135 * b));
+}
+}
 
 namespace ygo {
 void Game::DrawSelectionLine(const Materials::QuadVertex vec, bool strip, int width, irr::video::SColor color) {
@@ -1113,21 +1305,30 @@ void Game::DrawGUI() {
 			const bool showSweep = isJourney ? (journeyModTier >= 0) : (tier >= 1);
 			if(showSweep) {
 				const irr::video::SColor& sweepBase = isJourney ? journeyGlowCol : tierCol;
-				const float phase = static_cast<float>(nowMs % 2800) / 2800.0f;
-				const int bandH = std::max(Scale(28), cardRect.getHeight() / 4);
-				const int sweepY = cardRect.UpperLeftCorner.Y - bandH + static_cast<int>((cardRect.getHeight() + bandH * 2) * phase);
-				const irr::core::recti sweepRc(
-					cardRect.UpperLeftCorner.X + 2,
-					std::max(cardRect.UpperLeftCorner.Y + 2, sweepY),
-					cardRect.LowerRightCorner.X - 2,
-					std::min(cardRect.LowerRightCorner.Y - 2, sweepY + bandH)
-				);
-				if(sweepRc.LowerRightCorner.Y > sweepRc.UpperLeftCorner.Y) {
-					const irr::u32 alpha = isJourney
-						? (journeyModTier == 3 ? 44 : (journeyModTier == 2 ? 36 : (journeyModTier == 1 ? 28 : 20)))
-						: ((tier >= 5) ? 54 : (tier == 4 ? 46 : (tier == 3 ? 38 : (tier == 2 ? 26 : 16))));
-					const irr::video::SColor sCol(alpha, sweepBase.getRed(), sweepBase.getGreen(), sweepBase.getBlue());
-					driver->draw2DRectangle(sweepRc, irr::video::SColor(0, sCol.getRed(), sCol.getGreen(), sCol.getBlue()), irr::video::SColor(0, sCol.getRed(), sCol.getGreen(), sCol.getBlue()), sCol, sCol);
+				const irr::u32 period = isJourney ? 3200u : (tier >= 5 ? 2800u : (tier == 4 ? 3200u : (tier == 3 ? 3600u : 4600u)));
+				const float bw = 0.2f;
+				const float centre = -bw + (1.0f + 2.0f * bw) * (static_cast<float>(nowMs % period) / static_cast<float>(period));
+				const float aMax = isJourney
+					? (journeyModTier == 3 ? 40.0f : (journeyModTier == 2 ? 32.0f : (journeyModTier == 1 ? 26.0f : 18.0f)))
+					: ((tier >= 5) ? 52.0f : (tier == 4 ? 46.0f : (tier == 3 ? 40.0f : (tier == 2 ? 28.0f : 18.0f))));
+				const bool rainbow = !isJourney && tier >= 5;
+				const float tms = static_cast<float>(nowMs);
+				FoilCells(cardRect, 10, Scale(7), centre, bw, 0.0f,
+					[&](const irr::core::recti& cell, const float* uu, const float* a, float, float, float, float) {
+						irr::video::SColor c[4];
+						for(int k = 0; k < 4; k++) {
+							const irr::video::SColor base = rainbow ? FoilHue(uu[k] * 5.0f + tms / 900.0f, 255) : sweepBase;
+							c[k] = irr::video::SColor(static_cast<irr::u32>(aMax * a[k]), base.getRed(), base.getGreen(), base.getBlue());
+						}
+						driver->draw2DRectangle(cell, c[0], c[1], c[2], c[3]);
+					});
+				// SS / SSS: a very faint etched hatch that slides slowly across the frame
+				if(!isJourney && tier >= 4) {
+					const int step = Scale(10);
+					const int off = static_cast<int>((nowMs / 70) % step);
+					const irr::video::SColor hatch(tier >= 5 ? 16 : 12, tierCol.getRed(), tierCol.getGreen(), tierCol.getBlue());
+					for(int y = cardRect.UpperLeftCorner.Y + 2 + off; y < cardRect.LowerRightCorner.Y - 2; y += step)
+						driver->draw2DRectangle(hatch, irr::core::recti(cardRect.UpperLeftCorner.X + 2, y, cardRect.LowerRightCorner.X - 2, y + 1));
 				}
 			}
 
@@ -1167,7 +1368,27 @@ void Game::DrawGUI() {
 			}
 			if(guiFont && stName && wcscmp(stName->getText(), L"")) {
 				const irr::core::recti nameRc(hdrRect.UpperLeftCorner.X + Scale(7), hdrRect.UpperLeftCorner.Y + Scale(2), attrRect.UpperLeftCorner.X - Scale(5), hdrRect.LowerRightCorner.Y - Scale(2));
-				guiFont->drawustring(stName->getText(), nameRc, titleCol, false, true, &nameRc);
+				irr::video::SColor nameCol = titleCol;
+				const bool nameFoil = !isJourney && tier >= 3;
+				float nameK = 0.0f;
+				if(nameFoil) {
+					const irr::u32 nPeriod = tier >= 5 ? 2400u : (tier == 4 ? 2800u : 3300u);
+					nameK = FoilTwinkle(nowMs, nPeriod, 0);
+					nameCol = irr::video::SColor(255,
+						titleCol.getRed() + static_cast<irr::u32>((255 - titleCol.getRed()) * nameK * 0.8f),
+						titleCol.getGreen() + static_cast<irr::u32>((255 - titleCol.getGreen()) * nameK * 0.8f),
+						titleCol.getBlue() + static_cast<irr::u32>((255 - titleCol.getBlue()) * nameK * 0.8f));
+				}
+				guiFont->drawustring(stName->getText(), nameRc, nameCol, false, true, &nameRc);
+				if(nameFoil) {
+					// a glint that travels along the name together with the frame sweep
+					const irr::u32 nPeriod = tier >= 5 ? 2400u : (tier == 4 ? 2800u : 3300u);
+					const float ph = static_cast<float>(nowMs % nPeriod) / static_cast<float>(nPeriod);
+					const int gx = nameRc.UpperLeftCorner.X + static_cast<int>(nameRc.getWidth() * ph);
+					const int gy = (nameRc.UpperLeftCorner.Y + nameRc.LowerRightCorner.Y) / 2;
+					const irr::video::SColor gcol = tier >= 5 ? FoilHue(ph * 12.5f, 255) : tierCol;
+					DrawGlint(driver, gx, gy, Scale(9), std::sin(ph * 3.14159265f), gcol);
+				}
 			}
 			curY += hdrH + Scale(5);
 
@@ -1236,6 +1457,43 @@ void Game::DrawGUI() {
 				const irr::core::recti srcCrop(static_cast<irr::s32>(tsz.Width * 0.125f), static_cast<irr::s32>(tsz.Height * 0.185f),
 											   static_cast<irr::s32>(tsz.Width * 0.875f), static_cast<irr::s32>(tsz.Height * 0.695f));
 				driver->draw2DImage(artTex, artRect, srcCrop, 0, 0, true);
+			}
+			if(!isJourney && tier >= 3 && artTex) {
+				auto it = s_foilDetail.find(static_cast<uint32_t>(showingcard));
+				if(it == s_foilDetail.end())
+					it = s_foilDetail.emplace(static_cast<uint32_t>(showingcard), ComputeFoilDetail(driver, artTex, static_cast<uint32_t>(showingcard))).first;
+				const FoilDetail& fd = it->second;
+				const int aw = artRect.getWidth();
+				const int ah = artRect.getHeight();
+				const float tms = static_cast<float>(nowMs);
+				// the highlight map, lit by a diagonal sweep (and faintly all the time)
+				if(fd.tex) {
+					const irr::u32 sPeriod = tier >= 5 ? 2800u : (tier == 4 ? 3200u : 3600u);
+					const float bw = 0.24f;
+					const float centre = -bw + (1.0f + 2.0f * bw) * (static_cast<float>(nowMs % sPeriod) / static_cast<float>(sPeriod));
+					const auto tsz = fd.tex->getOriginalSize();
+					const float aMax = tier >= 5 ? 255.0f : (tier == 4 ? 245.0f : 235.0f);
+					FoilCells(artRect, 8, Scale(8), centre, bw, 0.16f,
+						[&](const irr::core::recti& cell, const float* uu, const float* a, float fx0, float fy0, float fx1, float fy1) {
+							irr::video::SColor c[4];
+							for(int k = 0; k < 4; k++) {
+								irr::video::SColor base = tier >= 5 ? FoilHue(uu[k] * 5.0f + tms / 800.0f, 255) : (tier == 4 ? irr::video::SColor(255, 255, 200, 222) : irr::video::SColor(255, 255, 238, 170));
+								c[k] = irr::video::SColor(static_cast<irr::u32>(aMax * a[k]), base.getRed(), base.getGreen(), base.getBlue());
+							}
+							const irr::core::recti src(static_cast<irr::s32>(fx0 * tsz.Width), static_cast<irr::s32>(fy0 * tsz.Height),
+								static_cast<irr::s32>(fx1 * tsz.Width), static_cast<irr::s32>(fy1 * tsz.Height));
+							driver->draw2DImage(fd.tex, cell, src, 0, c, true);
+						});
+				}
+				// star glints sitting on the picture's own highlights
+				const size_t nGl = tier >= 5 ? 6 : (tier == 4 ? 5 : 4);
+				for(size_t i = 0; i < fd.glints.size() && i < nGl; i++) {
+					const auto& g = fd.glints[i];
+					const float tw = FoilTwinkle(nowMs, 2300u + static_cast<irr::u32>(i % 3) * 550u, static_cast<irr::u32>(i) * 640u);
+					const int r = Scale(5) + static_cast<int>(Scale(9) * g.s);
+					const irr::video::SColor gc = tier >= 5 ? FoilHue(static_cast<float>(i) * 1.3f + tms / 900.0f, 255) : (tier == 4 ? irr::video::SColor(255, 255, 190, 215) : irr::video::SColor(255, 255, 235, 150));
+					DrawGlint(driver, artRect.UpperLeftCorner.X + static_cast<int>(g.x * aw), artRect.UpperLeftCorner.Y + static_cast<int>(g.y * ah), r, tw, gc);
+				}
 			}
 			const irr::video::SColor artOutCol = (isJourney && journeyModTier >= 0) ? journeyGlowCol : (isJourney ? innerBorder : tierCol);
 			driver->draw2DRectangleOutline(artRect, artOutCol);

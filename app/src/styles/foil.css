@@ -1,0 +1,255 @@
+/* =========================================================
+   Foil / shimmer system — one look per rarity tier, shared by
+   CardTile, CardArtwork, CardDetailPanel and the pack reveal.
+   Hosts:  .tier-X (tiles, artwork)   .card-frame-foil-X (preview frame)
+   Layers: <FoilLayer/> => .foil-fx > .fx-sweep .fx-holo .fx-stars(.fx-stars-b)
+   Tier sets the look; the per-card jitter vars only nudge angle, timing,
+   star placement and holo hue, so a tier never loses its identity.
+   Motion: transform/opacity only (compositor friendly).
+   ========================================================= */
+:root {
+  --star-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='.35' stop-color='%23ffe27a' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23ffe27a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='8' cy='8' r='8' fill='url(%23g)'/%3E%3Cpath d='M8 0L9.2 6.8 16 8 9.2 9.2 8 16 6.8 9.2 0 8 6.8 6.8Z' fill='%23fff'/%3E%3C/svg%3E");
+  --star-rose: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='.35' stop-color='%23ff9ec2' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23ff9ec2' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='8' cy='8' r='8' fill='url(%23g)'/%3E%3Cpath d='M8 0L9.2 6.8 16 8 9.2 9.2 8 16 6.8 9.2 0 8 6.8 6.8Z' fill='%23fff'/%3E%3C/svg%3E");
+  --star-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='.35' stop-color='%23cdf3ff' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23cdf3ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='8' cy='8' r='8' fill='url(%23g)'/%3E%3Cpath d='M8 0L9.2 6.8 16 8 9.2 9.2 8 16 6.8 9.2 0 8 6.8 6.8Z' fill='%23fff'/%3E%3C/svg%3E");
+  --star-violet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.95'/%3E%3Cstop offset='.35' stop-color='%23e0b8ff' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%23e0b8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='8' cy='8' r='8' fill='url(%23g)'/%3E%3Cpath d='M8 0L9.2 6.8 16 8 9.2 9.2 8 16 6.8 9.2 0 8 6.8 6.8Z' fill='%23fff'/%3E%3C/svg%3E");
+}
+
+/* ---- tier identity: border + glow (tiles / artwork) ---- */
+.tier-C { border: 1.5px solid #686258 !important; }
+.tier-B { border: 1.5px solid #4b9cf0 !important; box-shadow: 0 0 6px rgba(78, 168, 255, 0.32); }
+.tier-A { border: 1.5px solid #b866ff !important; box-shadow: 0 0 8px rgba(186, 98, 255, 0.45); }
+.tier-S { border: 2px solid #ffd859 !important; box-shadow: 0 0 11px rgba(255, 214, 80, 0.62); }
+.tier-SS { border: 2px solid #ff5a8e !important; box-shadow: 0 0 14px rgba(255, 60, 120, 0.7); }
+.tier-SSS { border: 2px solid #fff0a8 !important; box-shadow: 0 0 14px rgba(255, 228, 110, 0.8), 0 0 26px rgba(96, 215, 255, 0.4); }
+
+/* ---- per-tier foil parameters ---- */
+.tier-B, .card-frame-foil-B {
+  --f-band: rgba(238, 249, 255, 0.62); --f-band2: rgba(130, 200, 255, 0.20);
+  --f-alpha: 0.85; --f-mul: 2; --f-edge: rgba(110, 190, 255, 0.34); --f-edge-blur: 7px;
+}
+.tier-A, .card-frame-foil-A {
+  --f-band: rgba(250, 232, 255, 0.68); --f-band2: rgba(185, 105, 255, 0.30);
+  --f-alpha: 0.9; --f-mul: 1.7; --f-edge: rgba(190, 112, 255, 0.44); --f-edge-blur: 8px;
+  --f-star: var(--star-violet); --f-star-s: 0.7;
+}
+.tier-S, .card-frame-foil-S {
+  --f-band: rgba(255, 251, 218, 0.85); --f-band2: rgba(255, 204, 62, 0.42);
+  --f-alpha: 1; --f-mul: 1.4; --f-edge: rgba(255, 216, 90, 0.6); --f-edge-blur: 9px;
+  --f-star: var(--star-gold); --f-star-s: 0.9;
+}
+.tier-SS, .card-frame-foil-SS {
+  --f-band: rgba(255, 238, 244, 0.88); --f-band2: rgba(255, 64, 128, 0.46);
+  --f-alpha: 1; --f-mul: 1.2; --f-edge: rgba(255, 84, 144, 0.68); --f-edge-blur: 10px;
+  --f-star: var(--star-rose); --f-star-s: 1;
+}
+.tier-SSS, .card-frame-foil-SSS {
+  --f-band: rgba(255, 255, 255, 0.92); --f-band2: rgba(120, 230, 255, 0.42);
+  --f-alpha: 1; --f-mul: 1.1; --f-edge: rgba(255, 90, 210, 0.8); --f-edge-blur: 11px;
+  --f-star: var(--star-white); --f-star-s: 1.1;
+}
+
+/* ---- hosts ---- */
+.card-frame-foil { position: relative; isolation: isolate; }
+.card-frame-foil-B { box-shadow: inset 0 1px 0 rgba(185, 230, 255, 0.35), inset 0 0 16px rgba(32, 118, 210, 0.3), 0 0 8px rgba(70, 160, 255, 0.3), 0 6px 18px rgba(0, 0, 0, 0.65) !important; }
+.card-frame-foil-A { box-shadow: inset 0 1px 0 rgba(230, 185, 255, 0.42), inset 0 0 20px rgba(146, 68, 224, 0.38), 0 0 12px rgba(176, 92, 255, 0.4), 0 6px 18px rgba(0, 0, 0, 0.65) !important; }
+.card-frame-foil-S { box-shadow: inset 0 1px 0 rgba(255, 240, 165, 0.55), inset 0 0 22px rgba(242, 184, 36, 0.4), 0 0 15px rgba(255, 210, 70, 0.55), 0 6px 18px rgba(0, 0, 0, 0.7) !important; }
+.card-frame-foil-SS { box-shadow: inset 0 1px 0 rgba(255, 185, 215, 0.58), inset 0 0 24px rgba(255, 52, 118, 0.45), 0 0 18px rgba(255, 62, 128, 0.65), 0 6px 18px rgba(0, 0, 0, 0.72) !important; }
+.card-frame-foil-SSS { box-shadow: inset 0 1px 0 rgba(255, 245, 190, 0.7), inset 0 0 26px rgba(160, 120, 255, 0.45), 0 0 18px rgba(255, 224, 102, 0.7), 0 0 30px rgba(96, 215, 255, 0.4), 0 6px 18px rgba(0, 0, 0, 0.72) !important; }
+
+/* edge glow that breathes (opacity only) */
+.tier-B::after, .tier-A::after, .tier-S::after, .tier-SS::after, .tier-SSS::after,
+.card-frame-foil-B::after, .card-frame-foil-A::after, .card-frame-foil-S::after,
+.card-frame-foil-SS::after, .card-frame-foil-SSS::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  box-shadow: inset 0 0 var(--f-edge-blur, 8px) var(--f-edge);
+  animation: foilBreathe calc(var(--shimmer-dur, 3s) * 1.1) ease-in-out var(--shimmer-delay, 0ms) infinite;
+}
+.tier-SSS::after, .card-frame-foil-SSS::after {
+  box-shadow: inset 0 0 var(--f-edge-blur) 1px var(--f-edge);
+  animation: foilBreathe calc(var(--shimmer-dur, 3s) * 1.1) ease-in-out var(--shimmer-delay, 0ms) infinite,
+             foilHue 6s linear infinite;
+}
+
+/* ---- the layers ---- */
+.foil-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+}
+.foil-fx i { position: absolute; display: block; pointer-events: none; }
+/* panel frame background: foil sits behind the content boxes, which stay readable */
+.foil-fx.foil-behind { z-index: 0; }
+.card-frame-foil > :not(.foil-fx) { position: relative; z-index: 1; }
+
+/* detail mode (S+): sweep/holo only light up where the picture has highlights; stars sit on them */
+.fx-maskwrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: var(--hl-mask);
+  mask-image: var(--hl-mask);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+.foil-detail .fx-sweep { opacity: 1; }
+.fx-glint { width: 0; height: 0; }
+.fx-glint::before {
+  content: '';
+  position: absolute;
+  width: 1em; height: 1em;
+  left: -0.5em; top: -0.5em;
+  background: var(--f-star) center / contain no-repeat;
+  opacity: 0;
+  animation: foilGlint var(--gt, 2.6s) ease-in-out var(--gd, 0ms) infinite;
+}
+
+/* card name: foil text for S+ (the frame behind it keeps the generic foil) */
+.foil-name {
+  background: linear-gradient(110deg, var(--name-col, #fff) 38%, #ffffff 50%, var(--name-col, #fff) 62%) 0 0 / 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent !important;
+  animation: foilNameSweep calc(var(--shimmer-dur, 3s) * var(--f-mul, 1.4)) ease-in-out var(--shimmer-delay, 0ms) infinite;
+}
+[data-foil='live'] .foil-name { animation: none; background-position: calc(100% - var(--fx, 50) * 1%) 0; }
+.card-frame-foil-SSS .foil-name {
+  background-image: linear-gradient(110deg, #ffd6f2 20%, #bfefff 35%, #ffffff 50%, #fff3b0 65%, #d6ffe0 80%);
+}
+@keyframes foilNameSweep {
+  0% { background-position: 100% 0; }
+  58%, 100% { background-position: 0 0; }
+}
+@keyframes foilGlint {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  35% { opacity: 1; transform: scale(1) rotate(35deg); }
+  55% { opacity: 0.35; transform: scale(0.7) rotate(60deg); }
+  70% { opacity: 0.95; transform: scale(1.05) rotate(80deg); }
+}
+
+.fx-sweep {
+  inset: -60%;
+  background: linear-gradient(var(--sparkle-angle, 115deg),
+    transparent 38%, var(--f-band2) 45%, var(--f-band) 50%, var(--f-band2) 55%, transparent 62%);
+  opacity: var(--f-alpha, 1);
+  transform: translate(-45%, -45%);
+  animation: foilSlide calc(var(--shimmer-dur, 3s) * var(--f-mul, 1.4)) cubic-bezier(0.45, 0.1, 0.3, 1) var(--shimmer-delay, 0ms) infinite;
+}
+/* S+: a second, thinner glint line trailing the main band */
+.tier-S .fx-sweep, .tier-SS .fx-sweep, .tier-SSS .fx-sweep,
+.card-frame-foil-S .fx-sweep, .card-frame-foil-SS .fx-sweep, .card-frame-foil-SSS .fx-sweep {
+  background:
+    linear-gradient(var(--sparkle-angle, 115deg), transparent 55%, var(--f-band) 58%, transparent 60.5%),
+    linear-gradient(var(--sparkle-angle, 115deg), transparent 36%, var(--f-band2) 44%, var(--f-band) 50%, var(--f-band2) 56%, transparent 63%);
+}
+
+.fx-holo { display: none !important; inset: -50%; }
+.tier-SS .fx-holo, .tier-SSS .fx-holo,
+.card-frame-foil-SS .fx-holo, .card-frame-foil-SSS .fx-holo { display: block !important; }
+/* SS: etched cross-hatch that glides slowly */
+.tier-SS .fx-holo, .card-frame-foil-SS .fx-holo {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 226, 170, 0.20) 0 1.5px, transparent 1.5px 6px),
+    repeating-linear-gradient(-45deg, rgba(255, 120, 180, 0.18) 0 1.5px, transparent 1.5px 6px);
+  opacity: 0.8;
+  animation: foilDrift calc(var(--shimmer-dur, 3s) * 2.4) ease-in-out var(--shimmer-delay, 0ms) infinite alternate;
+}
+/* SSS: full-card rainbow holo + fine hatch */
+.tier-SSS .fx-holo, .card-frame-foil-SSS .fx-holo {
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0 1.5px, transparent 1.5px 7px),
+    linear-gradient(var(--sparkle-angle, 115deg), #ff4fb8, #4fe0ff 20%, #fff06a 40%, #7dffb0 60%, #c378ff 80%, #ff4fb8);
+  opacity: 0.5;
+  filter: hue-rotate(var(--sparkle-hue, 0deg)) saturate(1.2);
+  animation: foilDrift calc(var(--shimmer-dur, 3s) * 2) linear var(--shimmer-delay, 0ms) infinite alternate;
+}
+
+.fx-stars, .fx-stars-b { display: none !important; }
+.tier-A .fx-stars, .tier-S .fx-stars, .tier-SS .fx-stars, .tier-SSS .fx-stars,
+.card-frame-foil-A .fx-stars, .card-frame-foil-S .fx-stars, .card-frame-foil-SS .fx-stars, .card-frame-foil-SSS .fx-stars,
+.tier-S .fx-stars-b, .tier-SS .fx-stars-b, .tier-SSS .fx-stars-b,
+.card-frame-foil-S .fx-stars-b, .card-frame-foil-SS .fx-stars-b, .card-frame-foil-SSS .fx-stars-b { display: block !important; }
+.fx-stars, .fx-stars-b {
+  inset: -4%;
+  background-image: var(--f-star), var(--f-star), var(--f-star), var(--f-star), var(--f-star);
+  background-repeat: no-repeat;
+  background-size:
+    calc(var(--f-star-s, 1) * var(--star-k, 1) * 13px), calc(var(--f-star-s, 1) * var(--star-k, 1) * 9px),
+    calc(var(--f-star-s, 1) * var(--star-k, 1) * 11px), calc(var(--f-star-s, 1) * var(--star-k, 1) * 8px),
+    calc(var(--f-star-s, 1) * var(--star-k, 1) * 10px);
+  opacity: 0;
+}
+.fx-stars {
+  background-position: 14% 18%, 84% 24%, 30% 66%, 76% 84%, 54% 42%;
+  transform: translate(var(--star-dx, 0%), var(--star-dy, 0%));
+  animation: foilTwinkle calc(var(--shimmer-dur, 3s) * 1.05) ease-in-out var(--shimmer-delay, 0ms) infinite;
+}
+.fx-stars-b {
+  background-position: 22% 78%, 68% 12%, 90% 56%, 8% 46%, 44% 92%;
+  transform: translate(calc(var(--star-dx, 0%) * -1), calc(var(--star-dy, 0%) * -1));
+  animation: foilTwinkle calc(var(--shimmer-dur, 3s) * 1.35) ease-in-out calc(var(--shimmer-delay, 0ms) - 1300ms) infinite;
+}
+.tier-SSS .fx-stars-b, .card-frame-foil-SSS .fx-stars-b { filter: hue-rotate(150deg); }
+.card-tile { --star-k: 0.72; }
+
+/* ---- pointer / gyro driven mode: light follows the cursor, card tilts ---- */
+[data-foil='live'] .fx-sweep,
+.gyro-foil-on .fx-sweep {
+  animation: none;
+  transform: translate(calc((var(--fx, var(--gyro-fx, 50)) - 50) * 0.8%), calc((var(--fy, var(--gyro-fy, 50)) - 50) * 0.8%));
+  transition: transform 0.12s ease-out;
+}
+[data-foil='live'] .fx-holo { animation-play-state: paused; }
+.card-tile[data-foil='live'] {
+  transform: translateY(-2px) scale(1.03);
+}
+.card-frame-foil[data-foil='live'] {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+.card-frame-foil { transition: transform 0.14s ease-out; }
+
+.gyro-foil-on .gyro-tilt-card {
+  transform: perspective(680px) rotateX(var(--gyro-rx, 0deg)) rotateY(var(--gyro-ry, 0deg));
+  transition: transform 0.08s ease-out;
+  will-change: transform;
+}
+
+@keyframes foilSlide {
+  0% { transform: translate(-45%, -45%); }
+  58%, 100% { transform: translate(45%, 45%); }
+}
+@keyframes foilDrift {
+  0% { transform: translate(-6%, -4%); }
+  100% { transform: translate(6%, 4%); }
+}
+@keyframes foilTwinkle {
+  0%, 100% { opacity: 0; }
+  30% { opacity: 1; }
+  44% { opacity: 0.25; }
+  60% { opacity: 0.95; }
+  78% { opacity: 0; }
+}
+@keyframes foilBreathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes foilHue {
+  from { filter: hue-rotate(0deg); }
+  to { filter: hue-rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foil-fx i, .fx-glint::before, .foil-name, .tier-B::after, .tier-A::after, .tier-S::after, .tier-SS::after, .tier-SSS::after,
+  .card-frame-foil::after { animation: none !important; }
+  .fx-sweep { transform: translate(0, 0); opacity: 0.45; }
+  .fx-stars, .fx-stars-b { opacity: 0.7; }
+}

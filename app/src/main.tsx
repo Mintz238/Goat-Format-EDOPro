@@ -4,6 +4,7 @@ import { installAndroidBridgeIfNeeded } from './utils/androidBridge';
 import { installDesktopBridgeIfNeeded } from './utils/desktopBridge';
 import { App } from './App';
 import './styles/theme.css';
+import './styles/foil.css';
 
 installAndroidBridgeIfNeeded();
 installDesktopBridgeIfNeeded();

@@ -4,8 +4,10 @@ import { UI_TEXT } from '../i18n';
 import { CatalogIndex, getOwnedCountForCard } from '../utils/deckRules';
 import { openBoosterPack } from '../utils/gacha';
 import { recordShopPurchaseInStats } from '../utils/playerStats';
-import { computePackDropRates, getCardSparkleVariant, getShimmerJitterVars, isSparkleRarity, normalizeRarity, RARITY_DESC, RARITY_META } from '../utils/rarity';
+import { computePackDropRates, getShimmerJitterVars, isSparkleRarity, normalizeRarity, RARITY_DESC, RARITY_META } from '../utils/rarity';
 import { CardTile } from './CardTile';
+import { FoilLayer } from './FoilLayer';
+import { foilPointerProps } from '../utils/foilPointer';
 import { CardDetailPanel } from './CardDetailPanel';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
@@ -748,14 +750,16 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                             >
                               {isFaceUp && (
                                 <div
-                                  className={`card-tile tier-${r}${isSparkleRarity(r) ? ` sparkle-v${getCardSparkleVariant(pull.id)}` : ''}`}
+                                  className={`card-tile tier-${r}`}
+                                  {...(isSparkleRarity(r) ? foilPointerProps(9) : undefined)}
                                   style={{
                                     width: '100%',
                                     height: '100%',
-                                    ...(isSparkleRarity(r) ? getShimmerJitterVars(pull.id, idxPos) : undefined),
+                                    ...(isSparkleRarity(r) ? { ...getShimmerJitterVars(pull.id, idxPos), ['--star-k' as string]: 0.85 } : undefined),
                                   }}
                                 >
                                   <img src={`goat://pics/${pull.id}.jpg`} alt="" onError={missingPic} />
+                                  <FoilLayer rarity={r} artId={pull.id} region="card" />
                                   <div className={`badge-tier badge-tier-${r}`}>{r}</div>
                                   {pull.isAltArt && <div className="badge-alt">{t.altArtTag}</div>}
                                   {pull.isNew && (
