@@ -62,7 +62,7 @@
 .jl-land { position: relative; flex: 1 1 0; max-width: 330px; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 0 12px 11px; background: var(--panel); border: var(--edge); border-top: 0; border-radius: var(--rad); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 10px 26px rgba(0, 0, 0, 0.5); overflow: hidden; animation: jlDeal 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; animation-delay: calc(var(--i) * 90ms); transition: transform 0.18s, opacity 0.3s, filter 0.3s; }
 .jl-land .pic { position: relative; flex: 1 1 0; min-height: 74px; margin: 0 -12px; border-top: 4px solid var(--c1); }
 .jl-land .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.55)); }
-.jl-land .ico { position: absolute; z-index: 1; left: 12px; top: 8px; font-size: 26px; filter: drop-shadow(0 2px 4px #000); }
+.jl-land .ico { position: absolute; z-index: 1; right: 12px; top: 8px; font-size: 26px; filter: drop-shadow(0 2px 4px #000); }
 .jl-land .boss { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin-top: -30px; }
 .jl-land .boss .u-face { width: 50px; height: 50px; border-radius: 50%; border: 3px solid var(--c1); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6); }
 .jl-land .boss .u-face + .u-face { margin-left: -22px; }
@@ -72,6 +72,7 @@
 .jl-land .tale { flex-shrink: 0; font-size: 12.5px; line-height: 1.3; color: var(--muted); font-style: italic; }
 .jl-law { padding: 6px 9px; background: var(--well); border-left: 4px solid var(--c1, var(--acc)); border-radius: 3px; font-size: 12.5px; line-height: 1.3; }
 .jl-law b { display: block; font-size: 13px; }
+.jl-law p { margin: 0; }
 .jl-land .jl-btn { margin-top: auto; width: 100%; }
 @media (hover: hover) { .jl-land:hover { transform: translateY(-5px); } }
 .jl-lands[data-gone] .jl-land:not(.go) { opacity: 0; filter: blur(3px); transform: scale(0.9); }
@@ -258,7 +259,7 @@
 
 /* ---------------------------------------------------------------- the hub */
 .jl-hub { gap: 9px; border-radius: 0; }
-.jl-tabs { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.jl-tabs { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-top: 4px; }
 .jl-tabs button { position: relative; display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; color: var(--u-btn-ink, #f4e8d0); background: var(--u-btn, #2b2117); border: var(--u-btn-border, 1px solid #6f501a); border-radius: var(--rad); }
 .jl-tabs button.on { background: var(--onbg); color: var(--onink); border-color: transparent; }
 .jl-tabs u { position: absolute; right: -3px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--u-alert, #e0483e); }
@@ -411,15 +412,27 @@
 .jl-daily .score dd { margin: 0; font-weight: 700; }
 
 /* status bar: stars and the bag */
-.jl-hudstars { letter-spacing: -1px; font-size: 14px; white-space: nowrap; }
+.jl-hudstars { display: inline-flex; align-items: baseline; gap: 2px; font-size: 14px; white-space: nowrap; }
 .jl-say { display: block; margin-top: 6px; padding: 7px 11px; font-size: 13.5px; line-height: 1.32; font-style: italic; color: #221a10; background: #fffaf0; border-radius: 9px; position: relative; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45); animation: jlRise 0.45s 0.2s backwards; }
 .jl-say::before { content: ''; position: absolute; left: 22px; top: -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: #fffaf0; }
-.jl-notes { align-self: center; display: flex; align-items: center; gap: 10px; max-width: 100%; font-family: var(--u-font, inherit); }
+.jl-notes { align-self: center; padding: 3px 12px; display: flex; align-items: center; gap: 10px; max-width: 100%; font-family: var(--u-font, inherit); }
 .jl-notes q { font-size: 13.5px; font-style: italic; color: var(--u-ink, #e8dcc6); }
 .uj-hud.lands { gap: 11px; }
+[data-ui='battle'] .uj-hud.lands > span, [data-ui='battle'] .uj-hud.lands button { padding: 0 8px; font-size: 13px; gap: 4px; }
+[data-ui='battle'] .jl-gains { padding-right: 54px; }
+.uj-cards[data-n='4'] .head small, .uj-cards[data-n='5'] .head small { display: block; line-height: 1.25; }
+[data-ui='battle'] .uj-hud.lands .lp, [data-ui='battle'] .uj-hud.lands .gold { padding: 0 17px; }
 .uj-hud.lands .lp i { width: 60px; }
+.uj-top { display: flex; align-items: center; gap: 14px; }
+.uj-top h1 { flex: 1; min-width: 0; }
 .uj-tools { display: flex; gap: 9px; }
+.uj-cards .mods { min-height: 0; overflow-y: auto; }
+.uj-cards[data-n='4'] article, .uj-cards[data-n='5'] article { padding: 9px; gap: 6px 9px; grid-template-columns: 78px minmax(0, 1fr); }
+.uj-cards[data-n='4'], .uj-cards[data-n='5'] { gap: 9px; }
+.uj-cards[data-n='4'] .mods p, .uj-cards[data-n='5'] .mods p { font-size: 12.3px; line-height: 1.25; padding: 4px 7px; }
+.uj-cards[data-n='4'] .u-cta, .uj-cards[data-n='5'] .u-cta { padding: 0 6px; font-size: 14px; }
 .uj-tools .u-btn { min-height: 34px; }
+.jl-classicland { position: sticky; left: 0; width: 240px; padding: 20px 0 0 14px; font-family: var(--font-display); font-size: 17px; font-weight: 700; color: #ffe9b0; text-shadow: 0 1px 4px #000, 0 0 8px #000; pointer-events: none; }
 .uj-node.hop { box-shadow: 0 0 0 3px #ffd86b; }
 .jl-note { align-self: center; padding: 3px 14px; border-radius: 14px; font-family: var(--u-font, inherit); font-size: 13px; font-weight: 700; color: #fff; background: #8a2f2a; }
 .jl-note.ok { background: #1f7a43; }
@@ -428,3 +441,57 @@
   .jl *, .jl-banner, .jl-banner * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   .jl-banner { animation: none !important; }
 }
+
+/* ---------------------------------------------------------------- little room (useRoom) */
+.jl[data-h='short'] .jl-head { padding: 5px 14px 0; }
+.jl[data-h='short'] .jl-head h1 { font-size: 22px; }
+.jl[data-h='short'] .jl-head p { margin: 0; font-size: 12.8px; }
+.jl[data-h='short'] .jl-main { padding: 5px 12px; gap: 5px; }
+.jl[data-h='short'] .jl-foot { padding: 3px 12px 7px; }
+.jl[data-h='short'] .jl-foot .jl-btn { min-height: 34px; padding-top: 5px; padding-bottom: 5px; }
+.jl[data-h='short'] .jl-trail i { width: 21px; height: 21px; font-size: 11.5px; }
+.jl[data-h='short'] .jl-land { gap: 3px; padding-bottom: 8px; }
+.jl[data-h='short'] .jl-land .tale { display: none; }
+.jl[data-h='short'] .jl-land h2 { font-size: 19px; }
+.jl[data-h='short'] .jl-land .pic { min-height: 48px; }
+.jl[data-h='short'] .jl-land .jl-btn { min-height: 34px; padding: 5px 14px; }
+.jl[data-h='short'] .jl-relic { min-height: 0; padding: 5px 11px 9px; }
+.jl[data-h='short'] .jl-relic i { width: 52px; height: 52px; font-size: 34px; }
+.jl[data-h='short'] .jl-relic b { font-size: 16.5px; }
+.jl[data-h='short'] .jl-relic p { font-size: 12.8px; line-height: 1.3; }
+.jl[data-h='short'] .jl-atk.now .jl-card, .jl[data-h='short'] .jl-atk.next .jl-card { width: 100px; }
+.jl[data-h='short'] .jl-atk .jl-card { width: 68px; }
+.jl[data-h='short'] .jl-atk { gap: 2px; }
+.jl[data-h='short'] .jl-atk.now b { font-size: 21px; }
+.jl[data-h='short'] .jl-memo { gap: 6px 9px; }
+.jl[data-h='short'] .jl-memo .jl-card { width: 68px; }
+.jl[data-h='short'] .jl-hand .jl-card { width: 96px; }
+.jl[data-h='short'] .jl-guess .peek { width: 172px; height: 172px; }
+.jl[data-h='short'] .jl-guess .names { gap: 5px; }
+.jl[data-h='short'] .jl-guess .names .jl-btn { min-height: 31px; padding: 4px 13px; }
+.jl[data-h='short'] .jl-guess .names p { padding: 4px 12px; }
+.jl[data-h='short'] .jl-slots { padding: 12px 18px; }
+.jl[data-h='short'] .jl-slots .reel { width: 94px; height: 100px; font-size: 52px; }
+.jl[data-h='short'] .jl-stars { gap: 4px; }
+.jl[data-h='short'] .jl-stars .u-face { width: 84px; height: 84px; }
+.jl[data-h='short'] .jl-stars i { font-size: 32px; }
+.jl[data-h='short'] .jl-god { width: 126px; }
+.jl[data-h='short'] .jl-god b { margin-top: 4px; font-size: 12.5px; }
+.jl[data-h='short'] .jl-godsigil { width: 220px; }
+.jl[data-h='short'] .cast .u-face { width: 190px; }
+.jl[data-h='short'] .box { min-height: 96px; margin-bottom: 9px; padding: 10px 20px 14px; }
+.jl[data-h='short'] .box p { font-size: 16.5px; line-height: 1.38; }
+.jl-hub[data-w='slim'] .jl-tabs button { padding: 0 10px; font-size: 13.5px; gap: 6px; }
+.jl-hub[data-w='slim'] .jl-go { gap: 9px; }
+.jl-hub[data-w='slim'] .jl-page { flex-basis: 38px; }
+.jl-hub[data-w='slim'] .jl-page.on { flex-basis: 1px; }
+.jl-hub[data-w='slim'] .jl-page .open { padding: 10px 12px 9px 16px; gap: 4px; }
+.jl-hub[data-w='slim'] .jl-page h1 { font-size: 24px; }
+.jl-hub[data-w='slim'] .jl-page p { font-size: 13.7px; line-height: 1.33; }
+.jl-hub[data-w='slim'] .jl-page ul { font-size: 12.7px; line-height: 1.4; }
+.jl-hub[data-w='slim'] .jl-page .spine i { font-size: 19px; }
+.jl-hub[data-w='slim'] .jl-page .spine span { font-size: 15px; }
+.jl-hub[data-w='slim'] .jl-guide { flex-basis: 212px; }
+.jl-hub[data-w='slim'] .jl-who .txt { padding: 4px 10px 30px; font-size: 12.3px; }
+.jl-hub[data-w='slim'] .jl-souls .grid b { font-size: 11px; }
+.jl-hub[data-w='slim'] .jl-souls .card { flex-basis: 290px; }

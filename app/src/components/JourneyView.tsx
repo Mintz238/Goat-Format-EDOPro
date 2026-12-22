@@ -1154,7 +1154,17 @@ const actRanges = (floors: number): [number, number][] => {
   ];
 };
 
-const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => void; onPreview: (node: MapNode) => void }> = ({ run, t, onEnter, onPreview }) => {
+const MapBoard: React.FC<{
+  run: JourneyRun;
+  t: Text;
+  onEnter: (id: string) => void;
+  onPreview: (node: MapNode) => void;
+  /** the land the player is in: its name, its first floor and its scenery instead of the three acts */
+  land?: { name: string; from: number; back: React.ReactNode };
+  /** nodes the Blink Boots can reach */
+  jumps?: MapNode[];
+}> = ({ run, t, onEnter, onPreview, land, jumps = [] }) => {
+  const hop = new Set(jumps.map((n) => n.id));
   const floors = run.map.length;
   const scrollRef = useRef<HTMLDivElement>(null);
   const pos = (n: MapNode) => {
@@ -1198,7 +1208,8 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
   }, [run.at, floors, boardWidth]);
   const RULER = 16;
   return (
-    <div style={{ position: 'relative', flex: 1, minHeight: 0, margin: '6px 10px', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(140, 104, 40, 0.45)' }}>
+    <div style={{ position: 'relative', flex: 1, minHeight: 0, margin: '6px 10px', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(140, 104, 40, 0.45)', background: '#120d08' }}>
+      {land?.back}
       <div ref={scrollRef} style={{ position: 'absolute', inset: 0, overflowX: 'auto', overflowY: 'hidden' }}>
         <div
           style={{
@@ -1206,12 +1217,14 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
             width: boardWidth,
             minWidth: '100%',
             height: '100%',
-            background:
-              'radial-gradient(rgba(255, 235, 190, 0.035) 1px, transparent 1.2px) 0 0 / 16px 16px, linear-gradient(180deg, #1d160e 0%, #120d08 100%)',
+            background: land
+              ? undefined
+              : 'radial-gradient(rgba(255, 235, 190, 0.035) 1px, transparent 1.2px) 0 0 / 16px 16px, linear-gradient(180deg, #1d160e 0%, #120d08 100%)',
           }}
         >
+          {land && <div className="jl-classicland">{land.name}</div>}
           {/* the three acts */}
-          {acts.map(([lo, hi], i) => (
+          {!land && acts.map(([lo, hi], i) => (
             <div
               key={i}
               style={{
@@ -1264,7 +1277,7 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
                   pointerEvents: 'none',
                 }}
               >
-                {f}
+                {i + (land?.from ?? 1)}
               </div>
             );
           })}
@@ -1322,7 +1335,7 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
                 <button
                   key={n.id}
                   data-node={n.id}
-                  disabled={!can && !n.foe}
+                  disabled={!can && !n.foe && !hop.has(n.id)}
                   onClick={() => {
                     audio.playSfx('click');
                     // a duel node shows who waits there first
@@ -1341,7 +1354,9 @@ const MapBoard: React.FC<{ run: JourneyRun; t: Text; onEnter: (id: string) => vo
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    cursor: can || n.foe ? 'pointer' : 'default',
+                    cursor: can || n.foe || hop.has(n.id) ? 'pointer' : 'default',
+                    outline: hop.has(n.id) ? '3px solid #ffd86b' : undefined,
+                    outlineOffset: 2,
                     border: `2px solid ${isHere ? '#ffffff' : done ? '#ffd86b' : n.special ? SPECIAL_COLOR : can ? '#9ed6ff' : boss ? '#b8433a' : '#5b4628'}`,
                     background: done
                       ? 'radial-gradient(circle, #6b4c14 0%, #2a1c07 100%)'
@@ -1524,6 +1539,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const heal = data.economy.shop.heal;
   const canPay = (price: number) => R.lpPrice(run, data, price) !== null;
   const stage = R.currentStage(run);
+  const landHere = stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, from: stage.from, back: <LandBackdrop run={run} /> } : undefined;
   const lands = !!run.rules;
   const ui = { run, data, lang, themed, act };
   const readScene = (id: string) => onMeta({ ...meta, story: [...new Set([...meta.story, id])] });
@@ -2484,7 +2500,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         lang={lang}
         run={run}
         actNames={t.mapActs}
-        land={stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, from: stage.from, back: <LandBackdrop run={run} /> } : undefined}
+        land={landHere}
         jumps={R.jumpNodes(run)}
         label={(n) => nodeLabel(t, n)}
         road={road}
@@ -2496,9 +2512,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     body = (
       <>
         <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center', marginTop: 4 }}>{t.chooseNode}</div>
-        <MapBoard run={run} t={t} onEnter={(id) => act(() => R.enterNode(run, data, id), 'click')} onPreview={setPreview} />
+        <MapBoard run={run} t={t} land={landHere} jumps={R.jumpNodes(run)} onEnter={(id) => act(() => R.enterNode(run, data, id), 'click')} onPreview={setPreview} />
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', fontSize: 10.5, color: '#c9b79a', paddingBottom: 4 }}>
-          {(Object.keys(NODE_ICON) as NodeKind[]).map((k) => (
+          {(Object.keys(NODE_ICON) as NodeKind[]).filter((k) => run.map.flat().some((n) => n.kind === k)).map((k) => (
             <span key={k}>
               {NODE_ICON[k]} {t.kinds[k]}
             </span>
@@ -2529,9 +2545,15 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
       </div>
     );
     const hello = lands ? tr(helloOf(s.enemy.enemyId, run.rules!.soul), lang) : '';
+    const duelWarn = lands && run.lives ? (lang === 'vi' ? 'Thoát giữa trận = thua trận, mất 1 lần đấu lại.' : 'Leaving mid-duel = a lost duel, one star gone.') : t.duelWarn;
     const pacts = lands ? <Contracts run={run} lang={lang} act={act} /> : null;
     const law = s.enemy.law ? <LandLaw data={data} law={s.enemy.law} lang={lang} /> : null;
     const foeLp = R.duelEnemyLp(s);
+    const start = (
+      <button className="btn-gold" data-journey="duel" disabled={duelBusy} style={{ fontSize: 16, padding: '10px 40px' }} onClick={onStartDuel}>
+        {t.enterDuel}
+      </button>
+    );
     const prize = s.enemy.special ? 'special' : s.trial ? 'trial' : s.challenge ? 'elite' : s.enemy.kind === 'boss' && (lands ? s.enemy.final : s.enemy.floor >= run.map.length) ? 'last' : (s.enemy.kind as 'fight' | 'elite' | 'boss');
     body = themed ? (
       <JourneyDuel
@@ -2546,7 +2568,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         myLp={R.duelStartLp(data, run)}
         myName={profile.name}
         win={t.winPrize[prize]}
-        warn={t.duelWarn}
+        warn={duelWarn}
         foeEnv={<EnvList data={data} list={s.enemy.env} owner="enemy" lang={lang} title={t.foeEnv} empty={t.noEnv} />}
         myEnv={<EnvList data={data} list={run.env} owner="player" lang={lang} title={t.yourEnv} empty={t.noEnv} />}
         pacts={pacts}
@@ -2567,7 +2589,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             {NODE_ICON[s.enemy.kind]} {s.challenge ? t.challengeTag : s.trial ? t.trialTitle : t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
           </span>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 14 }}>
           <img
             src={enemyArt(def)}
             alt=""
@@ -2585,14 +2607,19 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               </span>
             </div>
           </div>
+          {lands && start}
         </div>
-        {hello && <div className="jl-say">{hello}</div>}
-        {pacts && <div style={{ width: '100%' }}>{pacts}</div>}
-        {law && <div style={{ width: '100%' }}>{law}</div>}
-        <div style={{ fontSize: 11, color: '#ffb48a' }}>{t.duelWarn}</div>
-        <button className="btn-gold" data-journey="duel" disabled={duelBusy} style={{ fontSize: 16, padding: '10px 40px' }} onClick={onStartDuel}>
-          {t.enterDuel}
-        </button>
+        {lands && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, width: '100%', alignItems: 'start' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {hello && <div className="jl-say">{hello}</div>}
+              {law}
+            </div>
+            {pacts}
+          </div>
+        )}
+        <div style={{ fontSize: 11, color: '#ffb48a' }}>{duelWarn}</div>
+        {!lands && start}
         <EnvList data={data} list={s.enemy.env} owner="enemy" lang={lang} title={t.foeEnv} empty={t.noEnv} />
         <EnvList data={data} list={run.env} owner="player" lang={lang} title={t.yourEnv} empty={t.noEnv} />
         {moddedBox}
@@ -2619,7 +2646,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               const mod = data.mods.get(m.id)!;
               return { name: lang === 'vi' ? mod.name_vi : mod.name_en, text: modifyLine(data, m, lang) };
             }),
-            take: `${t.takeCard} (${t.copies(R.pickCopies(run, data, o.card, s.source))})`,
+            take: `${t.takeCard} (${t.copies(o.ante ? 1 : R.pickCopies(run, data, o.card, s.source))})`,
             onTake: () => act(() => R.takeReward(run, data, i)),
             onInspect: () => setFocus(o.card),
           };
@@ -2634,7 +2661,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
             {cur && (
               <button className="btn-gold" data-journey="reward-take" style={{ fontSize: 12 }} onClick={() => act(() => R.takeReward(run, data, s.offers.indexOf(cur)))}>
-                {t.takeCard} ({t.copies(R.pickCopies(run, data, cur.card, s.source))})
+                {t.takeCard} ({t.copies(cur.ante ? 1 : R.pickCopies(run, data, cur.card, s.source))})
               </button>
             )}
           </DetailPane>
@@ -3192,6 +3219,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           </button>
         }
       >
+        {gains}
         <Stats
           rows={[
             [t.statFloor, floor],
@@ -3204,14 +3232,21 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             [t.statMods, st.modsAdded],
           ]}
         />
-        {gains}
       </Room>
     ) : (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, height: '100%' }}>
-        <div style={{ fontSize: 46 }}>{s.won ? '🏆' : '💀'}</div>
-        <div className="gold-title" style={{ fontSize: 22, color: s.won ? undefined : '#ff9a9a' }}>
-          {s.won ? t.wonTitle : t.lostTitle}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: lands ? 'flex-start' : 'center', gap: lands ? 9 : 14, padding: lands ? '10px 0' : 0, minHeight: '100%' }}>
+        <div style={{ display: 'flex', flexDirection: lands ? 'row' : 'column', alignItems: 'center', gap: 14 }}>
+          <div style={{ fontSize: lands ? 30 : 46 }}>{s.won ? '🏆' : '💀'}</div>
+          <div className="gold-title" style={{ fontSize: 22, color: s.won ? undefined : '#ff9a9a' }}>
+            {s.won ? t.wonTitle : t.lostTitle}
+          </div>
+          {lands && (
+            <button className="btn-gold" data-journey="finish" style={{ padding: '8px 24px', fontSize: 14, marginLeft: 20 }} onClick={() => act(() => null, 'click')}>
+              {t.finish}
+            </button>
+          )}
         </div>
+        {gains}
         <div className="stone-panel" style={{ padding: '10px 16px', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, textAlign: 'center' }}>
           {[
             [t.statFloor, floor],
@@ -3229,10 +3264,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </div>
           ))}
         </div>
-        {gains}
-        <button className="btn-gold" data-journey="finish" style={{ padding: '10px 30px', fontSize: 14 }} onClick={() => act(() => null, 'click')}>
-          {t.finish}
-        </button>
+        {!lands && (
+          <button className="btn-gold" data-journey="finish" style={{ padding: '10px 30px', fontSize: 14 }} onClick={() => act(() => null, 'click')}>
+            {t.finish}
+          </button>
+        )}
       </div>
     );
   }
@@ -3278,7 +3314,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             <div style={{ flex: 1 }} />
             {lands && (
               <button className="btn-stone" data-journey="bag" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowBag(true)}>
-                🎒 {lang === 'vi' ? 'Hành trang' : 'Bag'} ({run.relics?.length ?? 0})
+                🎒 {lang === 'vi' ? 'Túi đồ' : 'Bag'} ({run.relics?.length ?? 0})
               </button>
             )}
             <button className="btn-stone" data-journey="env" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowEnv(true)}>
@@ -3326,7 +3362,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
 
       {showBag && lands && (
         <Modal
-          title={lang === 'vi' ? 'Hành trang' : 'Bag'}
+          title={lang === 'vi' ? 'Túi đồ' : 'Bag'}
           width={720}
           footer={
             <button className="btn-gold" data-journey="bag-close" onClick={() => setShowBag(false)}>

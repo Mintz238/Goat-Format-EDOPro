@@ -1351,7 +1351,7 @@ function openDuel(data: JourneyData, run: JourneyRun, rng: Rng, screen: Extract<
   run.screen = screen;
   if (run.rules) {
     const e = screen.enemy;
-    screen.contracts = rollContracts(data, e.depth ?? e.floor, e.kind, rng, relicOffers(run, makeRng(1), 1).length > 0);
+    screen.contracts = rollContracts(data, e.depth ?? e.floor, e.kind, rng, relicOffers(run, makeRng(1), 1).length > 0, e.final === true);
     screen.contract = null;
   }
 }

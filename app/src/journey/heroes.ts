@@ -8,6 +8,8 @@ export interface SoulDef {
   /** env def of kind `soul` */
   power: string;
   name: string;
+  /** when the name is not the same in English */
+  name_en?: string;
   title: Text;
   /** the rule outside duels */
   gift: Text;
@@ -115,7 +117,7 @@ export const SOULS: SoulDef[] = [
     quote: T('Đau một chút thôi. Rồi ngươi sẽ có thứ ngươi muốn.', 'It only hurts a little. Then you get what you want.'),
   },
   {
-    id: 'phantom_duelist', power: 'P11', name: 'Người Giữ Sách', price: 400,
+    id: 'phantom_duelist', power: 'P11', name: 'Người Giữ Sách', name_en: 'The Keeper', price: 400,
     title: T('Kẻ viết lại số phận', 'The one who rewrites fate'),
     gift: T('Bắt đầu với một cổ vật hiếm.', 'Start with a rare relic.'),
     cost: T('Địch có thêm 10% LP.', 'Enemies have 10% more LP.'),
@@ -125,3 +127,5 @@ export const SOULS: SoulDef[] = [
 
 const byId = new Map(SOULS.map((s) => [s.id, s]));
 export const soulDef = (id: string): SoulDef => byId.get(id) ?? SOULS[0];
+
+export const soulName = (s: SoulDef, lang: 'vi' | 'en') => (lang === 'en' ? (s.name_en ?? s.name) : s.name);

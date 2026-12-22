@@ -1073,7 +1073,7 @@ export function computeAchievements(
     mk('total_dmg_500k', 'tactics', 'gold', 900, '🌋', 'Hủy Diệt Toàn Cầu (500K)', '500K Damage Dealt', 'Gây tổng cộng 500,000 sát thương', 'Deal 500,000 cumulative battle damage', s.totalDamageDealt, 500000),
     mk('summoner_50', 'tactics', 'bronze', 250, '🐉', 'Triệu Hồi Sư (50)', 'Monster Summoner', 'Triệu hồi tổng cộng 50 quái thú trong trận', 'Summon 50 monsters in duels', s.monstersSummoned, 50),
     mk('summoner_250', 'tactics', 'gold', 700, '🐲', 'Chúa Tể Triệu Hồi (250)', 'Grand Summoner', 'Triệu hồi tổng cộng 250 quái thú trong trận', 'Summon 250 monsters in duels', s.monstersSummoned, 250),
-    mk('spell_master_50', 'tactics', 'silver', 400, '🪄', 'Đại Pháp Sư (50 Phép)', 'Archmage of Spells', 'Kích hoạt 50 lá Bài Phép trong trận', 'Activate 50 Spell Cards in duels', s.spellsActivated, 50),
+    mk('spell_master_50', 'tactics', 'silver', 400, '🎩', 'Đại Pháp Sư (50 Phép)', 'Archmage of Spells', 'Kích hoạt 50 lá Bài Phép trong trận', 'Activate 50 Spell Cards in duels', s.spellsActivated, 50),
     mk('trap_master_30', 'tactics', 'silver', 400, '🕸', 'Bậc Thầy Phục Kích (30 Bẫy)', 'Trap Mastermind', 'Kích hoạt 30 lá Bài Bẫy trong trận', 'Activate 30 Trap Cards in duels', s.trapsActivated, 30),
     mk('destroyer_100', 'tactics', 'gold', 650, '💀', 'Thợ Săn Quái Thú (100)', 'Monster Slayer', 'Tiêu diệt 100 quái thú của đối thủ', 'Destroy 100 opponent monsters', s.monstersDestroyed, 100),
     mk('card_drawer_200', 'tactics', 'silver', 400, '🃏', 'Cỗ Máy Rút Bài (200)', 'Draw Engine', 'Rút tổng cộng 200 lá bài trong khi đấu', 'Draw 200 cards during duels', s.cardsDrawn, 200),
@@ -1113,14 +1113,14 @@ export function computeAchievements(
     mk('pack_opener_50', 'economy', 'silver', 500, '📦', 'Thợ Săn Pack Chuyên Nghiệp', 'Pack Collector (50)', 'Mở tổng cộng ít nhất 50 Booster Pack', 'Open at least 50 Booster Packs', s.packsOpened, 50),
     mk('pack_opener_200', 'economy', 'millennium', 1200, '💫', 'Đại Gia Khui Pack (200)', 'Pack Tycoon (200)', 'Mở tổng cộng ít nhất 200 Booster Pack', 'Open at least 200 Booster Packs', s.packsOpened, 200),
     mk('trader_regular', 'economy', 'silver', 400, '⚖', 'Khách Quen Đổi Bài Lẻ', 'Card Trader Patron', 'Mua 10 lá bài từ Bàn Trao Đổi Bài Lẻ', 'Purchase 10 singles from the Card Trader', s.traderPurchases, 10),
-    mk('dp_tycoon', 'economy', 'gold', 800, '🪙', 'Tỉ Phú Duel Points (50K)', 'DP Millionaire (50K)', 'Kiếm tích lũy tổng cộng 50,000 DP', 'Earn 50,000 cumulative DP', s.totalDpEarned, 50000),
+    mk('dp_tycoon', 'economy', 'gold', 800, '🤑', 'Tỉ Phú Duel Points (50K)', 'DP Millionaire (50K)', 'Kiếm tích lũy tổng cộng 50,000 DP', 'Earn 50,000 cumulative DP', s.totalDpEarned, 50000),
     mk('deck_architect', 'economy', 'bronze', 250, '🗂', 'Kiến Trúc Sư Bộ Bài', 'Deck Architect', 'Xây dựng và lưu ít nhất 5 bộ bài trong hồ sơ', 'Build and save at least 5 decks in your profile', profile.decks.length, 5),
 
     // === JOURNEY (14) ===
     mk('j_first_run', 'journey', 'bronze', 150, '🧭', 'Bước Chân Lữ Khách', 'First Steps', 'Hoàn thành (thắng hoặc thua) 1 Hành Trình', 'Finish (win or lose) 1 Journey', jr.runs, 1),
     mk('j_runs_10', 'journey', 'silver', 400, '🥾', 'Lữ Khách Bền Bỉ', 'Seasoned Traveler', 'Hoàn thành 10 Hành Trình', 'Finish 10 Journeys', jr.runs, 10),
     mk('j_runs_30', 'journey', 'gold', 800, '🗺', 'Kẻ Lang Thang Bất Tận', 'Endless Wanderer', 'Hoàn thành 30 Hành Trình', 'Finish 30 Journeys', jr.runs, 30),
-    mk('j_floor_6', 'journey', 'bronze', 250, '🪜', 'Vượt Qua Chân Núi', 'Past the Foothills', 'Đặt chân tới tầng 6 trong một Hành Trình', 'Reach floor 6 in a Journey', jr.bestFloor, 6),
+    mk('j_floor_6', 'journey', 'bronze', 250, '🥾', 'Vượt Qua Chân Núi', 'Past the Foothills', 'Đặt chân tới tầng 6 trong một Hành Trình', 'Reach floor 6 in a Journey', jr.bestFloor, 6),
     mk('j_floor_12', 'journey', 'silver', 450, '⛰', 'Giữa Đường Thiên Lý', 'Halfway There', 'Đặt chân tới tầng 12 trong một Hành Trình', 'Reach floor 12 in a Journey', jr.bestFloor, 12),
     mk('j_floor_18', 'journey', 'gold', 750, '🏔', 'Sát Đỉnh Vinh Quang', 'Near the Summit', 'Đặt chân tới tầng 18 trong một Hành Trình', 'Reach floor 18 in a Journey', jr.bestFloor, 18),
     mk('j_first_win', 'journey', 'millennium', 1500, '🏁', 'Chinh Phục Hành Trình', 'Journey Conqueror', 'Thắng trọn vẹn một Hành Trình', 'Win a whole Journey', jr.wins, 1),
@@ -1130,7 +1130,7 @@ export function computeAchievements(
     mk('j_elites_15', 'journey', 'gold', 700, '💀', 'Thợ Săn Tinh Anh (15)', 'Elite Hunter (15)', 'Đánh bại 15 đối thủ Tinh Anh', 'Defeat 15 Elite opponents', jr.totals?.elites ?? 0, 15),
     mk('j_bosses_5', 'journey', 'gold', 800, '👑', 'Kẻ Hạ Bệ Trùm (5)', 'Bossbreaker (5)', 'Đánh bại 5 Trùm trong Hành Trình', 'Defeat 5 Journey bosses', jr.totals?.bosses ?? 0, 5),
     mk('j_mods_100', 'journey', 'silver', 500, '✦', 'Thợ Rèn Ấn Chú (100)', 'Runesmith (100)', 'Thêm tổng cộng 100 modify vào bài', 'Add 100 modifiers to cards in total', jr.totals?.mods ?? 0, 100),
-    mk('j_gold_5000', 'journey', 'silver', 400, '🪙', 'Túi Vàng Lữ Khách', "Traveler's Purse", 'Kiếm tổng cộng 5,000 vàng trong Hành Trình', 'Earn 5,000 gold across Journeys', jr.totals?.gold ?? 0, 5000),
+    mk('j_gold_5000', 'journey', 'silver', 400, '👛', 'Túi Vàng Lữ Khách', "Traveler's Purse", 'Kiếm tổng cộng 5,000 vàng trong Hành Trình', 'Earn 5,000 gold across Journeys', jr.totals?.gold ?? 0, 5000),
   ];
 }
 

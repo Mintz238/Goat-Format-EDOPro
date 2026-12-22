@@ -1852,7 +1852,7 @@ DECK_PACKS = [
       "Two Thousand Needles", "Big Koala", "Mystical Knight of Jackal",
       "Smashing Ground", "Creature Swap", "Monster Reincarnation", "Sakuretsu Armor", "Book of Moon", "Dust Tornado"],
      ["Behemoth the King of All Animals", "Big Koala", "Mystical Knight of Jackal"]),
-    ("ninja", "🥷", "Ninja thứ nguyên", "Dimension Ninjas",
+    ("ninja", "🌀", "Ninja thứ nguyên", "Dimension Ninjas",
      ["Strike Ninja", "Mystic Tomato", "D.D. Scout Plane", "Don Zaloog", "Spirit Reaper", "D.D. Warrior Lady", "D.D. Assailant",
       "D.D. Survivor", "Shining Angel", "Lady Ninja Yae", "Armed Ninja", "D.D. Crazy Beast", "Different Dimension Dragon",
       "Ninja Grandmaster Sasuke", "Kycoo the Ghost Destroyer", "Penumbral Soldier Lady",

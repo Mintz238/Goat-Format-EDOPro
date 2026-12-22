@@ -48,13 +48,13 @@ export const REGIONS: RegionDef[] = [
     bosses: ['ryuzaki'], fights: ['haga', 'bonz', 'honda', 'keith', 'mokuba'], elites: ['jonouchi', 'odion'],
   },
   {
-    id: 'sky', icon: '🪶', law: 'L04', art: 75782277, hue: ['#c86fb8', '#2f1840'],
+    id: 'sky', icon: '🦅', law: 'L04', art: 75782277, hue: ['#c86fb8', '#2f1840'],
     name: T('Bầu Trời Harpie', 'Harpie Sky'),
     text: T('Gió ở đây đỡ được cả hai người cùng lúc.', 'The wind here can carry two at once.'),
     bosses: ['mai'], fights: ['anzu', 'mokuba', 'kajiki', 'rebecca', 'manjoume'], elites: ['ishizu', 'jonouchi'],
   },
   {
-    id: 'graveyard', icon: '🪦', law: 'L05', art: 47355498, hue: ['#8a78b8', '#1a1430'],
+    id: 'graveyard', icon: '⚰️', law: 'L05', art: 47355498, hue: ['#8a78b8', '#1a1430'],
     name: T('Nghĩa Địa Không Ngủ', 'Restless Graveyard'),
     text: T('Để trống sân nhà ở đây, sẽ có người khác đến đứng.', 'Leave your field empty here and someone else will stand on it.'),
     bosses: ['bakura'], fights: ['bonz', 'panik', 'honda', 'solomon', 'lumis'], elites: ['strings', 'odion'],

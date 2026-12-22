@@ -2,6 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { TIERS, type JourneyRecords, type JourneyRunSummary, type NodeKind } from '../../journey/types';
 import { emptyRecords, loadRun, currentFloor } from '../../journey/run';
 import { lastFloor } from '../../journey/map';
+import { CHAPTERS, chapterDef, chapterFloors, MAX_DARKNESS, REGIONS } from '../../journey/world';
+import { soulDef, soulName, SOULS } from '../../journey/heroes';
+import { RELICS } from '../../journey/relics';
+import { emptyMeta, FEATS, soulAwake } from '../../journey/meta';
+import { PAGES, pageFound } from '../../journey/story';
 import { formatShortDate } from '../../utils/playerStats';
 import { moddedEntry, NODE_ICON, RunCardTile, TIER_COLOR } from '../JourneyView';
 import { missingPic } from '../../utils/missingPic';
@@ -27,13 +32,17 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
   const rec: JourneyRecords = profile.journey?.records ?? emptyRecords();
   const run = loadRun(profile.journey?.run);
   const live = run && !run.endedAt ? run : null;
-  const floors = data ? data.economy.map.floors.length : FLOORS_DEFAULT;
+  const meta = profile.journey?.meta ?? emptyMeta();
+  // the endless tower goes past the last floor of the other chapters
+  const floors = Math.max(data ? data.economy.map.floors.length : FLOORS_DEFAULT, rec.bestFloor);
+  const liveFloors = live ? (live.rules ? chapterFloors(chapterDef(live.rules.chapter)) : lastFloor(live.map)) : null;
   const history = rec.history ?? [];
   const totals = rec.totals;
   const [showAll, setShowAll] = useState(false);
 
   const chById = useMemo(() => new Map(campaign.characters.map((c) => [c.id, c])), [campaign.characters]);
-  const specials = useMemo(() => new Map((data?.enemies.enemies ?? []).filter((e) => e.special).map((e) => [e.id, e])), [data]);
+  // enemies that only exist in the journey (cores, the Shadow, the Keeper) have no campaign entry
+  const specials = useMemo(() => new Map((data?.enemies.enemies ?? []).filter((e) => e.special || !chById.has(e.id)).map((e) => [e.id, e])), [data, chById]);
   const name = (id?: string) => {
     if (!id) return '';
     const sp = specials.get(id);
@@ -54,7 +63,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
   );
   const nemesis = [...enemyList].filter((e) => e.lostTo > 0).sort((a, b) => b.lostTo - a.lostTo || a.beaten - b.beaten)[0];
   const victim = [...enemyList].filter((e) => e.beaten > 0).sort((a, b) => b.beaten - a.beaten)[0];
-  const bossIds = data?.enemies.pools.boss ?? ['kaiba', 'yugi', 'pegasus', 'marik'];
+  const bossIds = [...new Set([...(data?.enemies.pools.boss ?? ['kaiba', 'yugi', 'pegasus', 'marik']), ...Object.keys(meta.bosses).sort((a, b) => meta.bosses[b] - meta.bosses[a])])].slice(0, 12);
   const eliteIds = data?.enemies.pools.elite ?? [];
 
   // ---- sigils, mods, cards
@@ -144,13 +153,14 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
             <div style={{ flex: '2 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
                 <span style={{ color: MODE_COLOR.journey, fontWeight: 800 }}>
-                  {L(lang, 'Tầng', 'Floor')} {currentFloor(live)}/{lastFloor(live.map)}
+                  {live.rules ? `${chapterDef(live.rules.chapter).name[lang]}, ${soulName(soulDef(live.rules.soul), lang)}: ` : ''}
+                  {L(lang, 'Tầng', 'Floor')} {currentFloor(live)}/{liveFloors ?? '∞'}
                 </span>
                 <span style={{ fontFamily: 'var(--font-mono)', color: '#ffb3b3' }}>
                   ❤ {fmt(live.lp)}/{fmt(live.maxLp)}
                 </span>
               </div>
-              <Bar value={pct(currentFloor(live), lastFloor(live.map))} color={MODE_COLOR.journey} h={7} />
+              <Bar value={pct(currentFloor(live), liveFloors ?? lastFloor(live.map))} color={MODE_COLOR.journey} h={7} />
               <Bar value={pct(live.lp, live.maxLp)} color="linear-gradient(90deg,#b23a3a,#ff7a7a)" h={4} />
             </div>
             <div style={{ flex: '1 1 340px', display: 'grid', gridTemplateColumns: 'repeat(4, minmax(76px, 1fr))', gap: 5 }}>
@@ -212,6 +222,38 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
         </div>
       </Panel>
 
+      <Panel
+        title={`📖 ${L(lang, 'CUỐN SÁCH', 'THE BOOK')}`}
+        right={
+          <span style={{ fontSize: 11, color: '#d9c4ff', fontWeight: 800 }}>
+            ✦ {fmt(meta.shards)} <small style={{ fontWeight: 400, color: 'var(--text-muted)' }}>{L(lang, `mảnh ký ức, đã nhặt ${fmt(meta.earned)}`, `memory shards, ${fmt(meta.earned)} found`)}</small>
+          </span>
+        }
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 5 }}>
+          {CHAPTERS.map((c) => {
+            const wins = meta.wins[c.id] ?? 0;
+            const top = c.id === 'tower' ? (meta.tower ? L(lang, `Kỷ lục tầng ${meta.tower}`, `Best floor ${meta.tower}`) : '') : (meta.best[c.id] ?? 0) > 0 ? L(lang, `Bóng Tối ${meta.best[c.id]}/${MAX_DARKNESS}`, `Darkness ${meta.best[c.id]}/${MAX_DARKNESS}`) : '';
+            return (
+              <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderRadius: 6, background: 'rgba(13,10,8,0.86)', borderLeft: `3px solid ${wins || top ? c.hue[0] : '#3a2e1f'}`, opacity: wins || top ? 1 : 0.6, minWidth: 0 }}>
+                <span style={{ fontSize: 20 }}>{c.icon}</span>
+                <div style={{ minWidth: 0, fontSize: 11, lineHeight: 1.25 }}>
+                  <div style={{ fontWeight: 800, color: '#f3e7cf' }}>{c.name[lang]}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{[wins ? L(lang, `Thắng ${wins} lần`, `Won ${wins}×`) : '', top].filter(Boolean).join(' · ') || L(lang, 'Chưa vượt qua', 'Not finished yet')}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <StatGrid min={104}>
+          <Stat icon="👻" label={L(lang, 'Linh hồn', 'Souls')} value={`${SOULS.filter((x) => soulAwake(meta, x.id)).length}/${SOULS.length}`} color="#d9c4ff" />
+          <Stat icon="🗺" label={L(lang, 'Vùng đất đã qua', 'Lands seen')} value={`${meta.regions.length}/${REGIONS.length}`} color={MODE_COLOR.journey} />
+          <Stat icon="🎒" label={L(lang, 'Cổ vật đã gặp', 'Relics found')} value={`${meta.relics.length}/${RELICS.length}`} color="#ffb23e" />
+          <Stat icon="✍" label={L(lang, 'Trang nhật ký', 'Diary pages')} value={`${PAGES.filter((p) => pageFound(meta, p.region)).length}/${PAGES.length}`} color="#f3e7c6" />
+          <Stat icon="🏅" label={L(lang, 'Thành tích', 'Feats')} value={`${meta.feats.length}/${FEATS.length}`} color="#ffe07d" />
+        </StatGrid>
+      </Panel>
+
       {!totals ? (
         <Panel title={`📜 ${L(lang, 'NHẬT KÝ HÀNH TRÌNH', 'JOURNEY LOG')}`}>
           <Empty>
@@ -265,7 +307,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
               />
             </div>
             <div style={{ fontSize: 10, color: 'var(--text-muted)' }}><span className="emoji">👑 </span>{L(lang, 'Các Trùm (hạ / bị chặn)', 'Bosses (beaten / ended you)')}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(4, bossIds.length)}, 1fr)`, gap: 5 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${bossIds.length > 4 ? 6 : 4}, 1fr)`, gap: 5 }}>
               {bossIds.map((id) => {
                 const e = rec.enemies?.[id];
                 return (
@@ -482,6 +524,7 @@ const RunRow: React.FC<{
       <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', minWidth: 0 }}>
           <span style={{ fontSize: 12, fontWeight: 900, color: '#f3e7cf', flexShrink: 0 }}>
+            {h.chapter ? `${chapterDef(h.chapter).icon} ${chapterDef(h.chapter).name[lang]} · ` : ''}
             {L(lang, 'Tầng', 'Floor')} {h.floor}/{h.floors}
           </span>
           <span style={{ fontSize: 10, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -505,6 +548,10 @@ const RunRow: React.FC<{
           <span>💥 {fmt(h.damageDealt)}</span>
           {h.maxHit > 0 && <span>☄ {fmt(h.maxHit)}</span>}
           <span>❤ {fmt(h.lp)}/{fmt(h.maxLp)}</span>
+          {h.soul && <span>👻 {soulName(soulDef(h.soul), lang)}</span>}
+          {!!h.level && <span>🌑 {h.level}</span>}
+          {!!h.relics?.length && <span>🎒 {h.relics.length}</span>}
+          {!!h.shards && <span style={{ color: '#d9c4ff' }}>✦ {h.shards}</span>}
         </div>
         {h.env.length > 0 && (
           <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>

@@ -1,14 +1,14 @@
 // The screens the lands add to a run (docs/journey/AI_MODIFY.md), the same component in every interface: crossroads,
 // relics, scenes of the story, shadow games, second chance, God cards, contracts, the bag, what a finished run brought.
 // Colours and fonts come from the interface (journey-lands.css), the scenery from the land's own card art.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CharacterDef } from '../types';
 import type { ContractPay, EnvInst, JourneyData, JourneyRun, RunScreen } from '../journey/types';
 import * as R from '../journey/run';
 import { instText } from '../journey/env';
 import { enemyDef } from '../journey/enemies';
 import { chapterDef, chapterFloors, DARKNESS, regionDef, stageAt, type RegionDef, type Text } from '../journey/world';
-import { soulDef } from '../journey/heroes';
+import { soulDef, soulName } from '../journey/heroes';
 import { relicDef, type RelicRarity } from '../journey/relics';
 import { contractDef } from '../journey/contracts';
 import { featDef, type JourneyMeta } from '../journey/meta';
@@ -33,6 +33,28 @@ export const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { the
   <button {...rest} data-journey={dj} className={`${themed ? (main ? 'u-cta' : 'u-btn') : main ? 'btn-gold' : 'btn-stone'} ${big ? 'big' : ''} jl-btn ${className}`} />
 );
 
+/** Marks an element that got little room: data-h="short" under `low` px high, data-w="slim" under `slim` px wide.
+    (Panels differ in every interface, so the canvas alone does not tell.) */
+export function useRoom<E extends HTMLElement>(low = 356, slim = 800) {
+  const seen = useRef<ResizeObserver | null>(null);
+  return useCallback(
+    (el: E | null) => {
+      seen.current?.disconnect();
+      seen.current = null;
+      if (!el) return;
+      const look = () => {
+        el.dataset.h = el.clientHeight < low ? 'short' : '';
+        el.dataset.w = el.clientWidth < slim ? 'slim' : '';
+      };
+      look();
+      if (typeof ResizeObserver === 'undefined') return;
+      seen.current = new ResizeObserver(look);
+      seen.current.observe(el);
+    },
+    [low, slim],
+  );
+}
+
 /** A scene that fills the panel: art in the colours of a land, title on it, the content under it. */
 export const Stage: React.FC<{
   kind: string;
@@ -42,8 +64,10 @@ export const Stage: React.FC<{
   text?: React.ReactNode;
   foot?: React.ReactNode;
   children?: React.ReactNode;
-}> = ({ kind, art, hue, title, text, foot, children }) => (
-  <section className="jl" data-jl={kind} style={hueVars(hue)}>
+}> = ({ kind, art, hue, title, text, foot, children }) => {
+  const room = useRoom<HTMLElement>();
+  return (
+  <section ref={room} className="jl" data-jl={kind} style={hueVars(hue)}>
     <div className="jl-bg" aria-hidden="true">
       <Art id={art} />
     </div>
@@ -56,7 +80,8 @@ export const Stage: React.FC<{
     <div className="jl-main">{children}</div>
     {foot && <footer className="jl-foot">{foot}</footer>}
   </section>
-);
+  );
+};
 
 export const Face: React.FC<{ data: JourneyData; id: string; className?: string }> = ({ data, id, className }) => {
   const art = data.enemies.enemies.find((e) => e.id === id)?.art ?? id;
@@ -645,7 +670,7 @@ export const Bag: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> =
       <div className="me">
         <Face data={data} id={soul.id} />
         <div>
-          <b>{soul.name}</b>
+          <b>{soulName(soul, lang)}</b>
           <small>{tr(soul.title, lang)}</small>
           <p>
             <strong>{power.name}.</strong> {power.text}

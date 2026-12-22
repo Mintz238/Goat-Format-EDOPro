@@ -1,7 +1,8 @@
 // What the start page shows, the same for every themed interface.
 import type { CampaignData, CharacterDef, ProfileData } from '../types';
 import type { JourneyData, NodeKind } from '../journey/types';
-import { availableNodes, currentFloor, loadRun } from '../journey/run';
+import { availableNodes, currentFloor, currentStage, loadRun } from '../journey/run';
+import { chapterDef, chapterFloors, regionDef, type Text } from '../journey/world';
 import { checkCampaignCharacterUnlock, getMaxClearedTier } from '../utils/rankSystem';
 
 /** The opponent to fight next: the first open one never beaten, else the open one beaten at the lowest level. */
@@ -14,8 +15,12 @@ export function nextFoe(profile: ProfileData, campaign: CampaignData, rank = pro
 
 export interface HomeRun {
   floor: number;
-  floors: number;
+  /** floors of the whole chapter; the endless tower has no last one */
+  floors: number | string;
   act: number;
+  /** the lands: the chapter and the land the player is in */
+  chapter?: Text;
+  land?: Text;
   lp: number;
   maxLp: number;
   gold: number;
@@ -31,12 +36,15 @@ export function homeRun(profile: ProfileData, data: JourneyData | null): HomeRun
   if (!run || !data) return null;
   const floor = currentFloor(run);
   const floors = run.map.length;
+  const stage = currentStage(run);
   const nodes = run.screen.type === 'map' ? availableNodes(run) : [];
   const foe = run.screen.type === 'duel' ? run.screen.enemy.enemyId : nodes.find((n) => n.foe)?.foe?.enemyId;
   const def = foe ? data.enemies.enemies.find((e) => e.id === foe) : undefined;
   return {
     floor,
-    floors,
+    floors: run.rules ? chapterFloors(chapterDef(run.rules.chapter)) ?? '∞' : floors,
+    chapter: run.rules ? chapterDef(run.rules.chapter).name : undefined,
+    land: run.rules ? (stage ? regionDef(stage.region).name : chapterDef(run.rules.chapter).name) : undefined,
     act: Math.min(2, Math.max(0, Math.ceil((Math.max(1, floor) / floors) * 3) - 1)),
     lp: run.lp,
     maxLp: run.maxLp,

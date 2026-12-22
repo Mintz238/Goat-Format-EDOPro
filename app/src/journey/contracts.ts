@@ -44,7 +44,7 @@ const byId = new Map(CONTRACTS.map((c) => [c.id, c]));
 export const contractDef = (id: string): ContractDef | undefined => byId.get(id);
 
 /** Two contracts for a duel at `depth`; the harder ones pay more. */
-export function rollContracts(data: JourneyData, depth: number, kind: 'fight' | 'elite' | 'boss', rng: Rng, relicOk: boolean): ContractOffer[] {
+export function rollContracts(data: JourneyData, depth: number, kind: 'fight' | 'elite' | 'boss', rng: Rng, relicOk: boolean, last = false): ContractOffer[] {
   const usable = CONTRACTS.filter((c) => [...(c.mine ?? []), ...(c.theirs ?? [])].every((e) => data.envDefs.has(e.id)));
   const k = kind === 'fight' ? 1 : kind === 'elite' ? 1.4 : 1.8;
   const pay = (data.knobs?.contractPct ?? 100) / 100;
@@ -55,6 +55,8 @@ export function rollContracts(data: JourneyData, depth: number, kind: 'fight' | 
       const worth = c.weight * k * pay;
       const roll = rng.next();
       const n = c.n?.(depth) ?? 0;
+      // nothing else is worth having once the journey is over
+      if (last) return { id: c.id, n, pay: { shards: Math.max(3, Math.round((5 + depth / 3) * worth)) } };
       if (relicOk && c.weight * k >= 1.6 && roll < 0.35) return { id: c.id, n, pay: { relic: true } };
       if (roll < 0.55) return { id: c.id, n, pay: { gold: round((70 + depth * 4) * worth, 10) } };
       if (roll < 0.75) return { id: c.id, n, pay: { lp: round(400 * worth, 100) } };

@@ -5,7 +5,7 @@ import type { CharacterDef } from '../types';
 import type { JourneyData, JourneyRecords, RunRules } from '../journey/types';
 import { instText } from '../journey/env';
 import { CHAPTERS, chapterDef, DARKNESS, REGIONS, type ChapterDef } from '../journey/world';
-import { soulDef, SOULS } from '../journey/heroes';
+import { soulDef, soulName, SOULS } from '../journey/heroes';
 import { RELICS } from '../journey/relics';
 import { BRANCHES, buyPerk, chapterOpen, FEATS, levelOpen, PERKS, perkState, resetPerks, soulAwake, wakeSoul, type JourneyMeta, type PerkDef } from '../journey/meta';
 import { dailyOf, dayKey } from '../journey/daily';
@@ -13,7 +13,7 @@ import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/
 import { audio } from '../utils/audio';
 import { Icon, type IconName } from './icons';
 import { Art } from './JourneyRooms';
-import { Btn, Face, hueVars, nameOf, say, StoryScene, tr, type Lang } from './JourneyLands';
+import { Btn, Face, hueVars, nameOf, say, StoryScene, tr, useRoom, type Lang } from './JourneyLands';
 
 type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily';
 
@@ -36,6 +36,7 @@ export const JourneyHub: React.FC<{
   onStart: (r: StartRequest) => void;
 }> = ({ data, meta, records, characters, playerName, lang, themed, onMeta, onStart }) => {
   const L = say(lang);
+  const room = useRoom<HTMLElement>();
   const [tab, setTab] = useState<Tab>('go');
   const [chapter, setChapter] = useState(() => (meta.pick && chapterOpen(meta, meta.pick.chapter) ? meta.pick.chapter : 'kingdom'));
   const [level, setLevel] = useState(() => Math.min(meta.pick?.chapter === chapter ? meta.pick.level : 0, levelOpen(meta, chapter)));
@@ -62,7 +63,7 @@ export const JourneyHub: React.FC<{
 
   if (scene) return <StoryScene scene={scene} data={data} characters={characters} playerName={playerName} lang={lang} themed={themed} onDone={() => setScene(null)} />;
   return (
-    <section className="jl jl-hub" data-jl="hub" data-tab={tab}>
+    <section ref={room} className="jl jl-hub" data-jl="hub" data-tab={tab}>
       <nav className="jl-tabs">
         {tabs.map((x) => (
           <button key={x.id} className={tab === x.id ? 'on' : ''} data-journey={`tab-${x.id}`} onClick={() => pickTab(x.id)}>
@@ -208,7 +209,7 @@ const GoTab: React.FC<{
           <button className="jl-who" data-journey="soul-change" onClick={onSouls}>
             <Face data={data} id={s.id} />
             <span className="cap">
-              <b>{s.name}</b>
+              <b>{soulName(s, lang)}</b>
               <small>{tr(s.title, lang)}</small>
             </span>
             <span className="txt">
@@ -256,7 +257,7 @@ const SoulsTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
               }}
             >
               <Face data={data} id={x.id} />
-              <b>{x.name}</b>
+              <b>{soulName(x, lang)}</b>
               {!on && <em>✦ {x.price}</em>}
             </button>
           );
@@ -266,7 +267,7 @@ const SoulsTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
         <div className={`pic ${awake ? '' : 'asleep'}`}>
           <Face data={data} id={s.id} />
         </div>
-        <h1>{s.name}</h1>
+        <h1>{soulName(s, lang)}</h1>
         <small>{tr(s.title, lang)}</small>
         <q>{tr(s.quote, lang)}</q>
         <p>
@@ -598,7 +599,7 @@ const DailyTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
         <div className="soul">
           <Face data={data} id={s.id} />
           <span>
-            <b>{s.name}</b>
+            <b>{soulName(s, lang)}</b>
             <strong>{power.name}.</strong> {power.text} {tr(s.gift, lang)} {s.cost ? tr(s.cost, lang) : ''}
           </span>
         </div>

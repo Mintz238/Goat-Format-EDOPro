@@ -60,7 +60,7 @@ export const JourneyHud: React.FC<{
       </span>
       {!!run.lives && run.lives > 0 && (
         <span className="jl-hudstars" title={L('Số lần được đấu lại', 'Lost duels you may fight again')}>
-          {'⭐'.repeat(run.lives)}
+          ⭐<b>×{run.lives}</b>
         </span>
       )}
       <div className="u-gap" />
@@ -68,7 +68,7 @@ export const JourneyHud: React.FC<{
         <button data-journey="bag" onClick={onBag}>
           <Icon name="chest" size={16} />
           <span>
-            {L('Hành trang', 'Bag')} <b>{run.relics?.length ?? 0}</b>
+            {L('Túi đồ', 'Bag')} <b>{run.relics?.length ?? 0}</b>
           </span>
         </button>
       )}
@@ -167,7 +167,7 @@ export const JourneyMap: React.FC<{
             })}
             {run.map.map((_, i) => (
               <span key={i} className={`uj-floor ${i + 1 === now ? 'now' : ''}`} style={{ left: `${((i + 0.5) / m.floors) * 100}%` }}>
-                {i + 1}
+                {i + (land?.from ?? 1)}
               </span>
             ))}
           </div>
@@ -262,8 +262,8 @@ export const JourneyDuel: React.FC<{
         </div>
       </div>
       <div className="env foe">
-        {p.foeEnv}
         {p.law}
+        {p.foeEnv}
         {p.extra}
       </div>
       <div className="env me">
@@ -307,10 +307,12 @@ export interface RewardCard {
 
 export const JourneyReward: React.FC<{ title: string; note?: React.ReactNode; tools?: React.ReactNode; cards: RewardCard[] }> = ({ title, note, tools, cards }) => (
   <div className="uj-reward">
-    <h1>{title}</h1>
-    {tools && <div className="uj-tools">{tools}</div>}
+    <div className="uj-top">
+      <h1>{title}</h1>
+      {tools && <div className="uj-tools">{tools}</div>}
+    </div>
     {note}
-    <div className="uj-cards">
+    <div className="uj-cards" data-n={cards.length}>
       {cards.map((c, i) => (
         <article key={i} className={`f-${c.frame}`} data-tier={c.tier} data-journey={`reward-${i}`}>
           <button className="pic" onClick={c.onInspect} aria-label={c.name}>

@@ -41,10 +41,10 @@ export const HomeThemed: React.FC<{
   const rpLeft = nextRank ? Math.max(0, (nextRank.min_rp ?? 0) - getProfileRp(profile)) : 0;
 
   const jStatus = run ? (run.over ? L('Đã kết thúc', 'Finished') : L(`Đang dở, tầng ${run.floor}/${run.floors}`, `In progress, floor ${run.floor}/${run.floors}`)) : L('Chưa có hành trình', 'No run yet');
-  const jTitle = run ? ACTS[lang][run.act] : L('Hành Trình', 'Journey');
+  const jTitle = run ? (run.land ? run.land[lang] : ACTS[lang][run.act]) : L('Hành Trình', 'Journey');
   const jText = run
     ? L(`Còn ${run.lp} LP, ${run.gold} vàng, ${run.deck} lá bài.`, `${run.lp} LP, ${run.gold} gold, ${run.deck} cards left.`)
-    : L('Mở 6 pack, dựng bộ bài rồi vượt 24 tầng.', 'Open 6 packs, build a deck, climb 24 floors.');
+    : L('Chọn một chương, mời một linh hồn, rồi viết tiếp cuốn sách.', 'Pick a chapter, invite a soul and write on in the book.');
   const jGo = run ? (run.over ? L('Xem kết quả', 'See result') : L('Đi tiếp', 'Continue')) : L('Bắt đầu', 'Start');
   const jNext = run?.next.length ? `${L('Phía trước', 'Ahead')}: ${run.next.map((k) => KINDS[lang][k]).join(L(' hoặc ', ' or '))}.` : '';
   const jArt = run?.art ?? 'yugi_master';
