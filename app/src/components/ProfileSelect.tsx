@@ -1,14 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Language, ProfileData, StarterDef } from '../types';
+import { InstalledVersionInfo, Language, ProfileData, StarterDef } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
 import { LoginThemed } from '../ui/LobbyThemed';
+import { BranchCorner } from './BranchPanel';
 
 interface Props {
   profiles: (ProfileData | null)[];
   starters: StarterDef[];
   language: Language;
+  versionInfo: InstalledVersionInfo;
   onChangeLanguage: (lang: Language) => void;
   onSelectProfile: (profile: ProfileData) => void;
   onCreateProfile: (slot: 1 | 2 | 3, name: string, starter: StarterDef) => void;
@@ -19,6 +21,7 @@ export const ProfileSelect: React.FC<Props> = ({
   profiles,
   starters,
   language,
+  versionInfo,
   onChangeLanguage,
   onSelectProfile,
   onCreateProfile,
@@ -54,7 +57,8 @@ export const ProfileSelect: React.FC<Props> = ({
   };
 
   return (
-    <div className={themed ? 'u-shell-lite' : undefined} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: themed ? 0 : '18px 28px', gap: 16 }}>
+    <div className={themed ? 'u-shell-lite' : undefined} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: themed ? 0 : '18px 28px', gap: 16, position: 'relative' }}>
+      <BranchCorner language={language} installed={versionInfo} />
       {themed ? (
         <LoginThemed
           lang={language}

@@ -714,6 +714,7 @@ export const App: React.FC = () => {
             profiles={profiles}
             starters={staticData.campaign.starters}
             language={selectLang}
+            versionInfo={versionInfo}
             onChangeLanguage={setSelectLang}
             onSelectProfile={openProfile}
             onCreateProfile={handleCreateProfile}

@@ -409,11 +409,21 @@ export interface PulledCard {
   fromOpponent?: boolean;
 }
 
+/** A line of builds the game can be updated from; each has a save of its own (channels.json). */
+export interface UpdateChannel {
+  id: string;
+  name: { vi: string; en: string };
+  about: { vi: string; en: string };
+  experimental?: boolean;
+}
+
 export interface InstalledVersionInfo {
   /** 'windows' = the Windows build (desktop/GoatPro.cpp), 'desktop' = a plain browser */
   platform: 'android' | 'windows' | 'desktop';
   repo: string;
   releasesUrl: string;
+  /** update branch of this build; builds from before v1.23 do not say it */
+  channel?: string;
   appVersionCode: number;
   appVersionName: string;
   contentVersion: number;
@@ -422,6 +432,9 @@ export interface InstalledVersionInfo {
 }
 
 export interface RemoteUpdateManifest {
+  channel?: string;
+  /** the branches the game offers, newer than the list inside the build */
+  channels?: UpdateChannel[];
   versionName?: string;
   appVersionCode?: number;
   minAppVersionCode?: number;
@@ -438,6 +451,8 @@ export interface UpdateCheckResult {
   ok: boolean;
   error?: string;
   checkedAt: number;
+  /** the branch that was looked at */
+  channel?: string;
   installed: InstalledVersionInfo;
   remote?: RemoteUpdateManifest;
   updateAvailable: boolean;
@@ -516,7 +531,8 @@ declare global {
       /** Saves those logs to Download/GoatPro_log_*.txt; resolves with the file name, '' on failure. */
       exportDebugLog?: () => Promise<string>;
       getVersionInfo?: () => Promise<InstalledVersionInfo>;
-      checkForUpdate?: () => Promise<UpdateCheckResult>;
+      /** channel: another update branch; none = the one of this build */
+      checkForUpdate?: (channel?: string) => Promise<UpdateCheckResult>;
       startUpdate?: (
         payload: {
           updateType: 'patch' | 'apk';

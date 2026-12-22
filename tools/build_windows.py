@@ -196,6 +196,7 @@ def build_host():
     exe = os.path.join(out_dir, "ClassicGoatPro.exe")
     defines = [f'/DGOAT_VERSION_NAME="{v["versionName"]}"', f'/DGOAT_VERSION_CODE={int(v["appVersionCode"])}',
                f'/DGOAT_CONTENT_VERSION={int(v["contentVersion"])}', f'/DGOAT_REPO="{v["repoOwner"]}/{v["repoName"]}"',
+               f'/DGOAT_CHANNEL="{v.get("channel", "main")}"',
                "/DUNICODE", "/D_UNICODE"]
     run([os.path.join(msvc_dir(), "bin", "Hostx64", "x86", "cl.exe"), "/nologo", "/std:c++17", "/EHsc", "/utf-8", "/MT", "/O2", "/W3", "/Zi",
          *defines,
@@ -213,7 +214,8 @@ def build_host():
 
 def package(debug, engine_exe, windbot_dir, host_exe, data_zip, make_zip):
     v = version_meta()["versionName"]
-    name = f"ClassicGoatPro-Windows-v{v}" + ("-debug" if debug else "")
+    channel = version_meta().get("channel", "main")
+    name = "ClassicGoatPro-Windows-" + ("" if channel == "main" else channel + "-") + f"v{v}" + ("-debug" if debug else "")
     root = os.path.join(ROOT, "release_stage", name)
     shutil.rmtree(root, ignore_errors=True)
     app = os.path.join(root, "app")

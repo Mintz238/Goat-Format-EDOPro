@@ -21,7 +21,10 @@ apply plugin: "com.android.application"
 
 def versionJsonFile = file("../version.json")
 def versionMeta = versionJsonFile.exists() ? new JsonSlurper().parse(versionJsonFile) : [:]
-def cfgVersionCode = (versionMeta.appVersionCode ?: 1) as int
+// Number of the build within its update branch. Android's own versionCode stays the same for every build: it
+// refuses to install a lower one, and a player must be able to switch between branches in both directions.
+def cfgAppCode = (versionMeta.appVersionCode ?: 1) as int
+def cfgChannel = (versionMeta.channel ?: "main") as String
 def cfgVersionName = (versionMeta.versionName ?: "1.0.0") as String
 def cfgContentVersion = (versionMeta.contentVersion ?: 1) as int
 def cfgRepoOwner = (versionMeta.repoOwner ?: "Mintz238") as String
@@ -40,12 +43,14 @@ android {
 	compileSdk = 36
 
 	defaultConfig {
-		versionCode cfgVersionCode
+		versionCode 1000
 		versionName cfgVersionName
 		minSdkVersion 21
 		targetSdkVersion 34
 		applicationId "com.goatpro.classic"
 		manifestPlaceholders = [project: "Classic Goat Pro", appLabel: "Classic Goat Pro"]
+		buildConfigField "int", "APP_CODE", "${cfgAppCode}"
+		buildConfigField "String", "CHANNEL", "\"${cfgChannel}\""
 		buildConfigField "int", "CONTENT_VERSION", "${cfgContentVersion}"
 		buildConfigField "String", "UPDATE_REPO", "\"${cfgRepoOwner}/${cfgRepoName}\""
 		ndk {

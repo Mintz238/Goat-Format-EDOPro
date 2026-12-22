@@ -8,6 +8,7 @@ import {
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { formatBytes } from '../utils/updater';
+import { BranchPanel } from './BranchPanel';
 
 interface Props {
   language: Language;
@@ -332,6 +333,8 @@ export const UpdateView: React.FC<Props> = ({
           </div>
         )}
       </div>
+
+      <BranchPanel language={language} installed={installed} remote={updateCheck?.remote} disabled={isBusy} />
     </div>
   );
 };

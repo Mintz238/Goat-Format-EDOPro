@@ -63,7 +63,7 @@ import java.util.zip.ZipInputStream;
 public class GoatLobbyActivity extends Activity implements SensorEventListener {
     private static final String TAG = "GoatLobby";
     private static final String EXPECTED_DATA_VERSION = "goat_pro_v11";
-    private static final String EXPECTED_WINDBOT_VERSION = "wb_native_v" + BuildConfig.VERSION_CODE;
+    private static final String EXPECTED_WINDBOT_VERSION = "wb_native_v" + GoatUpdater.BUILD_KEY;
     private static final int REQ_DUEL = 1001;
     private static final int REQ_REPLAY = 1002;
     private static final int REQ_UNKNOWN_SOURCES = 1003;
@@ -103,6 +103,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         decksDir = new File(savesDir, "decks");
         replaysDir = new File(savesDir, "replays");
         goatDir.mkdirs();
+        GoatUpdater.switchSaves(goatDir);
         savesDir.mkdirs();
         decksDir.mkdirs();
         replaysDir.mkdirs();
@@ -369,7 +370,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 File apkCodeFile = new File(goatDir, "apk_version_code.txt");
                 String curVer = verFile.exists() ? readFileUtf8(verFile).trim() : "";
                 String curApkCode = apkCodeFile.exists() ? readFileUtf8(apkCodeFile).trim() : "";
-                String expectedApkCode = String.valueOf(BuildConfig.VERSION_CODE);
+                String expectedApkCode = GoatUpdater.BUILD_KEY;
                 if (BuildConfig.DEBUG) {
                     // Debug APK: every reinstall re-extracts goat_data.zip (scripts change often).
                     expectedApkCode += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
@@ -765,7 +766,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             File patchCode = new File(patchDir, "apk_version_code.txt");
             if (patchIndex.exists() && patchCode.exists()) {
                 String code = readFileUtf8(patchCode).trim();
-                if (String.valueOf(BuildConfig.VERSION_CODE).equals(code)) {
+                if (GoatUpdater.BUILD_KEY.equals(code)) {
                     webView.loadUrl(Uri.fromFile(patchIndex).toString());
                     return;
                 }
@@ -1119,8 +1120,14 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
 
         @JavascriptInterface
         public void checkForUpdate() {
+            checkForUpdateIn("");
+        }
+
+        /** Newest build of an update branch ("" = the branch of this build). */
+        @JavascriptInterface
+        public void checkForUpdateIn(String channel) {
             new Thread(() -> {
-                JSONObject res = updater.checkForUpdate(goatDir);
+                JSONObject res = updater.checkForUpdate(goatDir, channel);
                 String quoted = JSONObject.quote(res.toString());
                 runOnUiThread(() -> webView.evaluateJavascript(
                         "window.__onGoatUpdateCheck && window.__onGoatUpdateCheck(JSON.parse(" + quoted + "));", null));

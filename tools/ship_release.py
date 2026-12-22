@@ -42,6 +42,18 @@ def journey_run_version():
     return int(m.group(1)) if m else None
 
 
+def channel_prefix(vmeta):
+    """Tags and file names of an update branch: "" for main, "AI_modify-" for AI_modify."""
+    channel = vmeta.get("channel", "main")
+    return "" if channel == "main" else channel + "-"
+
+
+def channel_manifest_url(repo, channel):
+    """Same rule as GoatUpdater.manifestUrl and GoatPro.cpp FetchRemoteManifest."""
+    where = "latest/download" if channel == "main" else f"download/channel-{channel}"
+    return f"https://github.com/{repo}/releases/{where}/update_manifest.json"
+
+
 def load_json(path, default=None):
     if not os.path.exists(path):
         return default if default is not None else {}
@@ -130,8 +142,8 @@ def detect_release_mode(requested_mode, changed_files):
     return "hybrid"
 
 
-def fetch_previous_manifest(repo):
-    url = f"https://github.com/{repo}/releases/latest/download/update_manifest.json"
+def fetch_previous_manifest(repo, channel="main"):
+    url = channel_manifest_url(repo, channel)
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "ClassicGoatPro-ShipTool/1.0"})
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -249,7 +261,7 @@ def build_signed_apk(vmeta):
 
     verify_apk_signature(built_apk)
 
-    apk_name = f"ClassicGoatPro-v{vmeta['versionName']}.apk"
+    apk_name = f"ClassicGoatPro-{channel_prefix(vmeta)}v{vmeta['versionName']}.apk"
     staged_apk = os.path.join(STAGE_DIR, apk_name)
     shutil.copy2(built_apk, staged_apk)
     shutil.copy2(built_apk, os.path.join(ROOT, "ClassicGoatPro.apk"))
@@ -260,7 +272,7 @@ def build_windows_zip(vmeta):
     """The Windows package from the same sources (tools/build_windows.py). Runs after build_signed_apk:
     goat_data.zip and app/dist are already the ones the APK just shipped."""
     run_cmd([sys.executable, os.path.join(ROOT, "tools", "build_windows.py"), "--skip-lobby", "--skip-data"], cwd=ROOT)
-    name = f"ClassicGoatPro-Windows-v{vmeta['versionName']}.zip"
+    name = f"ClassicGoatPro-Windows-{channel_prefix(vmeta)}v{vmeta['versionName']}.zip"
     path = os.path.join(STAGE_DIR, name)
     if not os.path.isfile(path):
         raise FileNotFoundError(f"Windows build produced no {path}")
@@ -313,7 +325,7 @@ def render_release_markdown(
     patch_info,
     release_url,
 ):
-    tag = f"v{vmeta['versionName']}"
+    tag = f"{channel_prefix(vmeta)}v{vmeta['versionName']}"
     lines = [
         f"## {tag} — {summary}",
         "",
@@ -385,8 +397,42 @@ def update_releases_markdown(section_md, ver_name):
     return per_release_path
 
 
-def verify_live_manifest(repo, expected_ver_name):
-    url = f"https://github.com/{repo}/releases/latest/download/update_manifest.json"
+def publish_release(vmeta, summary, commit_sha):
+    """GitHub Release of what the build left in release_stage/. A branch other than main is a pre-release, so players of
+    the main game are never offered it, and its manifest goes to the branch's fixed tag as well."""
+    repo = f"{vmeta['repoOwner']}/{vmeta['repoName']}"
+    channel = vmeta.get("channel", "main")
+    manifest_path = os.path.join(STAGE_DIR, "update_manifest.json")
+    manifest = load_json(manifest_path)
+    if manifest.get("versionName") != vmeta["versionName"] or manifest.get("channel", "main") != channel:
+        raise RuntimeError("release_stage/update_manifest.json belongs to another build")
+    tag = manifest["releaseUrl"].rsplit("/", 1)[1]
+    assets = []
+    for kind in ("apk", "windows", "patch"):
+        info = manifest.get(kind)
+        if info and f"/download/{tag}/" in info["url"]:
+            path = os.path.join(STAGE_DIR, info["fileName"])
+            if sha256_file(path) != info["sha256"]:
+                raise RuntimeError(f"{info['fileName']} is not the file the manifest describes")
+            assets.append(path)
+    notes_path = os.path.join(STAGE_DIR, f"release_notes_{tag}.md")
+    with open(notes_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"### Tiếng Việt\n{manifest['changelog']['vi']}\n\n### English\n{manifest['changelog']['en']}\n\n---\nCommit: `{commit_sha}`\n")
+    branch = run_cmd(["git", "branch", "--show-current"], capture=True).stdout.strip()
+    title = f"Classic Goat Pro {tag} — {summary}"
+    run_cmd(["gh", "release", "create", tag, *assets, manifest_path, "--repo", repo, "--target", branch, "--title", title,
+             "--notes-file", notes_path, *(["--prerelease"] if channel != "main" else [])])
+    if channel != "main":
+        fixed = f"channel-{channel}"
+        if subprocess.run(["gh", "release", "view", fixed, "--repo", repo], cwd=ROOT, capture_output=True).returncode != 0:
+            run_cmd(["gh", "release", "create", fixed, "--repo", repo, "--target", branch, "--prerelease", "--title", f"Update channel {channel}",
+                     "--notes", f"Used by the game to find the newest {channel} build. Nothing to download here."])
+        run_cmd(["gh", "release", "upload", fixed, manifest_path, "--repo", repo, "--clobber"])
+    verify_live_manifest(repo, vmeta["versionName"], channel)
+
+
+def verify_live_manifest(repo, expected_ver_name, channel="main"):
+    url = channel_manifest_url(repo, channel)
     last_err = None
     for attempt in range(1, 4):
         try:
@@ -424,6 +470,7 @@ def main():
     parser.add_argument("--include-scripts", nargs="*", help="Extra Lua scripts to include in patch script/")
     parser.add_argument("--skip-git", action="store_true", help="Skip git add/commit/push")
     parser.add_argument("--skip-release", action="store_true", help="Skip creating GitHub Release")
+    parser.add_argument("--publish-only", action="store_true", help="No build: publish what is in release_stage/ (after the commit was pushed)")
     parser.add_argument("--no-windows", action="store_true", help="Do not build/upload the Windows zip with an APK release")
     parser.add_argument("--dry-run", action="store_true", help="Preview version, mode, audit, and Markdown without modifying tracked files or pushing")
     args = parser.parse_args()
@@ -432,6 +479,9 @@ def main():
     if not vmeta:
         raise FileNotFoundError(f"Missing {VERSION_JSON}")
     repo = f"{vmeta['repoOwner']}/{vmeta['repoName']}"
+    if args.publish_only:
+        publish_release(vmeta, args.summary, run_cmd(["git", "rev-parse", "--short", "HEAD"], capture=True).stdout.strip())
+        return
 
     changed_files = get_changed_files()
     mode = detect_release_mode(args.mode, changed_files)
@@ -444,7 +494,7 @@ def main():
     next_vmeta["appVersionCode"] = next_app_code
     next_vmeta["contentVersion"] = next_content_ver
 
-    tag = f"v{next_version}"
+    tag = f"{channel_prefix(vmeta)}v{next_version}"
     release_url = f"https://github.com/{repo}/releases/tag/{tag}"
     timestamp_str = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
 
@@ -486,7 +536,6 @@ def main():
 
     apk_info = None
     patch_info = None
-    assets_to_upload = []
 
     if mode in ("hybrid", "patch-only"):
         patch_path, patch_name = build_patch_zip(next_vmeta, changed_files, args.include_pics, args.include_scripts)
@@ -496,7 +545,6 @@ def main():
             "size": os.path.getsize(patch_path),
             "sha256": sha256_file(patch_path),
         }
-        assets_to_upload.append(patch_path)
 
     if mode in ("apk", "hybrid"):
         apk_path, apk_name = build_signed_apk(next_vmeta)
@@ -506,9 +554,8 @@ def main():
             "size": os.path.getsize(apk_path),
             "sha256": sha256_file(apk_path),
         }
-        assets_to_upload.append(apk_path)
     elif mode == "patch-only":
-        prev = fetch_previous_manifest(repo)
+        prev = fetch_previous_manifest(repo, vmeta.get("channel", "main"))
         if prev.get("apk"):
             apk_info = prev["apk"]
 
@@ -523,9 +570,8 @@ def main():
             "size": os.path.getsize(win_path),
             "sha256": sha256_file(win_path),
         }
-        assets_to_upload.append(win_path)
     else:
-        prev = fetch_previous_manifest(repo) if mode == "patch-only" else {}
+        prev = fetch_previous_manifest(repo, vmeta.get("channel", "main")) if mode == "patch-only" else {}
         if prev.get("windows"):
             windows_info = prev["windows"]
 
@@ -560,7 +606,7 @@ def main():
             run_cmd(["git", "commit", "--amend", "--no-edit"])
             commit_sha = run_cmd(["git", "rev-parse", "--short", "HEAD"], capture=True).stdout.strip()
 
-        run_cmd(["git", "push", "origin", "main"])
+        run_cmd(["git", "push", "origin", "HEAD"])
     else:
         final_md = render_release_markdown(
             next_vmeta, mode, timestamp_str, commit_sha, args.summary, notes_vi, notes_en, changed_files, apk_info, patch_info, release_url
@@ -569,6 +615,8 @@ def main():
             f.write(final_md)
 
     manifest = {
+        "channel": vmeta.get("channel", "main"),
+        "channels": load_json(os.path.join(ROOT, "channels.json")).get("channels", []),
         "versionName": next_version,
         "appVersionCode": next_app_code,
         "minAppVersionCode": next_vmeta.get("minAppVersionCode", 1),
@@ -588,21 +636,10 @@ def main():
         manifest["windows"] = windows_info
 
     os.makedirs(STAGE_DIR, exist_ok=True)
-    manifest_path = os.path.join(STAGE_DIR, "update_manifest.json")
-    save_json(manifest_path, manifest)
-    assets_to_upload.append(manifest_path)
+    save_json(os.path.join(STAGE_DIR, "update_manifest.json"), manifest)
 
     if not args.skip_release:
-        release_notes_path = os.path.join(STAGE_DIR, f"release_notes_{tag}.md")
-        with open(release_notes_path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(f"### Tiếng Việt\n{notes_vi}\n\n### English\n{notes_en}\n\n---\nCommit: `{commit_sha}`\n")
-        run_cmd([
-            "gh", "release", "create", tag, *assets_to_upload,
-            "--repo", repo,
-            "--title", f"Classic Goat Pro {tag} — {args.summary}",
-            "--notes-file", release_notes_path,
-        ])
-        verify_live_manifest(repo, next_version)
+        publish_release(next_vmeta, args.summary, commit_sha)
 
     print("=== SHIP COMPLETE ===")
     print(f"Version       : {tag}")

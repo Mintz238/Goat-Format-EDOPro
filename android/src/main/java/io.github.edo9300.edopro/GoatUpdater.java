@@ -25,8 +25,11 @@ import java.util.zip.ZipInputStream;
 
 public class GoatUpdater {
     private static final String TAG = "GoatUpdater";
-    private static final String MANIFEST_PRIMARY_URL =
-            "https://github.com/" + BuildConfig.UPDATE_REPO + "/releases/latest/download/update_manifest.json";
+    /** Update branch of this build ("main", "AI_modify"...), from version.json. */
+    public static final String CHANNEL = BuildConfig.CHANNEL;
+    /** Branch and build number: what was extracted for another build has to be extracted again. */
+    public static final String BUILD_KEY = CHANNEL + "-" + BuildConfig.APP_CODE;
+    private static final String MAIN_CHANNEL = "main";
     private static final String API_FALLBACK_URL =
             "https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest";
     private static final String RELEASES_PAGE_URL =
@@ -43,6 +46,65 @@ public class GoatUpdater {
 
     public GoatUpdater(Context ctx) {
         this.ctx = ctx.getApplicationContext();
+    }
+
+    /**
+     * Every update branch has a save of its own. The game always uses saves/; when this build belongs to another
+     * branch than the present saves, they are put aside as saves_(branch) and this branch's own come back (or a new,
+     * empty folder). Only renames; save_channel.txt says "from>to" meanwhile, so a crash in between is picked up here.
+     */
+    public static void switchSaves(File goatDir) {
+        File marker = new File(goatDir, "save_channel.txt");
+        try {
+            String owner = marker.exists() ? readUtf8(marker).trim() : "";
+            if (owner.equals(CHANNEL)) return;
+            int cut = owner.indexOf('>');
+            if (cut >= 0) { // a switch that did not finish
+                String to = safeChannel(owner.substring(cut + 1));
+                moveSaves(goatDir, safeChannel(owner.substring(0, cut)), to);
+                owner = to;
+            }
+            owner = safeChannel(owner); // no marker: saves from before there were branches
+            if (!owner.equals(CHANNEL)) {
+                File aside = new File(goatDir, "saves_" + owner);
+                if (aside.exists() && !aside.renameTo(new File(goatDir, "saves_" + owner + "_old" + System.currentTimeMillis()))) {
+                    throw new IOException("saves_" + owner + " is in the way");
+                }
+                writeUtf8(marker, owner + ">" + CHANNEL + "\n");
+                moveSaves(goatDir, owner, CHANNEL);
+            }
+            writeUtf8(marker, CHANNEL + "\n");
+            Log.i(TAG, "saves: " + owner + " -> " + CHANNEL);
+        } catch (IOException e) {
+            // playing on would write into another branch's save
+            throw new IllegalStateException("Cannot switch the save folder: " + e.getMessage(), e);
+        }
+    }
+
+    private static void moveSaves(File goatDir, String from, String to) throws IOException {
+        File saves = new File(goatDir, "saves");
+        File aside = new File(goatDir, "saves_" + from);
+        File own = new File(goatDir, "saves_" + to);
+        if (saves.exists() && !aside.exists() && !saves.renameTo(aside)) {
+            throw new IOException("cannot put the saves of " + from + " aside");
+        }
+        if (!saves.exists() && own.exists() && !own.renameTo(saves)) {
+            throw new IOException("cannot bring back the saves of " + to);
+        }
+    }
+
+    /** Letters, digits, - and _ only: the name becomes part of a path and of a web address. */
+    private static String safeChannel(String channel) {
+        String clean = channel == null ? "" : channel.replaceAll("[^A-Za-z0-9_-]", "");
+        return clean.isEmpty() ? MAIN_CHANNEL : clean;
+    }
+
+    /** The main branch is the newest full release; the others publish pre-releases and keep one fixed tag for the manifest. */
+    private static String manifestUrl(String channel) {
+        String releases = "https://github.com/" + BuildConfig.UPDATE_REPO + "/releases/";
+        return MAIN_CHANNEL.equals(channel)
+                ? releases + "latest/download/update_manifest.json"
+                : releases + "download/channel-" + channel + "/update_manifest.json";
     }
 
     public boolean canInstallPackages() {
@@ -72,7 +134,8 @@ public class GoatUpdater {
             out.put("platform", "android");
             out.put("repo", BuildConfig.UPDATE_REPO);
             out.put("releasesUrl", RELEASES_PAGE_URL);
-            out.put("appVersionCode", BuildConfig.VERSION_CODE);
+            out.put("channel", CHANNEL);
+            out.put("appVersionCode", BuildConfig.APP_CODE);
             out.put("appVersionName", BuildConfig.VERSION_NAME);
             out.put("contentVersion", localContentVer);
             out.put("displayVersion", displayVer);
@@ -83,14 +146,18 @@ public class GoatUpdater {
         return out;
     }
 
-    public JSONObject checkForUpdate(File goatDir) {
+    /** @param wanted branch to look at; empty = the one of this build. Any build of another branch counts as an update. */
+    public JSONObject checkForUpdate(File goatDir, String wanted) {
+        String channel = wanted == null || wanted.isEmpty() ? CHANNEL : safeChannel(wanted);
+        boolean otherBranch = !channel.equals(CHANNEL);
         JSONObject res = new JSONObject();
         JSONObject installed = getInstalledInfo(goatDir);
         try {
             res.put("installed", installed);
             res.put("checkedAt", System.currentTimeMillis());
+            res.put("channel", channel);
 
-            JSONObject manifest = fetchRemoteManifest();
+            JSONObject manifest = fetchRemoteManifest(channel);
             if (manifest == null) {
                 res.put("ok", false);
                 res.put("error", "Could not fetch update manifest from GitHub Releases.");
@@ -99,7 +166,7 @@ public class GoatUpdater {
                 return res;
             }
 
-            int localAppCode = installed.optInt("appVersionCode", BuildConfig.VERSION_CODE);
+            int localAppCode = installed.optInt("appVersionCode", BuildConfig.APP_CODE);
             int localContentVer = installed.optInt("contentVersion", BuildConfig.CONTENT_VERSION);
 
             int remoteAppCode = manifest.optInt("appVersionCode", 0);
@@ -139,7 +206,7 @@ public class GoatUpdater {
             long fileSize = 0L;
             String sha256 = "";
 
-            boolean requiresApk = (remoteAppCode > localAppCode) || (remoteMinAppCode > localAppCode);
+            boolean requiresApk = otherBranch || (remoteAppCode > localAppCode) || (remoteMinAppCode > localAppCode);
             if (requiresApk && !apkUrl.isEmpty()) {
                 updateAvailable = true;
                 updateType = "apk";
@@ -371,7 +438,7 @@ public class GoatUpdater {
         }
 
         if (hasLobbyPatch) {
-            writeUtf8(new File(stagingLobby, "apk_version_code.txt"), BuildConfig.VERSION_CODE + "\n");
+            writeUtf8(new File(stagingLobby, "apk_version_code.txt"), BUILD_KEY + "\n");
             File activeLobbyPatch = new File(goatDir, "lobby_patch");
             deleteRecursive(activeLobbyPatch);
             if (!stagingLobby.renameTo(activeLobbyPatch)) {
@@ -389,15 +456,16 @@ public class GoatUpdater {
         }
     }
 
-    private JSONObject fetchRemoteManifest() {
+    private JSONObject fetchRemoteManifest(String channel) {
         try {
-            String raw = fetchTextUrl(MANIFEST_PRIMARY_URL, 20000, false);
+            String raw = fetchTextUrl(manifestUrl(channel), 20000, false);
             if (raw != null && !raw.trim().isEmpty()) {
                 return new JSONObject(raw);
             }
         } catch (Exception e) {
-            Log.w(TAG, "Primary manifest fetch failed, trying GitHub API fallback: " + e.getMessage());
+            Log.w(TAG, "Primary manifest fetch failed: " + e.getMessage());
         }
+        if (!MAIN_CHANNEL.equals(channel)) return null; // the API's "latest" is always the main branch
 
         try {
             String apiRaw = fetchTextUrl(API_FALLBACK_URL, 20000, true);

@@ -83,7 +83,7 @@ export function installDesktopBridgeIfNeeded() {
       return call<boolean>('playReplay', JSON.stringify(payload)).catch(() => false);
     },
     getVersionInfo: () => call<InstalledVersionInfo>('getVersionInfo'),
-    checkForUpdate: () => call<UpdateCheckResult>('checkForUpdate'),
+    checkForUpdate: (channel) => call<UpdateCheckResult>('checkForUpdate', channel ?? ''),
     startUpdate: (payload, onProgress) =>
       new Promise<UpdateProgressEvent>((resolve) => {
         listeners.set('updateProgress', (ev: UpdateProgressEvent) => {

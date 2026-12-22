@@ -52,6 +52,11 @@
 #ifndef GOAT_CONTENT_VERSION
 #define GOAT_CONTENT_VERSION 1
 #endif
+#ifndef GOAT_CHANNEL
+#define GOAT_CHANNEL "main"
+#endif
+/** Branch and build number: what was made for another build has to be made again (GoatUpdater.BUILD_KEY). */
+static const std::string kBuildKey = std::string(GOAT_CHANNEL) + "-" + std::to_string(GOAT_VERSION_CODE);
 #ifndef GOAT_REPO
 #define GOAT_REPO "Mintz238/Goat-Format-EDOPro"
 #endif
@@ -253,6 +258,50 @@ static void Emit(const std::string& ev, const std::string& dataJson) {
 	PostJson("{\"ev\":" + json(ev).dump() + ",\"d\":" + dataJson + "}");
 }
 
+// ---------------------------------------------------------------- update branches (GoatUpdater.switchSaves)
+
+/** Letters, digits, - and _ only: the name becomes part of a path and of a web address. */
+static std::string SafeChannel(const std::string& channel) {
+	std::string clean;
+	for(char c : channel)
+		if(std::isalnum((unsigned char)c) || c == '-' || c == '_')
+			clean.push_back(c);
+	return clean.empty() ? "main" : clean;
+}
+
+static void MoveSaves(const std::string& from, const std::string& to) {
+	const fs::path saves = g_goatDir / L"saves", aside = g_goatDir / P("saves_" + from), own = g_goatDir / P("saves_" + to);
+	if(fs::exists(saves) && !fs::exists(aside))
+		fs::rename(saves, aside);
+	if(!fs::exists(saves) && fs::exists(own))
+		fs::rename(own, saves);
+}
+
+/** Every update branch has a save of its own. The game always uses saves/; when this build belongs to another branch
+ *  than the present saves, they are put aside as saves_(branch) and this branch's own come back (or a new, empty
+ *  folder). Only renames; save_channel.txt says "from>to" meanwhile, so a crash in between is picked up here. */
+static void SwitchSaves() {
+	const fs::path marker = g_goatDir / L"save_channel.txt";
+	std::string owner = Trim(ReadFileUtf8(marker));
+	if(owner == GOAT_CHANNEL)
+		return;
+	if(auto cut = owner.find('>'); cut != std::string::npos) { // a switch that did not finish
+		const auto to = SafeChannel(owner.substr(cut + 1));
+		MoveSaves(SafeChannel(owner.substr(0, cut)), to);
+		owner = to;
+	}
+	owner = SafeChannel(owner); // no marker: saves from before there were branches
+	if(owner != GOAT_CHANNEL) {
+		const fs::path aside = g_goatDir / P("saves_" + owner);
+		if(fs::exists(aside))
+			fs::rename(aside, g_goatDir / P("saves_" + owner + "_old" + std::to_string(NowMs())));
+		if(!WriteFileUtf8(marker, owner + ">" + GOAT_CHANNEL + "\n"))
+			throw std::runtime_error("cannot write save_channel.txt");
+		MoveSaves(owner, GOAT_CHANNEL);
+	}
+	WriteFileUtf8(marker, std::string(GOAT_CHANNEL) + "\n");
+}
+
 // ---------------------------------------------------------------- version / install info (GoatUpdater.getInstalledInfo)
 
 static json InstalledInfo() {
@@ -276,6 +325,7 @@ static json InstalledInfo() {
 		{ "platform", "windows" },
 		{ "repo", GOAT_REPO },
 		{ "releasesUrl", kReleasesPage },
+		{ "channel", GOAT_CHANNEL },
 		{ "appVersionCode", GOAT_VERSION_CODE },
 		{ "appVersionName", GOAT_VERSION_NAME },
 		{ "contentVersion", localContentVer },
@@ -726,10 +776,13 @@ struct Sha256 {
 
 // ---------------------------------------------------------------- updates (GoatUpdater.checkForUpdate / startUpdate)
 
-static json FetchRemoteManifest() {
-	const std::string primary = std::string("https://github.com/") + GOAT_REPO + "/releases/latest/download/update_manifest.json";
+/** The main branch is the newest full release; the others publish pre-releases and keep one fixed tag for the manifest. */
+static json FetchRemoteManifest(const std::string& channel) {
+	const std::string releases = std::string("https://github.com/") + GOAT_REPO + "/releases/";
+	if(channel != "main")
+		return json::parse(FetchText(releases + "download/channel-" + channel + "/update_manifest.json", false));
 	try {
-		return json::parse(FetchText(primary, false));
+		return json::parse(FetchText(releases + "latest/download/update_manifest.json", false));
 	} catch(...) {
 	}
 	auto rel = json::parse(FetchText(std::string("https://api.github.com/repos/") + GOAT_REPO + "/releases/latest", true));
@@ -760,11 +813,14 @@ static json FetchRemoteManifest() {
 	return synth;
 }
 
-static json CheckForUpdate() {
+/** `wanted`: update branch to look at, empty = the one of this build. Any build of another branch counts as an update. */
+static json CheckForUpdate(const std::string& wanted) {
+	const std::string channel = wanted.empty() ? GOAT_CHANNEL : SafeChannel(wanted);
+	const bool otherBranch = channel != GOAT_CHANNEL;
 	json installed = InstalledInfo();
-	json res{ { "installed", installed }, { "checkedAt", NowMs() } };
+	json res{ { "installed", installed }, { "checkedAt", NowMs() }, { "channel", channel } };
 	try {
-		json m = FetchRemoteManifest();
+		json m = FetchRemoteManifest(channel);
 		int localAppCode = installed.value("appVersionCode", GOAT_VERSION_CODE);
 		int localContentVer = installed.value("contentVersion", GOAT_CONTENT_VERSION);
 		int remoteAppCode = m.value("appVersionCode", 0);
@@ -784,7 +840,7 @@ static json CheckForUpdate() {
 		std::string appUrl = app.value("url", ""), patchUrl = patch.value("url", "");
 		std::string type = "none";
 		json chosen = json::object();
-		bool requiresApp = remoteAppCode > localAppCode || remoteMinAppCode > localAppCode;
+		bool requiresApp = otherBranch || remoteAppCode > localAppCode || remoteMinAppCode > localAppCode;
 		if(requiresApp && !appUrl.empty()) {
 			type = "apk";
 			chosen = app;
@@ -863,7 +919,7 @@ static void ApplyPatchZip(const fs::path& zip, int targetContentVersion, const s
 	}
 	DeleteRecursive(tmp);
 	if(hasLobby) {
-		WriteFileUtf8(staging / L"apk_version_code.txt", std::to_string(GOAT_VERSION_CODE) + "\n");
+		WriteFileUtf8(staging / L"apk_version_code.txt", kBuildKey + "\n");
 		fs::path active = g_goatDir / L"lobby_patch";
 		DeleteRecursive(active);
 		std::error_code ec;
@@ -1231,7 +1287,7 @@ static void HandleCall(int64_t id, const std::string& m, const json& a) {
 	} else if(m == "getVersionInfo") {
 		Reply(id, InstalledInfo().dump());
 	} else if(m == "checkForUpdate") {
-		std::thread([id] { Reply(id, CheckForUpdate().dump(-1, ' ', false, json::error_handler_t::replace)); }).detach();
+		std::thread([id, channel = str(0)] { Reply(id, CheckForUpdate(channel).dump(-1, ' ', false, json::error_handler_t::replace)); }).detach();
 	} else if(m == "startUpdate") {
 		StartUpdate(json::parse(str(0)));
 		Reply(id, "true");
@@ -1340,7 +1396,7 @@ static void LoadLobby() {
 	std::error_code ec;
 	if(fs::exists(patch / L"index.html", ec)) {
 		auto code = Trim(ReadFileUtf8(patch / L"apk_version_code.txt"));
-		if(code == std::to_string(GOAT_VERSION_CODE))
+		if(code == kBuildKey)
 			folder = patch;
 	}
 	ComPtr<ICoreWebView2_3> wv3;
@@ -1358,7 +1414,7 @@ static void PrepareAssetsThenLoad() {
 		try {
 			std::string expected = Trim(ReadFileUtf8(g_resDir / L"build_id.txt"));
 			if(expected.empty())
-				expected = std::to_string(GOAT_VERSION_CODE);
+				expected = kBuildKey;
 			auto cur = Trim(ReadFileUtf8(g_goatDir / L"apk_version_code.txt"));
 			std::error_code ec;
 			if(cur != expected || !fs::exists(g_goatDir / L"version.txt", ec)) {
@@ -1666,6 +1722,16 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
 	g_savesDir = g_goatDir / L"saves";
 	g_replaysDir = g_savesDir / L"replays";
 	std::error_code ec;
+	fs::create_directories(g_goatDir, ec);
+	try {
+		SwitchSaves();
+	} catch(const std::exception& e) {
+		// playing on would write into another branch's save
+		MessageBoxW(nullptr, W(std::string("Không đổi được thư mục save sang nhánh này. Hãy đóng mọi cửa sổ khác của game rồi mở lại.\n"
+										   "Cannot switch the save folder to this branch. Close every other window of the game and start it again.\n\n") + e.what()).c_str(),
+					L"Classic Goat Pro", MB_OK | MB_ICONERROR);
+		return 1;
+	}
 	fs::create_directories(g_replaysDir, ec);
 	fs::create_directories(g_savesDir / L"decks", ec);
 

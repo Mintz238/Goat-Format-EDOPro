@@ -38,6 +38,7 @@ interface NativeBridge {
   playReplay(payloadJson: string): void;
   getVersionInfo?(): string;
   checkForUpdate?(): void;
+  checkForUpdateIn?(channel: string): void;
   startUpdate?(payloadJson: string): void;
   cancelUpdate?(): void;
   reloadLobby?(): void;
@@ -168,7 +169,7 @@ export function installAndroidBridgeIfNeeded() {
       }
       throw new Error('getVersionInfo not supported on this native shell');
     },
-    checkForUpdate: (): Promise<UpdateCheckResult> => {
+    checkForUpdate: (channel?: string): Promise<UpdateCheckResult> => {
       return new Promise((resolve) => {
         if (typeof bridge.checkForUpdate !== 'function') {
           resolve({
@@ -201,7 +202,8 @@ export function installAndroidBridgeIfNeeded() {
           window.__onGoatUpdateCheck = undefined;
           resolve(res);
         };
-        bridge.checkForUpdate();
+        if (typeof bridge.checkForUpdateIn === 'function') bridge.checkForUpdateIn(channel ?? '');
+        else bridge.checkForUpdate();
       });
     },
     startUpdate: (payload, onProgress): Promise<UpdateProgressEvent> => {

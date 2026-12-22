@@ -1,15 +1,33 @@
 import versionMeta from '../../../version.json';
-import { InstalledVersionInfo, RemoteUpdateManifest, UpdateCheckResult } from '../types';
+import channelMeta from '../../../channels.json';
+import { InstalledVersionInfo, RemoteUpdateManifest, UpdateChannel, UpdateCheckResult } from '../types';
 
 const REPO = `${versionMeta.repoOwner}/${versionMeta.repoName}`;
 const RELEASES_URL = `https://github.com/${REPO}/releases`;
-const MANIFEST_URL = `https://github.com/${REPO}/releases/latest/download/update_manifest.json`;
+
+export const MAIN_CHANNEL = 'main';
+
+/** Same rule as GoatUpdater.manifestUrl: the main branch is the newest full release, the others keep a fixed tag. */
+export function manifestUrl(channel: string): string {
+  return channel === MAIN_CHANNEL
+    ? `${RELEASES_URL}/latest/download/update_manifest.json`
+    : `${RELEASES_URL}/download/channel-${channel}/update_manifest.json`;
+}
+
+/** The branches to choose from: the newest list a check has brought, else the one inside this build. */
+export function updateChannels(remote: RemoteUpdateManifest | undefined, current: string): UpdateChannel[] {
+  const list = remote?.channels?.length ? remote.channels : (channelMeta.channels as UpdateChannel[]);
+  return list.some((c) => c.id === current)
+    ? list
+    : [...list, { id: current, name: { vi: current, en: current }, about: { vi: '', en: '' } }];
+}
 
 export function getFallbackInstalledInfo(): InstalledVersionInfo {
   return {
     platform: window.AndroidGoatBridge ? 'android' : 'desktop',
     repo: REPO,
     releasesUrl: RELEASES_URL,
+    channel: versionMeta.channel,
     appVersionCode: versionMeta.appVersionCode,
     appVersionName: versionMeta.versionName,
     contentVersion: versionMeta.contentVersion,
@@ -29,19 +47,22 @@ export async function getInstalledVersionInfo(): Promise<InstalledVersionInfo> {
   return getFallbackInstalledInfo();
 }
 
-export async function checkUpdatesUnified(): Promise<UpdateCheckResult> {
+/** @param channel another update branch: any build of it counts as an update. None = the branch of this build. */
+export async function checkUpdatesUnified(channel?: string): Promise<UpdateCheckResult> {
   if (window.goatAPI?.checkForUpdate) {
-    return window.goatAPI.checkForUpdate();
+    return window.goatAPI.checkForUpdate(channel);
   }
   const installed = getFallbackInstalledInfo();
+  const own = installed.channel ?? MAIN_CHANNEL;
+  const wanted = channel || own;
   try {
-    const resp = await fetch(`${MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    const resp = await fetch(`${manifestUrl(wanted)}?t=${Date.now()}`, { cache: 'no-store' });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const remote = (await resp.json()) as RemoteUpdateManifest;
     const remoteApp = remote.appVersionCode || 0;
     const remoteMin = remote.minAppVersionCode || 0;
     const remoteContent = remote.contentVersion || 0;
-    const requiresApk = remoteApp > installed.appVersionCode || remoteMin > installed.appVersionCode;
+    const requiresApk = wanted !== own || remoteApp > installed.appVersionCode || remoteMin > installed.appVersionCode;
 
     let updateAvailable = false;
     let updateType: 'none' | 'patch' | 'apk' = 'none';
@@ -76,6 +97,7 @@ export async function checkUpdatesUnified(): Promise<UpdateCheckResult> {
     return {
       ok: true,
       checkedAt: Date.now(),
+      channel: wanted,
       installed,
       remote,
       updateAvailable,
