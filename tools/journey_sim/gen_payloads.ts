@@ -5,7 +5,7 @@ import * as R from '../../app/src/journey/run.ts';
 import { makeRng } from '../../app/src/journey/rng.ts';
 import { modOffers } from '../../app/src/journey/cards.ts';
 import { planEnemy } from '../../app/src/journey/enemies.ts';
-import { poolIds, harmIds } from '../../app/src/journey/env.ts';
+import { poolIds, harmIds, enemyOnlyIds, envDef } from '../../app/src/journey/env.ts';
 
 const d = loadData();
 const count = Number(process.argv[2] ?? 20);
@@ -29,7 +29,8 @@ for (let n = 0; n < count; n++) {
   const kind = (['fight', 'elite', 'boss'] as const)[n % 3];
   const floor = 1 + (n * 7) % 24;
   const enemy = planEnemy(d, kind, floor, [], rng);
-  enemy.env = [...enemy.env, ...rng.shuffle(poolIds(d)).slice(0, 4).map((id) => ({ id, tier: rng.int(0, 3) }))];
+  const only = rng.shuffle(enemyOnlyIds(d)).slice(0, 3).map((id) => ({ id, tier: rng.int(0, envDef(d, id).values.length - 1) }));
+  enemy.env = [...enemy.env, ...only, ...rng.shuffle(poolIds(d)).slice(0, 4).map((id) => ({ id, tier: rng.int(0, 3) }))];
   run.screen = { type: 'duel', nodeId: '1-0', enemy };
   const p = R.buildDuelPayload(run, d, { slot: 0, language: 'en', playerName: 'P' });
   out.push({
@@ -37,8 +38,8 @@ for (let n = 0; n < count; n++) {
     variants: p.variants.map((v) => ({ code: v.code, base: v.base, mods: v.mods })),
     deck0: [...p.mainIds, ...p.extraIds],
     deck1: [...p.botDeckIds.main, ...p.botDeckIds.extra],
-    rules0: [...p.playerRules, ...p.systemRules].map((r) => [r.env, r.value, r.data ?? null]),
-    rules1: p.botRules.map((r) => [r.env, r.value]),
+    rules0: [...p.playerRules, ...p.systemRules].map((r) => [r.env, r.value, r.data ?? null, r.n ?? 0]),
+    rules1: p.botRules.map((r) => [r.env, r.value, r.data ?? null, r.n ?? 0]),
     enemy: enemy.enemyId,
   });
 }

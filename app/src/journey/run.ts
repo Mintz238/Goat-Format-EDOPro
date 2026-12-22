@@ -38,6 +38,7 @@ import {
   cloneCard,
   groupDeck,
   hasDebuff,
+  isPlain,
   isDebuff,
   isExtraDeck,
   modOffers,
@@ -86,6 +87,7 @@ const INTEREST = 'B54'; // a won duel: + % of the gold held
 const BOUNTY = 'B55'; // a won duel: gold = % of the damage dealt
 const RANSOM = 'B56'; // the first lost duel: all gold for 1 LP, once per run
 const GOLD_ARMOR = 'B57'; // duel start: LP per 100 gold held
+const EVERGREEN = 'B143'; // a won duel: more max LP, for good
 
 const owns = (run: JourneyRun, id: string) => run.env.some((e) => e.id === id);
 /** Combined value of an owned buff (0 when not owned). */
@@ -913,10 +915,69 @@ export interface DuelPayloadOptions {
 export interface JourneyVariant {
   code: number;
   base: number;
-  mods: [string, number][];
+  /** id, value, and what a growing modifier has collected */
+  mods: ([string, number] | [string, number, number])[];
   lines: string[];
   /** changes to the original ATK/DEF/Level that Java writes into run.cdb (all stat mods together) */
   stats: { atk: number; def: number; level: number };
+}
+
+const duelMod = (data: JourneyData, m: ModInst, gold: number): [string, number] | [string, number, number] =>
+  data.mods.get(m.id)?.grow ? [m.id, duelModValue(data, m, gold), m.n ?? 0] : [m.id, duelModValue(data, m, gold)];
+
+/** Codes the duel gives to the cards of the player's deck (the first variants of the payload, in deck order). */
+export function deckCodes(deck: readonly RunCard[]): number[] {
+  const codes = new Map<string, number>();
+  return deck.map((c) => {
+    if (isPlain(c)) return c.base;
+    const key = variantKey(c);
+    let code = codes.get(key);
+    if (code === undefined) codes.set(key, (code = VARIANT_BASE + codes.size + 1));
+    return code;
+  });
+}
+
+/**
+ * Growth the duel's scripts reported: [code, card, slot, atk, def]. `card` tells the copies of one code apart; slot 0
+ * is the card itself (strength other cards gave it), slot i its i-th modifier, slot -1 the sigil with that rule code.
+ * Kept for the whole run and never limited.
+ */
+function applyGrowth(run: JourneyRun, data: JourneyData, grow: readonly (readonly number[])[]) {
+  const codes = deckCodes(run.deck);
+  const copies = new Map<string, number>(); // code|card -> index in the deck
+  const used = new Set<number>();
+  for (const [code, card, slot, atk, def] of grow) {
+    if (![code, card, slot, atk, def].every(Number.isSafeInteger)) continue;
+    if (slot === -1) {
+      const e = run.env[code - RULE_BASE - 1];
+      if (e && envDef(data, e.id).grow) e.n = (e.n ?? 0) + atk;
+      continue;
+    }
+    const key = `${code}|${card}`;
+    let i = copies.get(key);
+    if (i === undefined) {
+      i = codes.findIndex((c, j) => c === code && !used.has(j));
+      if (i < 0) continue; // a card created in the duel (a clone): nothing to keep it on
+      copies.set(key, i);
+      used.add(i);
+    }
+    const c = run.deck[i];
+    if (slot === 0) c.grow = { atk: (c.grow?.atk ?? 0) + atk, def: (c.grow?.def ?? 0) + def };
+    else if (c.mods[slot - 1] && data.mods.get(c.mods[slot - 1].id)?.grow) c.mods[slot - 1].n = (c.mods[slot - 1].n ?? 0) + atk;
+  }
+}
+
+/** What grows with every won duel. */
+function growOnWin(run: JourneyRun, data: JourneyData) {
+  for (const c of run.deck) {
+    for (const m of c.mods) if (data.mods.get(m.id)?.on_win) m.n = (m.n ?? 0) + modValue(data, m);
+  }
+  for (const e of run.env) {
+    const d = envDef(data, e.id);
+    if (!d.on_win) continue;
+    e.n = (e.n ?? 0) + d.values[e.tier];
+    if (e.id === EVERGREEN) raiseMaxLp(run, d.values[e.tier]);
+  }
 }
 
 /** The launchDuel payload of docs/journey/DESIGN.md §6. Variant codes are assigned here, per duel. */
@@ -926,7 +987,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
   const variants: JourneyVariant[] = [];
   const codes = new Map<string, number>();
   const codeOf = (c: RunCard): number => {
-    if (c.mods.length === 0) return c.base;
+    if (isPlain(c)) return c.base;
     const key = variantKey(c);
     let code = codes.get(key);
     if (code === undefined) {
@@ -937,7 +998,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
       variants.push({
         code,
         base: c.base,
-        mods: c.mods.map((m) => [m.id, duelModValue(data, m, run.gold)] as [string, number]),
+        mods: c.mods.map((m) => duelMod(data, m, run.gold)),
         lines: c.mods.map((m) => duelModLine(data, c.base, m, opts.language, run.gold)),
         stats: { atk: view.atk - orig.atk, def: view.def - orig.def, level: view.level - orig.level },
       });
@@ -994,6 +1055,14 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
       name: opts.language === 'en' ? 'Fusion pool' : 'Kho Fusion',
       text: opts.language === 'en' ? 'Every Fusion Monster waits in your Extra Deck, without limit.' : 'Mọi quái Dung hợp luôn có trong Extra Deck của bạn, không giới hạn.',
       data: poolCodes,
+    },
+    {
+      // tells the scripts who the human player is and their max LP (heals are shares of it)
+      code: RULE_BASE + playerRules.length + botRules.length + 2,
+      env: 'MAXLP',
+      value: run.maxLp,
+      name: 'LP',
+      text: '',
     },
   ];
   const def = enemyDef(data, enemy.enemyId);
@@ -1161,6 +1230,8 @@ export interface DuelOutcome {
   max_single_hit?: number;
   /** gold the Robber mods took during the duel */
   gold_earned?: number;
+  /** permanent growth of the player's cards, modifiers and sigils (applyGrowth) */
+  grow?: number[][];
 }
 
 export function applyDuelResult(src: JourneyRun, data: JourneyData, result: DuelOutcome, now = new Date().toISOString()): JourneyRun {
@@ -1172,6 +1243,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
   run.stats.damageTaken += result.damage_taken ?? 0;
   run.stats.duels = (run.stats.duels ?? 0) + 1;
   run.stats.maxHit = Math.max(run.stats.maxHit ?? 0, result.max_single_hit ?? 0);
+  applyGrowth(run, data, result.grow ?? []);
   if (result.winner !== 'player') {
     // Ransom: a real loss (not a surrender) with enough gold costs all the gold instead of the run, once
     const ransom = combineEnv(data, run.env).find((c) => c.id === RANSOM);
@@ -1193,6 +1265,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     return run;
   }
   run.lp = Math.max(1, Math.min(run.maxLp, result.player_lp));
+  growOnWin(run, data);
   run.stats.beaten = [...(run.stats.beaten ?? []), s.enemy.enemyId];
   const kind: FightKind = s.enemy.kind;
   if (kind === 'fight') run.stats.fightsWon++;
@@ -1557,7 +1630,7 @@ function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: Even
       if (left <= 0) break;
       const debuff = rollDebuff(data, run.deck[i], rng);
       if (!debuff) continue;
-      run.deck[i] = { base: run.deck[i].base, mods: [...run.deck[i].mods, debuff] };
+      run.deck[i] = { ...cloneCard(run.deck[i]), mods: [...run.deck[i].mods, debuff] };
       out.modded.push(cloneCard(run.deck[i]));
       left--;
     }

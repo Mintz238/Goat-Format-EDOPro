@@ -22,6 +22,7 @@ import os
 import random
 import re
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -79,7 +80,25 @@ def read_ydk(path):
 
 
 _port_lock = threading.Lock()
-_next_port = [21000]
+
+
+def _claim_ports():
+    """A block of 1000 ports of our own: several arenas may run side by side, and a bot that reaches
+    another arena's host plays the wrong duel. The first port of the block stays bound as the claim."""
+    for block in range(21000, 61000, 1000):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            s.bind(("127.0.0.1", block))
+            return s, block
+        except OSError:
+            s.close()
+    raise RuntimeError("no free block of ports")
+
+
+_port_claim, _first = _claim_ports()
+_next_port = [_first]
 
 
 def alloc_port():

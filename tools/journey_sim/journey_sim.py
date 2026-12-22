@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -39,7 +40,8 @@ STAT = {"power": ("atk", 1), "armor": ("def", 1), "weak": ("atk", -1), "frail": 
 
 
 class Case:
-    """cards: [(player, code or "v1", location, position)], variants: [(base, [(mod, value)])]"""
+    """cards: [(player, code or "v1", location, position)], variants: [(base, [(mod, value[, grown])])],
+    rules: (id, value[, data[, grown]])"""
 
     def __init__(self, name, lua, cards=(), variants=(), rules0=(), rules1=(), lp=(8000, 8000), deck=20,
                  hand=(0, 0), seed=1, mode="drive", prompts=600, decks=None, shown=None):
@@ -77,7 +79,7 @@ def variant_row(code, base, mods):
     row = list(ROWS[base])
     row[0], row[1] = code, base
     atk, deff, level = row[4], row[5], row[6]
-    for name, v in mods:
+    for name, v, *_ in mods:
         if name not in STAT:
             continue
         stat, sign = STAT[name]
@@ -104,7 +106,7 @@ def prepare(case, folder, device_folder):
         code = VARIANT_BASE + i
         variant_codes.append(code)
         rows.append(variant_row(code, base, mods))
-        lua_mods = ",".join(f'{{"{n}",{v}}}' for n, v in mods)
+        lua_mods = ",".join(f'{{"{m[0]}",' + ",".join(str(x) for x in m[1:]) + "}" for m in mods)
         write(os.path.join(folder, "script", f"c{code}.lua"),
               f'local s,id=GetID()\nDuel.LoadScript("journey_mods.lua")\nJourney.Variant(s,{base},{{{lua_mods}}},{ROWS[base][1]})\n')
     rule_lines = []
@@ -114,6 +116,8 @@ def prepare(case, folder, device_folder):
             env, value = rule[0], rule[1]
             # optional third item: the rule's data (integers), as Java passes it
             data = ("," + "{" + ",".join(str(int(x)) for x in rule[2]) + "}") if len(rule) > 2 and rule[2] is not None else ""
+            if len(rule) > 3:  # fourth item: what a growing sigil has collected so far
+                data = (data or ",nil") + f",{int(rule[3])}"
             n += 1
             code = RULE_BASE + n
             rows.append((code, 0, 0, 2, 0, 0, 0, 0, 0))
@@ -205,12 +209,19 @@ def run_cases_local(cases):
     work = tempfile.mkdtemp(prefix="journey_sim_")
     out = []
     try:
-        for i, case in enumerate(cases):
+        def run(item):
+            i, case = item
             folder = os.path.join(work, str(i))
             prepare(case, folder, folder.replace("\\", "/"))
-            r = subprocess.run([batch.LOCAL_EXE, os.path.join(folder, "scenario.txt").replace("\\", "/")],
-                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
-            out.append((case, (r.stdout + r.stderr).strip().splitlines()))
+            try:
+                r = subprocess.run([batch.LOCAL_EXE, os.path.join(folder, "scenario.txt").replace("\\", "/")],
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+            except subprocess.TimeoutExpired:
+                return case, ["END hang"]
+            return case, (r.stdout + r.stderr).strip().splitlines()
+
+        with ThreadPoolExecutor(batch.SHARDS) as pool:
+            out = list(pool.map(run, enumerate(cases)))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return out

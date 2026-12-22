@@ -28,7 +28,7 @@
   "base": 2000,
   "per_floor": 500,
   "elite_mult": 1.35,
-  "boss_mult": 1.6,
+  "boss_mult": 1.8,
   "max": 32000
  },
  "copies_per_pick": 2,

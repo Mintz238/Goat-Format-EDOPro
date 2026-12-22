@@ -167,7 +167,7 @@ test('Legacy and Blessing: their mods are rolled into the payload and fit every 
           assert.ok(v && v.mods.length === 1 && v.lines.length === 1, 'hidden variant with one mod and its text');
           const [id, value] = v.mods[0];
           const inst = { id, lv: d.mods.get(id)!.levels.findIndex((l) => l.v === value) };
-          assert.ok(!ids.has(id), 'a group never gets the same mod twice');
+          assert.ok(!ids.has(id) || !d.mods.get(id)!.once, 'a group never gets a once-only mod twice');
           ids.add(id);
           for (const c of sim) {
             assert.ok(canTakeMod(d, c, inst), `${env}: ${id} fits ${c.base}`);
@@ -179,7 +179,7 @@ test('Legacy and Blessing: their mods are rolled into the payload and fit every 
     }
     // other rule cards carry no data
     assert.ok(p.playerRules.filter((r) => r.env !== 'B50' && r.env !== 'B51').every((r) => r.data === undefined));
-    assert.ok(p.botRules.every((r) => r.data === undefined));
+    assert.ok(p.botRules.every((r) => r.data === undefined || r.env === 'R01' || r.env === 'R02'));
   }
 });
 

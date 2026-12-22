@@ -135,7 +135,8 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
   assert.equal(p.playerLp, 4000);
   assert.equal(p.playerLpCap, 4000);
   assert.ok(run.screen.type === 'duel');
-  assert.equal(p.botLp, buffedLp(d, 'elite', 1, run.screen.enemy.env));
+  const foe = d.enemies.enemies.find((e) => e.id === (run.screen.type === 'duel' ? run.screen.enemy.enemyId : ''))!;
+  assert.equal(p.botLp, Math.round(buffedLp(d, 'elite', 1, run.screen.enemy.env) * (foe.lp_factor ?? 1)));
   const codes = p.variants.map((v) => v.code);
   assert.equal(new Set(codes).size, codes.length);
   for (const v of p.variants) {
@@ -144,8 +145,9 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
     assert.ok(v.lines.every((l) => l.charCodeAt(0) >= 0xe000 && l.charCodeAt(0) <= 0xe003));
   }
   const might = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'power')!;
-  assert.deepEqual(might.mods, [['power', 500]]);
-  assert.deepEqual(might.stats, { atk: 500, def: 0, level: 0 });
+  const power = d.mods.get('power')!.levels[1].v;
+  assert.deepEqual(might.mods, [['power', power]]);
+  assert.deepEqual(might.stats, { atk: power, def: 0, level: 0 });
   const frail = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'frail')!;
   assert.deepEqual(frail.stats, { atk: 0, def: -300, level: 0 });
   assert.equal(p.mainIds.filter((id) => id === might.code).length, 2);
@@ -172,7 +174,8 @@ test('extra deck cards go to extraIds, next to the virtual Fusion pool', () => {
   assert.equal(p.extraIds.length, d.bundles.fusion.length + 1);
   for (const f of d.bundles.fusion) assert.ok(p.extraIds.includes(f.id), String(f.id));
   // the FUSIONPOOL system rule keeps one copy of each in the Extra Deck, without limit
-  assert.equal(p.systemRules.length, 1);
+  assert.deepEqual(p.systemRules.map((r) => r.env), ['FUSIONPOOL', 'MAXLP']);
+  assert.equal(p.systemRules[1].value, run.maxLp);
   const sys = p.systemRules[0];
   assert.equal(sys.env, 'FUSIONPOOL');
   assert.deepEqual([...sys.data].sort(), d.bundles.fusion.map((f) => f.id).sort());
@@ -221,7 +224,7 @@ test('shop: buy, add a mod once, remove once, heal; gold is checked', () => {
       cards: [{ card: { base: ID.battleOx, mods: [{ id: 'power', lv: 0 }] }, tier: 'C', price: 50, sold: false }],
       modUsed: false,
       modOffers: [
-        { index: 5, key: variantKey(base.deck[5]), mod: { id: 'rampage', lv: 1 }, result: { base: base.deck[5].base, mods: [{ id: 'rampage', lv: 1 }] }, tier: 'B' },
+        { index: 5, key: variantKey(base.deck[5]), mod: { id: 'devour', lv: 1 }, result: { base: base.deck[5].base, mods: [{ id: 'devour', lv: 1 }] }, tier: 'B' },
       ],
     },
   };
@@ -242,7 +245,7 @@ test('shop: buy, add a mod once, remove once, heal; gold is checked', () => {
   assert.throws(() => R.shopRemoveCard(run, d, 0), /already/);
   run = R.shopAddMod(run, d, 0);
   assert.equal(run.gold, 815 - d.economy.shop.add_mod_price.B);
-  assert.deepEqual(run.deck[4], { base: target.base, mods: [{ id: 'rampage', lv: 1 }] });
+  assert.deepEqual(run.deck[4], { base: target.base, mods: [{ id: 'devour', lv: 1 }] });
   assert.throws(() => R.shopAddMod(run, d, 0), /already/);
   const poor = { ...run, gold: 10 };
   assert.throws(() => R.shopHeal(poor, d), /gold/);

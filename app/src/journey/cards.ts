@@ -157,7 +157,7 @@ function sRuleOk(data: JourneyData, card: RunCard, inst: ModInst): boolean {
 export function newModCandidates(data: JourneyData, card: RunCard, tier: Tier, enemy = false): ModInst[] {
   const out: ModInst[] = [];
   for (const mod of modsForCard(data, card.base, 'buff', enemy)) {
-    if (card.mods.some((m) => m.id === mod.id)) continue;
+    if (mod.once && card.mods.some((m) => m.id === mod.id)) continue;
     const max = maxLevelFor(data, mod, card.base);
     for (let lv = 0; lv <= max; lv++) {
       const inst = { id: mod.id, lv };
@@ -196,11 +196,11 @@ export function rollNewMod(
   return null;
 }
 
-/** Could `card` take `inst` as a new mod (fits, not on it yet, level allowed, S rule)? */
+/** Could `card` take `inst` as a new mod (fits, level allowed, S rule; a `once` mod only if it is not on it yet)? */
 export function canTakeMod(data: JourneyData, card: RunCard, inst: ModInst): boolean {
   const mod = data.mods.get(inst.id);
   if (!mod || mod.kind !== 'buff' || !modFits(data, mod, card.base)) return false;
-  if (card.mods.some((m) => m.id === inst.id)) return false;
+  if (mod.once && card.mods.some((m) => m.id === inst.id)) return false;
   return inst.lv <= maxLevelFor(data, mod, card.base) && sRuleOk(data, card, inst);
 }
 
@@ -258,7 +258,7 @@ export function modOffers(data: JourneyData, deck: RunCard[], count: number, rat
     // the offers show different mods when the cards allow it
     const mod = rollNewMod(data, g.card, tier, rng, new Set(out.map((o) => o.mod.id)));
     if (!mod) continue;
-    const result = { base: g.card.base, mods: [...g.card.mods.map((m) => ({ ...m })), mod] };
+    const result = { ...cloneCard(g.card), mods: [...g.card.mods.map((m) => ({ ...m })), mod] };
     out.push({ index: rng.pick(g.indices), key: variantKey(g.card), mod, result, tier: modTier(data, g.card.base, mod) });
   }
   return out;
@@ -291,7 +291,7 @@ export function duelModValue(data: JourneyData, inst: ModInst, gold: number): nu
 export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string {
   const mod = data.mods.get(inst.id)!;
   const v = mod.levels[inst.lv].v;
-  return (lang === 'en' ? mod.text_en : mod.text_vi).split('{v}').join(String(v));
+  return (lang === 'en' ? mod.text_en : mod.text_vi).split('{v}').join(String(v)).split('{n}').join(String(inst.n ?? 0));
 }
 
 /** Line written into the card text of a duel: U+E000 + rarity (the native card panel colours it), then the effect. */
@@ -307,8 +307,16 @@ export function cardView(data: JourneyData, card: RunCard, lang: Lang): CardView
   let atk = c.atk;
   let def = c.def;
   let level = c.level;
+  // what the card (and other cards for it) collected during the run
+  const give = (a: number, d: number) => {
+    if (atk >= 0) atk = Math.max(0, atk + a);
+    if (def >= 0) def = Math.max(0, def + d);
+  };
+  if (card.grow) give(card.grow.atk, card.grow.def);
   for (const m of card.mods) {
     const v = modValue(data, m);
+    const grow = data.mods.get(m.id)!.grow;
+    if (grow === 'atk' || grow === 'both') give(m.n ?? 0, grow === 'both' ? (m.n ?? 0) : 0);
     switch (data.mods.get(m.id)!.impl) {
       case 'stat_atk':
         if (atk >= 0) atk += v;
@@ -337,13 +345,17 @@ export function cardView(data: JourneyData, card: RunCard, lang: Lang): CardView
   return { atk, def, level, lines: card.mods.map((m) => modifyLine(data, m, lang)), tier: cardTier(data, card) };
 }
 
-/** Identity of a variant: same base + same mods in the same order. */
+/** Is this copy exactly the printed card (no modifier, nothing collected)? */
+export const isPlain = (card: RunCard) => card.mods.length === 0 && !card.grow;
+
+/** Identity of a variant: same base + same mods in the same order + the same growth. */
 export function variantKey(card: RunCard): string {
-  return card.base + '|' + card.mods.map((m) => `${m.id}:${m.lv}`).join(',');
+  const g = card.grow ? `|${card.grow.atk}/${card.grow.def}` : '';
+  return card.base + '|' + card.mods.map((m) => `${m.id}:${m.lv}${m.n ? `+${m.n}` : ''}`).join(',') + g;
 }
 
 export function cloneCard(card: RunCard): RunCard {
-  return { base: card.base, mods: card.mods.map((m) => ({ ...m })) };
+  return { base: card.base, mods: card.mods.map((m) => ({ ...m })), ...(card.grow ? { grow: { ...card.grow } } : {}) };
 }
 
 /** Deck grouped for display: one entry per variant with its copy count and the index of each copy. */

@@ -1,9 +1,11 @@
 #include "duel_fx.h"
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <unordered_map>
 #include <vector>
+#include "ocgapi_constants.h"
 
 namespace ygo {
 namespace DuelFx {
@@ -13,8 +15,8 @@ namespace {
 using irr::core::vector3df;
 using irr::video::SColor;
 
-enum Tex : uint8_t { GLOW, RING, SPARK, SLASH, SHARD, SMOKE, STAR, BURST, ARROW, RETICLE, FRAME_GLOW, TEX_COUNT };
-const char* const TEX_NAMES[TEX_COUNT] = { "glow", "ring", "spark", "slash", "shard", "smoke", "star", "burst", "arrow", "reticle", "frame" };
+enum Tex : uint8_t { GLOW, RING, SPARK, SLASH, SHARD, SMOKE, STAR, BURST, ARROW, RETICLE, FRAME_GLOW, CLAW, CRESCENT, CRACK, FLAME, DROP, TEX_COUNT };
+const char* const TEX_NAMES[TEX_COUNT] = { "glow", "ring", "spark", "slash", "shard", "smoke", "star", "burst", "arrow", "reticle", "frame", "claw", "crescent", "crack", "flame", "drop" };
 
 struct Particle {
 	vector3df pos, vel;
@@ -35,7 +37,7 @@ struct Move {
 	float dx{ 0 }, dy{ 0 };
 };
 
-constexpr size_t MAX_PARTICLES = 220;
+constexpr size_t MAX_PARTICLES = 320;
 constexpr float PI = 3.14159265f;
 constexpr float FRAME = 1000.0f / 60.0f;
 constexpr int LUNGE_BACK = 6, LUNGE_HIT = 5, LUNGE_RETURN = 12;
@@ -43,6 +45,7 @@ constexpr int LUNGE_BACK = 6, LUNGE_HIT = 5, LUNGE_RETURN = 12;
 irr::video::IVideoDriver* s_driver = nullptr;
 std::array<irr::video::ITexture*, TEX_COUNT> s_tex{};
 int s_level = FULL;
+std::atomic<float> s_speed{ 1.0f };
 Style s_style;
 std::vector<Particle> s_particles, s_marks;
 float s_strikeAge = 0, s_strikeSeen = -1;
@@ -51,9 +54,12 @@ float s_trauma = 0, s_shakeTime = 0;
 float s_stop = 0;           // hit-stop left, real ms
 float s_slow = 0;           // slow motion left, real ms
 float s_clock = 0;
-float s_dt = 0;             // of the effects: real time, so they keep moving through a hit-stop
+float s_dt = 0;             // of the effects: not stopped by a hit-stop, but faster with the speed of the duel
+float s_touch = 0, s_touchClock = 0; // of buttons and ripples: always real time
+struct { float x{ 0 }, y{ 0 }, amount{ 0 }, age{ 0 }, life{ 0 }; } s_zoom;
 float s_trail[2]{ -1, -1 }, s_trailWait[2]{ 0, 0 }, s_kick[2]{ 0, 0 };
 float s_pop = 1000, s_chainPop = 1000;
+float s_popLife = 700;      // ms the LP number stays; longer for the finishing blow
 int s_chainLink = 0;
 float s_vignette = 0;
 SColor s_vignetteColor(0);
@@ -115,6 +121,16 @@ void HitStop(float ms) {
 	if(s_level == FULL)
 		s_stop = std::max(s_stop, ms);
 }
+void Zoom(float x, float y, float amount, float ms) {
+	if(s_level == FULL)
+		s_zoom = { x, y, amount * s_style.shake, 0, ms };
+}
+float ZoomNow() { // quick in, slow out
+	if(s_zoom.life <= 0)
+		return 0;
+	const float t = s_zoom.age / s_zoom.life;
+	return s_zoom.amount * (t < 0.12f ? OutCubic(t / 0.12f) : t < 0.55f ? 1.0f + 0.15f * (t - 0.12f) : 1.065f * (1 - (t - 0.55f) / 0.45f) * (1 - (t - 0.55f) / 0.45f) * (3 - 2 * (1 - (t - 0.55f) / 0.45f)));
+}
 Move& NewMove(const ClientCard* card) {
 	Move* oldest = &s_moves[0];
 	for(auto& m : s_moves) {
@@ -150,12 +166,16 @@ void Setup(irr::video::IVideoDriver* driver, int level, const Style& style, cons
 	Clear();
 }
 int GetLevel() { return s_level; }
+void SetLevel(int level) { s_level = std::clamp(level, 0, 2); }
+void SetSpeed(float factor) { s_speed = std::clamp(factor, 1.0f, 3.0f); }
+float Speed() { return s_speed; }
 const Style& GetStyle() { return s_style; }
 
 void Clear() {
 	s_particles.clear();
 	s_moves.fill(Move{});
 	s_trauma = s_stop = s_slow = s_vignette = s_flash = 0;
+	s_zoom = {};
 	s_trail[0] = s_trail[1] = -1;
 	s_kick[0] = s_kick[1] = 0;
 	s_finish = -1;
@@ -163,8 +183,14 @@ void Clear() {
 }
 
 uint32_t BeginFrame(uint32_t realMs) {
-	const float real = static_cast<float>(std::min<uint32_t>(realMs, 50)); // a long hitch must not teleport everything
+	const float speed = s_speed;
+	const float wall = static_cast<float>(std::min<uint32_t>(realMs, 50)); // a long hitch must not teleport everything
+	s_touch = wall / 1000.0f;
+	s_touchClock += s_touch;
+	const float real = wall * speed;
 	s_dt = real / 1000.0f;
+	if(s_zoom.life > 0 && (s_zoom.age += real) >= s_zoom.life)
+		s_zoom = {};
 	s_clock += s_dt;
 	s_shakeTime += s_dt * 30.0f;
 	s_trauma = std::max(0.0f, s_trauma - 1.7f * s_dt);
@@ -193,7 +219,7 @@ uint32_t BeginFrame(uint32_t realMs) {
 		++it;
 	}
 	for(auto it = s_ripples.begin(); it != s_ripples.end();) {
-		it->age += s_dt;
+		it->age += s_touch;
 		it = it->age > 0.35f ? s_ripples.erase(it) : it + 1;
 	}
 	if(s_finish >= 0) {
@@ -219,13 +245,27 @@ uint32_t BeginFrame(uint32_t realMs) {
 		s_slow -= real;
 		scale = 0.4f;
 	}
-	return std::max<uint32_t>(realMs ? 1 : 0, static_cast<uint32_t>(realMs * scale));
+	return std::max<uint32_t>(realMs ? 1 : 0, static_cast<uint32_t>(realMs * scale * speed));
 }
 
-vector3df ShakeOffset() {
+irr::core::matrix4 Camera(const irr::core::matrix4& steady) {
 	const float s = s_trauma * s_trauma;
-	return vector3df(0.16f * s * std::sin(s_shakeTime * 1.7f), 0.13f * s * std::sin(s_shakeTime * 2.3f + 1.0f), 0);
+	irr::core::matrix4 shake;
+	shake.setTranslation(vector3df(0.16f * s * std::sin(s_shakeTime * 1.7f), 0.13f * s * std::sin(s_shakeTime * 2.3f + 1.0f), 0));
+	auto view = steady * shake;
+	if(const float z = ZoomNow(); z > 0.001f) { // stretched around the struck place, seen from the camera
+		vector3df at(s_zoom.x, s_zoom.y, 0);
+		steady.transformVect(at);
+		irr::core::matrix4 grow;
+		grow[0] = grow[5] = 1 + z;
+		grow[12] = -z * at.X;
+		grow[13] = -z * at.Y;
+		view = grow * view;
+	}
+	return view;
 }
+bool Zoomed() { return ZoomNow() > 0.02f; }
+void Shake(float amount) { Trauma(amount); }
 irr::core::vector2di ShakePixels(irr::s32 screenHeight) {
 	const float s = s_trauma * s_trauma * screenHeight / 640.0f;
 	return { static_cast<irr::s32>(7 * s * std::sin(s_shakeTime * 1.9f + 2.0f)), static_cast<irr::s32>(6 * s * std::sin(s_shakeTime * 2.6f)) };
@@ -244,19 +284,92 @@ int Lunge(const ClientCard* attacker, float dx, float dy) {
 	m = Move{ attacker, 2, 0, (LUNGE_BACK + LUNGE_HIT + LUNGE_RETURN) * FRAME, dx, dy };
 	return LUNGE_BACK + LUNGE_HIT;
 }
-void Impact(float x, float y, int power) {
-	const SColor hit(s_style.hit);
+void Rush(float x0, float y0, float x1, float y1, int player) {
+	const float dx = x1 - x0, dy = y1 - y0, len = std::sqrt(dx * dx + dy * dy), rot = std::atan2(dy, dx);
+	if(len < 0.1f)
+		return;
+	const float start = LUNGE_BACK / 60.0f, run = LUNGE_HIT / 60.0f;
+	for(int i = 0, n = Count(9); i < n; i++) {
+		const float at = static_cast<float>(i) / n, off = Rnd(-0.28f, 0.28f);
+		Add({ vector3df(x0 + dx * at - dy / len * off, y0 + dy * at + dx / len * off, 0.3f), vector3df(dx / len * 2, dy / len * 2, 0), -(start + run * at), 0.22f, 0.12f, 0.04f, 9.0f, rot, 0, 3.0f, 0, i % 3 ? SideColor(player) : SColor(0xffffffff), SPARK, s_style.additive });
+	}
+}
+void Impact(float x, float y, int power, uint32_t attribute, float angle) {
 	const bool add = s_style.additive;
-	Bloom(BURST, x, y, 0.5f, 1.5f + 0.5f * power, 0.22f, SColor(0xffffffff), add, Rnd(0, 6));
-	Bloom(GLOW, x, y, 1.2f, 2.4f + power, 0.3f, hit, add);
-	Bloom(SLASH, x, y, 1.8f, 2.7f + 0.5f * power, 0.2f, SColor(0xffffffff), add, Rnd(-0.9f, -0.3f));
+	SColor c(s_style.hit), light(0xffffffff);
+	if(s_style.mono)
+		light = SColor(s_style.theirs);
+	else {
+		switch(attribute) {
+		case ATTRIBUTE_EARTH: c = SColor(0xffe0a050); break;
+		case ATTRIBUTE_WATER: c = SColor(0xff4fb4ff); break;
+		case ATTRIBUTE_FIRE: c = SColor(0xffff6a26); break;
+		case ATTRIBUTE_WIND: c = SColor(0xff62e08a); break;
+		case ATTRIBUTE_LIGHT: c = SColor(0xffffe27a); break;
+		case ATTRIBUTE_DARK: c = SColor(0xffb060ff); break;
+		default: break;
+		}
+		if(!add) // on a pale mat
+			c = SColor(255, c.getRed() * 78 / 100, c.getGreen() * 66 / 100, c.getBlue() * 74 / 100);
+	}
+	const float big = 1.0f + 0.3f * power;
+	auto later = [&](Tex tex, float delay, float size0, float size1, float life, float stretch, float rot, float spin, SColor col, bool bright) {
+		Add({ vector3df(x, y, 0.46f), vector3df(), -delay, life, size0, size1, stretch, rot, spin, 0, 0, col, tex, bright });
+	};
+	Bloom(BURST, x, y, 0.5f, 1.7f * big, 0.22f, light, add, Rnd(0, 6));
+	Bloom(GLOW, x, y, 1.4f, 2.6f * big, 0.34f, c, add);
 	if(power > 0)
-		Bloom(RING, x, y, 0.4f, 3.0f + power, 0.38f, hit, add);
-	Spray(SPARK, x, y, 12 + 8 * power, 5.5f + power, 0.09f, 0.42f, 5.0f, hit, add);
-	Spray(SHARD, x, y, 5 + 5 * power, 3.4f, 0.12f, 0.6f, 1.0f, SColor(s_style.accent), false, 0, 2 * PI, 2.0f);
-	Trauma(0.36f + 0.2f * power);
-	HitStop(45.0f + 25.0f * power);
-	s_flash = std::max(s_flash, 0.35f + 0.25f * power);
+		Bloom(RING, x, y, 0.4f, 3.0f * big, 0.38f, c, add);
+	const float cut = angle + PI / 2; // across the way it came
+	switch(attribute) {
+	case ATTRIBUTE_FIRE: {
+		later(SLASH, 0, 2.0f, 3.0f * big, 0.24f, 1.2f, cut - 0.5f, 0, light, add);
+		const int n = Count(10 + 8 * power);
+		for(int i = 0; i < n; i++) {
+			const float a = Rnd(0, 2 * PI), v = Rnd(0.6f, 2.4f) * big;
+			Add({ vector3df(x + Rnd(-0.3f, 0.3f), y + Rnd(-0.3f, 0.3f), 0.5f), vector3df(std::cos(a) * v, std::sin(a) * v - 0.7f, 0), -Rnd(0, 0.08f), Rnd(0.35f, 0.65f), Rnd(0.35f, 0.65f) * big, 0.1f, 1, PI + Rnd(-0.4f, 0.4f), 0, 2.0f, -1.6f, i % 3 ? c : SColor(s_style.accent), FLAME, add });
+		}
+		Spray(SMOKE, x, y, 6, 1.1f, 0.7f, 0.8f, 1, SColor(120, 40, 34, 34), false);
+		break;
+	}
+	case ATTRIBUTE_WATER:
+		later(CRESCENT, 0, 1.6f, 3.0f * big, 0.3f, 1, cut, 2.5f, c, add);
+		later(RING, 0.09f, 0.4f, 3.4f * big, 0.45f, 1, 0, 0, c, add);
+		Spray(DROP, x, y, 12 + 8 * power, 4.4f * big, 0.2f, 0.65f, 1.0f, c, false, 0, 2 * PI, 5.0f);
+		break;
+	case ATTRIBUTE_WIND:
+		for(int i = 0; i < 3 + power; i++)
+			later(CRESCENT, i * 0.05f, 1.2f, (2.5f + 0.3f * i) * big, 0.32f, 1, cut + i * 2.2f, i % 2 ? -5.0f : 5.0f, i % 2 ? light : c, add);
+		Spray(SPARK, x, y, 10 + 6 * power, 5.0f, 0.07f, 0.45f, 7.0f, c, add);
+		break;
+	case ATTRIBUTE_LIGHT:
+		later(SLASH, 0, 2.2f, 3.6f * big, 0.26f, 1.3f, cut - 0.65f, 0, light, add);
+		later(SLASH, 0.07f, 2.2f, 3.6f * big, 0.26f, 1.3f, cut + 0.65f, 0, c, add);
+		later(STAR, 0.05f, 1.2f, 3.6f * big, 0.4f, 1, 0, 0.8f, c, add);
+		Spray(STAR, x, y, 8 + 6 * power, 3.4f, 0.26f, 0.6f, 1, c, add);
+		break;
+	case ATTRIBUTE_DARK:
+		later(SMOKE, 0, 1.2f, 2.6f * big, 0.5f, 1, Rnd(0, 6), 0.6f, SColor(190, 26, 12, 40), false);
+		later(CLAW, 0, 1.7f, 2.5f * big, 0.34f, 1, cut - 0.35f, 0, c, add);
+		later(CLAW, 0.02f, 1.5f, 2.3f * big, 0.2f, 1, cut - 0.35f, 0, light, add);
+		Spray(SMOKE, x, y, 7, 1.4f, 0.6f, 0.7f, 1, SColor(150, 40, 20, 62), false);
+		break;
+	default: // earth and everything unknown
+		later(CRACK, 0, 1.6f, 2.6f * big, 0.75f, 1, Rnd(0, 6), 0, SColor(s_style.mono ? 0xff0a0a0a : 0xd8201408), false);
+		later(SLASH, 0, 2.0f, 2.9f * big, 0.22f, 1, cut - 0.5f, 0, light, add);
+		Spray(SMOKE, x, y, 7, 1.5f, 0.6f, 0.6f, 1, WithAlpha(SColor(s_style.dust), 0.75f), false);
+		break;
+	}
+	Spray(SPARK, x, y, 10 + 8 * power, 5.5f + power, 0.09f, 0.42f, 5.0f, c, add);
+	Spray(SHARD, x, y, 5 + 5 * power, 3.6f, 0.13f, 0.6f, 1.0f, attribute == ATTRIBUTE_EARTH && !s_style.mono ? SColor(0xff8a6236) : SColor(s_style.accent), false, 0, 2 * PI, 2.6f);
+	if(power == 2) { // the mat gives way
+		if(attribute != ATTRIBUTE_EARTH && attribute != 0)
+			later(CRACK, 0, 1.4f, 2.8f, 0.6f, 1, Rnd(0, 6), 0, SColor(s_style.mono ? 0xff0a0a0a : 0xc0100a08), false);
+		later(RING, 0.08f, 0.6f, 5.2f, 0.45f, 1, 0, 0, light, add);
+	}
+	Trauma(0.38f + 0.22f * power);
+	HitStop(50.0f + 30.0f * power);
+	s_flash = std::max(s_flash, 0.35f + 0.3f * power);
 }
 void Damage(int player, int amount, int startLp, bool lethal) {
 	const float part = static_cast<float>(amount) / static_cast<float>(std::max(1, startLp));
@@ -264,11 +377,16 @@ void Damage(int player, int amount, int startLp, bool lethal) {
 	s_kick[player & 1] = 1;
 	s_trailWait[player & 1] = 0.45f;
 	s_pop = 0;
+	s_popLife = lethal && s_level == FULL ? 1280.0f : 700.0f;
 	Trauma(0.26f + 0.24f * power);
 	HitStop(lethal ? 150.0f : 25.0f + 25.0f * power);
-	if(lethal && s_level == FULL)
-		s_slow = 650;
 	const float y = player == 0 ? 3.0f : -3.0f;
+	if(lethal) {
+		if(s_level == FULL)
+			s_slow = 800;
+		Zoom(4.05f, y * 0.75f, 0.3f, 1500);
+	} else if(power == 2)
+		Zoom(4.05f, y * 0.6f, 0.06f, 420);
 	Bloom(GLOW, 4.05f, y, 2.0f, 5.5f + power, 0.45f, SColor(s_style.hit), s_style.additive);
 	Spray(SPARK, 4.05f, y, 10 + 10 * power, 5.0f, 0.1f, 0.5f, 5.0f, SColor(s_style.hit), s_style.additive, player == 0 ? -PI / 2 : PI / 2, 2.6f);
 	if(player == 0) {
@@ -279,6 +397,7 @@ void Damage(int player, int amount, int startLp, bool lethal) {
 void Recover(int player) {
 	const float y = player == 0 ? 2.7f : -2.7f;
 	s_pop = 0;
+	s_popLife = 700;
 	const SColor c(s_style.heal);
 	const int n = Count(16);
 	for(int i = 0; i < n; i++)
@@ -293,6 +412,7 @@ void PayCost(int player) {
 	s_kick[player & 1] = 0.5f;
 	s_trailWait[player & 1] = 0.35f;
 	s_pop = 0;
+	s_popLife = 700;
 }
 void Land(const ClientCard* card, float x, float y, int player, int power) {
 	if(s_level == OFF)
@@ -345,6 +465,22 @@ void Chain(float x, float y, int player, int link) {
 	if(link > 1)
 		Trauma(0.08f * std::min(link, 5));
 }
+void Resolve(float x, float y, int player, int link) {
+	const SColor c = SideColor(player);
+	const bool add = s_style.additive;
+	Bloom(RING, x, y, 2.4f, 0.5f, 0.24f, c, add); // closes on the card, then lets go
+	Add({ vector3df(x, y, 0.45f), vector3df(), -0.2f, 0.34f, 0.6f, 3.0f, 1, 0, 0, 0, 0, SColor(s_style.accent), RING, add });
+	Add({ vector3df(x, y, 0.45f), vector3df(), -0.18f, 0.4f, 1.0f, 2.8f, 1, 0, 0, 0, 0, c, GLOW, add });
+	const int n = Count(link > 1 ? 14 : 8);
+	for(int i = 0; i < n; i++) {
+		const float a = 2 * PI * i / n + Rnd(-0.15f, 0.15f), v = Rnd(2.6f, 4.2f);
+		Add({ vector3df(x + std::cos(a) * 0.3f, y + std::sin(a) * 0.4f, 0.5f), vector3df(std::cos(a) * v, std::sin(a) * v, 0), -0.2f, Rnd(0.3f, 0.5f), 0.11f, 0.03f, 4.0f, a, 0, 4.0f, 0, i % 2 ? c : SColor(s_style.accent), SPARK, add });
+	}
+	s_chainPop = 0;
+	s_chainLink = link;
+	if(link > 1)
+		Trauma(0.14f);
+}
 void Negate(float x, float y) {
 	Bloom(SLASH, x, y, 1.2f, 2.4f, 0.3f, SColor(s_style.theirs), s_style.additive, -0.7f);
 	Bloom(SLASH, x, y, 1.2f, 2.4f, 0.3f, SColor(s_style.theirs), s_style.additive, 0.7f);
@@ -378,6 +514,68 @@ void Finish(int result) {
 void Tap(irr::s32 x, irr::s32 y) {
 	if(s_level != OFF && s_ripples.size() < 6)
 		s_ripples.push_back({ static_cast<float>(x), static_cast<float>(y), 0 });
+}
+
+void TravelPose(uint8_t travel, float t, int player, vector3df& offset, float& scale, float& roll) {
+	const float arc = std::sin(t * PI), way = player == 0 ? 1.0f : -1.0f;
+	switch(travel) {
+	case DRAWN:
+		offset.Z += 0.9f * arc;
+		scale *= 1 + 0.16f * arc;
+		roll -= 0.22f * arc * way;
+		break;
+	case TO_GRAVE: // drops off the field, a little crooked
+		scale *= 1 - 0.12f * arc;
+		roll += 0.5f * arc * way;
+		break;
+	case TO_BANISHED: // whirls away
+		scale *= 1 - 0.5f * arc;
+		roll += 2 * PI * t;
+		break;
+	case SETTING: // up, then slapped down
+		offset.Z += 0.8f * std::sin(std::pow(t, 0.7f) * PI);
+		scale *= 1 + 0.1f * std::sin(std::pow(t, 0.7f) * PI);
+		break;
+	default:
+		break;
+	}
+}
+void Trail(uint8_t travel, float x, float y, int player) {
+	if(s_level == OFF || Rnd() > s_dt * (s_level == FULL ? 75.0f : 25.0f))
+		return;
+	const float px = x + Rnd(-0.25f, 0.25f), py = y + Rnd(-0.35f, 0.35f);
+	const bool add = s_style.additive;
+	switch(travel) {
+	case DRAWN:
+		Add({ vector3df(px, py, 0.4f), vector3df(), 0, 0.4f, 0.2f, 0.05f, 1, Rnd(0, 6), Rnd(-3, 3), 0, 0, WithAlpha(SideColor(player), 0.75f), Rnd() < 0.4f ? STAR : GLOW, add });
+		break;
+	case TO_GRAVE:
+		Add({ vector3df(px, py, 0.1f), vector3df(0, 0, 0), 0, 0.5f, 0.36f, 0.7f, 1, Rnd(0, 6), Rnd(-1, 1), 0, 0, SColor(105, 44, 36, 58), SMOKE, false });
+		break;
+	case TO_BANISHED:
+		Add({ vector3df(px, py, 0.4f), vector3df(), 0, 0.38f, 0.32f, 0.06f, 1, 0, 0, 0, 0, WithAlpha(SColor(s_style.banish), 0.8f), GLOW, add });
+		break;
+	default:
+		break;
+	}
+}
+void Arrive(uint8_t travel, float x, float y, int player) {
+	const bool add = s_style.additive;
+	switch(travel) {
+	case DRAWN:
+		Bloom(GLOW, x, y, 0.8f, 1.7f, 0.25f, WithAlpha(SideColor(player), 0.6f), add);
+		break;
+	case TO_GRAVE:
+		Bloom(RING, x, y, 0.5f, 1.5f, 0.3f, SColor(150, 120, 96, 160), add);
+		Spray(SMOKE, x, y, 7, 1.0f, 0.45f, 0.55f, 1, SColor(130, 50, 42, 66), false);
+		break;
+	case TO_BANISHED:
+		Bloom(RING, x, y, 0.2f, 1.5f, 0.32f, SColor(s_style.banish), add);
+		Spray(SPARK, x, y, 8, 2.6f, 0.08f, 0.35f, 3.5f, SColor(s_style.banish), add);
+		break;
+	default:
+		break;
+	}
 }
 
 bool Pose(const ClientCard* card, vector3df& offset, float& scale, float& roll) {
@@ -439,8 +637,11 @@ float LpPop() {
 		return 1;
 	return s_pop < 180 ? 1.7f - 0.7f * OutBack(s_pop / 180.0f) : 1.0f;
 }
+float LpAge() {
+	return s_pop;
+}
 float LpFade() {
-	return s_level == OFF ? 1.0f : std::clamp((700.0f - s_pop) / 200.0f, 0.0f, 1.0f);
+	return s_level == OFF ? 1.0f : std::clamp((s_popLife - s_pop) / 200.0f, 0.0f, 1.0f);
 }
 float ChainPop(int link) {
 	if(link != s_chainLink || s_level == OFF || s_chainPop >= 220)
@@ -453,20 +654,20 @@ float Press(const void* element, bool down) {
 	auto& p = s_press[element];
 	if(s_level == OFF)
 		return down ? 1.0f : 0.0f;
-	if(p.seen == s_clock) // drawn twice in one frame
+	if(p.seen == s_touchClock) // drawn twice in one frame
 		return p.value;
-	const float gap = s_clock - p.seen;
-	p.seen = s_clock;
+	const float gap = s_touchClock - p.seen;
+	p.seen = s_touchClock;
 	if(gap > 0.25f) { // just shown: no bounce from an old state
 		p.value = down ? 1.0f : 0.0f;
 		p.vel = 0;
 		return p.value;
 	}
 	if(down)
-		p.value += (1.0f - p.value) * std::min(1.0f, s_dt * 40.0f), p.vel = 0;
+		p.value += (1.0f - p.value) * std::min(1.0f, s_touch * 40.0f), p.vel = 0;
 	else { // under-damped spring: a small overshoot on release
-		p.vel += (-420.0f * p.value - 22.0f * p.vel) * s_dt;
-		p.value += p.vel * s_dt;
+		p.vel += (-420.0f * p.value - 22.0f * p.vel) * s_touch;
+		p.value += p.vel * s_touch;
 		if(std::fabs(p.value) < 0.004f && std::fabs(p.vel) < 0.05f)
 			p.value = p.vel = 0;
 	}
@@ -511,6 +712,53 @@ void MarkStrike(float x0, float y0, float x1, float y1, int player) {
 	const float lock = std::min(1.0f, s_strikeAge / 0.22f);
 	mark(RETICLE, 1, 3.0f - 1.55f * OutBack(lock), 1, s_strikeAge * 1.6f, WithAlpha(SColor(s_style.hit), lock), false);
 	mark(GLOW, 1, 1.9f, 1, 0, WithAlpha(SColor(s_style.hit), 0.4f * lock), add);
+}
+
+void MarkString(float x0, float y0, float x1, float y1, int player0, int player1) {
+	const float dx = x1 - x0, dy = y1 - y0, len = std::sqrt(dx * dx + dy * dy);
+	if(s_level == OFF || len < 0.3f)
+		return;
+	const float rot = std::atan2(dy, dx), beat = 0.5f + 0.5f * std::sin(s_clock * 7);
+	const bool add = s_style.additive;
+	const SColor a = SideColor(player0), b = SideColor(player1);
+	auto mark = [&](Tex tex, float at, float size, float stretch, float r, SColor col, bool light) {
+		s_marks.push_back({ vector3df(x0 + dx * at, y0 + dy * at, 0.4f), vector3df(), 0, 1, size, size, stretch, r, 0, 0, 0, col, tex, light });
+	};
+	// each half in the colour of its end
+	mark(SPARK, 0.36f, 0.42f, len * 0.92f / 0.42f, rot, WithAlpha(a, 0.6f + 0.25f * beat), add);
+	mark(SPARK, 0.64f, 0.42f, len * 0.92f / 0.42f, rot, WithAlpha(b, 0.6f + 0.25f * beat), add);
+	mark(SPARK, 0.5f, 0.12f, len * 1.15f / 0.12f, rot, SColor(s_style.mono ? 0xff101010 : add ? 0xe0ffffff : 0xffffffff), false);
+	const int n = std::max(2, static_cast<int>(len / 0.6f));
+	for(int i = 0; i < n; i++) {
+		const float at = 1 - std::fmod(s_clock * 0.9f + static_cast<float>(i) / n, 1.0f);
+		mark(STAR, at, 0.34f, 1, s_clock * 3 + i, WithAlpha(SColor(s_style.accent), std::min(1.0f, std::min(at, 1 - at) * 6)), add);
+	}
+}
+
+void DrawMesh(irr::video::IVideoDriver* driver, const irr::video::S3DVertex* v, irr::u32 vertices, const irr::u16* idx, irr::u32 triangles) {
+#if (IRRLICHT_VERSION_MAJOR==1 && IRRLICHT_VERSION_MINOR==9)
+	if(const auto type = driver->getDriverType(); type == irr::video::EDT_OGLES2 || type == irr::video::EDT_OGLES1) {
+		// Our GLES drivers paint vertices from memory in the one colour of the material; only vertices in a
+		// buffer on the graphics card keep their own. A few buffers in turn, so that none is refilled while in use.
+		static std::array<irr::scene::SMeshBuffer*, 24> ring{};
+		static size_t turn = 0;
+		auto*& mesh = ring[turn];
+		turn = (turn + 1) % ring.size();
+		if(!mesh) {
+			mesh = new irr::scene::SMeshBuffer();
+			mesh->setHardwareMappingHint(irr::scene::EHM_STREAM, irr::scene::EBT_VERTEX);
+		}
+		mesh->Vertices.set_used(vertices);
+		std::copy_n(v, vertices, mesh->Vertices.pointer());
+		mesh->Indices.set_used(triangles * 3);
+		std::copy_n(idx, triangles * 3, mesh->Indices.pointer());
+		mesh->setDirty(irr::scene::EBT_VERTEX);
+		driver->setMinHardwareBufferVertexCount(0);
+		driver->drawMeshBuffer(mesh);
+		return;
+	}
+#endif
+	driver->drawVertexPrimitiveList(v, vertices, idx, triangles);
 }
 
 void DrawWorld() {
@@ -566,7 +814,7 @@ void DrawWorld() {
 				irr::video::EMFN_MODULATE_1X, irr::video::EAS_VERTEX_COLOR | irr::video::EAS_TEXTURE);
 			mat.setTexture(0, s_tex[t]);
 			s_driver->setMaterial(mat);
-			s_driver->drawVertexPrimitiveList(v.data(), static_cast<irr::u32>(v.size()), idx.data(), static_cast<irr::u32>(idx.size() / 3));
+			DrawMesh(s_driver, v.data(), static_cast<irr::u32>(v.size()), idx.data(), static_cast<irr::u32>(idx.size() / 3));
 		}
 	}
 	s_marks.clear();

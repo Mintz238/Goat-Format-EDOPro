@@ -6,7 +6,7 @@
 //   wbhost <scenario file>
 //
 // Scenario lines (same words as sim.cpp):  cards <tsv> | row <9 numbers> | scripts <dir> |
-//   variant <code> <base> <alias> <n> <mod> <value>... | rulecard <code> <env> <value> |
+//   variant <code> <base> <alias> <n> <mod> <value>[:<grown>]... | rulecard <code> <env> <value> [<grown> [<data>...]] |
 //   rule <client> <code> | lpc <client> <lp> <lp cap> [<start hand>] (per-side start LP, as in a Journey duel) |
 //   seed <n> | port <n> | lp <n> | maxturns <n> | timeout <seconds a bot may think> | trace
 //
@@ -872,7 +872,14 @@ int run(const std::vector<std::string>& lines) {
 				std::string name;
 				long v;
 				in >> name >> v;
-				mods += std::string(i ? "," : "") + "{\"" + name + "\"," + std::to_string(v) + "}";
+				std::string grown;
+				if(in.peek() == ':') {
+					long x;
+					in.get();
+					in >> x;
+					grown = "," + std::to_string(x);
+				}
+				mods += std::string(i ? "," : "") + "{\"" + name + "\"," + std::to_string(v) + grown + "}";
 			}
 			virtual_scripts["c" + std::to_string(code) + ".lua"] = "local s,id=GetID()\nDuel.LoadScript(\"journey_mods.lua\")\nJourney.Variant(s," +
 				std::to_string(base) + ",{" + mods + "}," + std::to_string(alias) + ")\n";
@@ -893,8 +900,13 @@ int run(const std::vector<std::string>& lines) {
 			std::string env;
 			long v;
 			in >> code >> env >> v;
+			long grown = 0, x;
+			in >> grown;
+			std::string data;
+			while(in >> x)
+				data += (data.empty() ? "{" : ",") + std::to_string(x);
 			virtual_scripts["c" + std::to_string(code) + ".lua"] = "local s,id=GetID()\nDuel.LoadScript(\"journey_env.lua\")\nJourneyEnv.Rule(s,\"" +
-				env + "\"," + std::to_string(v) + ")\n";
+				env + "\"," + std::to_string(v) + "," + (data.empty() ? "nil" : data + "}") + "," + std::to_string(grown) + ")\n";
 		} else if(key == "rule") {
 			int c;
 			uint32_t code;

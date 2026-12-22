@@ -10,7 +10,7 @@ import { FoilLayer } from './FoilLayer';
 import { foilPointerProps } from '../utils/foilPointer';
 import { CardDetailPanel } from './CardDetailPanel';
 import { audio } from '../utils/audio';
-import { missingPic } from '../utils/missingPic';
+import { cardBack, missingPic } from '../utils/missingPic';
 import { useUi } from '../ui/context';
 import { ShopThemed } from '../ui/DuelShopThemed';
 
@@ -771,7 +771,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                               }}
                             >
                               <img
-                                src="./card_back.jpg"
+                                src={cardBack()}
                                 alt="Card Back"
                                 draggable={false}
                                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

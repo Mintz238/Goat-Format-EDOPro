@@ -935,6 +935,182 @@ MODIFIERS += MODIFIERS_AMP
 
 
 # =====================================================================
+# v1.22 (2026-12-23): modifiers that grow for the whole run (no limit), change a rule, feed on other
+# modifiers or have a price. "grow": what the collected total (ModInst.n, {n} in the text) is.
+# =====================================================================
+def GROW(id, group, impl, nv, ne, tv, te, levels, exclude=(), what="atk", **kw):
+    unit = {"atk": "+{n} ATK", "both": "+{n} ATK/DEF", "value": "{n}"}[what]
+    return M(id, group, impl, nv, ne, tv + f" (đã tích: {unit})", te + f" (so far: {unit})", levels, exclude,
+             grow=what, player_only=True, no_grant=True, **kw)
+
+
+MODIFIERS_V122 = [
+    # ---- growing for the whole run
+    GROW("devour", "monster", "grow_on_kill", "Nuốt Chửng", "Devour",
+         "Mỗi khi lá này phá hủy quái trong chiến đấu: +{v} ATK mãi mãi, giữ qua mọi trận.",
+         "Each time this card destroys a monster by battle: {v} more ATK for good, kept in every later duel.",
+         [(60, "C"), (120, "B"), (220, "A"), (400, "S")], ["atk_unknown"]),
+    GROW("soul_eater", "monster", "grow_on_kill_percent", "Hấp Thụ", "Soul Eater",
+         "Mỗi khi lá này phá hủy quái trong chiến đấu: hút {v}% ATK của quái đó mãi mãi.",
+         "Each time this card destroys a monster by battle: it absorbs {v}% of that monster's ATK for good.",
+         [(6, "B"), (12, "A"), (20, "S")], ["atk_unknown"]),
+    GROW("ascend", "monster", "grow_on_summon", "Thăng Tiến", "Ascend",
+         "Mỗi khi lá này được triệu hồi thành công: +{v} ATK mãi mãi.",
+         "Each time this card is Summoned: {v} more ATK for good.",
+         [(60, "C"), (120, "B"), (220, "A")], ["atk_unknown"]),
+    GROW("blood_memory", "monster", "grow_on_destroyed", "Nhớ Thù", "Blood Memory",
+         "Mỗi khi lá này bị phá hủy trên sân: +{v} ATK mãi mãi.",
+         "Each time this card is destroyed on the field: {v} more ATK for good.",
+         [(120, "C"), (230, "B"), (400, "A")], ["atk_unknown"]),
+    GROW("bloodlust", "monster", "grow_on_damage", "Say Máu", "Bloodlust",
+         "Mỗi khi lá này gây sát thương chiến đấu: nhận {v}% lượng đó thành ATK mãi mãi.",
+         "Each time this card inflicts battle damage: {v}% of it becomes ATK for good.",
+         [(4, "B"), (7, "A"), (12, "S")], ["atk_unknown"]),
+    GROW("veteran_path", "monster", "grow_on_win", "Lão Tướng", "Old Campaigner",
+         "Mỗi trận bạn thắng: +{v} ATK và DEF mãi mãi, dù lá này có ra sân hay không.",
+         "Every duel you win: {v} more ATK and DEF for good, whether this card was played or not.",
+         [(60, "C"), (110, "B"), (180, "A")], ["atk_unknown", "def_unknown"], "both", on_win=True),
+    GROW("endure", "monster", "grow_on_end_phase", "Kiên Trì", "Endurance",
+         "Cuối lượt của bạn, nếu lá này mặt ngửa trên sân: +{v} ATK và DEF mãi mãi.",
+         "At the end of your turn, if this card is face-up: {v} more ATK and DEF for good.",
+         [(30, "C"), (60, "B"), (110, "A")], ["atk_unknown", "def_unknown"], "both"),
+    GROW("attuned", "monster", "grow_on_spell", "Ngộ Đạo", "Attuned",
+         "Khi lá này mặt ngửa: mỗi lá Phép bạn kích hoạt cho nó +{v} ATK mãi mãi.",
+         "While this card is face-up: each Spell you activate gives it {v} more ATK for good.",
+         [(30, "C"), (60, "B"), (110, "A")], ["atk_unknown"]),
+    GROW("flip_growth", "flip_monster", "grow_on_flip", "Lật Trưởng Thành", "Growing Flip",
+         "Mỗi khi lá này được lật mặt ngửa: +{v} ATK và DEF mãi mãi.",
+         "Each time this card is flipped face-up: {v} more ATK and DEF for good.",
+         [(200, "C"), (400, "B"), (700, "A")], ["atk_unknown", "def_unknown"], "both"),
+    GROW("tribute_pride", "tribute_monster", "grow_on_tribute_summon", "Ngạo Nghễ", "Royal Pride",
+         "Mỗi khi lá này được triệu hồi bằng hiến tế: +{v} ATK mãi mãi.",
+         "Each time this card is Tribute Summoned: {v} more ATK for good.",
+         [(200, "C"), (400, "B"), (700, "A")], ["atk_unknown"]),
+    GROW("ember", "spelltrap", "grow_burn", "Than Hồng", "Ember",
+         "Sau khi lá này giải quyết xong: gây {v} sát thương cộng lượng đã tích, rồi tích thêm {v} mãi mãi.",
+         "After this card resolves: inflict {v} damage plus what it has collected, then it collects {v} more for good.",
+         [(50, "C"), (90, "B"), (150, "A")], [], "value"),
+    GROW("spring", "spelltrap", "grow_heal", "Mạch Nguồn", "Living Spring",
+         "Sau khi lá này giải quyết xong: hồi {v} LP cộng lượng đã tích, rồi tích thêm {v} mãi mãi.",
+         "After this card resolves: gain {v} LP plus what it has collected, then it collects {v} more for good.",
+         [(90, "C"), (160, "B"), (260, "A")], [], "value"),
+    M("master_smith", "spelltrap", "grow_other_monster", "Truyền Công", "Master Smith",
+      "Sau khi lá này giải quyết xong: 1 quái mặt ngửa ngẫu nhiên của bạn được +{v} ATK mãi mãi, giữ qua mọi trận.",
+      "After this card resolves: 1 random face-up monster you control gains {v} ATK for good, kept in every later duel.",
+      [(60, "C"), (120, "B"), (220, "A")], [], player_only=True, no_grant=True),
+    M("heirloom", "monster", "grow_heir", "Truyền Thừa", "Heirloom",
+      "Khi lá này bị phá hủy trên sân: 1 quái ngẫu nhiên trên tay hoặc trong Deck của bạn nhận {v}% ATK của nó mãi mãi.",
+      "When this card is destroyed on the field: 1 random monster in your hand or Deck gains {v}% of its ATK for good.",
+      [(8, "B"), (15, "A"), (25, "S")], ["atk_unknown"], player_only=True, no_grant=True),
+    GROW("quenched", "equip", "grow_equip", "Tôi Trong Máu", "Quenched in Blood",
+         "Quái được trang bị được thêm ATK bằng lượng đã tích. Mỗi khi nó phá hủy quái trong chiến đấu: tích thêm {v} mãi mãi.",
+         "The equipped monster gains ATK equal to what this card has collected. Each time it destroys a monster by battle: {v} more for good.",
+         [(100, "C"), (200, "B"), (350, "A")], [], "value"),
+    GROW("foundation", "persistent", "grow_aura", "Nền Móng", "Foundation",
+         "Mọi quái của bạn được thêm ATK bằng lượng đã tích. Đầu lượt của bạn, nếu lá này mặt ngửa: tích thêm {v} mãi mãi.",
+         "All your monsters gain ATK equal to what this card has collected. At the start of your turn, while it is face-up: {v} more for good.",
+         [(20, "B"), (40, "A"), (70, "S")], ["equip"], "value"),
+    # ---- strong, for a price
+    M("blood_pact", "monster", "price_atk", "Huyết Thệ", "Blood Pact",
+      "+{v} ATK. Đầu lượt của bạn, nếu lá này mặt ngửa: bạn mất 4% LP tối đa.",
+      "{v} more ATK. At the start of your turn, while this card is face-up: you lose 4% of your max LP.",
+      [(800, "C"), (1300, "B"), (2000, "A")], ["atk_unknown"]),
+    M("glass_blade", "monster", "price_glass", "Lưỡi Kiếm Thủy Tinh", "Glass Blade",
+      "+{v}% ATK gốc. Cuối lượt nó tấn công, lá này bị phá hủy.",
+      "{v}% more of its original ATK. At the end of a turn it attacked, this card is destroyed.",
+      [(50, "C"), (90, "B"), (150, "A")], ["atk_unknown"]),
+    M("soul_price", "spelltrap", "price_draw", "Bán Linh Hồn", "Sell Your Soul",
+      "Sau khi lá này giải quyết xong: rút {v} lá và mất 8% LP tối đa cho mỗi lá.",
+      "After this card resolves: draw {v} card(s) and lose 8% of your max LP for each.",
+      [(1, "B"), (2, "A"), (3, "S")], ["draws"]),
+    M("gambler", "monster", "coin_atk", "Đánh Cược", "Gambler",
+      "Khi lá này tấn công: tung xu. Ngửa: +{v}% ATK gốc trong trận đánh đó. Sấp: mất một nửa ATK.",
+      "When this card attacks: toss a coin. Heads: {v}% more of its original ATK for that battle. Tails: it loses half its ATK.",
+      [(100, "B"), (200, "A")], ["atk_unknown"]),
+    # ---- new rules and combos
+    M("double_cast", "spelltrap", "resolve_twice", "Vang Dội", "Double Cast",
+      "Hiệu ứng của lá Phép/Bẫy này chạy 2 lần.",
+      "The effect of this Spell/Trap is applied twice.",
+      [(1, "S")], ["stays_on_field"], require=["fx_draw", "fx_damage", "fx_recover", "fx_search"], no_grant=True),
+    M("echo", "spelltrap", "repeat_after", "Dư Âm", "Echo",
+      "Mọi modify “sau khi giải quyết xong” khác trên lá này chạy thêm 1 lần.",
+      "Every other “after this card resolves” modifier on this card runs once more.",
+      [(1, "A")], ["stays_on_field"], no_grant=True),
+    M("overload", "spelltrap", "damage_per_mod", "Quá Tải", "Overload",
+      "Sau khi lá này giải quyết xong: gây {v} sát thương cho mỗi modify trên lá này.",
+      "After this card resolves: inflict {v} damage for each modifier on this card.",
+      [(150, "C"), (250, "B"), (400, "A")]),
+    M("soul_link", "monster", "atk_per_mod", "Cộng Hưởng", "Resonance",
+      "+{v} ATK cho mỗi modify trên các lá mặt ngửa của bạn trên sân.",
+      "{v} more ATK for each modifier on the face-up cards you control.",
+      [(100, "C"), (170, "B"), (280, "A"), (450, "S")], ["atk_unknown"]),
+    M("snatch", "spelltrap", "steal_hand", "Thó Bài", "Sleight of Hand",
+      "Sau khi lá này giải quyết xong: lấy ngẫu nhiên 1 lá trên tay đối thủ về tay bạn.",
+      "After this card resolves: take 1 random card from your opponent's hand into yours.",
+      [(1, "S")], ["draws", "searches"]),
+    M("time_skip", "spelltrap", "skip_draw", "Nhảy Cóc", "Time Skip",
+      "Sau khi lá này giải quyết xong: đối thủ bỏ qua Draw Phase kế tiếp.",
+      "After this card resolves: your opponent skips their next Draw Phase.",
+      [(1, "A")]),
+    M("twin_call", "monster", "summon_copy", "Phân Thân", "Twin Call",
+      "Khi lá này được triệu hồi Thường: Triệu hồi Đặc biệt 1 bản sao của nó với {v}% ATK gốc.",
+      "When this card is Normal Summoned: Special Summon a copy of it with {v}% of its original ATK.",
+      [(40, "B"), (70, "A"), (100, "S")], ["atk_unknown", "special_summon_only", "exodia"], player_only=True),
+    M("effortless", "tribute_monster", "no_tribute", "Miễn Lễ", "Effortless",
+      "Có thể triệu hồi Thường lá này mà không cần hiến tế; khi đó ATK gốc của nó còn {v}%.",
+      "You can Normal Summon this card without Tributes; its original ATK is then {v}%.",
+      [(60, "B"), (80, "A"), (100, "S")], ["atk_unknown", "spirit"], player_only=True),
+    M("phoenix", "monster", "return_next_turn", "Phượng Hoàng", "Phoenix",
+      "Mỗi trận 1 lần: nếu lá này bị phá hủy trên sân, đầu lượt kế của bạn nó sống lại từ Mộ với thêm {v} ATK.",
+      "Once per duel: if this card is destroyed on the field, it comes back from the Graveyard at the start of your next turn with {v} more ATK.",
+      [(300, "B"), (800, "A"), (1500, "S")], ["exodia", "special_summon_only"]),
+    M("chain_lightning", "monster", "kill_spreads", "Sét Lan", "Chain Lightning",
+      "Khi lá này phá hủy quái trong chiến đấu: 1 quái mặt ngửa khác ngẫu nhiên của đối thủ mất ATK bằng {v}% ATK của lá này; nếu còn 0 thì bị phá hủy.",
+      "When this card destroys a monster by battle: another random face-up monster of your opponent loses ATK equal to {v}% of this card's ATK; at 0 it is destroyed.",
+      [(50, "B"), (100, "A")]),
+]
+for _m in MODIFIERS_V122:
+    _m["kind"] = "buff"
+MODIFIERS += MODIFIERS_V122
+
+# At most one of these per card: a second one would do nothing.
+ONCE = {
+    "lighten", "pierce", "ambush", "ambush_trap", "steadfast", "double_attack", "shield_bearer", "stoic", "holy_ward",
+    "flank", "overrun", "bodyguard", "veil", "spell_ward", "veiled", "keen_edge", "twin_blades", "wind_wings", "shield_bash",
+    "stand_firm", "reuse", "preset", "stealth", "unanswerable", "fx_lockdown", "fx_select", "sluggish", "timid", "cowardly",
+    "reckless", "frozen", "glass", "revenge", "returner", "vanguard", "double_cast", "echo", "effortless", "time_skip", "gambler",
+    "glass_blade", "phoenix", "twin_call", "heavy",
+}
+# Shares of max LP (journey_mods.lua heal_pct): only the player's cards have them, enemies have far more LP.
+HEAL_SHARES = {
+    "heal_on_summon": [6, 10, 18], "blessing": [5, 9], "upkeep": [4, 7], "lifeline": [5, 9], "flip_heal": [15, 28],
+    "fusion_heal": [18, 35], "last_prayer": [12, 20], "chain_renewal": [14, 25], "host_heal": [3, 5], "mana_well": [4, 7],
+    "fertile_land": [4, 7],
+}
+for _m in MODIFIERS:
+    if _m["id"] in HEAL_SHARES:
+        assert "{v} LP" in _m["text_vi"] and "{v} LP" in _m["text_en"], _m["id"]
+        _m["text_vi"] = _m["text_vi"].replace("{v} LP", "{v}% LP tối đa")
+        _m["text_en"] = _m["text_en"].replace("{v} LP", "{v}% of your max LP")
+        _m["player_only"] = True
+    if _m["id"] in ONCE:
+        _m["once"] = True
+    if _m["id"].startswith("chain_") and _m["id"] != "chain_lightning":
+        assert CL2_VI in _m["text_vi"] and CL2_EN in _m["text_en"], _m["id"]
+        _m["text_vi"] = _m["text_vi"].replace(CL2_VI, "Nếu lá này được kích hoạt ở mắt xích 2 trở lên hoặc trong lượt đối thủ: sau khi giải quyết xong, ")
+        _m["text_en"] = _m["text_en"].replace(CL2_EN, "If this card was activated as Chain Link 2 or higher, or during your opponent's turn: after it resolves, ")
+_EASIER = {
+    "library": ("bạn không còn lá nào trên tay", "tay bạn có không quá 2 lá", "you have no cards in your hand", "you have 2 or fewer cards in your hand"),
+    "empty_hand": ("bạn không còn lá nào trên tay", "tay bạn có không quá 1 lá", "you have no cards in your hand", "you have 1 or no card in your hand"),
+}
+for _m in MODIFIERS:
+    if _m["id"] in _EASIER:
+        a, b, c, d = _EASIER[_m["id"]]
+        assert a in _m["text_vi"] and c in _m["text_en"], (_m["id"], _m["text_en"])
+        _m["text_vi"], _m["text_en"] = _m["text_vi"].replace(a, b), _m["text_en"].replace(c, d)
+
+
+# =====================================================================
 # Balance pass 1 (2026-12-12), from tools/journey_sim balance lab (bot mirror duels, LP 4000, 10 copies).
 # Target win-rate gain per tier: C ~+3..6%, B ~+5..9%, A ~+8..13%, S ~+11..18% (debuffs: the same, negative).
 # Removed = weak for any player, not only for the bot: DEF-only stats, mill/banish/shuffle effects in
@@ -951,45 +1127,37 @@ BALANCE_REMOVE = {
     "vampire", "spoils", "zeal", "homecoming", "blood_blade", "bounty", "war_trophy", "flame_charge",
     # tiny or duplicate ATK effects
     "dominance", "rally", "torch", "battle_hardened", "venom", "stagger", "chain_enfeeble", "muster",
+    # v1.22: only "+ATK under a condition" (the user: too plain)
+    "rampage", "lone_wolf", "hand_power", "hunter", "counter_stance", "giant_slayer", "desperate", "purity", "growth",
     # debuffs that hurt nobody
     "attrition", "fade", "windfall", "tribute_foe",
 }
 # id -> new value per level (same order and tiers as defined above); {"tiers": [...]} changes tiers
 BALANCE_VALUES = {
     # too strong: LP gain / burn
-    "heal_on_summon": [250, 500, 900],
-    "impact": [300, 400, 600],
-    "blessing": [200, 300],
-    "scorch": [150, 250],
-    "upkeep": [100, 200],
+    "impact": [400, 600, 900],
+    "scorch": [250, 450],
     # 2026-12-13: a share of the opponent's starting LP (was 50/75 LP), so it keeps up with later floors
     "tithe": {"values": [3, 5], "tiers": ["B", "A"]},
-    "host_heal": [100, 200],
-    "host_burn": [100, 150],
-    "hand_burn": [50, 100, 150],
-    "siphon": [150, 250],
-    "dice_burn": [30, 50],
-    "watchtower": [100, 200],
+    "host_burn": [200, 300],
+    "hand_burn": [100, 150, 250],
+    "siphon": [300, 500],
+    "dice_burn": [60, 100],
+    "watchtower": [200, 350],
     "ritual_burst": [600, 1000],
-    "last_prayer": [600, 900],
     # too weak: raise
     "enfeeble": [800, 1500],
     "dread": [700, 1200],
-    "morale": [400, 800],
+    "morale": [600, 1000],
     "hex": [400, 900, 1400],
     "blade_gift": [300, 700, 1100],
-    "command": [200, 300, 500],
-    "drain": [300, 600],
+    "command": [300, 500, 800],
+    "drain": [400, 700],
     "comrades": [500, 800],
-    "war_drum": [600, 1000],
+    "war_drum": [800, 1300],
     "regal": [800, 1500],
-    "lone_wolf": [700, 1200, 1800],
-    "desperate": [700, 1100, 1600],
-    "grave_power": [100, 150, 200],
-    "hand_power": [200, 300, 400],
-    "pack": [250, 400, 750],
-    "growth": [400, 700],
-    "counter_stance": [700, 1000],
+    "grave_power": [120, 200, 320],
+    "pack": [300, 500, 800],
     # debuffs too harsh
     "backlash": [200, 300],
     "mercy": [200, 300],
@@ -1002,6 +1170,26 @@ BALANCE_VALUES = {
     # 2026-12-13: back, with bigger numbers, for the decks that attack with DEF (Shield Bash, Steel
     # Shield B58) or turn it into ATK (Bastion Strike)
     "armor": {"values": [500, 800, 1200], "tiers": ["C", "B", "A"]},
+    # v1.22: small numbers were not worth a pick
+    "power": [400, 700, 1100],
+    "veteran": [400, 700, 1000],
+    "thorns": [500, 900],
+    "last_gasp": [600, 1000, 1500],
+    "dusk": [4, 6],
+    "banner": [400, 700],
+    "kinship": [400, 700],
+    "aura": [400, 700],
+    "homeland": [300, 500],
+    "sentinel": [300, 500],
+    "wasteland": [300, 500],
+    "forge": [500, 900],
+    "frost": [500, 900, 1400],
+    "riposte": [500, 900],
+    "plated": [700, 1200],
+    "thorn_field": [400, 700],
+    "grave_tax": [300, 500],
+    "intimidate": [800, 1500],
+    **HEAL_SHARES,
 }
 
 
@@ -1042,7 +1230,7 @@ MOD_RULES = {
     "max_s_mods_per_card": 1,
     "max_mods_per_card": None,
     "mods_are_permanent": True,
-    "same_mod_once_per_card": True,
+    "same_mod_once_per_card": False,  # only the ones marked "once"
     "no_player_choice": True,
     "debuffs_never_rewarded": True,
     "modify_prefix": "MODIFY:",
@@ -1098,23 +1286,101 @@ ENEMY_POOLS = {
 ENEMY_DEBUFFS = {"fight": {"floors": [1, 4], "count": [3, 5]}}
 ENEMY_DECK_BY_FLOOR = {"easy": [1, 5], "mid": [6, 14], "full": [15, 24]}
 # How many different cards of the enemy's deck carry mods (each card all its copies), and their tiers, by floor
-# (v1.16: more modded cards every floor range). "second": cards of a final boss that carry a second mod.
+# (v1.16: more modded cards every floor range; v1.22: more again from floor 9 on).
+# "second"/"third": how many of those cards, the ace first, carry a second/third mod.
 ENEMY_MODS = {
     "fight": [
         {"to_floor": 5, "count": [0, 0], "tiers": ["C"]},
         {"to_floor": 8, "count": [1, 2], "tiers": ["C", "B"]},
         {"to_floor": 14, "count": [2, 4], "tiers": ["C", "B"]},
-        {"to_floor": 24, "count": [4, 6], "tiers": ["B", "A"]},
+        {"to_floor": 19, "count": [4, 6], "tiers": ["B", "A"]},
+        {"to_floor": 24, "count": [6, 8], "tiers": ["B", "A", "S"], "second": 1},
     ],
     "elite": [
-        {"to_floor": 8, "count": [4, 6], "tiers": ["B", "A"]},
-        {"to_floor": 16, "count": [6, 8], "tiers": ["B", "A"]},
-        {"to_floor": 24, "count": [8, 10], "tiers": ["B", "A", "S"]},
+        {"to_floor": 8, "count": [3, 5], "tiers": ["B", "A"]},
+        {"to_floor": 16, "count": [4, 6], "tiers": ["C", "B", "A"], "second": 1},
+        {"to_floor": 24, "count": [5, 7], "tiers": ["B", "A"], "second": 1},
     ],
     "boss": [
-        {"to_floor": 24, "count": [12, 14], "tiers": ["A", "S"], "second": 5},
+        {"to_floor": 24, "count": [9, 11], "tiers": ["B", "A", "S"], "second": 4, "third": 1},
     ],
 }
+
+# v1.22 (2026-12-23): what elites and bosses call when their LP get low (sigils R01/R02).
+# Elites: the first card up to floor 8, the second one later; bosses: one at 66%, one at 33% of their LP.
+ENEMY_RAGE = {
+    "jonouchi": ["Red-Eyes Black Dragon", "Black Skull Dragon"],
+    "espa_roba": ["The Fiend Megacyber", "Jinzo"],
+    "bakura": ["Dark Necrofear", "Dark Master - Zorc"],
+    "strings": ["Humanoid Worm Drake", "Levia-Dragon - Daedalus"],
+    "odion": ["Guardian Sphinx", "Mystical Knight of Jackal"],
+    "ishizu": ["Airknight Parshath", "Shinato, King of a Higher Plane"],
+    "arkana": ["Dark Magician", "Dark Magician of Chaos"],
+    "paradox": ["Sanga of the Thunder", "Gate Guardian"],
+    "kaiba": ["Blue-Eyes White Dragon", "Obelisk the Tormentor"],
+    "yugi": ["Dark Magician", "Slifer the Sky Dragon"],
+    "pegasus": ["Thousand-Eyes Restrict", "Reshef the Dark Being"],
+    "marik": ["The Masked Beast", "The Winged Dragon of Ra"],
+}
+
+# v1.22: from these floors on an enemy plays its "late" deck: the filler listed here (name -> copies taken out)
+# makes room for the strongest staples it does not play yet, in the order of LATE_POWER.
+ENEMY_LATE_FROM = {"fight": 19, "elite": 17}
+# With ten new staples the test bot beat elites of floors 17-24 in 12% of the duels, with five in 22%, with none in 28%.
+LATE_SWAPS = {"fight": 99, "elite": 5}
+LATE_POWER = {
+    "fight": ["Pot of Greed", "Graceful Charity", "Heavy Storm", "Mirror Force", "Snatch Steal", "Torrential Tribute",
+              "Delinquent Duo", "Premature Burial", "Ring of Destruction", "Call of the Haunted", "Breaker the Magical Warrior",
+              "Mystical Space Typhoon"],
+    # cards that keep a duel going first: Raigeki, Change of Heart and Feather Duster end it on turn 2-4
+    "elite": ["Pot of Greed", "Graceful Charity", "Mirror Force", "Torrential Tribute", "Monster Reborn", "Ring of Destruction",
+              "Delinquent Duo", "Snatch Steal", "Breaker the Magical Warrior", "Dark Hole", "Premature Burial", "Call of the Haunted",
+              "Heavy Storm", "Raigeki", "Harpie's Feather Duster", "Change of Heart"],
+}
+LATE_CUTS = {
+    "anzu": {"Petit Angel": 2, "Hoshiningen": 2, "The Forgiving Maiden": 2, "Dian Keto the Cure Master": 2, "Fissure": 1, "Solemn Wishes": 1},
+    "ryuzaki": {"Element Saurus": 2, "Raise Body Heat": 2, "Wasteland": 1, "Trap Hole": 2, "Threatening Roar": 1, "Fissure": 1, "Uraby": 1},
+    "honda": {"Beaver Warrior": 3, "Masaki the Legendary Swordsman": 2, "Hane-Hane": 2, "Reinforcements": 2, "Legendary Sword": 1},
+    "mokuba": {"Baby Dragon": 3, "Troop Dragon": 3, "Castle Walls": 2, "De-Spell": 1, "Dragon Treasure": 1},
+    "haga": {"Cocoon of Evolution": 2, "Perfectly Ultimate Great Moth": 1, "4-Starred Ladybug of Doom": 2, "Jade Insect Whistle": 2,
+             "DNA Surgery": 1, "Swarm of Locusts": 1, "Trap Hole": 1},
+    "kajiki": {"Lekunga": 2, "Dust Tornado": 1, "Gravity Bind": 1, "Level Limit - Area B": 2, "Salvage": 1, "Tornado Wall": 1, "Terraforming": 1, "Giga Gagagigo": 1},
+    "bonz": {"Castle of Dark Illusions": 2, "Wasteland": 2, "Armored Zombie": 2, "Trap Hole": 2, "Waboku": 2},
+    "panik": {"Castle of Dark Illusions": 2, "Reaper of the Cards": 2, "Shadow Spell": 2, "Trap Hole": 2, "Wall of Illusion": 2},
+    "mai": {"Sonic Duck": 2, "Rush Recklessly": 2, "Zero Gravity": 2, "Amazoness Tiger": 1, "Triangle Ecstasy Spark": 2, "Elegant Egotist": 1},
+    "keith": {"7 Completed": 3, "Time Seal": 2, "Second Coin Toss": 1, "Metalzoa": 1, "Slot Machine": 1, "Rare Metalmorph": 1, "Heavy Mech Support Platform": 1},
+    "rebecca": {"Emergency Provisions": 2, "Mystik Wok": 2, "Nimble Momonga": 1, "Solemn Wishes": 1, "Messenger of Peace": 1, "Gravity Bind": 1, "Level Limit - Area B": 1},
+    "duke": {"Graceful Dice": 2, "Skull Dice": 2, "Dimension Fusion": 1, "The Warrior Returning Alive": 1, "Mystic Tomato": 1},
+    "jonouchi": {"Baby Dragon": 2, "Time Wizard": 2, "Flame Manipulator": 1, "Masaki the Legendary Swordsman": 1, "Polymerization": 2,
+                 "Fairy Box": 2, "Graceful Dice": 2, "Skull Dice": 1},
+    "espa_roba": {"Amplifier": 2, "Mind on Air": 2, "Giant Trunade": 2, "Trap Dustshoot": 2, "Royal Decree": 3, "Nobleman of Crossout": 1},
+    "bakura": {"Destiny Board": 2, 'Spirit Message "I"': 1, 'Spirit Message "N"': 1, 'Spirit Message "A"': 1, 'Spirit Message "L"': 1,
+               "Kuriboh": 2, "Card Destruction": 1, "Compulsory Evacuation Device": 2},
+    "strings": {"Humanoid Slime": 3, "Jam Breeding Machine": 2, "Jam Defender": 2, "Messenger of Peace": 1, "Level Limit - Area B": 1,
+                "Gravity Bind": 1, "Fissure": 1, "Card of Safe Return": 1},
+    "odion": {"Des Lacooda": 3, "Swarm of Scarabs": 3, "Trap Dustshoot": 2, "Compulsory Evacuation Device": 2, "Divine Wrath": 2},
+    "ishizu": {"Keldo": 2, "Cobra Jar": 2, "Soul Release": 2, "Divine Wrath": 2, "Blast Held by a Tribute": 3, "The Sanctuary in the Sky": 1},
+    "arkana": {"Old Vindictive Magician": 2, "Creature Swap": 2, "Ectoplasmer": 3, "Spellbinding Circle": 2, "Nightmare Wheel": 2},
+    "paradox": {"Labyrinth Wall": 2, "Wall Shadow": 2, "Shadow Ghoul": 2, "Gravity Bind": 1, "Curse of Anubis": 2, "Trap Hole": 2, "Fissure": 1},
+}
+
+
+def late_deck(kind, sid, full):
+    """`full` (card ids) with the filler of LATE_CUTS replaced by staples it does not have."""
+    out = list(full)
+    left = LATE_SWAPS[kind]
+    for name, k in LATE_CUTS[sid].items():
+        k = min(k, left)
+        left -= k
+        for _ in range(k):
+            assert cid(name) in out, f"late deck {sid}: no {name} left"
+            out.remove(cid(name))
+    for name in LATE_POWER[kind]:
+        if len(out) < len(full) and cid(name) not in out:
+            out.append(cid(name))
+    assert len(out) == len(full), f"late deck {sid}: {len(out)}/{len(full)} cards"
+    return out
+
 
 # Special enemies (map nodes marked "special"): each has a core (environments.json kind
 # "core", C01..C06) that the player can never roll, and a deck built around it. "art" is the
@@ -1380,6 +1646,8 @@ def build_enemy_decks(specs):
                     decks["full"] = expand(JOURNEY_BOSS_DECKS[sid]["main"])
                 else:
                     decks["full"] = ids_full
+            if sid in LATE_CUTS:
+                decks["late"] = late_deck(kind, sid, decks["full"])
             extra_list = JOURNEY_BOSS_DECKS[sid]["extra"] if sid in JOURNEY_BOSS_DECKS else s.get("deck_extra", [])
             out.append({
                 "id": sid, "kind": kind,
@@ -1388,6 +1656,7 @@ def build_enemy_decks(specs):
                 "ace_card": cid(s["ace_card"]) if s.get("ace_card") else None,
                 "decks": decks,
                 "extra": expand([(n, k) for n, k in extra_list if n in BY_NAME]),
+                **({"rage": [cid(n) for n in ENEMY_RAGE[sid]]} if sid in ENEMY_RAGE else {}),
                 **({"lp_factor": JOURNEY_LP_FACTOR[sid]} if sid in JOURNEY_LP_FACTOR else {}),
             })
     for sid, s in SPECIAL_ENEMIES.items():
@@ -1995,7 +2264,7 @@ def main():
     files = {
         "starter.json": {"main": starter, "extra": []},
         "modifiers.json": {"rules": MOD_RULES, "modifiers": MODIFIERS},
-        "enemies.json": {"pools": ENEMY_POOLS, "special": ENEMY_SPECIAL, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "enemies": build_enemy_decks(specs)},
+        "enemies.json": {"pools": ENEMY_POOLS, "special": ENEMY_SPECIAL, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "late_from": ENEMY_LATE_FROM, "enemies": build_enemy_decks(specs)},
         "templates.json": build_templates(specs, phantoms),
         "packs.json": build_packs(build_templates(specs, phantoms)),
         "traits.json": build_traits(),

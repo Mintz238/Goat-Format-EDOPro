@@ -33,6 +33,13 @@ export function playerPoolIds(data: JourneyData, owned: readonly EnvInst[] = [])
 export const giftPoolIds = (data: JourneyData, owned: readonly EnvInst[] = []) =>
   playerPoolIds(data, owned).filter((id) => !envDef(data, id).narrow);
 
+/** Sigils only enemies have. */
+export const enemyOnlyIds = (data: JourneyData, floor = 99) =>
+  data.env.defs.filter((d) => d.kind === 'enemy' && !d.retired && floor >= (d.from_floor ?? 1)).map((d) => d.id);
+
+/** Value of a sigil at `tier` for its owner. */
+export const envValueAt = (d: EnvDef, tier: number, owner: 'player' | 'enemy') => (owner === 'enemy' ? (d.values_enemy ?? d.values) : d.values)[tier];
+
 /** Roll weight: narrow buffs weigh less, rare single-tier ones more. */
 export function envWeight(data: JourneyData, d: EnvDef): number {
   return d.weight ?? (d.narrow ? data.env.narrow_weight : 1);
@@ -118,6 +125,7 @@ export function enemyEnv(
   rng: Rng,
   extra = enemyExtra(data, kind, floor),
   fit: readonly string[] = [],
+  rage: readonly number[] = [],
 ): EnvInst[] {
   const rates = ratesOn(data.env.rates.enemy, floor);
   const own = signatureOf(data, enemyId);
@@ -144,6 +152,18 @@ export function enemyEnv(
   if (list.some((e) => envDef(data, e.id).field)) {
     const e = one();
     if (e) list.push(e);
+  }
+  // tricks only enemies know; the ones that suit the character come up more often
+  const spec = data.env.enemy_only.find((r) => floor <= r.to_floor) ?? data.env.enemy_only[data.env.enemy_only.length - 1];
+  const want = spec[kind];
+  const tricks = Math.floor(want) + (rng.next() < want % 1 ? 1 : 0);
+  const ids = enemyOnlyIds(data, floor);
+  const weight = (_: JourneyData, d: EnvDef) => (d.weight ?? 1) * (d.suits?.includes(enemyId) ? 5 : 1);
+  list.push(...rollEnvs(data, ids, tricks, rates, rng, 0, weight));
+  // elites and bosses do not go down quietly
+  if (rage.length && (kind === 'elite' || kind === 'boss')) {
+    const d = envDef(data, kind === 'boss' ? 'R02' : 'R01');
+    list.push({ id: d.id, tier: d.only_tier ?? rollEnvTier(rates, rng), cards: kind === 'boss' ? rage.slice(0, 2) : [(floor <= 8 ? rage[0] : rage[1]) ?? rage[0]] });
   }
   return list;
 }
@@ -231,21 +251,28 @@ const WORDS: Record<Lang, Record<'player' | 'enemy', Record<string, string>>> = 
   },
 };
 
+const cardName = (data: JourneyData, id: number | undefined, lang: Lang) => {
+  const c = id === undefined ? undefined : data.cards.get(id);
+  return c ? (lang === 'en' ? c.name_en : c.name_vi || c.name_en) : '?';
+};
+
 /** Name and effect text of a buff, worded for its owner as seen by the player. */
 /** `gold`: text for a duel, where a per-gold buff shows its total for that much gold (env.value is still per 100 gold). */
-export function envText(data: JourneyData, env: { id: string; value: number }, owner: 'player' | 'enemy', lang: Lang, gold?: number) {
+export function envText(data: JourneyData, env: { id: string; value: number; n?: number; cards?: number[] }, owner: 'player' | 'enemy', lang: Lang, gold?: number) {
   const def = envDef(data, env.id);
   const forever = def.forever !== undefined && env.value >= def.forever;
   let template = (lang === 'en' ? (forever ? def.text_en_forever : def.text_en) : forever ? def.text_vi_forever : def.text_vi)!;
   if (gold !== undefined && def.per_gold) {
     template = (lang === 'en' ? def.text_en_duel : def.text_vi_duel) ?? template;
     template = template.replace(/\{g\}/g, String(gold));
-    env = { id: env.id, value: goldTotal(env.value, gold) };
+    env = { ...env, value: goldTotal(env.value, gold) };
   }
   const words = WORDS[lang][owner];
   const shown = def.value_names?.[env.value - 1] ?? String(env.value);
   const text = template
     .replace(/\{v\}/g, shown)
+    .replace(/\{n\}/g, String(env.n ?? 0))
+    .replace(/\{c([12])\}/g, (_, i: string) => cardName(data, env.cards?.[Number(i) - 1], lang))
     .replace(/\{(me|foe|my|their)\}/gi, (_, key: string) => {
       const word = words[key.toLowerCase()];
       return key[0] === key[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word;
@@ -255,7 +282,7 @@ export function envText(data: JourneyData, env: { id: string; value: number }, o
 
 /** Text of one owned or offered buff (before any combining). */
 export function instText(data: JourneyData, inst: EnvInst, owner: 'player' | 'enemy', lang: Lang) {
-  return envText(data, { id: inst.id, value: envDef(data, inst.id).values[inst.tier] }, owner, lang);
+  return envText(data, { ...inst, value: envValueAt(envDef(data, inst.id), inst.tier, owner) }, owner, lang);
 }
 
 export interface RuleCard {
@@ -265,19 +292,41 @@ export interface RuleCard {
   name: string;
   /** starts with U+E000 + tier: the duel's card panel colours the name with it */
   text: string;
-  /** extra numbers for the rule's script (B50/B51: the modifiers they hand out, see run.ts runtimeModData) */
+  /** extra numbers for the rule's script (B50/B51: the modifiers they hand out, see run.ts runtimeModData; rage: its cards) */
   data?: number[];
+  /** what a growing sigil has collected before this duel */
+  n?: number;
+  /** kind of its cut-in (EnvDef.fx) */
+  fx?: string;
+  /** the two answers of a sigil that makes the player choose */
+  choice1?: string;
+  choice2?: string;
 }
 
 /** The rule cards of one side of a duel; codes start after `used` (the other side's cards). */
 /** Total of a per-100-gold value for `gold`. */
 export const goldTotal = (per100: number, gold: number) => Math.floor(Math.max(0, gold) / 100) * per100;
 
+const choiceTexts = ([a, b]: [string, string], v: number) => ({ choice1: a.replace('{v}', String(v)), choice2: b.replace('{v}', String(v)) });
+
 /** `gold`: the player's gold; per-gold buffs then send their total for it. */
 export function ruleCards(data: JourneyData, list: readonly EnvInst[], owner: 'player' | 'enemy', lang: Lang, used = 0, gold?: number): RuleCard[] {
-  return combineEnv(data, list).map((c, i) => {
-    const { name, text } = envText(data, c, owner, lang, gold);
-    const value = gold !== undefined && envDef(data, c.id).per_gold ? goldTotal(c.value, gold) : c.value;
-    return { code: RULE_BASE + used + i + 1, env: c.id, value, name, text: String.fromCharCode(0xe000 + c.tier) + text };
+  // one rule card per sigil owned: two of a kind are two sigils, both act and both are shown
+  return list.map((e, i) => {
+    const def = envDef(data, e.id);
+    const base = envValueAt(def, e.tier, owner);
+    const { name, text } = envText(data, { ...e, value: base }, owner, lang, gold);
+    const value = gold !== undefined && def.per_gold ? goldTotal(base, gold) : base;
+    return {
+      code: RULE_BASE + used + i + 1,
+      env: e.id,
+      value,
+      name,
+      text: String.fromCharCode(0xe000 + e.tier) + text,
+      ...(def.fx ? { fx: def.fx } : {}),
+      ...(def.choice_vi && def.choice_en ? choiceTexts(lang === 'en' ? def.choice_en : def.choice_vi, value) : {}),
+      ...(def.grow ? { n: e.n ?? 0 } : {}),
+      ...(e.cards ? { data: [...e.cards] } : {}),
+    };
   });
 }

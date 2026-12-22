@@ -253,7 +253,9 @@ async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang
         // level's low byte; higher bytes hold Pendulum scales
         txn.push({ sql: 'UPDATE main.datas SET level=(level & ~255) | max(1, (level & 255)-?) WHERE id=?', args: [value, code] });
       if (m > 0) lua += ',';
-      lua += `{${JSON.stringify(id)},${value}}`;
+      // third number: what a growing modifier has collected in this run
+      const grown = mod.length > 2 ? Number(mod[2]) : NaN;
+      lua += `{${JSON.stringify(id)},${value}${Number.isFinite(grown) ? `,${Math.trunc(grown)}` : ''}}`;
     });
 
     const lines = (optArray(v, 'lines') ?? []).map((l: any) => String(l));
@@ -295,13 +297,26 @@ function writeJourneyRules(txn: CdbStep[], files: [string, string][], scriptDir:
     txn.push({ sql: 'INSERT INTO main.datas (id,ot,alias,setcode,type,atk,def,level,race,attribute,category) VALUES (?,3,0,0,0,0,0,0,0,0,0)', args: [code] });
     // str1 names the buff where the duel asks which effect to use (extra Normal Summon).
     txn.push({
-      sql: 'INSERT INTO main.texts (id,name,"desc",str1,str16) VALUES (?,?,?,?,?)',
-      args: [code, getString(r, 'name'), getString(r, 'text'), getString(r, 'name'), `@env ${env}=${getInt(r, 'value')} ${side}`],
+      // str2 = kind of its cut-in (gframe), str16 = the bot's copy (engine/windbot GoatJourneyLogic.cs)
+      sql: 'INSERT INTO main.texts (id,name,"desc",str1,str2,str3,str4,str16) VALUES (?,?,?,?,?,?,?,?)',
+      args: [
+        code,
+        getString(r, 'name'),
+        getString(r, 'text'),
+        getString(r, 'name'),
+        `@fx ${optString(r, 'fx', '')}`.trim(),
+        optString(r, 'choice1', ''),
+        optString(r, 'choice2', ''),
+        `@env ${env}=${getInt(r, 'value')} ${side}`,
+      ],
     });
     // "data": extra numbers for the rule (Legacy/Blessing: the mods they hand out), integers only
     let data = '';
     const extra = optArray(r, 'data');
     if (extra) data = `,{${extra.map((x) => toInt(x)).join(',')}}`;
+    // what a growing sigil has collected in this run
+    const grown = optInt(r, 'n', 0);
+    if (grown) data = `${data || ',nil'},${grown}`;
     files.push([
       `${scriptDir}/c${code}.lua`,
       `-- Journey environment rule (generated)\nlocal s,id=GetID()\nDuel.LoadScript("journey_env.lua")\nJourneyEnv.Rule(s,"${env}",${getInt(r, 'value')}${data})\n`,

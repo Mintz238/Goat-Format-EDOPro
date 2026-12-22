@@ -20,7 +20,7 @@ raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_payloads
 payloads = json.loads(raw[raw.index("["):])
 cases = []
 for p in payloads:
-    variants = [(v["base"], [(m, val) for m, val in v["mods"]]) for v in p["variants"]]
+    variants = [(v["base"], [tuple(m) for m in v["mods"]]) for v in p["variants"]]
     assert [v["code"] for v in p["variants"]] == [1_900_000_000 + i for i in range(1, len(variants) + 1)]
     cases.append(Case(f"fuzz {p['seed']} {p['enemy']}", "", variants=variants, rules0=p["rules0"], rules1=p["rules1"],
                       decks=[p["deck0"], p["deck1"]], seed=p["seed"] + 1, mode="random", prompts=1500, lp=(4000, 6000)))

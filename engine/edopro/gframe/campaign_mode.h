@@ -96,6 +96,8 @@ public:
 	static bool IsJourneyMode();
 	// Journey Robber mods: gold reported by the duel's script (Game::MessageHandler), written as gold_earned
 	static void AddJourneyGold(int amount);
+	// Journey growth reported by the scripts ("<code> <card> <slot> <atk> <def>"), written as grow
+	static void AddJourneyGrow(const char* text);
 };
 
 }

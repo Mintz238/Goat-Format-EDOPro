@@ -44,7 +44,9 @@
 #include "campaign_mode.h"
 #include "goat_debug.h"
 #include "duel_fx.h"
+#include "duel_scene.h"
 #include "duel_theme.h"
+#include "duel_qol.h"
 
 #if EDOPRO_ANDROID || EDOPRO_IOS
 #include "CGUICustomComboBox/CGUICustomComboBox.h"
@@ -251,6 +253,7 @@ void Game::Initialize() {
 		titleFont = guiFont;
 		titleFont->grab();
 	}
+	DuelQol::Init();
 	if(!ApplySkin(gGameConfig->skin, false, true)) {
 		gGameConfig->skin = NoSkinLabel();
 		ApplySkin(gGameConfig->skin, false, true);
@@ -997,12 +1000,6 @@ void Game::Initialize() {
 	const auto pauseRect = DuelTheme::Active() ? DuelTheme::Layout().pause : irr::core::recti(993, 6, 1022, 42);
 	btnPause = AlignElementWithParent(env->addButton(Scale(pauseRect.UpperLeftCorner.X, pauseRect.UpperLeftCorner.Y, pauseRect.LowerRightCorner.X, pauseRect.LowerRightCorner.Y), 0, BUTTON_PAUSE_MENU, L""));
 	btnPause->setVisible(false);
-	wPauseMenu = env->addWindow(Scale(532, 195, 792, 405), false, CampaignMode::GetLanguage() == "en" ? L"Paused" : L"Tạm dừng");
-	wPauseMenu->getCloseButton()->setVisible(false);
-	wPauseMenu->setVisible(false);
-	btnPauseResume = env->addButton(Scale(22, 40, 238, 82), wPauseMenu, BUTTON_PAUSE_RESUME, CampaignMode::GetLanguage() == "en" ? L"Resume" : L"Tiếp tục");
-	btnPauseSettings = env->addButton(Scale(22, 94, 238, 136), wPauseMenu, BUTTON_PAUSE_SETTINGS, CampaignMode::GetLanguage() == "en" ? L"Settings" : L"Cài đặt");
-	btnPauseSurrender = env->addButton(Scale(22, 148, 238, 190), wPauseMenu, BUTTON_LEAVE_GAME, CampaignMode::GetLanguage() == "en" ? L"Surrender" : L"Đầu hàng");
 	//restart single
 	btnRestartSingle = AlignElementWithParent(env->addButton(Scale(205, 50, 295, 90), 0, BUTTON_RESTART_SINGLE, gDataManager->GetSysString(1366).data()));
 	defaultStrings.emplace_back(btnRestartSingle, 1366);
@@ -2314,19 +2311,20 @@ bool Game::MainLoop() {
 			DrawBackImage(bg_texture, resized);
 			// the shake moves the picture only: touches keep using the camera, which stays still
 			const auto steadyView = camera->getViewMatrix();
-			irr::core::matrix4 shake;
-			shake.setTranslation(DuelFx::ShakeOffset());
-			driver->setTransform(irr::video::ETS_VIEW, steadyView * shake);
+			driver->setTransform(irr::video::ETS_VIEW, DuelFx::Camera(steadyView));
 			DrawBackGround();
 			DrawCards();
+			DuelQol::DrawPiles();
 			DuelFx::DrawWorld();
-			driver->setTransform(irr::video::ETS_VIEW, steadyView);
 			DrawMisc();
+			driver->setTransform(irr::video::ETS_VIEW, steadyView);
 			smgr->drawAll();
 			driver->setMaterial(irr::video::IdentityMaterial);
 			ClearZBuffer(driver);//Without this, "animations" are drawn behind everything
 			DuelFx::DrawOverlay(Resize(302, 0, 1024, 640));
 			DrawDamageNumber();
+			DuelScene::DrawField();
+			DuelQol::DrawForecast();
 		} else if(is_building) {
 			if(is_siding)
 				discord.UpdatePresence(DiscordWrapper::DECK_SIDING);
@@ -2369,9 +2367,12 @@ bool Game::MainLoop() {
 		} else { // bottom right of window with a little padding
 			fpsCounter->setRelativePosition(Resize(1024 - fpsCounterWidth, 620, 1024, 640));
 		}
-		wBtnSettings->setVisible(!(is_building || is_siding || dInfo.isInDuel || open_file));
+		wBtnSettings->setVisible(!(is_building || is_siding || dInfo.isInDuel || open_file || CampaignMode::IsActive()));
 		DrawGUI();
 		DrawSpec();
+		if(dInfo.isInDuel)
+			DuelScene::DrawTop();
+		DuelQol::DrawSheet();
 		DuelFx::DrawRipples(static_cast<int>(window_size.Height));
 		if(cardimagetextureloading) {
 			ShowCardInfo(showingcard);
@@ -3362,7 +3363,6 @@ void Game::CloseDuelWindow() {
 	btnSideReload->setVisible(false);
 	btnLeaveGame->setVisible(false);
 	if(btnPause) btnPause->setVisible(false);
-	if(wPauseMenu) wPauseMenu->setVisible(false);
 	btnRestartSingle->setVisible(false);
 	btnSpectatorSwap->setVisible(false);
 	btnChainIgnore->setVisible(false);
@@ -4046,8 +4046,6 @@ void Game::OnResize() {
 	wPosSelect->setRelativePosition(ResizeWin(340, 200, 935, 410));
 	wCardSelect->setRelativePosition(ResizeWin(320, 100, 1000, 400));
 	wCardDisplay->setRelativePosition(ResizeWin(320, 100, 1000, 400));
-	if(wPauseMenu)
-		wPauseMenu->setRelativePosition(ResizeWin(532, 195, 792, 405));
 	wANNumber->setRelativePosition(ResizeWin(535, 200, 795, 320));
 	wANCard->setRelativePosition(ResizeWin(430, 150, 840, 390));
 	wANAttribute->setRelativePosition(ResizeWin(425, 200, 905, 300));
@@ -4096,7 +4094,6 @@ void Game::OnResize() {
 	repos_with_min_x(btnTabShowSettings);
 
 	SetCentered(gSettings.window);
-	if(wPauseMenu && !DuelTheme::Active()) SetCentered(wPauseMenu, true); // the themed screens keep it on the field
 
 	ResizePhaseButtons();
 
@@ -4302,6 +4299,13 @@ void Game::MessageHandler(void* payload, const char* string, int type) {
 		if(goldTag != std::string::npos) {
 			if(CampaignMode::IsJourneyMode())
 				CampaignMode::AddJourneyGold(std::atoi(str.c_str() + goldTag + 13));
+			continue;
+		}
+		// Permanent growth of a card, modifier or sigil: "JOURNEY_GROW <code> <card> <slot> <atk> <def>"
+		const auto growTag = str.find("JOURNEY_GROW ");
+		if(growTag != std::string::npos) {
+			if(CampaignMode::IsJourneyMode())
+				CampaignMode::AddJourneyGrow(str.c_str() + growTag + 13);
 			continue;
 		}
 		game->AddDebugMsg(str);

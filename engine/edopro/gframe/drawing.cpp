@@ -3,7 +3,9 @@
 #include <irrlicht.h>
 #include "campaign_mode.h"
 #include "duel_fx.h"
+#include "duel_scene.h"
 #include "duel_theme.h"
+#include "duel_qol.h"
 #include "game.h"
 #include "materials.h"
 #include "client_card.h"
@@ -539,6 +541,7 @@ void Game::DrawCards() {
 				DrawCard(pcard);
 		for(auto& pcard : dField.deck[p])
 			DrawCard(pcard);
+		DuelQol::DrawHand(p);
 		for(auto& pcard : dField.hand[p])
 			DrawCard(pcard);
 		for(auto& pcard : dField.grave[p])
@@ -558,8 +561,13 @@ void Game::DrawCard(ClientCard* pcard) {
 	if(pcard->aniFrame > 0) {
 		uint32_t movetime = std::min<uint32_t>(delta_time, pcard->aniFrame);
 		if(pcard->is_moving) {
-			pcard->curPos += (pcard->dPos * movetime);
-			pcard->curRot += (pcard->dRot * movetime);
+			float share = static_cast<float>(movetime);
+			if(effects && pcard->moveTotal > 0) { // the way is given at an even speed: start fast, slow down
+				const float total = static_cast<float>(pcard->moveTotal);
+				share = (DuelFx::OutCubic(1.0f - (pcard->aniFrame - static_cast<float>(movetime)) / total) - DuelFx::OutCubic(1.0f - pcard->aniFrame / total)) * total;
+			}
+			pcard->curPos += (pcard->dPos * share);
+			pcard->curRot += (pcard->dRot * share);
 			pcard->mTransform.setTranslation(pcard->curPos);
 			pcard->mTransform.setRotationRadians(pcard->curRot);
 		}
@@ -572,6 +580,8 @@ void Game::DrawCard(ClientCard* pcard) {
 			pcard->is_fading = false;
 			if(std::exchange(pcard->refresh_on_stop, false))
 				pcard->UpdateDrawCoordinates(true);
+			if(const auto travel = std::exchange(pcard->travel, static_cast<uint8_t>(DuelFx::PLAIN)); travel != DuelFx::PLAIN && effects)
+				DuelFx::Arrive(travel, pcard->curPos.X, pcard->curPos.Y, pcard->controler);
 		}
 	}
 	pcard->moveLast = pcard->aniFrame;
@@ -580,16 +590,22 @@ void Game::DrawCard(ClientCard* pcard) {
 	irr::core::vector3df offset;
 	float scale = 1.0f, roll = 0.0f;
 	bool posed = effects && DuelFx::Pose(pcard, offset, scale, roll);
-	if(effects && pcard->is_moving && pcard->aniFrame > 0 && pcard->moveTotal > 0) {
-		// the move itself is linear in time: show it slowing down, and lift the card on longer ways
-		const float total = static_cast<float>(pcard->moveTotal);
-		const float t = 1.0f - pcard->aniFrame / total;
-		const auto way = pcard->dPos * total;
-		const float length = std::sqrt(way.X * way.X + way.Y * way.Y);
-		const float arc = std::sin(t * irr::core::PI) * std::min(1.0f, length / 3.0f);
-		offset += way * (DuelFx::OutCubic(t) - t);
-		offset.Z += 0.7f * arc;
-		scale *= 1.0f + 0.08f * arc;
+	if(effects && (pcard->is_moving || pcard->lift > 0.01f)) {
+		// longer ways go through the air; the height follows softly when one move replaces another
+		float target = 0.0f;
+		if(pcard->is_moving && pcard->aniFrame > 0 && pcard->moveTotal > 0) {
+			const float total = static_cast<float>(pcard->moveTotal);
+			const float t = DuelFx::OutCubic(1.0f - pcard->aniFrame / total);
+			const auto way = pcard->dPos * total;
+			target = std::sin(t * irr::core::PI) * std::min(1.0f, std::sqrt(way.X * way.X + way.Y * way.Y) / 3.0f);
+			if(pcard->travel != DuelFx::PLAIN) {
+				DuelFx::TravelPose(pcard->travel, t, pcard->controler, offset, scale, roll);
+				DuelFx::Trail(pcard->travel, pcard->curPos.X, pcard->curPos.Y, pcard->controler);
+			}
+		}
+		pcard->lift += (target - pcard->lift) * std::min(1.0f, delta_time / 45.0f);
+		offset.Z += 0.7f * pcard->lift;
+		scale *= 1.0f + 0.08f * pcard->lift;
 		posed = true;
 	}
 	if(posed) {
@@ -601,6 +617,7 @@ void Game::DrawCard(ClientCard* pcard) {
 		driver->setTransform(irr::video::ETS_WORLD, world);
 	} else
 		driver->setTransform(irr::video::ETS_WORLD, pcard->mTransform);
+	DuelQol::DrawUsable(pcard);
 	auto m22 = pcard->mTransform(2, 2);
 	if(m22 > -0.99 || pcard->is_moving) {
 		matManager.mCard.setTexture(0, imageManager.GetTextureCard(pcard->code, imgType::ART));
@@ -616,30 +633,6 @@ void Game::DrawCard(ClientCard* pcard) {
 		}
 		driver->setMaterial(matManager.mCard);
 		driver->drawVertexPrimitiveList(matManager.vCardBack, 4, matManager.iRectangle, 2);
-	}
-	if(CampaignMode::IsJourneyMode() && pcard->code >= 1900000000 && (m22 > -0.99 || pcard->is_moving)) {
-		// Modified Journey cards glow on field and in hand in their highest modifier tier's colour.
-		int8_t modTier = -1;
-		for(wchar_t ch : gDataManager->GetText(pcard->code)) {
-			if(ch >= 0xE000 && ch <= 0xE003) {
-				int8_t t = static_cast<int8_t>(ch - 0xE000);
-				if(t > modTier) modTier = t;
-			}
-		}
-		if(modTier >= 0) {
-			static const irr::u8 kModRgb[4][3] = {
-				{210, 224, 240}, // C
-				{92, 184, 255},  // B
-				{208, 130, 255}, // A
-				{255, 224, 102}, // S
-			};
-			const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(device->getTimer()->getTime() % 2000) / 2000.0f * 6.28318f);
-			const irr::u32 aOuter = static_cast<irr::u32>(75 + 75 * pulse);
-			const irr::u32 aInner = static_cast<irr::u32>(165 + 90 * pulse);
-			const auto* rgb = kModRgb[modTier];
-			DrawSelectionLine(matManager.vCardOutline, false, 6, irr::video::SColor(aOuter, rgb[0], rgb[1], rgb[2]));
-			DrawSelectionLine(matManager.vCardOutline, false, 2, irr::video::SColor(aInner, rgb[0], rgb[1], rgb[2]));
-		}
 	}
 	if(pcard->is_selectable && (pcard->location & 0xe)) {
 		irr::video::SColor outline_color = skin::DUELFIELD_SELECTABLE_CARD_OUTLINE_VAL;
@@ -670,6 +663,11 @@ void Game::DrawCard(ClientCard* pcard) {
 			DrawSelectionLine(matManager.vCardOutline, true, 2, outline_color);
 		else
 			DrawSelectionLine(matManager.vCardOutliner, true, 2, outline_color);
+	}
+	// one gem per modifier, set into the lower edge; the usable-card frame stays free
+	if(m22 > 0.2f) {
+		if(const int gems = DuelScene::ModifierCount(pcard->code); gems > 0)
+			DuelScene::DrawGems(gems, pcard->location == LOCATION_MZONE && !DuelFx::Zoomed() ? pcard->controler : -1, static_cast<float>(adFont->getDimensionustring(L"0").Height) + Scale(3));
 	}
 	if(pcard->is_showequip) {
 		matManager.mTexture.setTexture(0, imageManager.tEquip);
@@ -781,6 +779,10 @@ void Game::DrawMisc() {
 		const auto& chain = dField.chains[i];
 		if(chain.solved)
 			break;
+		if(i > 0) {
+			const auto& before = dField.chains[i - 1];
+			DuelFx::MarkString(before.chain_pos.X, before.chain_pos.Y, chain.chain_pos.X, chain.chain_pos.Y, before.controler, chain.controler);
+		}
 		matManager.mTRTexture.setTexture(0, imageManager.tChain);
 		SetZRotation(ic);
 		ic.setTranslation(chain.chain_pos);
@@ -938,7 +940,7 @@ void Game::DrawMisc() {
 	for (size_t p = 0; p < 2; ++p) {
 		for (size_t i = 0; i < 7; ++i) {
 			pcard = dField.mzone[p][i];
-			if (pcard && pcard->code != 0 && (p == 0 || (pcard->position & POS_FACEUP)))
+			if (pcard && pcard->code != 0 && (p == 0 || (pcard->position & POS_FACEUP)) && !DuelFx::Zoomed())
 				DrawStatus(pcard);
 		}
 		// Draw pendulum scales
@@ -976,6 +978,8 @@ void Game::DrawDamageNumber() {
 	const float pop = effects ? DuelFx::LpPop() - 1.0f : 0.0f; // the font has one size: it drops in and spreads instead of scaling
 	rect -= irr::core::vector2di(0, static_cast<int>(pop * Scale(46)));
 	rect += DuelFx::ShakePixels(static_cast<int>(window_size.Height));
+	if(DuelScene::DrawNumber(lpcstring, rect, color, edge, pop + 1.0f, alpha))
+		return;
 	const int o = std::max(1, Scale(2)) + static_cast<int>(pop * Scale(6));
 	const irr::core::vector2di around[]{ { -o, -o }, { o, -o }, { -o, o }, { o, o }, { 0, o + o / 2 } };
 	for(const auto& d : around)
@@ -1109,6 +1113,8 @@ static irr::core::recti Pressed(const irr::core::recti& r, irr::gui::IGUIButton*
 Draws the stats of a card based on its relative position
 */
 void Game::DrawStatus(ClientCard* pcard) {
+	if(pcard->atkstring.empty())
+		return; // its numbers have not arrived yet
 	auto getcoords = [collisionmanager=device->getSceneManager()->getSceneCollisionManager()](const irr::core::vector3df& pos3d) {
 		return collisionmanager->getScreenCoordinatesFrom3DPosition(pos3d);
 	};
@@ -1155,6 +1161,8 @@ void Game::DrawStatus(ClientCard* pcard) {
 
 	const auto slash = adFont->getDimensionustring(L"/");
 	const auto half_slash_width = static_cast<int>(std::floor(slash.Width / 2));
+	// the wide digits of the classic font would run into the neighbour's numbers
+	const int gap = DuelTheme::Active() ? static_cast<int>(slash.Width) : Scale(1);
 
 	if(DuelTheme::Active()) {
 		// a dark plate under the numbers: readable on any mat and any picture
@@ -1167,7 +1175,7 @@ void Game::DrawStatus(ClientCard* pcard) {
 		if(pcard->type & TYPE_LINK)
 			plate(x1 - atk.Width / 2, y1, x1 + atk.Width / 2, h);
 		else
-			plate(x1 - half_slash_width - atk.Width - slash.Width, y1, x1 + half_slash_width + slash.Width + adFont->getDimensionustring(pcard->defstring).Width, h);
+			plate(x1 - half_slash_width - atk.Width - gap, y1, x1 + half_slash_width + gap + adFont->getDimensionustring(pcard->defstring).Width, h);
 		if(pcard->level != 0 && pcard->rank == 0)
 			plate(x2, y2, x2 + adFont->getDimensionustring(pcard->lvstring).Width, h);
 	}
@@ -1180,9 +1188,9 @@ void Game::DrawStatus(ClientCard* pcard) {
 					   padding_1111, GetAtkColor(), 0xff000000, true);
 	} else {
 		DrawShadowText(adFont, L"/", irr::core::recti(x1 - half_slash_width, y1, x1 + half_slash_width, y1 + 1), padding_1111, 0xffffffff, 0xff000000, true);
-		DrawShadowText(adFont, pcard->atkstring, irr::core::recti(x1 - half_slash_width - atk.Width - slash.Width, y1, x1 - half_slash_width, y1 + 1),
+		DrawShadowText(adFont, pcard->atkstring, irr::core::recti(x1 - half_slash_width - atk.Width - gap, y1, x1 - half_slash_width, y1 + 1),
 					   padding_1111, GetAtkColor(), 0xff000000);
-		DrawShadowText(adFont, pcard->defstring, irr::core::recti(x1 + half_slash_width + slash.Width, y1, x1 - half_slash_width, y1 + 1),
+		DrawShadowText(adFont, pcard->defstring, irr::core::recti(x1 + half_slash_width + gap, y1, x1 - half_slash_width, y1 + 1),
 					   padding_1111, GetDefColor(), 0xff000000);
 	}
 
@@ -1227,6 +1235,8 @@ void Game::DrawPendScale(ClientCard* pcard) {
 Draws the text in the middle of the bottom side of the zone
 */
 void Game::DrawStackIndicator(epro::wstringview text, const Materials::QuadVertex v, bool opponent) {
+	if(DuelFx::Zoomed())
+		return; // its place comes from the steady camera
 	const irr::core::ustring utext(text);
 	const auto dim = textFont->getDimensionustring(utext) / 2;
 	//int width = dim.Width / 2, height = dim.Height / 2;
@@ -1974,6 +1984,7 @@ void Game::DrawGUI() {
 		driver->draw2DRectangle(pauseColor, irr::core::recti(cx - gap - bw, cy - bh, cx - gap, cy + bh));
 		driver->draw2DRectangle(pauseColor, irr::core::recti(cx + gap, cy - bh, cx + gap + bw, cy + bh));
 	}
+	DuelQol::DrawHud();
 	const bool inCustomDuel = (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel;
 	if(inCustomDuel && wPhase && wPhase->isVisible() && themed)
 		DrawThemedPhases();
@@ -2053,7 +2064,7 @@ void Game::DrawGUI() {
 	irr::gui::IGUIElement* modalWins[] = {
 		wHand, wFTSelect, wQuery, wOptions, wPosSelect,
 		wCardSelect, wCardDisplay, wANNumber, wANCard,
-		wANAttribute, wANRace, wMessage, wPauseMenu, gSettings.window
+		wANAttribute, wANRace, wMessage, gSettings.window
 	};
 	bool anyModalVisible = false;
 	if(inCustomDuel) {
@@ -2148,7 +2159,7 @@ void Game::DrawGUI() {
 			if(!mw || !mw->isVisible())
 				continue;
 			const auto mrc = mw->getAbsolutePosition();
-			const int hdrH = std::min(mrc.getHeight(), Scale(mw == wHand || mw == wPauseMenu ? 34 : themed && mw == gSettings.window ? 19 : 26));
+			const int hdrH = std::min(mrc.getHeight(), Scale(mw == wHand ? 34 : themed && mw == gSettings.window ? 19 : 26));
 			const irr::core::recti hdrRect(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH);
 			if(themed) {
 				DuelTheme::Draw(DuelTheme::PANEL, mrc);
@@ -2159,16 +2170,6 @@ void Game::DrawGUI() {
 			driver->draw2DRectangle(irr::video::SColor(0xffd6ad54), irr::core::recti(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y + hdrH - 1, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH));
 			driver->draw2DRectangleOutline(mrc, irr::video::SColor(0xffe6bd64));
 			driver->draw2DRectangleOutline(irr::core::recti(mrc.UpperLeftCorner.X + 1, mrc.UpperLeftCorner.Y + 1, mrc.LowerRightCorner.X - 1, mrc.LowerRightCorner.Y - 1), irr::video::SColor(0xff7a5c24));
-			}
-			if(mw == wPauseMenu) {
-				if(guiFont) {
-					const bool isVi = CampaignMode::GetLanguage() == "vi";
-					titleFont->drawustring(isVi ? L"TẠM DỪNG TRẬN ĐẤU" : L"DUEL PAUSED", hdrRect, DuelTheme::Get(DuelTheme::HEADER_TEXT), true, true, &hdrRect);
-				}
-				drawStyledActionBtn(btnPauseResume, 1);
-				drawStyledActionBtn(btnPauseSettings, 0);
-				drawStyledActionBtn(btnPauseSurrender, 2);
-				continue;
 			}
 			if(!themed)
 				mw->draw();
@@ -2349,157 +2350,7 @@ void Game::DrawGUI() {
 		}
 	}
 }
-// Goat Pro Journey: word-wraps text to a pixel width with the given font.
-static std::vector<std::wstring> JourneyWrap(irr::gui::CGUITTFont* font, const std::wstring& text, int width) {
-	std::vector<std::wstring> lines;
-	size_t start = 0;
-	while(start <= text.size()) {
-		size_t nl = text.find(L'\n', start);
-		if(nl == std::wstring::npos)
-			nl = text.size();
-		const auto paragraph = text.substr(start, nl - start);
-		std::wstring current;
-		for(size_t pos = 0; pos <= paragraph.size();) {
-			size_t end = paragraph.find(L' ', pos);
-			if(end == std::wstring::npos)
-				end = paragraph.size();
-			const auto word = paragraph.substr(pos, end - pos);
-			const auto next = current.empty() ? word : current + L" " + word;
-			if(!current.empty() && static_cast<int>(font->getDimensionustring(next.c_str()).Width) > width) {
-				lines.push_back(current);
-				current = word;
-			} else
-				current = next;
-			pos = end + 1;
-		}
-		lines.push_back(current);
-		start = nl + 1;
-	}
-	return lines;
-}
-static irr::video::SColor JourneyFade(irr::video::SColor c, float a) {
-	c.setAlpha(static_cast<irr::u32>(static_cast<float>(c.getAlpha()) * std::clamp(a, 0.0f, 1.0f)));
-	return c;
-}
-// The card shown when a sigil or modifier fires: tier colours, name bar, owner strip, wrapped effect text. No picture.
-void Game::DrawJourneyBig() {
-	if(!textFont || !guiFont) {
-		showcard = 0;
-		return;
-	}
-	constexpr float total = 45.0f;
-	const float t = showcardp;
-	float a = 1.0f;
-	if(t < 6.0f)
-		a = t / 6.0f;
-	else if(t > total - 8.0f)
-		a = (total - t) / 8.0f;
-	if(a > 0.0f) {
-		const bool isVi = CampaignMode::GetLanguage() != "en";
-		const auto& s = journeyBig;
-		static const irr::u32 tiers[4] = { 0xffd2e0f0, 0xff5cb8ff, 0xffd082ff, 0xffffe066 };
-		static const irr::u32 bgTops[4] = { 0xf2425a73, 0xf2254f91, 0xf2683b87, 0xf29e741c };
-		static const irr::u32 bgBots[4] = { 0xf5141c26, 0xf50c1933, 0xf5241133, 0xf5362405 };
-		static const irr::u32 headers[4] = { 0xc40e141c, 0xc40a162e, 0xc41c0c2a, 0xc4261a04 };
-		static const irr::u32 effects[4] = { 0xdc0a0e14, 0xdc081022, 0xdc140a1e, 0xdc181004 };
-		static const wchar_t* tierNames[4] = { L"C", L"B", L"A", L"S" };
-		const int tier = std::clamp(s.tier, 0, 3);
-		const int pad = Scale(10);
-		const int cardW = Scale(264);
-		const int lineH = static_cast<int>(textFont->getDimensionustring(L"Ag").Height) + Scale(1);
-		const int nameH = static_cast<int>(guiFont->getDimensionustring(L"Ag").Height) + Scale(12);
-		const int stripH = lineH + Scale(6);
-		auto lines = JourneyWrap(textFont, s.text, cardW - pad * 4);
-		const int maxLines = std::max(3, (ResizeY(560) - nameH - stripH - pad * 4) / lineH);
-		if(static_cast<int>(lines.size()) > maxLines)
-			lines.resize(maxLines);
-		const int effH = std::max(lineH * 3, static_cast<int>(lines.size()) * lineH) + pad * 2;
-		const int cardH = nameH + stripH + effH + pad * 4;
-		const int cx = ResizeX(663);
-		const int cy = ResizeY(318);
-		const irr::core::recti card(cx - cardW / 2, cy - cardH / 2, cx + cardW / 2, cy + cardH / 2);
-		driver->draw2DRectangle(JourneyFade(0x90000000, a), irr::core::recti(card.UpperLeftCorner.X - 4, card.UpperLeftCorner.Y - 4, card.LowerRightCorner.X + 4, card.LowerRightCorner.Y + 4));
-		const bool themed = DuelTheme::Active();
-		const auto white = JourneyFade(0xffffffff, a);
-		const auto bodyText = JourneyFade(DuelTheme::Get(DuelTheme::MUTED), a);
-		DuelFx::DrawRays(cx, cy, cardH / 2, std::min(t / 14.0f, 1.0f) * a);
-		if(themed)
-			DuelTheme::Draw(DuelTheme::CARD, card, nullptr, white);
-		else
-			driver->draw2DRectangle(card, JourneyFade(bgTops[tier], a), JourneyFade(bgTops[tier], a), JourneyFade(bgBots[tier], a), JourneyFade(bgBots[tier], a));
-		driver->draw2DRectangleOutline(card, JourneyFade(tiers[tier], a));
-		driver->draw2DRectangleOutline(irr::core::recti(card.UpperLeftCorner.X + 2, card.UpperLeftCorner.Y + 2, card.LowerRightCorner.X - 2, card.LowerRightCorner.Y - 2), JourneyFade((tiers[tier] & 0xffffff) | 0x99000000, a));
-		const irr::core::recti nameRc(card.UpperLeftCorner.X + pad, card.UpperLeftCorner.Y + pad, card.LowerRightCorner.X - pad, card.UpperLeftCorner.Y + pad + nameH);
-		if(!themed)
-			driver->draw2DRectangle(JourneyFade(headers[tier], a), nameRc);
-		driver->draw2DRectangleOutline(nameRc, JourneyFade((tiers[tier] & 0xffffff) | 0x99000000, a));
-		DuelTheme::DrawFit({ titleFont, guiFont }, s.name, nameRc, JourneyFade(themed ? TierColor(tier) : irr::video::SColor(0xfffff2cc), a));
-		const irr::core::recti stripRc(nameRc.UpperLeftCorner.X, nameRc.LowerRightCorner.Y + pad, nameRc.LowerRightCorner.X, nameRc.LowerRightCorner.Y + pad + stripH);
-		if(!themed)
-			driver->draw2DRectangle(JourneyFade(0xc4000000, a), stripRc);
-		const wchar_t* kind = s.modify ? (isVi ? L"MODIFY" : L"MODIFIER") : (s.mine ? (isVi ? L"ẤN KÝ CỦA BẠN" : L"YOUR SIGIL") : (isVi ? L"ẤN KÝ CỦA ĐỊCH" : L"ENEMY SIGIL"));
-		const auto kindCol = DuelTheme::Get(s.mine ? DuelTheme::MINE : DuelTheme::FOE);
-		const std::wstring tierText = std::wstring(isVi ? L"BẬC " : L"TIER ") + tierNames[tier];
-		const int tierW = static_cast<int>(textFont->getDimensionustring(tierText.c_str()).Width) + Scale(10);
-		const irr::core::recti kindRc(stripRc.UpperLeftCorner.X + Scale(6), stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - tierW - Scale(4), stripRc.LowerRightCorner.Y);
-		textFont->drawustring(kind, kindRc, JourneyFade(kindCol, a), false, true, &stripRc);
-		const irr::core::recti tierRc(stripRc.LowerRightCorner.X - tierW, stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - Scale(4), stripRc.LowerRightCorner.Y);
-		textFont->drawustring(tierText.c_str(), tierRc, JourneyFade(TierColor(tier), a), true, true, &stripRc);
-		const irr::core::recti effRc(stripRc.UpperLeftCorner.X, stripRc.LowerRightCorner.Y + pad, stripRc.LowerRightCorner.X, stripRc.LowerRightCorner.Y + pad + effH);
-		if(themed)
-			DuelTheme::Draw(DuelTheme::INSET, effRc, nullptr, white);
-		else {
-			driver->draw2DRectangle(JourneyFade(effects[tier], a), effRc);
-			driver->draw2DRectangleOutline(effRc, JourneyFade((tiers[tier] & 0xffffff) | 0x66000000, a));
-		}
-		int y = effRc.UpperLeftCorner.Y + pad;
-		for(const auto& line : lines) {
-			const irr::core::recti rc(effRc.UpperLeftCorner.X + pad, y, effRc.LowerRightCorner.X - pad, y + lineH);
-			textFont->drawustring(line.c_str(), rc, bodyText, false, true, &effRc);
-			y += lineH;
-		}
-	}
-	showcardp += static_cast<float>(delta_time) * 60.0f / 1000.0f;
-	if(showcardp >= total)
-		showcard = 0;
-}
-// Later activations of the same sigil in a turn: one fading line each (3 at most), the duel does not stop.
-void Game::DrawJourneyToasts() {
-	if(journeyToasts.empty() || !textFont)
-		return;
-	constexpr float life = 1200.0f;
-	const int lineH = static_cast<int>(textFont->getDimensionustring(L"Ag").Height) + Scale(8);
-	const auto corner = DuelTheme::Active() ? DuelTheme::Layout().toast : irr::core::vector2di(312, 286);
-	const int left = ResizeX(corner.X);
-	int y = ResizeY(corner.Y);
-	for(auto it = journeyToasts.begin(); it != journeyToasts.end();) {
-		it->age += static_cast<float>(delta_time);
-		if(it->age >= life) {
-			it = journeyToasts.erase(it);
-			continue;
-		}
-		float a = 1.0f;
-		if(it->age < 150.0f)
-			a = it->age / 150.0f;
-		else if(it->age > life - 400.0f)
-			a = (life - it->age) / 400.0f;
-		const int x = left - static_cast<int>((1.0f - DuelFx::OutCubic(it->age / 220.0f)) * Scale(40)); // slides in
-		const std::wstring label = (it->mine ? L"+ " : L"- ") + it->name;
-		const int w = static_cast<int>(textFont->getDimensionustring(label.c_str()).Width) + Scale(16);
-		const irr::core::recti rc(x, y, x + w, y + lineH);
-		if(DuelTheme::Active())
-			DuelTheme::Draw(DuelTheme::TOAST, rc, nullptr, JourneyFade(0xffffffff, a));
-		else
-			driver->draw2DRectangle(JourneyFade(0xc0140e08, a), rc);
-		driver->draw2DRectangleOutline(rc, JourneyFade(TierColor(std::clamp(it->tier, 0, 3)), a));
-		const auto color = DuelTheme::Active() ? DuelTheme::Get(it->mine ? DuelTheme::MINE : DuelTheme::FOE) : irr::video::SColor(it->mine ? 0xffbdf0c4 : 0xffffc2c2);
-		textFont->drawustring(label.c_str(), rc, JourneyFade(color, a), true, true, &rc);
-		y += lineH + Scale(3);
-		++it;
-	}
-}
 void Game::DrawSpec() {
-	DrawJourneyToasts();
 	const auto drawrect2 = ResizeWin(574, 150, 574 + CARD_IMG_WIDTH, 150 + CARD_IMG_HEIGHT);
 	if(showcard == 1 || showcard == 2 || showcard == 5 || showcard == 7) {
 		const auto middle = drawrect2.getCenter();
@@ -2601,9 +2452,6 @@ void Game::DrawSpec() {
 			}
 			break;
 		}
-		case 20:
-			DrawJourneyBig();
-			break;
 		case 100: {
 			if(showcardp < 60) {
 				driver->draw2DImage(imageManager.tHand[(showcardcode >> 16) & 0x3], Resize(615, showcarddif));
@@ -2870,6 +2718,10 @@ void Game::ShowElement(irr::gui::IGUIElement * win, int autoframe) {
 	fadingList.push_back(fu);
 }
 void Game::HideElement(irr::gui::IGUIElement * win, bool set_action) {
+	// folding shut a window that was never opened would flash it over the loading screen
+	if(CampaignMode::IsActive() && !set_action && !win->isVisible()
+	   && std::none_of(fadingList.begin(), fadingList.end(), [win](const FadingUnit& f) { return f.guiFading == win; }))
+		return;
 	FadingUnit fu;
 	fu.fadingSize = win->getRelativePosition();
 	fu.wasEnabled = win->isEnabled();

@@ -144,6 +144,10 @@ namespace WindBot.Game.AI.Decks
                 {
                     case "insight": case "fx_draw": s += 700 * v; break;
                     case "purge": case "sweep": case "clamp": case "avenger": case "revenge": s += 500; break;
+                    case "double_cast": case "snatch": case "time_skip": s += 600; break;
+                    case "soul_price": case "echo": case "twin_call": case "phoenix": case "heirloom": s += 400; break;
+                    case "devour": case "soul_eater": case "ascend": case "endure": case "attuned": case "bloodlust": case "flip_growth": case "tribute_pride": case "foundation": case "chain_lightning": s += 200; break;
+                    case "overload": case "ember": s += v / 3; break;
                     case "trapbreaker": case "harass": case "recollect": case "salvage": case "necro": case "vanguard": s += 350; break;
                     case "slayer": case "plunder": case "pickpocket": case "sunder": case "double_attack": case "scout": s += 350; break;
                     case "scorch": case "siphon": case "impact": case "regal": case "last_gasp": s += v / 3; break;
@@ -194,14 +198,17 @@ namespace WindBot.Game.AI.Decks
             int atk = Math.Max(0, c.Attack);
             if (c.Location == CardLocation.MonsterZone && c.IsFaceup()) return atk;
             atk += Sigil(0, "B05") - Sigil(0, "H02") + Sigil(1, "H17") + (Low(c) ? Sigil(0, "B32") : Sigil(0, "B33") - Sigil(0, "H15"));
-            atk += AttributeBonus(c, true) + RaceBonus(c, true);
+            atk += Sigil(0, "B148") + Sigil(0, "E08") * Enemy.Hand.Count + (c.HasRace(CardRace.Fiend) ? Sigil(0, "B43") : 0);
+            if (c.HasAttribute(CardAttribute.Water)) atk += Math.Max(0, c.Defense) * Sigil(0, "B37") / 100;
             int others = Bot.GetMonsters().Count(m => m != c);
-            atk += others == 0 ? Mod(c, "lone_wolf") - Mod(c, "lonely") : 0;
+            atk -= others == 0 ? Mod(c, "lonely") : 0;
             atk += Mod(c, "pack") * others + Sigil(0, "B26") * (others + 1);
             int inGrave = Bot.Graveyard.Count(g => g.IsMonster());
             atk += (Mod(c, "grave_power") + Sigil(0, "B25")) * inGrave;
-            atk += Mod(c, "hand_power") * Math.Max(0, Bot.Hand.Count - 1);
-            if (Bot.LifePoints < Enemy.LifePoints) atk += Mod(c, "desperate") + Sigil(0, "B27");
+            atk += Mod(c, "blood_pact") + Math.Max(0, c.BaseAttack) * Mod(c, "glass_blade") / 100;
+            if (Mod(c, "soul_link") > 0) atk += Mod(c, "soul_link") * JourneyInfo.ModsOf(c).Count;
+            if (Bot.LifePoints < Enemy.LifePoints) atk += Sigil(0, "B27");
+            if (Bot.LifePoints <= Share(0, 25)) atk += Math.Max(0, c.BaseAttack) * Sigil(0, "B157") / 100;
             if (Mod(c, "bastion") > 0) atk += Math.Max(0, c.Defense) * Mod(c, "bastion") / 100;
             return Math.Max(0, atk);
         }
@@ -210,36 +217,43 @@ namespace WindBot.Game.AI.Decks
         {
             int def = Math.Max(0, c.Defense);
             if (c.Location == CardLocation.MonsterZone && c.IsFaceup()) return def;
-            return def + AttributeBonus(c, false) + RaceBonus(c, false) + Sigil(0, "B60");
+            return def + Sigil(0, "B60");
         }
 
-        private int AttributeBonus(ClientCard c, bool atk)
+        // ---- sigils of one Attribute or Type (rules in journey_env.lua, reworked in v1.22) --------------------------
+
+        private static bool IsBeast(ClientCard c) { return c.HasRace(CardRace.Beast) || c.HasRace(CardRace.BeastWarrior); }
+        private static bool IsSea(ClientCard c) { return c.HasRace(CardRace.Aqua) || c.HasRace(CardRace.Fish) || c.HasRace(CardRace.SeaSerpent); }
+        private static bool IsSwarm(ClientCard c) { return c.HasRace(CardRace.Insect) || c.HasRace(CardRace.Plant) || c.HasRace(CardRace.Reptile); }
+        private static bool IsSky(ClientCard c) { return c.HasRace(CardRace.WindBeast) || c.HasRace(CardRace.Thunder); }
+        private static bool IsEarthen(ClientCard c) { return c.HasRace(CardRace.Rock) || c.HasRace(CardRace.Pyro) || c.HasRace(CardRace.Dinosaur); }
+
+        // LP that a share of the max LP stands for: the most LP seen on that side is close enough
+        private readonly int[] _mostLp = new int[2];
+        private int Share(int side, int percent)
         {
-            if (c.HasAttribute(CardAttribute.Dark)) return Sigil(0, "B34");
-            if (c.HasAttribute(CardAttribute.Light)) return Sigil(0, "B35");
-            if (c.HasAttribute(CardAttribute.Fire)) return atk ? Sigil(0, "B36") : 0;
-            if (c.HasAttribute(CardAttribute.Water)) return atk ? 0 : Sigil(0, "B37");
-            if (c.HasAttribute(CardAttribute.Earth)) return atk ? 0 : Sigil(0, "B38");
-            if (c.HasAttribute(CardAttribute.Wind)) return atk ? Sigil(0, "B39") : 0;
-            return 0;
+            _mostLp[side] = Math.Max(_mostLp[side], side == 0 ? Bot.LifePoints : Enemy.LifePoints);
+            return _mostLp[side] * percent / 100;
         }
 
-        private int RaceBonus(ClientCard c, bool atk)
+        // ATK that only counts while this monster attacks: other Machines add a share of theirs
+        private int AttackBonus(ClientCard attacker, int side)
         {
-            if (c.HasRace(CardRace.Warrior)) return Sigil(0, "B40");
-            if (c.HasRace(CardRace.SpellCaster)) return atk ? 0 : Sigil(0, "B41");
-            if (c.HasRace(CardRace.Machine)) return atk ? 0 : Sigil(0, "B44");
-            if (c.HasRace(CardRace.Zombie)) return Sigil(0, "B46");
-            if (c.HasRace(CardRace.Fairy)) return Sigil(0, "B67");
-            if (!atk) return 0;
-            if (c.HasRace(CardRace.Dragon)) return Sigil(0, "B42");
-            if (c.HasRace(CardRace.Fiend)) return Sigil(0, "B43");
-            if (c.HasRace(CardRace.Beast) || c.HasRace(CardRace.BeastWarrior)) return Sigil(0, "B45");
-            if (c.HasRace(CardRace.Aqua) || c.HasRace(CardRace.Fish) || c.HasRace(CardRace.SeaSerpent)) return Sigil(0, "B65");
-            if (c.HasRace(CardRace.Insect) || c.HasRace(CardRace.Plant) || c.HasRace(CardRace.Reptile)) return Sigil(0, "B66");
-            if (c.HasRace(CardRace.WindBeast) || c.HasRace(CardRace.Thunder)) return Sigil(0, "B68");
-            if (c.HasRace(CardRace.Rock) || c.HasRace(CardRace.Pyro) || c.HasRace(CardRace.Dinosaur)) return Sigil(0, "B69");
-            return 0;
+            int v = attacker.HasRace(CardRace.Machine) ? Sigil(side, "B44") : 0;
+            if (v == 0) return 0;
+            return (side == 0 ? Bot : Enemy).GetMonsters().Where(m => m != attacker && m.IsFaceup() && m.HasRace(CardRace.Machine)).Sum(m => Math.Max(0, m.Attack)) * v / 100;
+        }
+
+        // what destroying a monster with theirAtk by battle brings on top
+        private double KillBonus(ClientCard attacker, int side, int theirAtk, double hurt)
+        {
+            double s = 0;
+            if (attacker.HasAttribute(CardAttribute.Dark)) s += theirAtk * Sigil(side, "B34") / 100 * 0.6;
+            if (IsSky(attacker)) s += theirAtk * Sigil(side, "B68") / 100 * hurt;
+            if (IsBeast(attacker) && Sigil(side, "B45") > 0) s += 350;
+            s += 0.6 * (Mod(attacker, "devour") + theirAtk * Mod(attacker, "soul_eater") / 100) + Sigil(side, "B142");
+            if (Mod(attacker, "chain_lightning") > 0) s += 300;
+            return s;
         }
 
         private static bool FightsInDefense(ClientCard c, int side)
@@ -262,6 +276,7 @@ namespace WindBot.Game.AI.Decks
             if (Mod(c, "unyielding") > 0 || inDefense && Mod(c, "stand_firm") > 0) return true;
             if (Mod(c, "stoic") > 0 && foe != null && foe.HasType(CardType.Effect)) return true;
             if (c.IsMonsterInvincible()) return true;
+            if (Sigil(side, "B38") > 0 && c.HasAttribute(CardAttribute.Earth)) return true; // the first one each turn
             return Sigil(side, "B20") > 0 && c.Level > 0 && c.Level <= Sigil(side, "B20");
         }
 
@@ -272,7 +287,7 @@ namespace WindBot.Game.AI.Decks
             int other = 1 - side;
             int atk = baseAtk >= 0 ? baseAtk
                 : attacker.IsDefense() && FightsInDefense(attacker, side) ? attacker.Defense : attacker.Attack;
-            atk += Mod(attacker, "rampage") - Mod(attacker, "hesitant") + Sigil(side, "B07") - Sigil(side, "H12");
+            atk += AttackBonus(attacker, side) - Mod(attacker, "hesitant") + Sigil(side, "B07") - Sigil(side, "H12");
             bool noDamageToThem = Sigil(other, "B22") > 0 && Duel.Turn <= Sigil(other, "B22") * 2;
             bool noDamageToUs = Sigil(side, "B22") > 0 && Duel.Turn <= Sigil(side, "B22") * 2 || Mod(attacker, "shield_bearer") > 0;
             double hurt = LpWeight(other), pain = LpWeight(side);
@@ -280,7 +295,8 @@ namespace WindBot.Game.AI.Decks
             {
                 if (!noDamageToThem) r.Damage = Math.Max(0, atk);
                 r.Damage = Reduced(r.Damage, other);
-                r.Value = r.Damage * hurt + HitBonus(attacker, r.Damage) - (Mod(attacker, "glass") > 0 ? CardValue(attacker) : 0);
+                r.Value = r.Damage * hurt + HitBonus(attacker, r.Damage) - (Mod(attacker, "glass") + Mod(attacker, "glass_blade") > 0 ? CardValue(attacker) : 0)
+                    + AttackExtras(attacker, side, atk, r.Damage, hurt, pain);
                 return r;
             }
 
@@ -290,16 +306,11 @@ namespace WindBot.Game.AI.Decks
             int power = hidden ? (other == 0 ? Math.Max(0, defender.Defense) : UnknownDefense + Sigil(other, "B60") + Sigil(other, "B137"))
                 : inDefense ? defender.Defense : theirAtk;
             if (inDefense)
-                atk += Mod(attacker, "hunter") - Sigil(other, "B59");
+                atk -= Sigil(other, "B59");
             if (!hidden)
             {
-                if (theirAtk > Math.Max(0, attacker.BaseAttack)) atk += Mod(attacker, "giant_slayer");
                 atk -= Mod(defender, "frost") + Mod(defender, "riposte");
-                if (!inDefense)
-                {
-                    power += Mod(defender, "counter_stance") - Mod(attacker, "frost");
-                    if (atk > Math.Max(0, defender.BaseAttack)) power += Mod(defender, "giant_slayer");
-                }
+                if (!inDefense) power -= Mod(attacker, "frost");
             }
             atk = Math.Max(0, atk);
             power = Math.Max(0, power);
@@ -337,27 +348,45 @@ namespace WindBot.Game.AI.Decks
             r.Value = r.Damage * hurt - r.SelfDamage * pain;
             if (r.Kills)
             {
-                r.Value += worthTheirs + Mod(attacker, "slayer") * 500 + Sigil(side, "B08") * pain + Sigil(side, "B09") * hurt;
+                r.Value += worthTheirs + Mod(attacker, "slayer") * 500 + Share(side, Sigil(side, "B08")) * pain + Sigil(side, "B09") * hurt
+                    + KillBonus(attacker, side, hidden ? 0 : theirAtk, hurt);
                 r.Value -= Mod(defender, "legacy") * 400 + (Mod(defender, "revenge") > 0 && !r.Dies ? worthMine : 0)
                     + Mod(defender, "last_gasp") * pain + (Mod(defender, "avenger") > 0 ? worthMine * 0.7 : 0) + Sigil(other, "B10") * pain;
-                if (Mod(defender, "returner") > 0) r.Value -= worthTheirs * 0.5;
+                if (ComesBack(defender, other)) r.Value -= worthTheirs * 0.5;
             }
             if (r.Dies)
             {
                 r.Value -= worthMine - Mod(attacker, "legacy") * 400 - (Mod(attacker, "revenge") > 0 && !r.Kills ? worthTheirs : 0);
-                if (Mod(attacker, "returner") > 0) r.Value += worthMine * 0.5;
+                if (ComesBack(attacker, side)) r.Value += worthMine * 0.5;
             }
-            else if (Mod(attacker, "glass") > 0) r.Value -= worthMine;
+            else if (Mod(attacker, "glass") + Mod(attacker, "glass_blade") > 0) r.Value -= worthMine;
             if (hidden && other == 1) r.Value -= 150; // it may be a Flip monster
             else if (defender.IsMonsterDangerous()) r.Value -= worthMine;
-            r.Value += HitBonus(attacker, r.Damage);
+            r.Value += HitBonus(attacker, r.Damage) + AttackExtras(attacker, side, atk, r.Damage, hurt, pain);
             return r;
+        }
+
+        // what attacking brings by itself: FIRE burns, LIGHT drains, growth on damage
+        private double AttackExtras(ClientCard attacker, int side, int atk, int damage, double hurt, double pain)
+        {
+            double s = damage * Mod(attacker, "bloodlust") / 100 * 0.6;
+            if (attacker.HasAttribute(CardAttribute.Fire)) s += Math.Max(0, atk) * Sigil(side, "B36") / 100 * hurt;
+            if (attacker.HasAttribute(CardAttribute.Light)) s += damage * Sigil(side, "B35") / 100 * pain * 0.6;
+            return s;
+        }
+
+        // a destroyed monster that is not really gone
+        private static bool ComesBack(ClientCard c, int side)
+        {
+            return Mod(c, "returner") > 0 || Mod(c, "phoenix") > 0 || c.HasRace(CardRace.Zombie) && c.Level <= Sigil(side, "B46");
         }
 
         private static int Reduced(int damage, int side)
         {
             int cut = Math.Min(95, Sigil(side, "B03"));
-            return damage * (100 - cut) / 100 * (100 + Sigil(side, "H03")) / 100;
+            damage = damage * (100 - cut) / 100 * (100 + Sigil(side, "H03")) / 100;
+            damage = damage * (100 + Sigil(1 - side, "B149")) / 100; // Berserker: deals more...
+            return Sigil(side, "B149") > 0 ? damage * 3 / 2 : damage; // ...and takes half more
         }
 
         private static int HitBonus(ClientCard attacker, int damage)
@@ -498,7 +527,7 @@ namespace WindBot.Game.AI.Decks
             {
                 if (e.IsFacedown()) continue;
                 int p = (e.IsDefense() && FightsInDefense(e, 1) ? Math.Max(e.Attack, e.Defense) : e.Attack)
-                    + Mod(e, "rampage") - Mod(e, "hesitant") + Sigil(1, "B07") - Sigil(1, "H12");
+                    + AttackBonus(e, 1) - Mod(e, "hesitant") + Sigil(1, "B07") - Sigil(1, "H12");
                 if (p > best) best = p;
             }
             return best;
@@ -614,7 +643,8 @@ namespace WindBot.Game.AI.Decks
                         case "flip_destroy": case "flip_bounce": s += 700; break;
                         case "flip_salvage": s += 350; break;
                         case "flip_burn": s += m.Value * LpWeight(1); break;
-                        case "flip_heal": s += m.Value * LpWeight(0) * 0.6; break;
+                        case "flip_heal": s += Share(0, m.Value) * LpWeight(0) * 0.6; break;
+                        case "flip_growth": s += m.Value * 0.8; break;
                     }
                     continue;
                 }
@@ -623,7 +653,10 @@ namespace WindBot.Game.AI.Decks
                     case "scout": case "recruit": s += 500; break;
                     case "scavenger": s += Bot.Graveyard.Any(g => g.IsSpell()) ? 450 : 0; break;
                     case "impact": s += m.Value * LpWeight(1); break;
-                    case "heal_on_summon": s += m.Value * LpWeight(0) * 0.6; break;
+                    case "heal_on_summon": s += Share(0, m.Value) * LpWeight(0) * 0.6; break;
+                    case "ascend": s += m.Value * 0.8; break;
+                    case "tribute_pride": s += tributed ? m.Value * 0.8 : 0; break;
+                    case "twin_call": s += Bot.GetMonsterCount() < 4 ? 0.4 * Math.Max(0, c.Attack) * m.Value / 100 + 300 : 0; break;
                     case "intimidate": s += Enemy.GetMonsters().Any(e => e.IsFaceup()) ? m.Value * 0.5 : 0; break;
                     case "shatter": s += Enemy.GetSpellCount() > 0 ? 600 : 0; break;
                     case "command": case "banner": case "kinship": s += m.Value * 0.6 * Bot.GetMonsterCount(); break;
@@ -635,7 +668,17 @@ namespace WindBot.Game.AI.Decks
                     case "enthrone": s += tributed ? 500 * m.Value : 0; break;
                 }
             }
-            if (!set) s -= (Sigil(0, "H10") + Sigil(1, "B19")) * LpWeight(0);
+            if (set) return s;
+            s -= (Sigil(0, "H10") + Sigil(1, "B19")) * LpWeight(0);
+            // sigils that answer to a Summon of one Attribute or Type
+            bool foeUp = Enemy.GetMonsters().Any(e => e.IsFaceup());
+            if (c.HasAttribute(CardAttribute.Wind) && Sigil(0, "B39") > 0) s += Sigil(0, "B39") * 0.6 + (Enemy.GetSpellCount() > 0 ? 500 : 0);
+            if (c.HasRace(CardRace.Warrior)) s += Sigil(0, "B40") * 0.6 * (1 + Bot.GetMonsters().Count(m => m.HasRace(CardRace.Warrior)));
+            if (c.HasRace(CardRace.SpellCaster) && Sigil(0, "B41") > 0 && Bot.Graveyard.Any(g => g.IsSpell())) s += 300;
+            if (IsSea(c) && foeUp) s += Sigil(0, "B65") * 0.6;
+            if (IsSwarm(c) && Sigil(0, "B66") > 0) s += 600;
+            if (IsEarthen(c)) s += Math.Max(0, c.Attack) * Sigil(0, "B69") / 100 * LpWeight(1);
+            if (c.Level <= 4 && Sigil(0, "B156") > 0) s += 0.3 * Math.Max(0, c.Attack);
             return s;
         }
 
@@ -704,7 +747,11 @@ namespace WindBot.Game.AI.Decks
         // the monsters that would be Tributed, null when there are not enough worth less than the new one
         private List<ClientCard> TributesFor(ClientCard c)
         {
-            int need = c.Level <= 4 ? 0 : c.Level <= 6 ? 1 : 2;
+            int level = c.Level;
+            NamedCard data = NamedCard.Get(c.Id);
+            // sigils that lower Levels in the hand, unless the card already shows it
+            if (data != null && level == data.Level) level -= Sigil(0, "B151") * (level >= 5 ? 1 : 0) + (c.HasRace(CardRace.Dragon) ? Sigil(0, "B42") : 0);
+            int need = level <= 4 ? 0 : level <= 6 ? 1 : 2;
             if (need == 0) return new List<ClientCard>();
             List<ClientCard> all = Bot.GetMonsters().OrderBy(m => SacrificeCost(m, true)).ToList();
             // offered with fewer monsters than its Level asks for: it needs no Tribute (Fusilier Dragon, a sigil...)
@@ -766,7 +813,7 @@ namespace WindBot.Game.AI.Decks
             NamedCard data = NamedCard.Get(cardId);
             if (data == null || !positions.Contains(CardPosition.FaceUpAttack) || !positions.Contains(CardPosition.FaceUpDefence))
                 return base.OnSelectPosition(cardId, positions);
-            int atk = Math.Max(0, data.Attack) + Sigil(0, "B05") - Sigil(0, "H02"), def = Math.Max(0, data.Defense);
+            int atk = Math.Max(0, data.Attack) + Sigil(0, "B05") + Sigil(0, "B148") - Sigil(0, "H02"), def = Math.Max(0, data.Defense);
             int threat = ThreatPower();
             if (BattleAhead() && atk > 0)
             {

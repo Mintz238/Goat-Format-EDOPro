@@ -17,9 +17,19 @@ local J=Journey
 --the enemy LP of later floors. The scripts load while the cards are created, before any LP moves.
 JOURNEY_START_LP=JOURNEY_START_LP or {[0]=Duel.GetLP(0),[1]=Duel.GetLP(1)}
 local function start_share(p,pct) return math.floor(JOURNEY_START_LP[p]*pct/100) end
+--Max LP (heals are shares of it) and who the human player is: the MAXLP rule of journey_env.lua sets both.
+JOURNEY_MAX_LP=JOURNEY_MAX_LP or {[0]=JOURNEY_START_LP[0],[1]=JOURNEY_START_LP[1]}
+JOURNEY_HUMAN=JOURNEY_HUMAN or 0
+local function max_share(p,pct) return math.floor(JOURNEY_MAX_LP[p]*pct/100) end
+local function heal_pct(p,pct) return Duel.Recover(p,max_share(p,pct),REASON_EFFECT) end
+--A price: never the last LP.
+local function lose_pct(p,pct)
+	local lp=Duel.GetLP(p)
+	Duel.SetLP(p,math.max(math.min(lp,1),lp-max_share(p,pct)))
+end
 
 --Applied through run.cdb; nothing to do here.
-J.STAT={power=true,armor=true,lighten=true,veteran=true,weak=true,frail=true,heavy=true}
+J.STAT={veteran_path=true,power=true,armor=true,lighten=true,veteran=true,weak=true,frail=true,heavy=true}
 
 --Draws up to v cards; a bonus never makes a player draw from an empty Deck.
 local function draw(tp,v)
@@ -57,7 +67,7 @@ J.AFTER.insight=function(e,tp,v)
 	draw(tp,v)
 end
 J.AFTER.blessing=function(e,tp,v)
-	Duel.Recover(tp,v,REASON_EFFECT)
+	heal_pct(tp,v)
 end
 J.AFTER.scorch=function(e,tp,v)
 	Duel.Damage(1-tp,v,REASON_EFFECT)
@@ -128,23 +138,24 @@ J.AFTER.erosion=function(e,tp,v)
 end
 --Chain bonuses: while a chain resolves, Duel.GetCurrentChain() is the number of the link
 --that is resolving (links are removed only after they resolve).
-local function chain2() return Duel.GetCurrentChain()>=2 end
+--...or anything the player does during the other player's turn (v1.22: the chain alone was too rare)
+local function chain2(e) return Duel.GetCurrentChain()>=2 or Duel.GetTurnPlayer()~=e:GetHandlerPlayer() end
 J.AFTER.chain_insight=function(e,tp,v)
-	if chain2() then draw(tp,v) end
+	if chain2(e) then draw(tp,v) end
 end
 J.AFTER.chain_renewal=function(e,tp,v)
-	if chain2() then Duel.Recover(tp,v,REASON_EFFECT) end
+	if chain2(e) then heal_pct(tp,v) end
 end
 J.AFTER.chain_burn=function(e,tp,v)
-	if chain2() then Duel.Damage(1-tp,v,REASON_EFFECT) end
+	if chain2(e) then Duel.Damage(1-tp,v,REASON_EFFECT) end
 end
 J.AFTER.chain_break=function(e,tp,v)
-	if not chain2() then return end
+	if not chain2(e) then return end
 	local tc=random_one(tp,Duel.GetFieldGroup(tp,0,LOCATION_ONFIELD))
 	if tc then Duel.Destroy(tc,REASON_EFFECT) end
 end
 J.AFTER.chain_harass=function(e,tp,v)
-	if chain2() then J.AFTER.harass(e,tp,v) end
+	if chain2(e) then J.AFTER.harass(e,tp,v) end
 end
 
 --Debuffs (only on enemy cards and on cursed event cards).
@@ -252,7 +263,7 @@ end
 --Monsters
 J.CARD.heal_on_summon=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_SUMMON_SUCCESS,EVENT_FLIP_SUMMON_SUCCESS,EVENT_SPSUMMON_SUCCESS},CATEGORY_RECOVER,
-		function(e,tp) Duel.Recover(tp,v,REASON_EFFECT) end)
+		function(e,tp) heal_pct(tp,v) end)
 end
 J.CARD.slayer=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_BATTLE_DESTROYING},CATEGORY_DRAW,function(e,tp) draw(tp,v) end,aux.bdocon)
@@ -378,7 +389,7 @@ J.CARD.shield_bearer=function(c,v)
 	single(c,EFFECT_AVOID_BATTLE_DAMAGE,1)
 end
 J.CARD.lifeline=function(c,v,acts,desc)
-	my_phase(c,desc,PHASE_STANDBY,LOCATION_MZONE,CATEGORY_RECOVER,function(e,tp) Duel.Recover(tp,v,REASON_EFFECT) end)
+	my_phase(c,desc,PHASE_STANDBY,LOCATION_MZONE,CATEGORY_RECOVER,function(e,tp) heal_pct(tp,v) end)
 end
 J.CARD.offering=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_RELEASE},CATEGORY_DRAW,function(e,tp) draw(tp,1) end)
@@ -430,7 +441,7 @@ J.CARD.flip_draw=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_FLIP},CATEGORY_DRAW,function(e,tp) draw(tp,v) end)
 end
 J.CARD.flip_heal=function(c,v,acts,desc)
-	trigger(c,desc,{EVENT_FLIP},CATEGORY_RECOVER,function(e,tp) Duel.Recover(tp,v,REASON_EFFECT) end)
+	trigger(c,desc,{EVENT_FLIP},CATEGORY_RECOVER,function(e,tp) heal_pct(tp,v) end)
 end
 J.CARD.flip_destroy=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_FLIP},CATEGORY_DESTROY,function(e,tp)
@@ -560,7 +571,7 @@ J.CARD.upkeep=function(c,v,acts,desc)
 	e:SetRange(LOCATION_SZONE+LOCATION_FZONE)
 	e:SetCountLimit(1)
 	e:SetCondition(function(e,tp) return Duel.GetTurnPlayer()==tp and e:GetHandler():IsFaceup() end)
-	e:SetOperation(function(e,tp) Duel.Recover(tp,v,REASON_EFFECT) end)
+	e:SetOperation(function(e,tp) heal_pct(tp,v) end)
 	c:RegisterEffect(e)
 end
 J.CARD.forge=function(c,v)
@@ -590,7 +601,7 @@ J.CARD.tithe=function(c,v,acts,desc)
 end
 J.CARD.library=function(c,v,acts,desc)
 	my_phase(c,desc,PHASE_END,ST_RANGE,CATEGORY_DRAW,function(e,tp) draw(tp,1) end,
-		function(e,tp) return Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)==0 end)
+		function(e,tp) return Duel.GetFieldGroupCount(tp,LOCATION_HAND,0)<=2 end)
 end
 J.CARD.unstable=function(c,v,acts,desc)
 	my_phase(c,desc,PHASE_STANDBY,ST_RANGE,CATEGORY_DAMAGE,function(e,tp) Duel.Damage(tp,v,REASON_EFFECT) end)
@@ -653,7 +664,7 @@ local function low_monster(c) return c:IsMonster() and c:IsLevelBelow(4) end
 
 J.AFTER.host_heal=function(e,tp,v)
 	local n=count(tp,LOCATION_MZONE)
-	if n>0 then Duel.Recover(tp,v*n,REASON_EFFECT) end
+	if n>0 then heal_pct(tp,v*n) end
 end
 J.AFTER.host_burn=function(e,tp,v)
 	local n=count(1-tp,LOCATION_MZONE)
@@ -744,13 +755,13 @@ J.AFTER.clamp=function(e,tp,v)
 	if count(1-tp,LOCATION_MZONE)>count(tp,LOCATION_MZONE) then J.AFTER.purge(e,tp,v) end
 end
 J.AFTER.empty_hand=function(e,tp,v)
-	if count(tp,LOCATION_HAND)==0 then draw(tp,v) end
+	if count(tp,LOCATION_HAND)<=1 then draw(tp,v) end
 end
 J.AFTER.chain_enfeeble=function(e,tp,v)
-	if chain2() then J.AFTER.dread(e,tp,v) end
+	if chain2(e) then J.AFTER.dread(e,tp,v) end
 end
 J.AFTER.chain_salvage=function(e,tp,v)
-	if chain2() then random_to_hand(tp,LOCATION_GRAVE,1,Card.IsMonster) end
+	if chain2(e) then random_to_hand(tp,LOCATION_GRAVE,1,Card.IsMonster) end
 end
 J.AFTER.sap=function(e,tp,v)
 	for tc in my_faceup_monsters(tp):Iter() do atk_until_eot(e:GetHandler(),tc,-v) end
@@ -958,7 +969,7 @@ J.CARD.last_gasp=function(c,v,acts,desc)
 	on_destroyed(c,desc,CATEGORY_DAMAGE,function(e,p) Duel.Damage(1-p,v,REASON_EFFECT) end)
 end
 J.CARD.last_prayer=function(c,v,acts,desc)
-	on_destroyed(c,desc,CATEGORY_RECOVER,function(e,p) Duel.Recover(p,v,REASON_EFFECT) end)
+	on_destroyed(c,desc,CATEGORY_RECOVER,function(e,p) heal_pct(p,v) end)
 end
 J.CARD.avenger=function(c,v,acts,desc)
 	on_destroyed(c,desc,CATEGORY_DESTROY,function(e,p)
@@ -1036,7 +1047,7 @@ J.CARD.flip_salvage=function(c,v,acts,desc)
 	on_flip(c,desc,CATEGORY_TOHAND,function(e,tp) random_to_hand(tp,LOCATION_GRAVE,1,Card.IsSpell) end)
 end
 J.CARD.fusion_heal=function(c,v,acts,desc)
-	trigger(c,desc,{EVENT_SPSUMMON_SUCCESS},CATEGORY_RECOVER,function(e,tp) Duel.Recover(tp,v,REASON_EFFECT) end,summoned_as(SUMMON_TYPE_FUSION))
+	trigger(c,desc,{EVENT_SPSUMMON_SUCCESS},CATEGORY_RECOVER,function(e,tp) heal_pct(tp,v) end,summoned_as(SUMMON_TYPE_FUSION))
 end
 J.CARD.fusion_ruin=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_SPSUMMON_SUCCESS},CATEGORY_DESTROY,function(e,tp)
@@ -1093,14 +1104,14 @@ J.CARD.grave_tax=function(c,v)
 	end)
 end
 J.CARD.mana_well=function(c,v)
-	watch(c,EVENT_CHAIN_SOLVED,function(e) Duel.Recover(e:GetHandlerPlayer(),v,REASON_EFFECT) end,
+	watch(c,EVENT_CHAIN_SOLVED,function(e) heal_pct(e:GetHandlerPlayer(),v) end,
 		function(e,tp,eg,ep,ev,re,r,rp)
 			return rp==e:GetHandlerPlayer() and re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_SPELL)
 				and re:GetHandler()~=e:GetHandler()
 		end)
 end
 J.CARD.fertile_land=function(c,v)
-	watch(c,EVENT_SUMMON_SUCCESS,function(e) Duel.Recover(e:GetHandlerPlayer(),v,REASON_EFFECT) end,
+	watch(c,EVENT_SUMMON_SUCCESS,function(e) heal_pct(e:GetHandlerPlayer(),v) end,
 		function(e,tp,eg) return eg:IsExists(Card.IsSummonPlayer,1,nil,e:GetHandlerPlayer()) end)
 end
 J.CARD.war_drum=function(c,v)
@@ -1254,6 +1265,290 @@ J.CARD.unanswerable=function(c,v,acts)
 			Duel.SetChainLimit(function(_,lp,p) return lp==p end)
 		end)
 	end
+end
+
+---------------------------------------------------------------- v1.22 (2026-12-23)
+--Growth for the whole run. A growing modifier gets a `slot`: slot.n = everything collected so far (earlier duels
+--and this one), slot.gain = this duel only, slot.add(x) collects x more. ATK/DEF collected before the duel are
+--already in the card's numbers (run.cdb). The app learns about growth from the message (Game::MessageHandler),
+--sent for the human player's own cards only: "JOURNEY_GROW <code> <card> <slot> <atk> <def>", slot 0 = the card.
+local function tell_growth(c,slot,atk,def)
+	if c:GetOwner()==JOURNEY_HUMAN then
+		Debug.Message(string.format("JOURNEY_GROW %d %d %d %d %d",c:GetOriginalCode(),c:GetCardID(),slot,atk,def))
+	end
+end
+function J.Slot(c,i,start)
+	local slot={n=start or 0,gain=0}
+	function slot.add(x)
+		x=math.floor(x)
+		if x==0 then return end
+		slot.n=slot.n+x
+		slot.gain=slot.gain+x
+		tell_growth(c,i,x,0)
+	end
+	return slot
+end
+local function lasting(c,code,value)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_SINGLE)
+	e:SetProperty(EFFECT_FLAG_SINGLE_RANGE+EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e:SetRange(LOCATION_MZONE)
+	e:SetCode(code)
+	e:SetValue(value)
+	c:RegisterEffect(e)
+end
+local function grown_atk(c,slot,def_too)
+	lasting(c,EFFECT_UPDATE_ATTACK,function() return slot.gain end)
+	if def_too then lasting(c,EFFECT_UPDATE_DEFENSE,function() return slot.gain end) end
+end
+--ATK/DEF another card gives tc for good.
+J.given={}
+J.granted={}
+function J.Give(tc,atk,def)
+	atk,def=math.floor(atk),math.floor(def or 0)
+	local id=tc:GetCardID()
+	local g=J.given[id]
+	if not g then
+		g={atk=0,def=0}
+		J.given[id]=g
+		lasting(tc,EFFECT_UPDATE_ATTACK,function() return g.atk end)
+		lasting(tc,EFFECT_UPDATE_DEFENSE,function() return g.def end)
+	end
+	g.atk,g.def=g.atk+atk,g.def+def
+	if not tc:IsType(TYPE_TOKEN) then tell_growth(tc,0,atk,def) end
+end
+--An event of the card itself, answered at once (no chain).
+local function at_once(c,codes,op,con)
+	for _,code in ipairs(codes) do
+		local e=Effect.CreateEffect(c)
+		e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_CONTINUOUS)
+		e:SetCode(code)
+		if con then e:SetCondition(con) end
+		e:SetOperation(op)
+		c:RegisterEffect(e)
+	end
+end
+--At the start of a phase of its controller's turn, while the card is face-up in `range`.
+local function my_phase_at_once(c,phase,range,op,con)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e:SetCode(EVENT_PHASE_START+phase)
+	e:SetRange(range)
+	e:SetCountLimit(1)
+	e:SetCondition(function(e,...)
+		local h=e:GetHandler()
+		return Duel.GetTurnPlayer()==h:GetControler() and h:IsFaceup() and (not con or con(e,...))
+	end)
+	e:SetOperation(op)
+	c:RegisterEffect(e)
+end
+local function killed_atk(h)
+	local bc=h:GetBattleTarget()
+	if not bc then return 0 end
+	return math.max(0,bc:IsLocation(LOCATION_MZONE) and bc:GetAttack() or bc:GetPreviousAttackOnField())
+end
+--Modifiers on a card: its own and the ones it got during the duel.
+local function mod_count(tc)
+	local mt=tc:GetMetatable()
+	local n=#(mt and mt.journey_mods or {})
+	for _,k in pairs(J.granted[tc:GetCardID()] or {}) do n=n+k end
+	return n
+end
+
+J.CARD.devour=function(c,v,acts,desc,slot)
+	grown_atk(c,slot)
+	at_once(c,{EVENT_BATTLE_DESTROYING},function() slot.add(v) end,aux.bdocon)
+end
+J.CARD.soul_eater=function(c,v,acts,desc,slot)
+	grown_atk(c,slot)
+	at_once(c,{EVENT_BATTLE_DESTROYING},function(e) slot.add(killed_atk(e:GetHandler())*v/100) end,aux.bdocon)
+end
+J.CARD.ascend=function(c,v,acts,desc,slot)
+	grown_atk(c,slot)
+	at_once(c,SUMMONS,function() slot.add(v) end)
+end
+J.CARD.blood_memory=function(c,v,acts,desc,slot)
+	grown_atk(c,slot)
+	at_once(c,{EVENT_DESTROYED},function() slot.add(v) end,was_on_field)
+end
+J.CARD.bloodlust=function(c,v,acts,desc,slot)
+	grown_atk(c,slot)
+	at_once(c,{EVENT_BATTLE_DAMAGE},function(e,tp,eg,ep,ev) slot.add(ev*v/100) end,
+		function(e,tp,eg,ep,ev) return ep~=e:GetHandlerPlayer() and ev*v>=100 end)
+end
+J.CARD.endure=function(c,v,acts,desc,slot)
+	grown_atk(c,slot,true)
+	my_phase_at_once(c,PHASE_END,LOCATION_MZONE,function() slot.add(v) end)
+end
+J.CARD.attuned=function(c,v,acts,desc,slot)
+	grown_atk(c,slot)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e:SetCode(EVENT_CHAIN_SOLVED)
+	e:SetRange(LOCATION_MZONE)
+	e:SetCondition(function(e,tp,eg,ep,ev,re,r,rp)
+		return e:GetHandler():IsFaceup() and rp==e:GetHandlerPlayer() and re:IsHasType(EFFECT_TYPE_ACTIVATE) and re:IsActiveType(TYPE_SPELL)
+	end)
+	e:SetOperation(function() slot.add(v) end)
+	c:RegisterEffect(e)
+end
+J.CARD.flip_growth=function(c,v,acts,desc,slot)
+	grown_atk(c,slot,true)
+	at_once(c,{EVENT_FLIP},function() slot.add(v) end)
+end
+J.CARD.tribute_pride=function(c,v,acts,desc,slot)
+	grown_atk(c,slot)
+	at_once(c,{EVENT_SUMMON_SUCCESS},function() slot.add(v) end,tributed)
+end
+J.AFTER.ember=function(e,tp,v,slot)
+	Duel.Damage(1-tp,v+(slot and slot.n or 0),REASON_EFFECT)
+	if slot then slot.add(v) end
+end
+J.AFTER.spring=function(e,tp,v,slot)
+	Duel.Recover(tp,v+(slot and slot.n or 0),REASON_EFFECT)
+	if slot then slot.add(v) end
+end
+J.AFTER.master_smith=function(e,tp,v)
+	local tc=random_one(tp,my_faceup_monsters(tp))
+	if tc then J.Give(tc,v) end
+end
+J.CARD.heirloom=function(c,v,acts,desc)
+	at_once(c,{EVENT_DESTROYED},function(e)
+		local h=e:GetHandler()
+		local p=h:GetPreviousControler()
+		local x=math.floor(math.max(0,h:GetPreviousAttackOnField())*v/100)
+		local g=Duel.GetMatchingGroup(function(tc) return tc:IsMonster() and tc~=h end,p,LOCATION_DECK+LOCATION_HAND,0,nil)
+		if x>0 and #g>0 then J.Give(g:RandomSelect(p,1):GetFirst(),x) end
+	end,was_on_field)
+end
+J.CARD.quenched=function(c,v,acts,desc,slot)
+	equip(c,EFFECT_UPDATE_ATTACK,function() return slot.n end)
+	watch(c,EVENT_BATTLE_DESTROYING,function() slot.add(v) end,function(e,tp,eg)
+		local ec=e:GetHandler():GetEquipTarget()
+		return ec~=nil and eg:IsContains(ec)
+	end)
+end
+J.CARD.foundation=function(c,v,acts,desc,slot)
+	aura(c,ST_RANGE,EFFECT_UPDATE_ATTACK,function() return slot.n end,true,false)
+	my_phase_at_once(c,PHASE_STANDBY,ST_RANGE,function() slot.add(v) end)
+end
+
+J.CARD.blood_pact=function(c,v)
+	atk_while(c,v)
+	my_phase_at_once(c,PHASE_STANDBY,LOCATION_MZONE,function(e) lose_pct(e:GetHandlerPlayer(),4) end)
+end
+J.CARD.glass_blade=function(c,v)
+	atk_while(c,function(e,h) return math.floor(math.max(0,h:GetBaseAttack())*v/100) end)
+	my_phase_at_once(c,PHASE_END,LOCATION_MZONE,function(e) Duel.Destroy(e:GetHandler(),REASON_EFFECT) end,
+		function(e) return e:GetHandler():GetAttackedCount()>0 end)
+end
+J.AFTER.soul_price=function(e,tp,v)
+	draw(tp,v)
+	lose_pct(tp,8*v)
+end
+J.CARD.gambler=function(c,v)
+	at_once(c,{EVENT_ATTACK_ANNOUNCE},function(e,tp)
+		local h=e:GetHandler()
+		local x=Duel.TossCoin(h:GetControler(),1)==COIN_HEADS and math.floor(math.max(0,h:GetBaseAttack())*v/100) or -math.floor(h:GetAttack()/2)
+		local e1=Effect.CreateEffect(h)
+		e1:SetType(EFFECT_TYPE_SINGLE)
+		e1:SetCode(EFFECT_UPDATE_ATTACK)
+		e1:SetValue(x)
+		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_DAMAGE)
+		h:RegisterEffect(e1)
+	end)
+end
+
+J.AFTER.overload=function(e,tp,v)
+	Duel.Damage(1-tp,v*math.max(1,mod_count(e:GetHandler())),REASON_EFFECT)
+end
+J.CARD.soul_link=function(c,v)
+	atk_while(c,function(e,h)
+		local n=0
+		for tc in aux.Next(Duel.GetMatchingGroup(Card.IsFaceup,h:GetControler(),LOCATION_ONFIELD,0,nil)) do n=n+mod_count(tc) end
+		return v*n
+	end)
+end
+J.AFTER.snatch=function(e,tp,v)
+	local g=Duel.GetFieldGroup(tp,0,LOCATION_HAND)
+	if #g==0 then return end
+	local sg=g:RandomSelect(tp,v)
+	Duel.SendtoHand(sg,tp,REASON_EFFECT)
+	Duel.ConfirmCards(1-tp,sg)
+	Duel.ShuffleHand(tp)
+end
+J.AFTER.time_skip=function(e,tp,v)
+	local e1=Effect.CreateEffect(e:GetHandler())
+	e1:SetType(EFFECT_TYPE_FIELD)
+	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e1:SetCode(EFFECT_SKIP_DP)
+	e1:SetTargetRange(0,1)
+	e1:SetReset(RESET_PHASE+PHASE_DRAW+RESET_OPPO_TURN)
+	Duel.RegisterEffect(e1,tp)
+end
+--The original ATK of tc is `pct` percent of the printed one (with its modifiers) while it stays on the field.
+local function base_atk_pct(src,tc,pct)
+	if pct==100 then return end
+	local e1=Effect.CreateEffect(src)
+	e1:SetType(EFFECT_TYPE_SINGLE)
+	e1:SetCode(EFFECT_SET_BASE_ATTACK)
+	e1:SetValue(math.floor(math.max(0,tc:GetTextAttack())*pct/100))
+	e1:SetReset(RESET_EVENT+0xff0000)
+	tc:RegisterEffect(e1)
+end
+J.CARD.twin_call=function(c,v,acts,desc)
+	local base=c:GetMetatable().journey_base or c:GetOriginalCode()
+	trigger(c,desc,{EVENT_SUMMON_SUCCESS},CATEGORY_SPECIAL_SUMMON,function(e,tp)
+		if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
+		local tc=Duel.CreateToken(tp,base)
+		if Duel.SpecialSummonStep(tc,0,tp,tp,true,true,POS_FACEUP_ATTACK) then base_atk_pct(tc,tc,v) end
+		Duel.SpecialSummonComplete()
+	end)
+end
+J.CARD.effortless=function(c,v,acts,desc)
+	local e=Effect.CreateEffect(c)
+	if desc then e:SetDescription(desc) end
+	e:SetProperty(EFFECT_FLAG_CANNOT_DISABLE+EFFECT_FLAG_UNCOPYABLE)
+	e:SetType(EFFECT_TYPE_SINGLE)
+	e:SetCode(EFFECT_SUMMON_PROC)
+	e:SetCondition(function(e,tc,minc)
+		if tc==nil then return true end
+		return minc==0 and tc:GetLevel()>4 and Duel.GetLocationCount(tc:GetControler(),LOCATION_MZONE)>0
+	end)
+	e:SetOperation(function(e,tp,eg,ep,ev,re,r,rp,tc) base_atk_pct(tc,tc,v) end)
+	c:RegisterEffect(e)
+end
+J.CARD.phoenix=function(c,v)
+	local due,used=nil,false
+	at_once(c,{EVENT_DESTROYED},function() due=Duel.GetTurnCount() end,function(e) return not used and was_on_field(e) end)
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
+	e:SetCode(EVENT_PHASE_START+PHASE_STANDBY)
+	e:SetRange(LOCATION_GRAVE)
+	e:SetCondition(function(e)
+		local h=e:GetHandler()
+		local p=h:GetOwner()
+		return due~=nil and not used and Duel.GetTurnCount()>due and Duel.GetTurnPlayer()==p
+			and Duel.GetLocationCount(p,LOCATION_MZONE)>0 and h:IsCanBeSpecialSummoned(e,0,p,false,false)
+	end)
+	e:SetOperation(function(e)
+		local h=e:GetHandler()
+		used=true
+		if Duel.SpecialSummon(h,0,h:GetOwner(),h:GetOwner(),false,false,POS_FACEUP_ATTACK)>0 then lose_atk(h,h,v) end
+	end)
+	c:RegisterEffect(e)
+end
+J.CARD.chain_lightning=function(c,v)
+	at_once(c,{EVENT_BATTLE_DESTROYING},function(e)
+		local h=e:GetHandler()
+		local p=h:GetControler()
+		local tc=random_one(p,opp_faceup_monsters(p):Filter(function(x) return x~=h:GetBattleTarget() end,nil))
+		if not tc then return end
+		lose_atk(h,tc,-math.floor(math.max(0,h:GetAttack())*v/100))
+		if tc:GetAttack()<=0 then Duel.Destroy(tc,REASON_EFFECT) end
+	end,function(e,...)
+		return aux.bdocon(e,...) and #opp_faceup_monsters(e:GetHandlerPlayer())>0
+	end)
 end
 
 
@@ -1556,8 +1851,11 @@ end
 --Tells the client which modifier fires: its card (name) and text (line `desc`) go up on the screen, once
 --per turn big and then small (HINT_JOURNEY, ocgcore-journey-hint.patch). desc = aux.Stringid(variant,i).
 HINT_JOURNEY=HINT_JOURNEY or 204
+JOURNEY_ACTS=JOURNEY_ACTS or {[0]=0,[1]=0}
 function J.show(tp,desc)
-	if desc then Duel.Hint(HINT_JOURNEY,tp,desc) end
+	if not desc then return end
+	JOURNEY_ACTS[tp]=JOURNEY_ACTS[tp]+1
+	Duel.Hint(HINT_JOURNEY,tp,desc)
 end
 --Registers the effects `fn` puts on card c so that each shows modifier `desc` when it runs. Only effects with an
 --operation and an event of their own: not Activate effects (wrap_after shows those) nor EVENT_ADJUST ones.
@@ -1590,25 +1888,42 @@ local function wrap_after(e,bonuses)
 		end
 		for _,b in ipairs(bonuses) do
 			J.show(tp,b[3])
-			b[1](e,tp,b[2])
+			b[1](e,tp,b[2],b[4])
 		end
+	end)
+end
+--Double Cast: the operation runs a second time.
+local function wrap_twice(e,desc)
+	local op=e:GetOperation()
+	if not op then return end
+	e:SetOperation(function(e,tp,...)
+		op(e,tp,...)
+		Duel.BreakEffect()
+		J.show(tp,desc)
+		op(e,tp,...)
 	end)
 end
 
 function J.Apply(c,base,mods)
 	local acts,all=run_base(c,base)
 	local after,last,amps={},{},{}
+	local echo=nil --{desc} of Echo
 	local code=c:GetOriginalCode() --the variant's own code
 	for i,m in ipairs(mods) do
 		local id,v=m[1],m[2]
 		local desc=(code>=1900000000 and i<=16) and aux.Stringid(code,i-1) or nil
-		if J.AFTER[id] then
+		local slot=J.Slot(c,i,m[3])
+		if id=="echo" then
+			echo={desc}
+		elseif id=="double_cast" then
+			for _,e in ipairs(acts) do wrap_twice(e,desc) end
+		elseif J.AFTER[id] then
 			local list=AFTER_LAST[id] and last or after
-			list[#list+1]={J.AFTER[id],v,desc}
+			list[#list+1]={J.AFTER[id],v,desc,slot}
 		elseif J.AMP[id] then
 			amps[#amps+1]={J.AMP[id],v,desc}
 		elseif J.CARD[id] then
-			with_show(c,desc,function() J.CARD[id](c,v,acts,desc) end)
+			with_show(c,desc,function() J.CARD[id](c,v,acts,desc,slot) end)
 		elseif not J.STAT[id] then
 			Debug.Message("Journey: unknown modifier "..tostring(id))
 		end
@@ -1617,6 +1932,9 @@ function J.Apply(c,base,mods)
 		for _,e in ipairs(all) do
 			if e:GetCode()~=EVENT_ADJUST and not PROC[e:GetCode()] then wrap_amp(e,amps) end
 		end
+	end
+	if echo then
+		for k=1,#after do after[#after+1]={after[k][1],after[k][2],k==1 and echo[1] or nil,after[k][4]} end
 	end
 	for _,b in ipairs(last) do after[#after+1]=b end
 	if #after>0 then
@@ -1637,14 +1955,16 @@ local GRANT_STAT={
 	veteran={{EFFECT_UPDATE_ATTACK,1},{EFFECT_UPDATE_DEFENSE,1}},
 	lighten={{EFFECT_UPDATE_LEVEL,-1}},
 }
-J.granted={}
+--A second one of these on a card would do nothing (build_journey_data.py ONCE).
+J.ONCE={}
+for id in ("lighten pierce ambush ambush_trap steadfast double_attack revenge shield_bearer stoic holy_ward keen_edge twin_blades flank overrun bodyguard veil spell_ward returner vanguard veiled wind_wings shield_bash stand_firm reuse preset stealth unanswerable heavy sluggish timid cowardly reckless frozen glass glass_blade gambler time_skip twin_call effortless phoenix"):gmatch("%S+") do J.ONCE[id]=true end
 local function has_mod(tc,id)
 	local mt=tc:GetMetatable()
 	for _,m in ipairs(mt and mt.journey_mods or {}) do
 		if m[1]==id then return true end
 	end
 	local got=J.granted[tc:GetCardID()]
-	return got~=nil and got[id]==true
+	return got~=nil and got[id]~=nil
 end
 --Gives tc the modifier of `holder`; false when tc has it already or it cannot be given.
 function J.Grant(tc,holder)
@@ -1652,7 +1972,7 @@ function J.Grant(tc,holder)
 	local m=mt and mt.journey_mods and mt.journey_mods[1]
 	if not m then return false end
 	local id,v=m[1],m[2]
-	if has_mod(tc,id) then return false end
+	if J.ONCE[id] and has_mod(tc,id) then return false end
 	local desc=aux.Stringid(holder,0)
 	if GRANT_STAT[id] then
 		for _,s in ipairs(GRANT_STAT[id]) do single(tc,s[1],s[2]*v) end
@@ -1666,7 +1986,7 @@ function J.Grant(tc,holder)
 		return false
 	end
 	local got=J.granted[tc:GetCardID()] or {}
-	got[id]=true
+	got[id]=(got[id] or 0)+1
 	J.granted[tc:GetCardID()]=got
 	--shown with the card's other hints while it is on the field
 	tc:RegisterFlagEffect(holder,0,EFFECT_FLAG_CLIENT_HINT,1,0,desc)

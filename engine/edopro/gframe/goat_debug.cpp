@@ -19,6 +19,7 @@
 #include "client_field.h"
 #include "data_manager.h"
 #include "duelclient.h"
+#include "duel_qol.h"
 #include "dllinterface.h"
 #include "materials.h"
 #include "menu_handler.h"
@@ -209,7 +210,7 @@ const char* IdName(int id) {
 	B(BUTTON_CARD_SEL_OK) B(BUTTON_CMD_ACTIVATE) B(BUTTON_CMD_SUMMON) B(BUTTON_CMD_SPSUMMON)
 	B(BUTTON_CMD_MSET) B(BUTTON_CMD_SSET) B(BUTTON_CMD_REPOS) B(BUTTON_CMD_ATTACK)
 	B(BUTTON_CMD_SHOWLIST) B(BUTTON_CMD_SHUFFLE) B(BUTTON_CMD_RESET) B(BUTTON_ANNUMBER_OK)
-	B(BUTTON_BP) B(BUTTON_M2) B(BUTTON_EP) B(BUTTON_LEAVE_GAME) B(BUTTON_CMD_CLOSE)
+	B(BUTTON_BP) B(BUTTON_M2) B(BUTTON_EP) B(BUTTON_LEAVE_GAME) B(BUTTON_PAUSE_MENU) B(BUTTON_CMD_CLOSE)
 	B(BUTTON_CHAIN_IGNORE) B(BUTTON_CHAIN_ALWAYS) B(BUTTON_CHAIN_WHENAVAIL)
 	B(BUTTON_CANCEL_OR_FINISH) B(BUTTON_CLEAR_LOG)
 	B(BUTTON_DISPLAY_0) B(BUTTON_DISPLAY_1) B(BUTTON_DISPLAY_2) B(BUTTON_DISPLAY_3) B(BUTTON_DISPLAY_4)
@@ -256,8 +257,10 @@ void PostGui(irr::gui::IGUIElement* e, irr::gui::EGUI_EVENT_TYPE type) {
 	ev.GUIEvent.Element = nullptr;
 	ev.GUIEvent.EventType = type;
 	// Straight to the game's receiver: postEventFromUser does not reach it on Android.
+	DuelQol::Quiet(true);
 	if(auto* receiver = mainGame->device->getEventReceiver())
 		receiver->OnEvent(ev);
+	DuelQol::Quiet(false);
 }
 
 void QueueTap(int x, int y) {
@@ -541,6 +544,10 @@ json UiJson() {
 	json elems = json::array();
 	WalkGui(mainGame->env->getRootGUIElement(), elems);
 	j["elements"] = elems;
+	json own = json::array(); // buttons drawn by duel_qol
+	for(const auto& target : DuelQol::Targets())
+		own.push_back({ { "name", target.name }, { "tap", { target.at.X, target.at.Y } } });
+	j["qol"] = own;
 	// Card selection dialog: which card each of the 5 picture buttons shows.
 	if(mainGame->wCardSelect && mainGame->wCardSelect->isVisible()) {
 		json sel = json::array();
@@ -703,6 +710,16 @@ std::string Handle(const std::string& line) {
 			std::string a, b;
 			split2(a, b);
 			QueueTap(std::stoi(a), std::stoi(b));
+			j["ok"] = true;
+		} else if(cmd == "hover") { // the pointer rests there: what a held finger or a mouse shows
+			std::string a, b;
+			split2(a, b);
+			irr::SEvent ev{};
+			ev.EventType = irr::EET_MOUSE_INPUT_EVENT;
+			ev.MouseInput.Event = irr::EMIE_MOUSE_MOVED;
+			ev.MouseInput.X = std::stoi(a);
+			ev.MouseInput.Y = std::stoi(b);
+			g_input.push_back({ 0, ev });
 			j["ok"] = true;
 		} else if(cmd == "button") {
 			auto* e = FindOrThrow(arg);
@@ -911,8 +928,8 @@ void Tick() {
 		} else {
 			auto ev = step.ev;
 			g_input.pop_front();
-			// GUI first (buttons, lists), then the game's receiver (cards on the field).
-			if(!mainGame->env->postEventFromUser(ev))
+			// the sheets over the duel, then the GUI (buttons, lists), then the game's receiver (cards on the field)
+			if(!DuelQol::OnEvent(ev) && !mainGame->env->postEventFromUser(ev))
 				if(auto* receiver = mainGame->device->getEventReceiver())
 					receiver->OnEvent(ev);
 		}

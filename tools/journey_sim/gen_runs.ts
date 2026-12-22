@@ -4,6 +4,8 @@
 // random, rests heal when low (else add a mod), shops buy max LP and a mod when affordable.
 import { loadData } from '../../app/test/journey/helper.ts';
 import * as R from '../../app/src/journey/run.ts';
+import { deckCodes } from '../../app/src/journey/run.ts';
+import { RULE_BASE } from '../../app/src/journey/env.ts';
 import { makeRng } from '../../app/src/journey/rng.ts';
 import type { JourneyRun } from '../../app/src/journey/types.ts';
 
@@ -21,6 +23,25 @@ const tryDo = (run: JourneyRun, f: (r: JourneyRun) => JourneyRun): JourneyRun =>
     return run;
   }
 };
+
+/** What a duel feeds to the growing modifiers and sigils: a card is seen in about 4 duels of 10 and then works once or twice. */
+function guessGrowth(run: JourneyRun, rng: ReturnType<typeof makeRng>): number[][] {
+  const grow: number[][] = [];
+  deckCodes(run.deck).forEach((code, i) => {
+    run.deck[i].mods.forEach((m, j) => {
+      const def = d.mods.get(m.id)!;
+      if (!def.grow || def.on_win || rng.next() > 0.4) return;
+      const v = m.id === 'soul_eater' ? 700 : m.id === 'bloodlust' ? 1200 : 0; // these two give a share of an ATK or of the damage
+      const x = v ? (v * def.levels[m.lv].v) / 100 : def.levels[m.lv].v;
+      grow.push([code, i + 1, j + 1, Math.floor(x * rng.int(1, 2)), 0]);
+    });
+  });
+  run.env.forEach((e, i) => {
+    const def = d.envDefs.get(e.id)!;
+    if (def.grow && !def.on_win) grow.push([RULE_BASE + 1 + i, 0, -1, e.id === 'B145' ? 12 : def.values[e.tier] * rng.int(2, 5), 0]);
+  });
+  return grow;
+}
 
 for (let n = 0; n < runs; n++) {
   const seed = seed0 + n;
@@ -65,14 +86,14 @@ for (let n = 0; n < runs; n++) {
           extra0: p.extraIds,
           main1: p.botDeckIds.main,
           extra1: p.botDeckIds.extra,
-          rules0: [...p.playerRules, ...p.systemRules].map((r) => [r.env, r.value, r.data ?? null]),
-          rules1: p.botRules.map((r) => [r.env, r.value, null]),
+          rules0: [...p.playerRules, ...p.systemRules].map((r) => [r.env, r.value, r.data ?? null, r.n ?? 0]),
+          rules1: p.botRules.map((r) => [r.env, r.value, r.data ?? null, r.n ?? 0]),
           env0: run.env,
           env1: s.enemy.env,
         });
         // a won duel that cost a share of the LP (an average-looking duel)
         const left = Math.max(Math.floor(run.maxLp * 0.3), p.playerLp - Math.floor(p.playerLp * (0.1 + rng.next() * 0.25)));
-        run = R.applyDuelResult(R.markDuelStarted(run), d, { winner: 'player', player_lp: left, turns: 12, damage_dealt: p.botLp });
+        run = R.applyDuelResult(R.markDuelStarted(run), d, { winner: 'player', player_lp: left, turns: 12, damage_dealt: p.botLp, grow: guessGrowth(run, rng) });
         break;
       }
       case 'reward':

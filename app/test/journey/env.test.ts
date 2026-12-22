@@ -30,7 +30,7 @@ test('every enemy has its own buff and every buff has a rule in journey_env.lua'
 
 test('duplicates: numbers add, percentages multiply, card counts are capped', () => {
   const one = (list: { id: string; tier: number }[]) => E.combineEnv(d, list)[0];
-  assert.deepEqual(one([inst('B05', 0), inst('B05', 2)]), { id: 'B05', value: 400, tier: 2, count: 2 });
+  assert.deepEqual(one([inst('B05', 0), inst('B05', 2)]), { id: 'B05', value: d.envDefs.get('B05')!.values[0] + d.envDefs.get('B05')!.values[2], tier: 2, count: 2 });
   assert.equal(one([inst('B03', 3), inst('B03', 3)]).value, 94, 'two 75% reductions leave 6%');
   assert.equal(one([inst('F01', 3), inst('F01', 3)]).value, 406, 'two +125% make x5.06');
   assert.equal(one([inst('B51', 1), inst('B51', 3), inst('B51', 0)]).value, 4, 'the best Blessing counts');
@@ -73,7 +73,12 @@ test('the map shows who waits on every fight node, with 1, 2 or 3 buffs (one mor
         // its own sigil plus the extra ones of its kind and floor (enemy_extra), one more with a field buff
         const base = 1 + E.enemyExtra(d, n.kind, n.floor);
         const field = n.foe!.env.slice(0, base).some((x) => d.envDefs.get(x.id)!.field);
-        assert.equal(n.foe!.env.length, base + (field ? 1 : 0));
+        const kinds = n.foe!.env.map((x) => d.envDefs.get(x.id)!.kind);
+        assert.equal(kinds.filter((k) => k !== 'enemy' && k !== 'rage').length, base + (field ? 1 : 0));
+        assert.equal(kinds.filter((k) => k === 'rage').length, n.kind === 'fight' ? 0 : 1);
+        const tricks = d.env.enemy_only.find((r) => n.floor <= r.to_floor)![n.kind];
+        const got = kinds.filter((k) => k === 'enemy').length;
+        assert.ok(got === Math.floor(tricks) || got === Math.ceil(tricks), `${n.kind} on floor ${n.floor}: ${got}`);
         // player-only and narrow sigils only when they fit the enemy's deck (and enemy_ok for combo ones)
         const fit = fitFor(d, n.foe!.enemyId, n.floor);
         for (const x of n.foe!.env.slice(1)) {
@@ -131,11 +136,11 @@ test('duel payload: rule cards for both sides with their own codes, hand changes
   const p = R.buildDuelPayload(run, d, { slot: 1, language: 'vi', playerName: 'P' });
   assert.equal(p.playerLp, 7000);
   assert.equal(p.playerLpCap, 9000);
-  assert.deepEqual(p.playerRules.map((r) => [r.env, r.value]), [['B05', 200], ['B12', 2]]);
+  assert.deepEqual(p.playerRules.map((r) => [r.env, r.value]), [['B05', 200], ['B05', 200], ['B12', 2]], 'two of the same stay two');
   assert.deepEqual(p.botRules.map((r) => r.env), ['S24', 'H04']);
   const codes = [...p.playerRules, ...p.botRules].map((r) => r.code);
-  assert.deepEqual(codes, [1, 2, 3, 4].map((n) => E.RULE_BASE + n));
-  assert.equal(p.playerRules[1].text.charCodeAt(0), 0xe001);
+  assert.deepEqual(codes, [1, 2, 3, 4, 5].map((n) => E.RULE_BASE + n));
+  assert.equal(p.playerRules[2].text.charCodeAt(0), 0xe001);
   assert.equal(p.playerHandBonus, 2);
   assert.equal(p.botHandBonus, -1);
 });
@@ -266,7 +271,8 @@ test('altar: the curse gives both buffs; the challenge is an elite with one more
   // a field buff helps the player too, so its holder gets one more buff
   const hasField = fight.screen.enemy.env.some((e) => E.envDef(d, e.id).field);
   const base = 1 + E.enemyExtra(d, 'elite', fight.screen.enemy.floor) + 1;
-  assert.equal(fight.screen.enemy.env.length, base + (hasField ? 1 : 0));
+  const shared = fight.screen.enemy.env.filter((e) => !['enemy', 'rage'].includes(E.envDef(d, e.id).kind));
+  assert.equal(shared.length, base + (hasField ? 1 : 0));
   const won = R.applyDuelResult(fight, d, win(2000), NOW);
   assert.ok(won.screen.type === 'env_pick' && won.screen.source === 'altar');
   assert.ok(won.screen.offers.every((o) => o.tier >= 2));

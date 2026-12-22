@@ -49,7 +49,7 @@ test('card-type groups: Continuous, Field, Quick-Play/Trap, Flip, Ritual, Fusion
   assert.ok(groups('Relinquished').has('ritual_monster'));
   assert.ok(groups('Thousand-Eyes Restrict').has('fusion_monster'));
   assert.ok(groups('Asura Priest').has('spirit_monster'));
-  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 166); // 134 + Golden Card, Robber, 9 defense/Spell-Trap mods, Thick Hide back (2026-12-13), + 20 effect amplifiers (2026-12-21)
+  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 187); // 134 + Golden Card, Robber, 9 defense/Spell-Trap mods, Thick Hide back (2026-12-13), + 20 effect amplifiers (2026-12-21), + 30 new and - 9 dull ones (v1.22)
   assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'debuff').length, 26);
 });
 
@@ -67,12 +67,13 @@ test('Lightened is tier A when it lowers the number of tributes', () => {
 
 test('card view applies stats like run.cdb and writes modifier lines', () => {
   const v = cardView(d, { base: ID.battleOx, mods: [{ id: 'power', lv: 1 }, { id: 'frail', lv: 0 }, { id: 'lighten', lv: 1 }] }, 'en');
-  assert.equal(v.atk, 1700 + 500);
+  const power = (lv: number) => mod('power').levels[lv].v;
+  assert.equal(v.atk, 1700 + power(1));
   assert.equal(v.def, 1000 - 300);
   assert.equal(v.level, 2);
-  assert.deepEqual(v.lines, ['+500 ATK.', '−300 DEF.', 'Level −2.']);
+  assert.deepEqual(v.lines, [`+${power(1)} ATK.`, '−300 DEF.', 'Level −2.']);
   assert.equal(v.tier, 'B');
-  assert.match(modifyLine(d, { id: 'power', lv: 0 }, 'vi'), /^\+300 ATK\.$/);
+  assert.match(modifyLine(d, { id: 'power', lv: 0 }, 'vi'), new RegExp(`^\\+${power(0)} ATK\\.$`));
 });
 
 const RATES = d.economy.mod_offers.tier_rates;
@@ -143,16 +144,19 @@ test('mod offers: different cards of the deck, each with one new mod added at th
   }
 });
 
-test('a card can keep getting mods until no new one fits', () => {
+test('a card can keep getting mods without an end; only the ones marked "once" never come twice', () => {
   let card = { base: ID.battleOx, mods: [] as { id: string; lv: number }[] };
   const rng = makeRng(4);
-  while (canAddMod(d, card)) {
+  for (let i = 0; i < 400; i++) {
+    assert.ok(canAddMod(d, card));
     const [o] = modOffers(d, [card], 1, RATES, rng);
     card = o.result;
   }
-  assert.ok(card.mods.length >= 8, `only ${card.mods.length} mods`);
-  assert.equal(new Set(card.mods.map((m) => m.id)).size, card.mods.length);
-  assert.deepEqual(modOffers(d, [card], 3, RATES, rng), []);
+  assert.equal(card.mods.length, 400);
+  const times = new Map<string, number>();
+  for (const m of card.mods) times.set(m.id, (times.get(m.id) ?? 0) + 1);
+  for (const [id, n] of times) if (d.mods.get(id)!.once) assert.equal(n, 1, id);
+  assert.ok([...times.values()].some((n) => n > 1), 'the others stack');
 });
 
 test('effect amplifiers only fit cards whose own effect does that; Ambush only fits cards with a base ATK under 1000', () => {

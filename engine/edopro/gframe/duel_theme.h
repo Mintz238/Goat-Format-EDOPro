@@ -27,7 +27,8 @@ namespace DuelTheme {
 	X(LP_MINE, "lp_mine") X(LP_FOE, "lp_foe") X(LP_MINE_ON, "lp_mine_on") X(LP_FOE_ON, "lp_foe_on") X(TRACK, "track") X(BAR_MINE, "bar_mine") X(BAR_FOE, "bar_foe") \
 	X(TURN, "turn") X(PAUSE, "pause") X(PHASE_BG, "phase_bg") \
 	X(PHASE, "phase") X(PHASE_ON, "phase_on") X(PHASE_OFF, "phase_off") X(PHASE_FOE, "phase_foe") X(PHASE_FOE_ON, "phase_foe_on") \
-	X(RIBBON, "ribbon") X(RIBBON_FOE, "ribbon_foe") X(TOAST, "toast") X(LOGO, "logo")
+	X(RIBBON, "ribbon") X(RIBBON_FOE, "ribbon_foe") X(TOAST, "toast") X(LOGO, "logo") \
+	X(SWITCH_ON, "switch_on") X(SWITCH_OFF, "switch_off") X(KNOB, "knob")
 
 #define DUEL_COLORS(X) \
 	X(SIDE_BASE, "side_base", 0xff0c0907) X(SIDE_LINE, "side_line", 0xff6b5224) X(BODY, "text", 0xfff5ecd8) X(MUTED, "muted", 0xffd4c4a8) \
@@ -59,7 +60,7 @@ struct Plate {
 
 struct Hud {
 	Plate lp[2];                           // 0 the human, 1 the opponent
-	irr::core::recti turn, turnLabel, turnValue, pause;
+	irr::core::recti turn, turnLabel, turnValue, pause, speed, recap, banner;
 	std::array<irr::core::recti, 6> phase; // DP SP M1 BP M2 EP
 	irr::core::recti phaseBox, phaseBg;
 	bool phaseCaption{ false };            // the full name under DP, SP, ...

@@ -133,6 +133,25 @@ extern "C" {
 		}
 	}
 
+	// The Back key, as Esc: Irrlicht has no key for it.
+	JNIEXPORT void JNICALL Java_io_github_edo9300_edopro_EpNativeActivity_backKey(
+		JNIEnv* env, jclass thiz) {
+		if(porting::app_global && porting::app_global->userData) {
+			queued_messages_mutex->lock();
+			events->emplace_back([]() {
+				auto device = static_cast<irr::IrrlichtDevice*>(porting::app_global->userData);
+				irr::SEvent key{};
+				key.EventType = irr::EET_KEY_INPUT_EVENT;
+				key.KeyInput.Key = irr::KEY_ESCAPE;
+				key.KeyInput.PressedDown = true;
+				device->postEventFromUser(key);
+				key.KeyInput.PressedDown = false;
+				device->postEventFromUser(key);
+			});
+			queued_messages_mutex->unlock();
+		}
+	}
+
 	JNIEXPORT void JNICALL Java_io_github_edo9300_edopro_EpNativeActivity_errorDialogReturn(
 		JNIEnv* env, jclass thiz) {
 		error_dialog_returned = true;

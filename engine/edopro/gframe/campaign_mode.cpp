@@ -4,6 +4,10 @@
 #include <ctime>
 #include <chrono>
 #include <unordered_map>
+#include <map>
+#include <array>
+#include <mutex>
+#include <cstdio>
 #include <atomic>
 #include <irrlicht.h>
 #include <nlohmann/json.hpp>
@@ -37,10 +41,35 @@ void CampaignMode::AddJourneyGold(int amount) {
 	if(amount > 0 && amount < 100000)
 		g_journey_gold += amount;
 }
+
+// {code, card, slot} -> {atk, def}, summed over the duel
+static std::mutex g_journey_grow_mutex;
+static std::map<std::array<long long, 3>, std::array<long long, 2>> g_journey_grow;
+
+void CampaignMode::AddJourneyGrow(const char* text) {
+	long long code, card, slot, atk, def;
+	if(std::sscanf(text, "%lld %lld %lld %lld %lld", &code, &card, &slot, &atk, &def) != 5)
+		return;
+	std::lock_guard<std::mutex> lock(g_journey_grow_mutex);
+	auto& sum = g_journey_grow[{code, card, slot}];
+	sum[0] += atk;
+	sum[1] += def;
+}
+static nlohmann::json JourneyGrowJson() {
+	auto out = nlohmann::json::array();
+	std::lock_guard<std::mutex> lock(g_journey_grow_mutex);
+	for(const auto& [key, sum] : g_journey_grow)
+		out.push_back({ key[0], key[1], key[2], sum[0], sum[1] });
+	return out;
+}
 bool CampaignMode::InitFromCli(const args_t& args) {
 	g_cfg = CampaignLaunchConfig{};
 	g_tel = CampaignTelemetry{};
 	g_journey_gold = 0;
+	{
+		std::lock_guard<std::mutex> lock(g_journey_grow_mutex);
+		g_journey_grow.clear();
+	}
 
 	if(args[LAUNCH_PARAM::LANGUAGE_OVERRIDE].enabled && !args[LAUNCH_PARAM::LANGUAGE_OVERRIDE].argument.empty()) {
 		auto lang = Utils::ToUTF8IfNeeded(args[LAUNCH_PARAM::LANGUAGE_OVERRIDE].argument);
@@ -431,6 +460,7 @@ void CampaignMode::WriteResult(const std::string& reason) {
 		{"monsters_destroyed", g_tel.monsters_destroyed},
 		{"cards_drawn", g_tel.cards_drawn},
 		{"gold_earned", g_journey_gold.load()},
+		{"grow", JourneyGrowJson()},
 		{"replay_file", g_tel.saved_replay_path},
 		// the player may have toggled them from the pause menu: the lobby keeps the new values
 		{"auto_standby", static_cast<bool>(gGameConfig->auto_standby)},

@@ -7,6 +7,7 @@
 #include "CGUITTFont/CGUITTFont.h"
 #include "campaign_mode.h"
 #include "duel_fx.h"
+#include "duel_scene.h"
 #include "fmt.h"
 #include "game.h"
 #include "logging.h"
@@ -93,6 +94,9 @@ void Read(const nlohmann::json& j, const epro::path_string& dir) {
 	ReadRect(hud, "turn_label", s_hud.turnLabel);
 	ReadRect(hud, "turn_value", s_hud.turnValue);
 	ReadRect(hud, "pause", s_hud.pause);
+	ReadRect(hud, "speed", s_hud.speed);
+	ReadRect(hud, "recap", s_hud.recap);
+	ReadRect(hud, "banner", s_hud.banner);
 	ReadRect(hud, "phase_bg", s_hud.phaseBg);
 	for(size_t i = 0; i < s_hud.phase.size(); i++) {
 		s_hud.phase[i] = ParseRect(hud.at("phase").at(i));
@@ -142,6 +146,26 @@ DuelFx::Style ReadFx(const nlohmann::json& j) {
 	color("banish", s.banish);
 	s.additive = it->value("additive", true);
 	s.shake = it->value("shake", 1.0f);
+	s.mono = it->value("paper", false);
+	return s;
+}
+DuelScene::Look ReadScene(const nlohmann::json& j) {
+	DuelScene::Look s;
+	const auto it = j.find("fx");
+	if(it == j.end())
+		return s;
+	auto color = [&](const char* key, irr::u32& out) {
+		if(it->contains(key))
+			out = ParseColor(it->at(key).get<std::string>());
+	};
+	color("ink", s.ink[0]);
+	color("ink_foe", s.ink[1]);
+	color("sub", s.sub[0]);
+	color("sub_foe", s.sub[1]);
+	color("edge", s.edge[0]);
+	color("edge_foe", s.edge[1]);
+	color("back", s.back);
+	s.paper = it->value("paper", false);
 	return s;
 }
 
@@ -153,6 +177,7 @@ bool Load(irr::IrrlichtDevice* device, const epro::path_string& skinDir) {
 	for(size_t i = 0; i < COLOR_COUNT; i++)
 		s_colors[i] = COLOR_DEFAULTS[i];
 	DuelFx::Style style;
+	DuelScene::Look look;
 	std::ifstream file(Utils::ToUTF8IfNeeded(skinDir + EPRO_TEXT("duel.json")));
 	if(file.is_open()) {
 		try {
@@ -160,6 +185,7 @@ bool Load(irr::IrrlichtDevice* device, const epro::path_string& skinDir) {
 			file >> j;
 			Read(j, skinDir);
 			style = ReadFx(j);
+			look = ReadScene(j);
 			s_active = true;
 		} catch(const std::exception& e) {
 			ErrorLog("Bad duel.json in {}: {}", Utils::ToUTF8IfNeeded(skinDir), e.what()); // the classic look still works
@@ -167,6 +193,7 @@ bool Load(irr::IrrlichtDevice* device, const epro::path_string& skinDir) {
 	}
 	const irr::io::path shared = "./textures/fx/";
 	DuelFx::Setup(s_driver, CampaignMode::Config().fx_level, style, irr::io::path(skinDir.data()) + "duel/fx_", shared);
+	DuelScene::Setup(s_driver, look, irr::io::path(skinDir.data()) + "duel/fx_", shared);
 	return s_active;
 }
 bool Active() {

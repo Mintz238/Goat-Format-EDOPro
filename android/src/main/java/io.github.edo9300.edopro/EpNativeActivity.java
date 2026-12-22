@@ -43,6 +43,8 @@ public class EpNativeActivity extends NativeActivity {
 
 	public static native void errorDialogReturn();
 
+	public static native void backKey();
+
 	private boolean use_windbot;
 	private volatile boolean windbotRequested = false;
 	private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -124,8 +126,11 @@ public class EpNativeActivity extends NativeActivity {
 	@Override
 	public boolean onKeyDown(int keyCode, KeyEvent event) {
 		if (keyCode == KeyEvent.KEYCODE_BACK) {
-			if ((event.getSource() & InputDevice.SOURCE_MOUSE) != InputDevice.SOURCE_MOUSE)
+			if ((event.getSource() & InputDevice.SOURCE_MOUSE) != InputDevice.SOURCE_MOUSE) {
+				if (event.getRepeatCount() == 0)
+					backKey(); // the duel opens or closes its pause menu
 				return true;
+			}
 		}
 		return super.onKeyDown(keyCode, event);
 	}

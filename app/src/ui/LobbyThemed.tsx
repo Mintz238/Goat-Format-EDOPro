@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import type { Language, ProfileData, Rarity } from '../types';
 import { audio } from '../utils/audio';
+import { cardBack } from '../utils/missingPic';
 import { MAX_RANK } from '../utils/rankSystem';
 import { Art } from './JourneyRooms';
 import { Icon, IconName, Portrait } from './icons';
@@ -44,7 +45,7 @@ export const LoginThemed: React.FC<{
         const x = p.profiles[slot - 1];
         return (
           <article key={slot} style={step(slot - 1)} className={x ? 'ul-slot' : 'ul-slot empty'}>
-            <div className="ul-art">{x ? <Art id={STARTER_ART(x.starterId)} /> : <img src="./card_back.jpg" alt="" draggable={false} />}</div>
+            <div className="ul-art">{x ? <Art id={STARTER_ART(x.starterId)} /> : <img src={cardBack()} alt="" draggable={false} />}</div>
             <i className="ul-no">{slot}</i>
             {x ? (
               <>

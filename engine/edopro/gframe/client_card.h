@@ -31,6 +31,8 @@ public:
 	int32_t aniFrame;
 	int32_t moveLast{ 0 };  // Goat Pro: eased movement (Game::DrawCard): aniFrame of the last frame
 	int32_t moveTotal{ 0 }; // and the length of the running move
+	float lift{ 0 };        // how high it flies now
+	uint8_t travel{ 0 };    // DuelFx::Travel of the running move
 	bool is_moving;
 	bool refresh_on_stop;
 	bool is_fading;

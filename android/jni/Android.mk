@@ -106,6 +106,8 @@ LOCAL_SRC_FILES := $(GFRAME_PATH)/Android/COSAndroidOperator.cpp \
 				   $(GFRAME_PATH)/drawing.cpp \
 				   $(GFRAME_PATH)/duelclient.cpp \
 				   $(GFRAME_PATH)/duel_fx.cpp \
+				   $(GFRAME_PATH)/duel_scene.cpp \
+				   $(GFRAME_PATH)/duel_qol.cpp \
 				   $(GFRAME_PATH)/duel_theme.cpp \
 				   $(GFRAME_PATH)/edopro_main.cpp \
 				   $(GFRAME_PATH)/event_handler.cpp \

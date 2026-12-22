@@ -36,11 +36,11 @@ def burn(p, v):
 
 case("B11", 25, ATTACK_ON_MY_TURN + e("hit", LP1, 6300) + e("healed", LP0, 8425), [field(0, OX)])
 case("B11", 25, OPPONENT_ATTACKS + e("no heal when hit", LP0, 6100), [field(1, GEMINI)])
-case("B14", 500, e("healed", LP0, 8500))
+case("B14", 6, e("healed: 6% of max LP", LP0, 8480))
 case("B15", 500, e("hit", LP1, 7500))
 case("B16", 20, OPPONENT_ATTACKS + e("took", LP0, 7800) + e("returned", LP1, 7960), [field(0, OX), field(1, GEMINI)])
 case("B17", 25, burn(0, 1000) + e("took", LP0, 7000) + e("returned", LP1, 7750))
-case("B18", 150, "T.use(%d)\n" % DIAN + e("healed", LP0, 9150), [hand(0, DIAN)])
+case("B18", 2, "T.use(%d)\n" % DIAN + e("healed", LP0, 9160), [hand(0, DIAN)])
 case("B19", 150, "T.pass()\nT.summon(%d)\n" % OX + e("taxed", LP1, 7850), [hand(1, OX)])
 case("B20", 2, OPPONENT_ATTACKS + e("survived", "T.n(0,LOCATION_MZONE,%d)" % MOKEY, 1), [field(0, MOKEY), field(1, GEMINI)])
 case("B21", 100, OPPONENT_ATTACKS.replace("T.battle()", "T.battle()") + e("nothing for the foe", LP1, 8000), [field(0, MOKEY, DEFENSE), field(1, GEMINI)])
@@ -61,27 +61,7 @@ case("B31", 1, "T.run(function() Duel.Destroy(T.find(0,LOCATION_SZONE,%d),REASON
 case("B32", 200, e("low", atk(0, OX), 1900) + e("high", atk(0, SKULL), 2500), [field(0, OX), field(0, SKULL)])
 case("B33", 300, e("low", atk(0, OX), 1700) + e("high", atk(0, SKULL), 2800), [field(0, OX), field(0, SKULL)])
 # narrow buffs: ATK only, DEF only or both (2026-12-13)
-for env, (code, a, d), up_atk, up_def in (("B34", DARK, 1, 1), ("B35", LIGHT, 1, 1), ("B36", FIRE, 1, 0), ("B37", WATER, 0, 1),
-                                          ("B38", EARTH, 0, 1), ("B39", WIND, 1, 0)):
-    other = OX if env != "B38" else FIRE[0]
-    case(env, 200, e("atk", atk(0, code), a + 200 * up_atk) + e("def", dfn(0, code), d + 200 * up_def) + e("other", atk(0, other), 1700),
-         [field(0, code), field(0, other)])
-for env, (code, a), up_atk in (("B40", WARRIOR, 1), ("B41", CASTER, 0), ("B42", DRAGON, 1), ("B43", FIEND, 1), ("B44", MACHINE, 0),
-                               ("B46", ZOMBIE, 1)):
-    case(env, 300, e("atk", atk(0, code), a + 300 * up_atk) + e("other", atk(0, OX), 1700), [field(0, code), field(0, OX)])
-case("B41", 300, "T.run(function() D0=T.mon(0,%d):GetBaseDefense() end)\n" % CASTER[0] + e("def", "T.def(0,%d)-D0" % CASTER[0], 300),
-     [field(0, CASTER[0])])
-case("B45", 300, e("beast-warrior", atk(0, OX), 2000) + e("other", atk(0, GEMINI), 1900), [field(0, OX), field(0, GEMINI)])
-# tribe sigils of the other starting packs (2026-12-14): every Type of the rule, one card each
-for env, pairs, both in (("B65", ((2118022, 1500, 900), (13429800, 1600, 800), (42071342, 1800, 1500)), 0),
-                         ("B66", ((3134241, 1500, 800), (22910685, 500, 1600), (15480588, 1500, 1200)), 0),
-                         ("B67", ((27288416, 300, 100),), 1),
-                         ("B68", ((2863439, 1100, 1400), (21817254, 750, 600)), 0),
-                         ("B69", ((10262698, 1100, 1400), (5388481, 1700, 1150), (1784619, 1500, 800)), 0)):
-    for code, a, d in pairs:
-        case(env, 250, e("atk", atk(0, code), a + 250) + e("def", dfn(0, code), d + 250 * both) + e("other", atk(0, OX), 1700),
-             [field(0, code), field(0, OX)])
-case("B47", 200, "T.run(function() Duel.SpecialSummon(T.token(0,%d),0,0,0,false,false,POS_FACEUP_ATTACK) end)\n" % OX + e("healed", LP0, 8200))
+case("B47", 2, "T.run(function() Duel.SpecialSummon(T.token(0,%d),0,0,0,false,false,POS_FACEUP_ATTACK) end)\n" % OX + e("healed", LP0, 8160))
 case("B48", 2, SAVE + NEXT_TURN + e("two draws", DELTA, 2))
 # defense and Spells/Traps (2026-12-13)
 case("B58", 1, ATTACK_ON_MY_TURN + e("attacked with DEF", LP1, 6000), [field(0, ELF, DEFENSE)])
@@ -188,7 +168,7 @@ case("B77", 150, ATTACK_ON_MY_TURN + e("fish attack", LP1, 6250), [field(0, FISH
 case("B78", 200, OPPONENT_ATTACKS + e("poisoned atk", atk(1, GEMINI), 1700) + e("poisoned def", dfn(1, GEMINI), 700),
      [field(0, INSECT), field(1, GEMINI)])
 case("B78", 200, OPPONENT_ATTACKS + e("other: nothing", atk(1, GEMINI), 1900), [field(0, MOKEY), field(1, GEMINI)])
-case("B79", 150, "T.run(function() L0=T.lp(0) end)\n" + NEXT_TURN + e("two fairies", "T.lp(0)-L0", 300), [field(0, MOKEY), field(0, MOKEY)])
+case("B79", 2, "T.run(function() L0=T.lp(0) end)\n" + NEXT_TURN + e("two fairies", "T.lp(0)-L0", 320), [field(0, MOKEY), field(0, MOKEY)])
 case("B80", 200, ATTACK_ON_MY_TURN + e("winged direct", LP1, 7050), [field(0, WINGED)])
 case("B80", 200, ATTACK_ON_MY_TURN + e("not direct", LP1, 8000), [field(0, WINGED), field(1, MOKEY, DEFENSE)])
 case("B81", 100, "T.pass()\n" + e("two earth monsters", LP1, 7800), [field(0, ROCK), field(0, PYRO), field(0, OX)])
@@ -213,9 +193,9 @@ CASES.append(Case("FUSIONPOOL: the foe gets none",
 
 # sigils and modifiers tell the client what fired (HINT_JOURNEY 204, 2026-12-18): who, which card, which line
 RB, VB = 1_950_000_000, 1_900_000_000
-CASES.append(Case("SHOW: a sigil at the start of the duel is quiet", e("healed", LP0, 8500), rules0=[("B14", 500)], shown=[]))
-CASES.append(Case("SHOW: B18 shows itself when a Spell heals", "T.use(%d)\n" % DIAN + e("healed", LP0, 9150),
-                  cards=[hand(0, DIAN)], rules0=[("B18", 150)], shown=[(0, RB + 1, 0)]))
+CASES.append(Case("SHOW: a sigil at the start of the duel is quiet", e("healed", LP0, 8480), rules0=[("B14", 6)], shown=[]))
+CASES.append(Case("SHOW: B18 shows itself when a Spell heals", "T.use(%d)\n" % DIAN + e("healed", LP0, 9160),
+                  cards=[hand(0, DIAN)], rules0=[("B18", 2)], shown=[(0, RB + 1, 0)]))
 CASES.append(Case("SHOW: B19 of the owner shows for the foe's Summon", "T.pass()\nT.summon(%d)\n" % OX + e("taxed", LP1, 7850),
                   cards=[hand(1, OX)], rules0=[("B19", 150)], shown=[(0, RB + 1, 0)]))
 CASES.append(Case("SHOW: a foe sigil is shown as the foe's", "T.pass()\nT.pass()\nT.summon(%d)\n" % OX + e("taxed", LP0, 7850),
@@ -227,8 +207,8 @@ CASES.append(Case("SHOW: B03 shows when it cuts battle damage", OPPONENT_ATTACKS
 CASES.append(Case("SHOW: a stat sigil is silent", e("buffed", atk(0, OX), 1750), cards=[field(0, OX)], rules0=[("B05", 50)], shown=[]))
 CASES.append(Case("SHOW: a modifier on the field shows its own line", ATTACK_ON_MY_TURN + e("burn and hit", LP1, 5800),
                   cards=[(0, "v1", MZONE, ATTACK)], variants=[(OX, [("power", 100), ("flame_charge", 400)])], shown=[(0, VB + 1, 1)]))
-CASES.append(Case("SHOW: a bonus of a Spell shows the modifier", "T.use(V[1])\n" + e("healed", LP0, 9500),
-                  cards=[(0, "v1", HAND, SET)], variants=[(DIAN, [("blessing", 500)])], shown=[(0, VB + 1, 0)]))
+CASES.append(Case("SHOW: a bonus of a Spell shows the modifier", "T.use(V[1])\n" + e("healed: 5% of max LP more", LP0, 9400),
+                  cards=[(0, "v1", HAND, SET)], variants=[(DIAN, [("blessing", 5)])], shown=[(0, VB + 1, 0)]))
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

@@ -48,20 +48,22 @@ HEAL = lambda p, v: "T.run(function() Duel.Recover(%d,%d,REASON_EFFECT) end)\n" 
 S1 = [(0, RB + 1, 0)]
 
 # ---------------- burn
-case("B82 card burn", "B82", 200, "T.use(%d)\n" % OOKAZI + e("800 + 200", LP1, 7000), [hand(0, OOKAZI)], shown=S1)
-case("B82 not battle damage", "B82", 200, ATTACK_ON_MY_TURN + e("direct attack", LP1, 6300), [field(0, OX)], shown=[])
-case("B82 not the foe's burn", "B82", 200, "T.pass()\nT.use(%d)\n" % OOKAZI + e("800 only", LP0, 7200), [hand(1, OOKAZI)], shown=[])
-case("B82 sigil burn (B15)", None, 0, e("500 + 200", LP1, 7300), rules0=[("B82", 200), ("B15", 500)], shown=[])
-case("B82 modifier burn", None, 0, "T.run(function() Duel.Destroy(T.mon(0,V[1]),REASON_EFFECT) end)\n" + e("400 + 200", LP1, 7400),
-     cards=[(0, "v1", MZONE, ATTACK)], variants=[(OX, [("last_gasp", 400)])], rules0=[("B82", 200)], shown=[(0, 1_900_000_001, 0), (0, RB + 1, 0)])
-case("B82 + B17 on both sides stops", None, 0, BURN(0, 1000) + e("took 1000", LP0, 7000) + e("reflected 500 + 200", LP1, 7300),
-     rules0=[("B82", 200), ("B17", 50)], rules1=[("B82", 200), ("B17", 50)])
-case("B82 + F01", None, 0, "T.use(%d)\n" % OOKAZI + e("one extra, no loop", "(%s==6800 or %s==6750)" % (LP1, LP1), "true"),
-     [hand(0, OOKAZI)], rules0=[("F01", 25), ("B82", 200)])
+case("B82 card burn", "B82", 25, "T.use(%d)\n" % OOKAZI + e("800 + 25%", LP1, 7000), [hand(0, OOKAZI)], shown=S1)
+case("B82 not battle damage", "B82", 25, ATTACK_ON_MY_TURN + e("direct attack", LP1, 6300), [field(0, OX)], shown=[])
+case("B82 not the foe's burn", "B82", 25, "T.pass()\nT.use(%d)\n" % OOKAZI + e("800 only", LP0, 7200), [hand(1, OOKAZI)], shown=[])
+case("B82 sigil burn (B15)", None, 0, e("500 + 25%", LP1, 7375), rules0=[("B82", 25), ("B15", 500)], shown=[])
+case("B82 modifier burn", None, 0, "T.run(function() Duel.Destroy(T.mon(0,V[1]),REASON_EFFECT) end)\n" + e("400 + 25%", LP1, 7500),
+     cards=[(0, "v1", MZONE, ATTACK)], variants=[(OX, [("last_gasp", 400)])], rules0=[("B82", 25)], shown=[(0, 1_900_000_001, 0), (0, RB + 1, 0)])
+case("B82 + B17 on both sides stops", None, 0, BURN(0, 1000) + e("took 1000", LP0, 7000) + e("reflected 500 + 25%", LP1, 7375),
+     rules0=[("B82", 25), ("B17", 50)], rules1=[("B82", 25), ("B17", 50)])
+case("B82 grows within the turn", "B82", 10, "T.use(%d)\n" % OOKAZI * 3 + e("880 + 960 + 1040", LP1, 5120)
+     + "T.pass()\nT.pass()\nT.use(%d)\n" % OOKAZI + e("a new turn starts again: 880", LP1, 4240), [hand(0, OOKAZI)] * 4)
+case("B82 + F01", None, 0, "T.use(%d)\n" % OOKAZI + e("1000, then 25% of it once, no loop", LP1, 6750),
+     [hand(0, OOKAZI)], rules0=[("F01", 25), ("B82", 25)])
 case("B82 damage blocked to 0", None, 0, "T.use(%d)\n" % OOKAZI + e("nothing", LP1, 8000), [hand(0, OOKAZI)],
-     rules0=[("B82", 200)], rules1=[("B04", 100)])
+     rules0=[("B82", 25)], rules1=[("B04", 100)])
 case("B82 not on own sigil harm (H01)", None, 0, "T.pass()\nT.pass()\n" + e("only H01 hurt", LP0 + "<8000", "true") + e("foe untouched", LP1, 8000),
-     rules0=[("B82", 200), ("H01", 500)])
+     rules0=[("B82", 25), ("H01", 500)])
 case("B83 foe gains LP", "B83", 300, "T.pass()\nT.use(%d)\n" % DIAN + e("1000 - 300", LP1, 8700), [hand(1, DIAN)], shown=S1)
 case("B83 own gain", "B83", 300, "T.use(%d)\n" % DIAN + e("no", LP0, 9000) + e("foe", LP1, 8000), [hand(0, DIAN)], shown=[])
 case("B83 three times a turn", "B83", 200, HEAL(1, 100) * 4 + e("400 - 600", LP1, 7800))
@@ -88,7 +90,7 @@ TRIB = "T.summon(%d)\n" % SKULL
 case("B88 tribute summon", "B88", 300, TRIB + e("trap gone", N(1, "SZONE"), 0) + e("burn", LP1, 7700), [hand(0, SKULL), field(0, MOKEY), (1, JAR, SZONE, SET)], shown=S1)
 case("B88 normal summon", "B88", 300, "T.summon(%d)\n" % OX + e("trap stays", N(1, "SZONE"), 1) + e("no burn", LP1, 8000), [hand(0, OX), (1, JAR, SZONE, SET)], shown=[])
 case("B89 draw and ATK", "B89", 200, SAVE + TRIB + e("net 0", DELTA, 0) + e("skull", atk(0, SKULL), 2700), [hand(0, SKULL), field(0, MOKEY)], shown=S1)
-case("B90 tribute heals", "B90", 300, TRIB + e("healed", LP0, 8300), [hand(0, SKULL), field(0, MOKEY)], shown=S1)
+case("B90 tribute heals", "B90", 3, TRIB + e("healed", LP0, 8240), [hand(0, SKULL), field(0, MOKEY)], shown=S1)
 case("B90 no tribute", "B90", 300, "T.summon(%d)\n" % OX + e("nothing", LP0, 8000), [hand(0, OX)], shown=[])
 
 # ---------------- chaos
@@ -139,8 +141,8 @@ case("B108 turned face-down", "B108", 150, "T.run(function() Duel.ChangePosition
 # ---------------- goat
 case("B109 tokens at the start", "B109", 2, e("two tokens", N(0, "MZONE"), 2) + e("defense", "T.mon(0,73915052):IsDefensePos()", "true"), shown=[])
 case("B110 token stats", "B110", 400, "T.run(function() Duel.SpecialSummon(T.token(0,73915052),0,0,0,false,false,POS_FACEUP_ATTACK) end)\n" + e("atk", atk(0, 73915052), 400) + e("def", dfn(0, 73915052), 400) + e("other", atk(0, OX), 1700), [field(0, OX)])
-case("B111 token leaves", "B111", 200, SAVE + "T.run(function() Duel.SpecialSummon(T.token(0,73915052),0,0,0,false,false,POS_FACEUP_ATTACK) end)\n"
-     "T.run(function() Duel.Destroy(T.mon(0,73915052),REASON_EFFECT) end)\n" + e("healed", LP0, 8200) + e("drew", DELTA, 1), shown=S1 * 1)
+case("B111 token leaves", "B111", 2, SAVE + "T.run(function() Duel.SpecialSummon(T.token(0,73915052),0,0,0,false,false,POS_FACEUP_ATTACK) end)\n"
+     "T.run(function() Duel.Destroy(T.mon(0,73915052),REASON_EFFECT) end)\n" + e("healed", LP0, 8160) + e("drew", DELTA, 1), shown=S1 * 1)
 
 
 # ---------------- tribes
@@ -148,7 +150,7 @@ LUSTER6, STONE_OGRE, DUMMY_GOLEM = 17658803, 15023985, 13532663
 DESTROY = lambda p, code: "T.run(function() Duel.Destroy(T.mon(%d,%d),REASON_EFFECT) end)\n" % (p, code)
 case("B112 Level 5+ Dragon", "B112", 1200, "T.summon(%d)\n" % LUSTER6 + e("MOKEY destroyed", N(1, "MZONE"), 0), [hand(0, LUSTER6), field(0, MOKEY), field(1, MOKEY)], shown=S1)
 case("B112 Level 4 Dragon", "B112", 1200, "T.summon(%d)\n" % DRAGON_CARD + e("stays", N(1, "MZONE"), 1), [hand(0, DRAGON_CARD), field(1, MOKEY)], shown=[])
-case("B113 Dragon destroyed", "B113", 300, DESTROY(0, DRAGON_CARD) + e("healed", LP0, 8300) + e("found a Dragon", "T.n(0,LOCATION_HAND,%d)>=1" % DRAGON_CARD, "true"),
+case("B113 Dragon destroyed", "B113", 3, DESTROY(0, DRAGON_CARD) + e("healed", LP0, 8240) + e("found a Dragon", "T.n(0,LOCATION_HAND,%d)>=1" % DRAGON_CARD, "true"),
      [field(0, DRAGON_CARD)], decks=[[DRAGON_CARD] * 20, [MOKEY] * 20], shown=S1)
 case("B113 other tribe", "B113", 300, DESTROY(0, OX) + e("nothing", LP0, 8000), [field(0, OX)], shown=[])
 case("B114 two Warriors attack", "B114", 250, ATTACK_ON_MY_TURN + e("2 x 1750", LP1, 4500), [field(0, WARRIOR_CARD), field(0, WARRIOR_CARD)])
@@ -183,7 +185,7 @@ case("B129 weakened monsters", "B129", 150,
      + "T.pass()\n" + e("150", LP1, 7850), [field(1, GEMINI)], shown=S1)
 case("B130 own LP gain", "B130", 150, "T.use(%d)\n" % DIAN + e("foe", LP1, 7850), [hand(0, DIAN)], shown=S1)
 case("B130 foe's LP gain", "B130", 150, "T.pass()\nT.use(%d)\n" % DIAN + e("no", LP1, 9000), [hand(1, DIAN)], shown=[])
-case("B131 Fairy shielded and healed", "B131", 200, DESTROY(0, MOKEY) + e("alive", N(0, "MZONE"), 1) + e("healed", LP0, 8200) + DESTROY(0, MOKEY) + e("second time", N(0, "MZONE"), 0),
+case("B131 Fairy shielded and healed", "B131", 2, DESTROY(0, MOKEY) + e("alive", N(0, "MZONE"), 1) + e("healed", LP0, 8160) + DESTROY(0, MOKEY) + e("second time", N(0, "MZONE"), 0),
      [field(0, MOKEY)])
 case("B132 direct", "B132", 30, ATTACK_ON_MY_TURN + e("30% of 750", LP1, 7775), [field(0, WINGED), field(1, MOKEY, DEFENSE)])
 case("B133 summon", "B133", 300, "T.summon(%d)\n" % WINGED + e("-300", atk(1, GEMINI), 1600), [hand(0, WINGED), field(1, GEMINI)], shown=S1)
@@ -199,7 +201,7 @@ case("B136 the foe destroys", "B136", 200, OPPONENT_ATTACKS + e("not theirs", at
 case("B137 Set monster holds", "B137", 1000, OPPONENT_ATTACKS + e("alive", N(0, "MZONE"), 1) + e("DEF", dfn(0, OX), 2000), [(0, OX, MZONE, SET), field(1, GEMINI)], shown=S1)
 case("B137 too weak", "B137", 300, OPPONENT_ATTACKS + e("dies", N(0, "MZONE"), 0), [(0, OX, MZONE, SET), field(1, GEMINI)])
 case("B137 face-up", "B137", 1000, OPPONENT_ATTACKS + e("dies", N(0, "MZONE"), 0), [field(0, OX, DEFENSE), field(1, GEMINI)], shown=[])
-case("B138 first Spell only", "B138", 200, "T.use(%d)\nT.use(%d)\n" % (DIAN, DIAN) + e("1000 + 200 + 1000", LP0, 10200), [hand(0, DIAN)] * 2, shown=S1)
+case("B138 first Spell only", "B138", 2, "T.use(%d)\nT.use(%d)\n" % (DIAN, DIAN) + e("1000 + 160 + 1000", LP0, 10160), [hand(0, DIAN)] * 2, shown=S1)
 case("B138 foe's Spell", "B138", 200, "T.pass()\nT.use(%d)\n" % DIAN + e("nothing", LP0, 8000), [hand(1, DIAN)], shown=[])
 case("B139 Tribute comes back", "B139", 1, TRIB + e("in hand", "T.n(0,LOCATION_HAND,%d)" % OX, 1) + e("not in the GY", N(0, "GRAVE"), 0), [hand(0, SKULL), field(0, OX)], shown=S1)
 case("B139 once a duel at 1", "B139", 1, TRIB + "T.pass()\nT.pass()\n" + TRIB + e("only the first", "T.n(0,LOCATION_GRAVE,%d)" % SKULL + "+T.n(0,LOCATION_GRAVE,%d)" % OX, 1),
@@ -207,8 +209,8 @@ case("B139 once a duel at 1", "B139", 1, TRIB + "T.pass()\nT.pass()\n" + TRIB + 
 case("B139 no Tribute", "B139", 1, "T.summon(%d)\n" % OX + e("nothing", N(0, "GRAVE"), 0), [hand(0, OX)], shown=[])
 case("B140 once a turn", "B140", 200, DESTROY(0, OX) + DESTROY(0, ELF) + e("200", LP1, 7800), [field(0, OX), field(0, ELF)], shown=S1)
 case("B140 foe's monster", "B140", 200, DESTROY(1, OX) + e("nothing", LP1, 8000), [field(1, OX)], shown=[])
-case("B141 card burn", "B141", 100, "T.use(%d)\n" % OOKAZI + e("800 + 100", LP1, 7100), [hand(0, OOKAZI)], shown=S1)
-case("B141 + B82", None, 0, "T.use(%d)\n" % OOKAZI + e("800 + 100 + 200", LP1, 6900), [hand(0, OOKAZI)], rules0=[("B141", 100), ("B82", 200)])
+case("B141 card burn", "B141", 10, "T.use(%d)\n" % OOKAZI + e("800 + 10%", LP1, 7120), [hand(0, OOKAZI)], shown=S1)
+case("B141 + B82", None, 0, "T.use(%d)\n" % OOKAZI + e("800 + 10% + 25%", LP1, 6900), [hand(0, OOKAZI)], rules0=[("B141", 10), ("B82", 25)])
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

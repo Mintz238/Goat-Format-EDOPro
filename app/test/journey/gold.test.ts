@@ -79,8 +79,8 @@ test('Golden Card: the variant carries the total and shows it on its line', () =
 });
 
 test('Golden Armor: heals at duel start up to max LP', () => {
-  const run = { ...inDuel(3, [{ id: 'B57', tier: 3 }], 500, 2000), maxLp: 4000 };
-  assert.equal(R.buildDuelPayload(run, d, OPTS).playerLp, 3250);
+  const run = { ...inDuel(3, [{ id: 'B57', tier: 3 }], 300, 2000), maxLp: 4000 };
+  assert.equal(R.buildDuelPayload(run, d, OPTS).playerLp, 2000 + 3 * d.envDefs.get('B57')!.values[3]);
   assert.equal(R.buildDuelPayload({ ...run, gold: 5000 }, d, OPTS).playerLp, 4000);
   assert.equal(R.duelStartLp(d, { ...run, env: [] }), 2000);
 });

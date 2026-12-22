@@ -33,7 +33,9 @@ export function modRow(data: JourneyData, kind: FightKind, floor: number): Enemy
 
 /** Which of an enemy's deck lists to use on this floor (fight enemies have easy/mid, the rest one full list). */
 export function deckKeyFor(data: JourneyData, enemy: EnemyDef, floor: number): string {
-  const keys = Object.keys(enemy.decks);
+  // from late_from on: the deck with the strongest staples of the format in it
+  if (enemy.decks.late && floor >= (data.enemies.late_from?.[enemy.kind] ?? Infinity)) return 'late';
+  const keys = Object.keys(enemy.decks).filter((k) => k !== 'late');
   if (keys.length === 1) return keys[0];
   let last = keys[0];
   for (const [key, [lo, hi]] of Object.entries(data.enemies.deck_by_floor)) {
@@ -79,7 +81,7 @@ function foeEnv(data: JourneyData, n: MapNode, enemyId: string, rng: Rng) {
   const fit = fitFor(data, enemyId, n.floor);
   return n.special
     ? enemyEnv(data, enemyId, 'elite', n.floor, rng, enemyExtra(data, 'fight', n.floor) + (data.enemies.special?.extra_env ?? 0), fit)
-    : enemyEnv(data, enemyId, n.kind as FightKind, n.floor, rng, undefined, fit);
+    : enemyEnv(data, enemyId, n.kind as FightKind, n.floor, rng, undefined, fit, enemyDef(data, enemyId).rage);
 }
 
 /**
@@ -135,7 +137,7 @@ export function planEnemy(
   const pool = data.enemies.pools[kind];
   const fresh = pool.filter((id) => !used.includes(id));
   const enemy = enemyDef(data, foe?.enemyId ?? rng.pick(fresh.length ? fresh : pool));
-  const env = foe?.env ?? enemyEnv(data, enemy.id, kind, floor, rng, extraEnv, fitFor(data, enemy.id, floor));
+  const env = foe?.env ?? enemyEnv(data, enemy.id, kind, floor, rng, extraEnv, fitFor(data, enemy.id, floor), enemy.rage);
   const main: RunCard[] = enemy.decks[deckKeyFor(data, enemy, floor)].map((base) => ({ base, mods: [] }));
   const extra: RunCard[] = enemy.extra.map((base) => ({ base, mods: [] }));
 
@@ -156,9 +158,9 @@ export function planEnemy(
       for (const c of main) if (c.base === id) c.mods.push({ ...mod });
       moddedIds.push(id);
     }
-    // Final boss: the ace card and more modded cards (spec.second, default 3) carry a second mod.
-    if (kind === 'boss') {
-      for (const id of moddedIds.slice(0, spec.second ?? 3)) {
+    // The ace card and more modded cards (spec.second; bosses 3 by default) carry a second mod, then a third (spec.third).
+    for (const extraMods of [spec.second ?? (kind === 'boss' ? 3 : 0), spec.third ?? 0]) {
+      for (const id of moddedIds.slice(0, extraMods)) {
         const sample = main.find((c) => c.base === id);
         if (!sample) continue;
         const mod2 = rollNewMod(data, sample, rng.pick(tiers), rng, undefined, true);

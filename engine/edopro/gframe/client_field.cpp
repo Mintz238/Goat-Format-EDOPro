@@ -987,6 +987,7 @@ void ClientField::MoveCard(ClientCard* pcard, float frame) {
 	pcard->is_moving = true;
 	pcard->refresh_on_stop = true;
 	pcard->aniFrame = milliseconds;
+	pcard->moveLast = 0; // a new way starts here, even in the middle of another one
 }
 void ClientField::FadeCard(ClientCard* pcard, float alpha, float frame) {
 	float milliseconds = frame * 1000.0f / 60.0f;

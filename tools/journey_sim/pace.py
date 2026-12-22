@@ -15,6 +15,7 @@ import collections
 import concurrent.futures
 import json
 import os
+import shutil
 import sqlite3
 import statistics
 import subprocess
@@ -30,8 +31,8 @@ OUT = os.path.join(HERE, "pace_data")
 STAGES = ((1, 5, "tầng 1-5"), (6, 12, "tầng 6-12"), (13, 19, "tầng 13-19"), (20, 24, "tầng 20-24"))
 
 
-def gen(runs, seed):
-    raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_runs.ts"), str(runs), str(seed)], cwd=ROOT,
+def gen(runs, seed, tree=ROOT):
+    raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_runs.ts"), str(runs), str(seed)], cwd=tree,
                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
     return json.loads(raw[raw.index("["):])
 
@@ -79,23 +80,32 @@ def build(duel, tmp):
         t[0] = v["code"]
         run.execute(f"insert into texts values ({','.join('?' * len(t))})", t)
         scen.append("row " + " ".join(str(int(d[c])) for c in ("id", "alias", "setcode", "type", "atk", "def", "level", "race", "attribute")))
-        mods = [(m, val) for m, val in v["mods"]]
+        mods = [(m[0], ":".join(str(x) for x in m[1:])) for m in v["mods"]]
+        run.execute("update texts set str16=? where id=?", ("@mods " + " ".join(f"{m[0]}={m[1]}" for m in v["mods"]), v["code"]))  # as duelLaunch.ts
         scen.append(f"variant {v['code']} {base} 0 {len(mods)} " + " ".join(f"{m} {val}" for m, val in mods))
     n = 0
     for client, rules in ((0, duel["rules0"]), (1, duel["rules1"])):
-        for env, value, data in rules:
-            if data:  # Legacy / Blessing need their runtime data: not supported by wbhost
-                continue
+        for env, value, data, *more in rules:
+            grown = more[0] if more else 0
             n += 1
             code = 1950000000 + n
             run.execute(f"insert into datas values ({','.join('?' * len(cols))})", [code if c == "id" else (2 if c == "type" else 0) for c in cols])
             t = list(src.execute("select * from texts limit 1").fetchone())
             t[0] = code
+            t[18] = f"@env {env}={value} side{client}"
             run.execute(f"insert into texts values ({','.join('?' * len(t))})", t)
-            scen += [f"row {code} 0 0 2 0 0 0 0 0", f"rulecard {code} {env} {value}", f"rule {client} {code}"]
+            scen += [f"row {code} 0 0 2 0 0 0 0 0", f"rulecard {code} {env} {value} {grown} " + " ".join(str(x) for x in data or []), f"rule {client} {code}"]
     run.commit()
     run.close()
     src.close()
+    for i in (0, 1):  # each bot reads its own copy: its sigils are "bot", the other side's "player"
+        own = os.path.join(tmp, f"run{i}.cdb")
+        shutil.copyfile(path, own)
+        db = sqlite3.connect(own)
+        for side in (0, 1):
+            db.execute("update texts set str16=replace(str16, ?, ?) where str16 like '@env%'", (f"side{side}", "bot" if side == i else "player"))
+        db.commit()
+        db.close()
     scen.append(f"lpc 0 {duel['playerLp']} {duel['playerCap']} {duel['hand0']}")
     scen.append(f"lpc 1 {duel['botLp']} 0 {duel['hand1']}")
     decks = []
@@ -104,7 +114,7 @@ def build(duel, tmp):
         with open(p, "w", newline="\n") as f:
             f.write("#main\n" + "".join(f"{c}\n" for c in duel[f"main{i}"]) + "#extra\n" + "".join(f"{c}\n" for c in duel[f"extra{i}"]) + "!side\n")
         decks.append(p)
-    return decks, (path,), scen
+    return decks, (os.path.join(tmp, "run{}.cdb"),), scen
 
 
 def play_one(duel, idx, player_ai, maxturns):
@@ -112,6 +122,7 @@ def play_one(duel, idx, player_ai, maxturns):
     decks, cdbs, scen = build(duel, tmp)
     r = wa.play(decks[0], decks[1], seed=idx + 1, difficulty=duel["difficulty"], executor=player_ai, executor_b=duel["botAi"],
                 timeout=400, maxturns=maxturns, extra_cdbs=cdbs, scenario_extra=scen, think=20)
+    shutil.rmtree(tmp, ignore_errors=True)
     keep = {k: duel[k] for k in ("run", "floor", "kind", "special", "enemy", "playerLp", "playerCap", "botLp")}
     keep["env0"] = [e["id"] for e in duel["env0"]]
     keep["env1"] = [e["id"] for e in duel["env1"]]
@@ -122,7 +133,10 @@ def play_one(duel, idx, player_ai, maxturns):
 def cmd_run(a):
     if a.bot:
         wa.BOT = os.path.join(os.path.abspath(a.bot), "WindBotAndroid.exe")
-    duels = gen(a.runs, a.seed)
+    if a.tree:
+        wa.JOURNEY = os.path.join(os.path.abspath(a.tree), "engine", "journey")
+    duels = gen(a.runs, a.seed, a.tree or ROOT)
+    duels = [d for d in duels if d["floor"] >= a.from_floor and (not a.kind or d["kind"] in a.kind.split(","))]
     if a.max_duels:
         duels = duels[: a.max_duels]
     os.makedirs(OUT, exist_ok=True)
@@ -216,7 +230,10 @@ def main():
     r.add_argument("--player-ai", default="GoatControl")
     r.add_argument("--maxturns", type=int, default=60)
     r.add_argument("--max-duels", type=int, default=0)
+    r.add_argument("--from-floor", type=int, default=1, help="play only the duels from this floor on")
+    r.add_argument("--kind", help="play only these kinds, e.g. elite,boss")
     r.add_argument("--bot", help="folder of another WindBotAndroid.exe build (both sides use it)")
+    r.add_argument("--tree", help="another checkout of the project (git archive <tag>) whose runs, data and rules are played, to compare versions")
     p = sub.add_parser("report")
     p.add_argument("tags", nargs="*", default=["base"])
     p.add_argument("--sigils", action="store_true", help="also list the sigils that come with long duels")

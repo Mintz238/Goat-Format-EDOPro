@@ -52,6 +52,12 @@ export interface ModDef {
   require?: string[];
   /** never handed out during a duel (Legacy/Blessing sigils) */
   no_grant?: boolean;
+  /** a second copy of it on the same card would do nothing: at most one per card (all others may repeat) */
+  once?: boolean;
+  /** grows for the whole run, without limit. What the total (ModInst.n) is: ATK, ATK and DEF, or an amount the script uses */
+  grow?: 'atk' | 'both' | 'value';
+  /** grows by its value after every won duel (the others report their growth from the duel) */
+  on_win?: boolean;
 }
 
 export interface ModifiersFile {
@@ -77,7 +83,8 @@ export interface FloorRates {
 /** One environment buff (data/journey/environments.json). */
 export interface EnvDef {
   id: string;
-  kind: 'pool' | 'harm' | 'signature' | 'core';
+  /** enemy: only enemies have them; rage: what an elite or a boss does when its LP runs low (both rolled/set with the enemy) */
+  kind: 'pool' | 'harm' | 'signature' | 'core' | 'enemy' | 'rage';
   /** signature / core: the enemy who always has it (cores belong to the special enemies only) */
   enemy?: string;
   /** affects both sides: the player only gets it from the field event, enemies may roll it */
@@ -85,6 +92,18 @@ export interface EnvDef {
   /** how duplicates combine: numbers add, percentages multiply, max keeps the highest */
   combine: 'add' | 'reduce' | 'increase' | 'max';
   values: number[]; // per tier 0..3
+  /** the enemy's own numbers, when a value is meant for the player (heals are shares of max LP) */
+  values_enemy?: number[];
+  /** picture and colours of its cut-in in the duel (gframe): burn heal draw destroy atkup atkdown shield ... */
+  fx?: string;
+  /** grows for the whole run, without limit: {n} in its text is the total so far (EnvInst.n) */
+  grow?: boolean;
+  /** grows by its value after every won duel */
+  on_win?: boolean;
+  /** enemy sigils: not before this floor */
+  from_floor?: number;
+  /** enemy sigils: characters it suits (rolled more often for them) */
+  suits?: string[];
   /** a value this high means "for the whole duel" */
   forever?: number;
   /** attribute sigils: the monsters they help (cdb attribute bit) */
@@ -119,6 +138,9 @@ export interface EnvDef {
   text_en: string;
   text_vi_forever?: string;
   text_en_forever?: string;
+  /** a sigil that makes the player choose: the two answers */
+  choice_vi?: [string, string];
+  choice_en?: [string, string];
 }
 
 export interface EnemyFit {
@@ -137,6 +159,8 @@ export interface EnvFile {
   rates: { start: number[]; enemy: FloorRates[]; reward: FloorRates[] };
   /** extra sigils of an enemy (besides its own), by floor and kind */
   enemy_extra: { to_floor: number; fight: number; elite: number; boss: number }[];
+  /** sigils only enemies have, on top of enemy_extra (a fraction is a chance) */
+  enemy_only: { to_floor: number; fight: number; elite: number; boss: number }[];
   /** sigils that fit the enemy's deck: each extra slot takes one with probability `chance` */
   enemy_fit: EnemyFit;
   enemy_lp_factor: { ids: string[]; mult: number };
@@ -165,6 +189,10 @@ export interface EnvFile {
 export interface EnvInst {
   id: string;
   tier: number;
+  /** what a growing sigil has collected so far */
+  n?: number;
+  /** cards its text names and its rule needs ({c1}, {c2}): the aces of a rage sigil */
+  cards?: number[];
 }
 
 export interface EconomyFile {
@@ -306,6 +334,8 @@ export interface EnemyDef {
   ace_card: number;
   decks: Record<string, number[]>;
   extra: number[];
+  /** elite and boss: the cards it calls when its LP runs low (rage sigils) */
+  rage?: number[];
   /** a special enemy: met only on special map nodes, carries a core */
   special?: boolean;
   /** character picture to use (default: id) */
@@ -328,8 +358,9 @@ export interface EnemyModRow {
   to_floor: number;
   count: [number, number];
   tiers: Tier[];
-  /** final boss: how many of the modded cards get a second mod (default 3) */
+  /** how many of the modded cards get a second mod (bosses 3 by default), and how many of those a third */
   second?: number;
+  third?: number;
 }
 
 export interface EnemiesFile {
@@ -340,6 +371,8 @@ export interface EnemiesFile {
   /** debuffed enemy cards, e.g. fights on floors 1-2 */
   debuffs: Partial<Record<FightKind, { floors: [number, number]; count: [number, number] }>>;
   deck_by_floor: Record<string, [number, number]>;
+  /** from this floor on an enemy plays its deck with the strongest staples in it (decks.late) */
+  late_from?: Partial<Record<FightKind, number>>;
   enemies: EnemyDef[];
 }
 
@@ -434,12 +467,16 @@ export interface JourneyData {
 export interface ModInst {
   id: string;
   lv: number;
+  /** what a growing modifier has collected so far (never lost while the card is in the deck) */
+  n?: number;
 }
 
 /** One copy of a card in a deck. Copies with the same base and mods become one variant code in a duel. */
 export interface RunCard {
   base: number;
   mods: ModInst[];
+  /** ATK/DEF other cards gave this copy for the whole run */
+  grow?: { atk: number; def: number };
 }
 
 export interface MapNode {
@@ -595,7 +632,7 @@ export interface RunStats {
 }
 
 /** Saved runs of another version are dropped (see run.ts loadRun). */
-export const RUN_VERSION = 4;
+export const RUN_VERSION = 5;
 
 export interface JourneyRun {
   version: typeof RUN_VERSION;

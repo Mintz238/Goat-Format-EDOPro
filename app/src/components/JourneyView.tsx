@@ -4,7 +4,7 @@ import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
 import { TIERS, type EnvInst, type JourneyData, type JourneyRun, type MapNode, type ModOffer, type NodeKind, type PackDef, type PackTrait, type RunCard, type Tier } from '../journey/types';
-import { combineEnv, envDef, envText } from '../journey/env';
+import { envDef, envText, envValueAt } from '../journey/env';
 import { cardView, groupDeck, hasDebuff, isDebuff, modifyLine, modTier, variantKey } from '../journey/cards';
 import * as R from '../journey/run';
 import { bundleCards } from '../journey/rewards';
@@ -628,7 +628,7 @@ const envColor = (tier: number) => TIER_COLOR[TIERS[tier]];
 /** One buff: name in its tier colour, tier word and effect worded for its owner. Harmful ones are marked. */
 const EnvCard: React.FC<{
   data: JourneyData;
-  env: { id: string; value: number; tier: number; count?: number };
+  env: { id: string; value: number; tier: number; count?: number; n?: number; cards?: number[] };
   owner: 'player' | 'enemy';
   lang: Language;
   children?: React.ReactNode;
@@ -760,9 +760,9 @@ const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boole
   );
 };
 
-const instView = (data: JourneyData, e: EnvInst) => ({ id: e.id, tier: e.tier, value: envDef(data, e.id).values[e.tier] });
+const instView = (data: JourneyData, e: EnvInst, owner: 'player' | 'enemy' = 'player') => ({ ...e, value: envValueAt(envDef(data, e.id), e.tier, owner) });
 
-/** A side's buffs, duplicates combined. */
+/** A side's sigils, one card each: two of a kind are two sigils. */
 const EnvList: React.FC<{ data: JourneyData; list: EnvInst[]; owner: 'player' | 'enemy'; lang: Language; title: string; empty: string }> = ({
   data,
   list,
@@ -775,8 +775,8 @@ const EnvList: React.FC<{ data: JourneyData; list: EnvInst[]; owner: 'player' | 
     <div style={{ fontSize: 11.5, fontWeight: 800, color: owner === 'player' ? '#7ee08a' : '#ff8a8a' }}>{title}</div>
     {list.length === 0 && <div style={{ fontSize: 11, color: '#c9b79a' }}>{empty}</div>}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 6 }}>
-      {combineEnv(data, list).map((c) => (
-        <EnvCard key={c.id} data={data} env={c} owner={owner} lang={lang} />
+      {list.map((e, i) => (
+        <EnvCard key={`${e.id}-${i}`} data={data} env={instView(data, e, owner)} owner={owner} lang={lang} />
       ))}
     </div>
   </div>
@@ -1963,7 +1963,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       ) : g.kind !== 'mods' ? null : (
         <>
           <p>{t.giftMods(g.targets.length)}</p>
-          {tiles(g.targets.filter((x) => run.deck[x.index]).map((x) => ({ base: run.deck[x.index].base, mods: [...run.deck[x.index].mods, x.mod] })))}
+          {tiles(g.targets.filter((x) => run.deck[x.index]).map((x) => ({ ...run.deck[x.index], mods: [...run.deck[x.index].mods, x.mod] })))}
         </>
       );
     body = themed ? (
@@ -2020,7 +2020,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                     {tiles(
                       g.targets
                         .filter((x) => run.deck[x.index])
-                        .map((x) => ({ base: run.deck[x.index].base, mods: [...run.deck[x.index].mods, x.mod] })),
+                        .map((x) => ({ ...run.deck[x.index], mods: [...run.deck[x.index].mods, x.mod] })),
                     )}
                   </>
                 )}

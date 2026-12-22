@@ -775,6 +775,44 @@ def frames_manga():
     return f
 
 
+# ------------------------------------------------------------------ widgets of the duel's own settings (gframe/duel_qol.cpp)
+
+def switches(name):
+    """switch_on, switch_off (60x32 units) and the slider's knob (26x26), each in the interface's own shape"""
+    w, h = 120, 64
+    f = {}
+    if name == "pharaoh":
+        for key, edge, fill, x, face, ring in (("switch_on", "#edc465", ["#2fb3a8", "#157068"], w - 32, ["#fff0c0", "#d2a048"], "#7a5418"), ("switch_off", "#5d7c84", ["#0a161c", "#10242d"], 32, ["#8aa3a8", "#5b757c"], "#2a4048")):
+            p = Pic(w, h).box(0, 0, w, h, 32, edge).box(3, 3, w - 3, h - 3, 29, fill)
+            f[key] = p.oval(x - 25, 7, x + 25, 57, ring).oval(x - 23, 8, x + 23, 54, face).done()
+        f["knob"] = Pic(52, 52).oval(0, 2, 52, 52, "#5a3c10").oval(1, 0, 51, 48, ["#fff0c0", "#d2a048"]).oval(17, 15, 35, 33, "#157068").done()
+    elif name == "battle":
+        for key, edge, fill, x, face in (("switch_on", "#ffffff", ["#ffe75a", "#ffc400"], w - 56, "#10183e"), ("switch_off", "#4c60ad", ["#0b1233", "#141e4a"], 6, "#7f93d8")):
+            p = Pic(w, h).poly(slant(w, h, 16), edge).poly(slant(w, h, 16, 3), fill)
+            f[key] = p.poly([(x + 14, 9), (x + 50, 9), (x + 36, h - 9), (x, h - 9)], face).done()
+        f["knob"] = Pic(52, 52).poly([(12, 0), (52, 0), (40, 52), (0, 52)], "#10183e").poly([(15, 4), (47, 4), (37, 48), (5, 48)], ["#ffffff", "#ffe75a"]).done()
+    elif name == "map":
+        for key, edge, fill, x, face, ring in (("switch_on", "#134c4a", ["#2f918a", "#1f6d6a"], w - 32, ["#fff3d2", "#eed6a0"], "#0d3836"), ("switch_off", "#7a4a24", ["#c9ab74", "#dcc190"], 32, ["#a07a4c", "#7a5630"], "#5a3214")):
+            p = Pic(w, h).box(0, 0, w, h, 14, edge).box(3, 3, w - 3, h - 3, 11, fill)
+            f[key] = p.box(x - 25, 7, x + 25, 57, 9, ring).box(x - 23, 8, x + 23, 53, 8, face).done()
+        f["knob"] = Pic(52, 52).box(0, 0, 52, 52, 10, "#5d1a0c").box(3, 3, 49, 46, 8, ["#c94a2c", "#9c2b15"]).done()
+    elif name == "table":
+        for key, edge, fill, x, face, rim in (("switch_on", "#fff0b0", ["#f0c84e", "#c9921f"], w - 32, "#c8323c", "#ffffff"), ("switch_off", "#4c7f6d", ["#06201a", "#0c3027"], 32, "#5f7c72", "#b9d8cb")):
+            p = Pic(w, h).box(0, 0, w, h, 32, edge).box(3, 3, w - 3, h - 3, 29, fill).oval(x - 25, 7, x + 25, 57, "#1a0c05").oval(x - 24, 7, x + 24, 55, face)
+            for i in range(6):  # the edge of a chip
+                a = i * math.pi / 3
+                c, s_ = math.cos(a), math.sin(a)
+                p.poly([(x + 23.5 * c - 5 * s_, 31 + 23.5 * s_ + 5 * c), (x + 16 * c - 5 * s_, 31 + 16 * s_ + 5 * c), (x + 16 * c + 5 * s_, 31 + 16 * s_ - 5 * c), (x + 23.5 * c + 5 * s_, 31 + 23.5 * s_ - 5 * c)], rim)
+            f[key] = p.oval(x - 14, 17, x + 14, 45, rim).oval(x - 11, 20, x + 11, 42, face).done()
+        f["knob"] = Pic(52, 52).oval(0, 2, 52, 52, "#1a0c05").oval(1, 0, 51, 50, ["#ffe58a", "#d79c22"]).oval(9, 8, 43, 42, "#fffaf0").oval(13, 12, 39, 38, ["#ffe58a", "#d79c22"]).done()
+    else:
+        for key, fill, x, face in (("switch_on", "#e0002b", w - 60, "#ffffff"), ("switch_off", "#ffffff", 0, "#0a0a0a")):
+            p = Pic(w, h).box(0, 0, w, h, 0, "#0a0a0a").box(5, 5, w - 5, h - 5, 0, fill)
+            f[key] = p.box(x, 0, x + 60, h, 0, "#0a0a0a").box(x + 5, 5, x + 55, h - 5, 0, face).done()
+        f["knob"] = Pic(52, 52).box(0, 0, 52, 52, 0, "#0a0a0a").box(5, 5, 47, 47, 0, "#ffffff").box(14, 14, 38, 38, 0, "#e0002b").done()
+    return {k: (v, None) for k, v in f.items()}
+
+
 # ------------------------------------------------------------------ layouts
 
 def row(x0, y0, w, h, step, n=6):
@@ -798,13 +836,14 @@ THEMES = {
     "pharaoh": {
         "mat": mat_pharaoh, "frames": frames_pharaoh,
         "fonts": {"text": "text_vi.ttf", "number": "num_mono.ttf", "title": "duel/Philosopher.ttf", "small": "duel/AsapCondensed.ttf", "small_size": 14, "text_size": 16, "title_size": 19, "lp_size": 27, "big_size": 46},
-        "layout": {"lp_foe": OBELISK, "lp_mine": move(OBELISK, 0, 326), "turn": [936, 277, 1016, 365], "turn_label": [946, 294, 1006, 312], "turn_value": [946, 310, 1006, 348], "pause": [978, 6, 1018, 44],
+        "layout": {"lp_foe": OBELISK, "lp_mine": move(OBELISK, 0, 326), "turn": [936, 277, 1016, 365], "turn_label": [946, 294, 1006, 312], "turn_value": [946, 310, 1006, 348], "pause": [978, 6, 1018, 44], "speed": [934, 6, 974, 44], "recap": [308, 6, 348, 44], "banner": [476, 4, 854, 58],
                    "phase": row(415, 294, 80, 50, 85), "phase_caption": True, "card_layout": 0},
         "colors": {"side_base": "#0c1a21", "side_line": "#c39a45", "text": "#f0e8d4", "muted": "#a9bfbf", "title_text": "#ffffff", "header_text": "#ffe7ac", "line": "#c39a45", "btn_text": "#f0e8d4", "primary_text": "#2a1c04", "danger_text": "#ffe9df",
                    "phase_text": "#f6ecd2", "phase_on_text": "#2a1c04", "phase_off_text": "#6d868a", "phase_foe_text": "#e9c4b6", "phase_foe_on_text": "#ffffff", "lp_mine_text": "#ffffff", "lp_foe_text": "#ffffff", "name_mine": "#bff3ee", "name_foe": "#ffc9b4", "sub_mine": "#bff3ee", "sub_foe": "#ffc9b4", "count": "#ffe7ac",
                    "trail": "#fff0c4", "low": "#ff6a4a", "turn_label": "#edc465", "turn_text": "#ffffff", "pause_text": "#edc465", "atk": "#ffd98a", "def": "#a8e4ee", "star": "#edc465", "scrim": "#04101699", "ribbon_text": "#ffe7ac", "ribbon_foe_text": "#ffdccb",
                    "tint_spell": "#1d7a66", "tint_trap": "#8b3566", "tint_fusion": "#6b4694", "tint_ritual": "#3767a6", "tint_effect": "#9a5a2c", "tint_normal": "#8b7030"},
-        "fx": {"mine": "#6fe8e0", "theirs": "#ff7a58", "accent": "#ffd987", "dust": "#cdb98a", "hit": "#ff9a4a", "heal": "#7ef0b0", "banish": "#b48cff", "additive": True},
+        "fx": {"mine": "#6fe8e0", "theirs": "#ff7a58", "accent": "#ffd987", "dust": "#cdb98a", "hit": "#ff9a4a", "heal": "#7ef0b0", "banish": "#b48cff", "additive": True,
+               "ink": "#ffeab4", "sub": "#d4ecea", "edge": "#06181e", "ink_foe": "#ffe2c4", "sub_foe": "#f0c8b8", "edge_foe": "#1c0408", "back": "#030a10c8"},
         "field": ("#edc465", "#06141a"), "skin": {"bg": "#152c35", "deep": "#0c1a21", "raised": "#234653", "line": "#c39a45", "ink": "#f0e8d4", "muted": "#a9bfbf", "gold": "#edc465", "hot": "#c79436", "hot_ink": "#1d1303"},
     },
     "battle": {
@@ -812,51 +851,55 @@ THEMES = {
         "fonts": {"text": "duel/Saira.ttf", "number": "duel/Saira.ttf", "title": "duel/SairaCondensed.ttf", "text_size": 15, "title_size": 21, "lp_size": 25, "big_size": 56, "small_size": 12},
         "layout": {"lp_mine": {"box": [304, 4, 640, 52], "bar": [316, 8, 624, 31], "value": [316, 7, 616, 31], "name": [318, 32, 520, 51], "sub": [530, 32, 612, 51], "fill": "left"},
                    "lp_foe": {"box": [686, 4, 978, 52], "bar": [702, 8, 966, 31], "value": [710, 7, 966, 31], "name": [762, 32, 964, 51], "sub": [708, 32, 760, 51], "fill": "right"},
-                   "turn": [628, 0, 698, 58], "turn_label": [640, 12, 686, 27], "turn_value": [640, 24, 686, 48], "pause": [983, 8, 1021, 46],
+                   "turn": [628, 0, 698, 58], "turn_label": [640, 12, 686, 27], "turn_value": [640, 24, 686, 48], "pause": [983, 8, 1021, 46], "speed": [983, 52, 1021, 90], "recap": [308, 58, 348, 96], "banner": [476, 58, 854, 112],
                    "phase": column(930, 126, 90, 56, 63), "phase_caption": True, "card_layout": 1, "menu_column": True},
         "colors": {"side_base": "#080e26", "side_line": "#ffd60a", "text": "#ffffff", "muted": "#b9c6f3", "title_text": "#ffffff", "header_text": "#10183e", "line": "#6f88f0", "btn_text": "#ffffff", "primary_text": "#10183e", "danger_text": "#ffffff",
                    "phase_text": "#ffffff", "phase_on_text": "#10183e", "phase_off_text": "#6474ad", "phase_foe_text": "#ffc6d4", "phase_foe_on_text": "#ffffff", "name_mine": "#ffffff", "name_foe": "#ffffff", "count": "#ffffff",
                    "trail": "#ffffff", "low": "#ffd60a", "turn_label": "#ffd60a", "turn_text": "#ffffff", "pause_text": "#ffd60a", "atk": "#ffd60a", "def": "#8fd0ff", "star": "#ffd60a", "scrim": "#04071a99", "ribbon_text": "#10183e", "ribbon_foe_text": "#ffffff", "shadow": "#00000080",
                    "tint_spell": "#0d9a7a", "tint_trap": "#b32a77", "tint_fusion": "#7a45c8", "tint_ritual": "#2f6fe0", "tint_effect": "#d0642a", "tint_normal": "#a88a1c", "damage": "#ff2d48", "recover": "#19d17a", "cost": "#4aa3ff"},
-        "fx": {"mine": "#4aa3ff", "theirs": "#ff4d5e", "accent": "#ffd60a", "dust": "#8fa2e8", "hit": "#ffe04a", "heal": "#4dffa8", "banish": "#b07cff", "additive": True, "shake": 1.15},
+        "fx": {"mine": "#4aa3ff", "theirs": "#ff4d5e", "accent": "#ffd60a", "dust": "#8fa2e8", "hit": "#ffe04a", "heal": "#4dffa8", "banish": "#b07cff", "additive": True, "shake": 1.15,
+               "ink": "#ffffff", "sub": "#e2ecff", "edge": "#081040", "ink_foe": "#ffffff", "sub_foe": "#ffe4e6", "edge_foe": "#40020e", "back": "#050a30d0"},
         "field": ("#7f97f5", "#050a20"), "skin": {"bg": "#0f1a44", "deep": "#080e26", "raised": "#24357a", "line": "#5b78ec", "ink": "#ffffff", "muted": "#b9c6f3", "gold": "#ffd60a", "hot": "#ffd000", "hot_ink": "#10183e"},
     },
     "map": {
         "mat": mat_map, "frames": frames_map,
         "fonts": {"text": "duel/AlegreyaSans.ttf", "number": "duel/AlegreyaSans.ttf", "title": "duel/Phudu.ttf", "text_size": 17, "title_size": 19, "lp_size": 27, "big_size": 50, "small_size": 13},
-        "layout": {"lp_foe": TAG, "lp_mine": move(TAG, 0, 392), "turn": [934, 262, 1016, 350], "turn_label": [946, 284, 1004, 302], "turn_value": [946, 299, 1004, 336], "pause": [980, 6, 1019, 44],
+        "layout": {"lp_foe": TAG, "lp_mine": move(TAG, 0, 392), "turn": [934, 262, 1016, 350], "turn_label": [946, 284, 1004, 302], "turn_value": [946, 299, 1004, 336], "pause": [980, 6, 1019, 44], "speed": [936, 6, 975, 44], "recap": [308, 6, 347, 44], "banner": [476, 4, 854, 58],
                    "phase": column(308, 104, 90, 52, 72), "phase_bg": [308, 78, 400, 542], "phase_caption": True, "card_layout": 2, "toast": [412, 278]},
         "colors": {"side_base": "#6b431f", "side_line": "#3a200c", "text": "#2b1a10", "muted": "#674527", "title_text": "#ffffff", "header_text": "#fff0cc", "line": "#b48a50", "btn_text": "#3a2010", "primary_text": "#fff3d6", "danger_text": "#fff3d6",
                    "phase_text": "#3a2010", "phase_on_text": "#fff3d6", "phase_off_text": "#7a5a34", "phase_foe_text": "#4a2e18", "phase_foe_on_text": "#ffeccb", "lp_mine_text": "#134c4a", "lp_foe_text": "#8f2612", "name_mine": "#ffffff", "name_foe": "#ffffff", "sub_mine": "#674527", "sub_foe": "#674527", "count": "#2b1a10", "count_edge": "#fff6df",
                    "trail": "#fff6df", "low": "#e0321a", "turn_label": "#8f2612", "turn_text": "#2b1a10", "pause_text": "#8f2612", "atk": "#8f2612", "def": "#1a5f78", "star": "#8f5a10", "scrim": "#2b160866", "ribbon_text": "#8f2612", "ribbon_foe_text": "#ffeccb", "shadow": "#00000000",
                    "mine": "#1b6a3a", "foe": "#a3301a", "tier_c": "#5d5144", "tier_b": "#1d5c9c", "tier_a": "#7d3aa8", "tier_s": "#9a6400",
                    "tint_spell": "#1f7a68", "tint_trap": "#94366c", "tint_fusion": "#6c4896", "tint_ritual": "#2f659c", "tint_effect": "#a85a24", "tint_normal": "#8f6f28", "damage": "#c22a12", "recover": "#1f8a48", "cost": "#1f6d9a", "damage_edge": "#fff6df"},
-        "fx": {"mine": "#1f8a84", "theirs": "#b8361c", "accent": "#d08a1c", "dust": "#a5814c", "hit": "#c8401c", "heal": "#2f9a56", "banish": "#7a4aa8", "additive": False},
+        "fx": {"mine": "#1f8a84", "theirs": "#b8361c", "accent": "#d08a1c", "dust": "#a5814c", "hit": "#c8401c", "heal": "#2f9a56", "banish": "#7a4aa8", "additive": False,
+               "ink": "#6b2410", "sub": "#3a2414", "edge": "#fff6dc", "ink_foe": "#5a1008", "sub_foe": "#2e140a", "edge_foe": "#ffe9cc", "back": "#1c0f06d0"},
         "field": ("#6d431f", "#fff2cc"), "skin": {"bg": "#f4e3b8", "deep": "#ead09a", "raised": "#e4c78c", "line": "#7a4a24", "ink": "#2b1a10", "muted": "#674527", "gold": "#8f2612", "hot": "#b23a1e", "hot_ink": "#fff3d6"},
     },
     "table": {
         "mat": mat_table, "frames": frames_table,
         "fonts": {"text": "duel/AsapCondensed.ttf", "number": "duel/AsapCondensed.ttf", "title": "duel/CormorantSC.ttf", "lp": "duel/SairaCondensed.ttf", "text_size": 17, "title_size": 22, "lp_size": 32, "big_size": 56, "small_size": 13},
-        "layout": {"lp_foe": BOARD, "lp_mine": move(BOARD, 0, 420), "turn": [934, 280, 1016, 362], "turn_label": [946, 293, 1004, 312], "turn_value": [946, 309, 1004, 347], "pause": [980, 6, 1019, 44],
+        "layout": {"lp_foe": BOARD, "lp_mine": move(BOARD, 0, 420), "turn": [934, 280, 1016, 362], "turn_label": [946, 293, 1004, 312], "turn_value": [946, 309, 1004, 347], "pause": [980, 6, 1019, 44], "speed": [936, 6, 975, 44], "recap": [308, 6, 347, 44], "banner": [476, 4, 854, 58],
                    "phase": row(415, 293, 80, 54, 85), "phase_caption": True, "card_layout": 0, "toast": [312, 250]},
         "colors": {"side_base": "#4a2612", "side_line": "#e5b93f", "text": "#ffffff", "muted": "#b9d8cb", "title_text": "#ffffff", "header_text": "#2c1509", "line": "#c08a24", "btn_text": "#24160a", "primary_text": "#2c1509", "danger_text": "#ffffff",
                    "phase_text": "#24160a", "phase_on_text": "#5a1410", "phase_off_text": "#7fae9c", "phase_foe_text": "#4a1f1a", "phase_foe_on_text": "#ffffff", "lp_mine_text": "#ffffff", "lp_foe_text": "#ffffff", "name_mine": "#ffffff", "name_foe": "#ffffff", "count": "#ffe9a8",
                    "trail": "#fff0c4", "low": "#ff6a4a", "turn_label": "#5a3206", "turn_text": "#2c1509", "pause_text": "#2c1509", "atk": "#ffd860", "def": "#9ad4ff", "star": "#ffd860", "scrim": "#03140e88", "ribbon_text": "#5a1410", "ribbon_foe_text": "#ffffff", "shadow": "#00000000",
                    "tint_spell": "#178a6c", "tint_trap": "#a83674", "tint_fusion": "#7446a8", "tint_ritual": "#3370bd", "tint_effect": "#b8622a", "tint_normal": "#9a7b2a", "damage": "#e0242e", "recover": "#1fae5c", "cost": "#2f7fd6"},
-        "fx": {"mine": "#5cb0ff", "theirs": "#ff5a5a", "accent": "#ffd860", "dust": "#bfe0c8", "hit": "#ffb03a", "heal": "#8dffb0", "banish": "#c79bff", "additive": True, "shake": 0.9},
+        "fx": {"mine": "#5cb0ff", "theirs": "#ff5a5a", "accent": "#ffd860", "dust": "#bfe0c8", "hit": "#ffb03a", "heal": "#8dffb0", "banish": "#c79bff", "additive": True, "shake": 0.9,
+               "ink": "#fff0bc", "sub": "#e4f4ea", "edge": "#04200f", "ink_foe": "#fff0bc", "sub_foe": "#fbdcd8", "edge_foe": "#2c0306", "back": "#03130ccc"},
         "field": ("#f0d480", "#04211a"), "skin": {"bg": "#123a2f", "deep": "#0a261e", "raised": "#1f5746", "line": "#c08a24", "ink": "#ffffff", "muted": "#b9d8cb", "gold": "#ffd860", "hot": "#e0a92c", "hot_ink": "#2c1509"},
     },
     "manga": {
         "mat": mat_manga, "frames": frames_manga,
         "fonts": {"text": "duel/AsapCondensed.ttf", "number": "duel/AsapCondensed.ttf", "title": "duel/DelaGothicOne.ttf", "lp": "duel/Phudu.ttf", "text_size": 17, "title_size": 16, "lp_size": 32, "big_size": 46, "small_size": 13},
-        "layout": {"lp_foe": BUBBLE, "lp_mine": {**move(BUBBLE, -624, 428)}, "turn": [306, 48, 402, 146], "turn_label": [326, 74, 382, 92], "turn_value": [326, 90, 382, 122], "pause": [980, 6, 1020, 46],
+        "layout": {"lp_foe": BUBBLE, "lp_mine": {**move(BUBBLE, -624, 428)}, "turn": [306, 48, 402, 146], "turn_label": [326, 74, 382, 92], "turn_value": [326, 90, 382, 122], "pause": [980, 6, 1020, 46], "speed": [934, 6, 974, 46], "recap": [306, 4, 346, 44], "banner": [476, 4, 854, 58],
                    "phase": column(930, 214, 90, 54, 61), "phase_caption": True, "card_layout": 1, "menu_column": True, "toast": [312, 300]},
         "colors": {"side_base": "#ffffff", "side_line": "#0a0a0a", "text": "#0a0a0a", "muted": "#3d3d3d", "title_text": "#ffffff", "header_text": "#ffffff", "line": "#0a0a0a", "btn_text": "#0a0a0a", "primary_text": "#ffffff", "danger_text": "#ffffff",
                    "phase_text": "#0a0a0a", "phase_on_text": "#ffffff", "phase_off_text": "#767676", "phase_foe_text": "#2a2a2a", "phase_foe_on_text": "#ffffff", "lp_mine_text": "#0a0a0a", "lp_foe_text": "#ffffff", "name_mine": "#0a0a0a", "name_foe": "#ffffff", "count": "#0a0a0a", "count_edge": "#ffffff",
                    "trail": "#8a8a8a", "low": "#e0002b", "turn_label": "#c40026", "turn_text": "#0a0a0a", "pause_text": "#ffffff", "atk": "#c40026", "def": "#0a3f8f", "star": "#c40026", "scrim": "#00000055", "ribbon_text": "#0a0a0a", "ribbon_foe_text": "#ffffff", "shadow": "#00000000",
                    "mine": "#0b6b34", "foe": "#c40026", "tier_c": "#555555", "tier_b": "#0a58b0", "tier_a": "#7a1fae", "tier_s": "#a86400",
                    "tint_spell": "#0f7a62", "tint_trap": "#a01f66", "tint_fusion": "#6a2fa0", "tint_ritual": "#1f5fae", "tint_effect": "#b0501a", "tint_normal": "#141414", "damage": "#e0002b", "recover": "#0b8a44", "cost": "#0a58b0"},
-        "fx": {"mine": "#111111", "theirs": "#e0002b", "accent": "#e0002b", "dust": "#7a7a7a", "hit": "#111111", "heal": "#0b8a44", "banish": "#6a2fa0", "additive": False, "shake": 1.2},
+        "fx": {"mine": "#111111", "theirs": "#e0002b", "accent": "#e0002b", "dust": "#7a7a7a", "hit": "#111111", "heal": "#0b8a44", "banish": "#6a2fa0", "additive": False, "shake": 1.2,
+               "ink": "#0a0a0a", "sub": "#1c1c1c", "edge": "#0a0a0a", "ink_foe": "#ffffff", "sub_foe": "#e8e8e8", "edge_foe": "#ffffff", "back": "#ffffffea", "paper": True},
         "field": ("#0a0a0a", "#ffffff"), "skin": {"bg": "#ffffff", "deep": "#f1f1f1", "raised": "#dedede", "line": "#0a0a0a", "ink": "#0a0a0a", "muted": "#4d4d4d", "gold": "#c40026", "hot": "#e0002b", "hot_ink": "#ffffff"},
     },
 }
@@ -1065,7 +1108,7 @@ def build(name):
     tex, duel = os.path.join(dst, "textures"), os.path.join(dst, "duel")
     for d in (tex, duel):
         os.makedirs(d, exist_ok=True)
-    frames = theme["frames"]()
+    frames = {**theme["frames"](), **switches(name)}
     spec = {}
     for key, (im, sl) in frames.items():
         file = key
@@ -1130,7 +1173,22 @@ def write_fx():
     bx = np.maximum(np.abs(dx), np.abs(dy))
     edge = 1 / 1.24
     save("frame", np.where(bx > edge, np.exp(-((bx - edge) / .07) ** 2), np.exp(-((edge - bx) / .035) ** 2) + .16))
-    print("fx: 11 pictures")
+    save_halo(dst)
+    print("fx: 12 pictures")
+
+
+def save_halo(dst):
+    """The light around a card that can be used now (gframe/duel_qol.cpp): a card of 0.7 x 1 with a margin of 0.15."""
+    k = 160  # pixels per field unit
+    w, h = round(1.0 * k), round(1.3 * k)
+    y, x = np.mgrid[0:h, 0:w]
+    qx, qy = np.abs(x + .5 - w / 2) / k - (.35 - .02), np.abs(y + .5 - h / 2) / k - (.5 - .02)
+    d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - .02  # distance to the card's edge
+    a = np.where(d > 0, .95 * np.exp(-(d / .062) ** 2) + .55 * np.exp(-((d - .012) / .012) ** 2), np.clip(1 + d / .03, 0, 1))
+    a *= np.clip((.148 - d) / .03, 0, 1)
+    im = np.full((h, w, 4), 255, "uint8")
+    im[..., 3] = (np.clip(a, 0, 1) * 255).astype("uint8")
+    Image.fromarray(im, "RGBA").save(os.path.join(dst, "halo.png"), optimize=True)
 
 
 if __name__ == "__main__":

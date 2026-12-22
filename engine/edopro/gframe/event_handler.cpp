@@ -23,6 +23,7 @@
 #include "Base64.h"
 #include "duel_fx.h"
 #include "duel_theme.h"
+#include "duel_qol.h"
 #include <IrrlichtDevice.h>
 #include <ISceneManager.h>
 #include <ICameraSceneNode.h>
@@ -146,7 +147,6 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				break;
 			}
 			case BUTTON_LEAVE_GAME: {
-				if(mainGame->wPauseMenu) mainGame->wPauseMenu->setVisible(false);
 				if(mainGame->btnPause) mainGame->btnPause->setVisible(false);
 				if(mainGame->dInfo.isSingleMode) {
 					SingleMode::singleSignal.SetNoWait(true);
@@ -188,28 +188,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				break;
 			}
 			case BUTTON_PAUSE_MENU: {
-				if(mainGame->wPauseMenu) {
-					const bool show = !mainGame->wPauseMenu->isVisible();
-					mainGame->wPauseMenu->setVisible(show);
-					if(show) {
-						mainGame->wCmdMenu->setVisible(false); // two boxes on top of each other
-						mainGame->env->getRootGUIElement()->bringToFront(mainGame->wPauseMenu);
-					}
-				}
-				break;
-			}
-			case BUTTON_PAUSE_RESUME: {
-				if(mainGame->wPauseMenu)
-					mainGame->wPauseMenu->setVisible(false);
-				break;
-			}
-			case BUTTON_PAUSE_SETTINGS: {
-				if(mainGame->wPauseMenu)
-					mainGame->wPauseMenu->setVisible(false);
-				if(mainGame->gSettings.window) {
-					mainGame->ShowElement(mainGame->gSettings.window);
-					mainGame->env->getRootGUIElement()->bringToFront(mainGame->gSettings.window);
-				}
+				DuelQol::Open(DuelQol::PAUSE);
 				break;
 			}
 			case BUTTON_CMD_CLOSE: {
@@ -590,6 +569,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					break;
 				for(size_t i = 0; i < attackable_cards.size(); ++i) {
 					if(attackable_cards[i] == clicked_card) {
+						DuelQol::AttackWith(clicked_card);
 						DuelClient::SetResponseI((static_cast<uint32_t>(i) << 16) + 1);
 						DuelClient::SendResponse();
 						break;
@@ -653,6 +633,8 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				break;
 			}
 			case BUTTON_M2: {
+				if(DuelQol::HoldPhase(BUTTON_M2))
+					break;
 				if(mainGame->dInfo.curMsg == MSG_SELECT_BATTLECMD) {
 					DuelClient::SetResponseI(2);
 					DuelClient::SendResponse();
@@ -660,6 +642,8 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				break;
 			}
 			case BUTTON_EP: {
+				if(DuelQol::HoldPhase(BUTTON_EP))
+					break;
 				if(mainGame->dInfo.curMsg == MSG_SELECT_BATTLECMD) {
 					DuelClient::SetResponseI(3);
 					DuelClient::SendResponse();
@@ -1843,6 +1827,10 @@ bool ClientField::OnCommonEvent(const irr::SEvent& event, bool& stopPropagation)
 	static uint8_t resizestate = gGameConfig->fullscreen ? 2 : 0;
 	if(TransformEvent(event, stopPropagation))
 		return true;
+	if(DuelQol::OnEvent(event)) {
+		stopPropagation = true;
+		return true;
+	}
 	switch(event.EventType) {
 	case irr::EET_GUI_EVENT: {
 		auto id = event.GUIEvent.Caller->getID();
