@@ -162,6 +162,10 @@ test('effect amplifiers only fit cards whose own effect does that; Ambush only f
   assert.ok(!ids('Fissure').has('fx_draw'));
   assert.ok(ids('Hinotama').has('fx_burn'));
   assert.ok(!ids('Pot of Greed').has('fx_burn'));
+  // the text says "inflict damage" / "negate" but the script never burns or negates an activation
+  for (const n of ['Airknight Parshath', 'Vampire Lord', 'Fairy Meteor Crush']) assert.ok(!ids(n).has('fx_burn'), n);
+  assert.ok(!ids('Skill Drain').has('fx_counter_draw'));
+  assert.ok(!ids('Snatch Steal').has('fx_heal'), 'only the opponent gains LP');
   assert.ok(ids('Hane-Hane').has('fx_homeward'));
   assert.ok(ids('Hane-Hane').has('ambush'), 'Hane-Hane has 450 ATK');
   assert.ok(!ids('Battle Ox').has('ambush'), 'Battle Ox has 1700 ATK');

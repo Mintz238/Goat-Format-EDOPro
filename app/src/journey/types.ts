@@ -205,6 +205,11 @@ export interface EconomyFile {
     /** a sigil of a pack opened `at` times (the highest step reached counts) may replace one offer of an elite
      * reward, altar, event pick or shop: chance `p` once per screen */
     pack_sigil: { chance: { at: number; p: number }[] };
+    /** families: `at` DIFFERENT packs of one family give its sigil at `tier` (the highest step reached counts);
+     * from round 2 one card of each pack is chosen from `link_choices` link cards of the family followed most */
+    traits: { steps: { at: number; tier: number }[]; link_choices: number };
+    /** the same pack opened `at` times: every own sigil of it still missing after the gift, at `tier` */
+    awaken: { at: number; tier: number };
   };
   /** chance that a reward or shop card is one that names a card of the deck (Lord of D. -> Flute) */
   link_chance: number;
@@ -338,6 +343,17 @@ export interface EnemiesFile {
   enemies: EnemyDef[];
 }
 
+/** A family of starting packs (data/journey/traits.json): different packs of it together give its sigil. */
+export interface PackTrait {
+  id: string;
+  icon: string;
+  name_vi: string;
+  name_en: string;
+  sigil: string;
+  /** link cards: neutral cards that work with the family */
+  cards: number[];
+}
+
 /** A starting pack: its theme and every card it can give (data/journey/packs.json). */
 export interface PackDef {
   id: string;
@@ -351,6 +367,8 @@ export interface PackDef {
   mech?: string;
   /** strong monsters a boss-card gift picks from */
   boss?: number[];
+  /** the 2 families of the pack (PackTrait ids) */
+  traits: string[];
   icon: string;
   name_vi: string;
   name_en: string;
@@ -399,6 +417,7 @@ export interface JourneyData {
   enemies: EnemiesFile;
   templates: TemplateDeck[];
   packs: PackDef[];
+  traits: PackTrait[];
   bundles: BundlesFile;
   tags: Record<string, string[]>;
   /** card id -> ids of the cards its text names (rewards favour them once the deck holds one) */
@@ -515,15 +534,16 @@ export interface EventOutcome {
 
 export type RunScreen =
   | { type: 'map' }
-  /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened */
-  | { type: 'start_pack'; round: number; offers: string[]; opened: RunCard[] | null; openedIndex?: number }
+  /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened (the last one is
+   * the link card, which can be swapped for another of `link.options` until the next round) */
+  | { type: 'start_pack'; round: number; offers: string[]; opened: RunCard[] | null; openedIndex?: number; link?: { options: RunCard[]; pick: number } }
   /** gifts of the pack combos, one combo after the other (`index`); then the starting buff */
   | { type: 'start_gift'; combos: PackCombo[]; index: number }
-  | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[]; bonus?: EnvInst }
+  | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[]; bonus?: EnvInst; envAdded?: EnvInst[] }
   /** challenge: the altar's duel; trial: the trial event's duel */
   | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean; trial?: boolean }
   /** source field: the field event, one offer */
-  | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar' | 'event' | 'field'; offers: EnvInst[] }
+  | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar' | 'event' | 'field'; offers: EnvInst[]; envAdded?: EnvInst[]; envRemoved?: EnvInst[] }
   /** the trial event: duel an Elite-strength enemy or walk on */
   | { type: 'trial'; nodeId: string }
   /** after winning the trial: the Exodia cards, gold or this sigil */
@@ -533,7 +553,8 @@ export type RunScreen =
   /** Ransom (B56) saved the run after a lost duel: `paid` gold gone, LP 1; a lost boss duel is fought again */
   | { type: 'ransom'; nodeId: string; paid: number; retry: { enemy: EnemyPlan; challenge?: boolean; trial?: boolean } | null }
   | { type: 'altar'; nodeId: string; curse: { buff: EnvInst; harm: EnvInst } }
-  | { type: 'reward'; nodeId: string; source: RewardSource; offers: Offer[] }
+  /** envAdded / envRemoved (also of env_pick): sigils the event gave or took on the way to this screen */
+  | { type: 'reward'; nodeId: string; source: RewardSource; offers: Offer[]; envAdded?: EnvInst[]; envRemoved?: EnvInst[] }
   | { type: 'rest'; nodeId: string; offers: ModOffer[] }
   | {
       type: 'shop';

@@ -79,7 +79,8 @@ test('pack cards never name another card; every pack has its sigils and boss car
 
 test('combo-only sigils are never offered at random', () => {
   const combo = d.env.defs.filter((x) => x.combo).map((x) => x.id);
-  assert.equal(combo.length, 66);
+  // 22 packs x 3 own sigils and one per family
+  assert.equal(combo.length, 66 + d.traits.length);
   for (const pool of [E.playerPoolIds(d), E.giftPoolIds(d), E.broadPoolIds(d)]) assert.ok(combo.every((id) => !pool.includes(id)));
 });
 
@@ -222,7 +223,7 @@ test('combo gifts: chosen one by one, then the starting buff without the sigils 
       const gift = s.combos[s.index].options[option];
       const before = run;
       run = R.giftPick(run, d, option);
-      if (gift.kind === 'sigil' || gift.kind === 'mech') assert.deepEqual(run.env.at(-1), gift.env);
+      if (gift.kind === 'sigil' || gift.kind === 'mech') assert.ok(run.env.some((x) => x.id === gift.env.id && x.tier === gift.env.tier));
       if (gift.kind === 'boss') assert.equal(run.deck.length, before.deck.length + gift.cards.length);
       if (gift.kind === 'mods') {
         const added = run.deck.reduce((a, c) => a + c.mods.length, 0) - before.deck.reduce((a, c) => a + c.mods.length, 0);
@@ -311,4 +312,91 @@ test('round 1 packs can be rolled again without limit; from round 2 and after op
   assert.equal(round2.screen.type === 'start_pack' && round2.screen.round, 2);
   assert.throws(() => R.packReroll(round2, d), /first round/);
   assert.throws(() => R.packReroll(R.packNext(R.packOpen(R.newRun(d, 5, NOW), d, 0), d), d), /first round/);
+});
+
+test('families: 6 of them, balanced, 2 per pack, each with a sigil and enough link cards', () => {
+  assert.equal(d.traits.length, 6);
+  const sizes = d.traits.map((t) => d.packs.filter((p) => p.traits.includes(t.id)).length);
+  assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1, `family sizes ${sizes}`);
+  for (const p of d.packs) assert.equal(new Set(p.traits).size, 2, p.id);
+  for (const t of d.traits) {
+    const def = d.envDefs.get(t.sigil)!;
+    assert.ok(def.combo && def.unique && def.player_only, t.sigil);
+    assert.ok(t.cards.length >= 10 && t.cards.every((id) => d.cards.has(id)), t.id);
+    for (const id of t.cards) assert.deepEqual(d.links[String(id)] ?? [], [], `${t.id}: ${d.cards.get(id)?.name_en} names a card`);
+  }
+});
+
+test('family sigils: 3 different packs, 5 for the stronger one; the same pack again does not count', () => {
+  const sigils = (picks: string[]) => R.draftSigils(withPicks(3, picks), d);
+  assert.deepEqual(sigils(['dragon', 'sea', 'monarch', 'equip', 'caster', 'zombie']).map((e) => [e.id, e.tier]).sort(), [
+    ['B137', 0], // caster, sea, zombie
+    ['B138', 0], // caster, monarch, equip
+    ['B139', 0], // dragon, sea, monarch
+  ]);
+  assert.deepEqual(sigils(['dragon', 'dragon', 'dragon', 'warrior', 'warrior', 'goat']), []);
+  assert.deepEqual(sigils(['dragon', 'dragon', 'dragon', 'sea', 'monarch', 'goat']), [{ id: 'B139', tier: 0 }]);
+  assert.ok(sigils(['dragon', 'warrior', 'beast', 'equip', 'zoo', 'zoo']).some((e) => e.id === 'B136' && e.tier === 2));
+});
+
+test('one pack 6 times: all 3 own sigils, the missing ones Common; 5 times gives none', () => {
+  const zoo = d.packs.find((p) => p.id === 'zoo')!;
+  const six = withPicks(3, Array(6).fill('zoo'));
+  assert.deepEqual(R.draftSigils(six, d).map((e) => e.id), zoo.sigils);
+  const owned = { ...six, env: [{ id: zoo.sigils[1], tier: 2 }] };
+  assert.deepEqual(R.draftSigils(owned, d), [{ id: zoo.sigils[0], tier: 0 }, { id: zoo.sigils[2], tier: 0 }]);
+  assert.deepEqual(R.draftSigils(withPicks(3, [...Array(5).fill('zoo'), 'goat']), d), []);
+});
+
+test('the finished draft owns its free sigils and the starting offer shows them', () => {
+  let shown = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    let run = draft(d, seed);
+    while (run.screen.type === 'start_gift') run = R.giftPick(run, d, 0);
+    assert.ok(run.screen.type === 'start_env');
+    for (const e of run.screen.envAdded ?? []) {
+      shown++;
+      assert.equal(run.env.filter((x) => x.id === e.id).length, 1, 'owned once');
+    }
+    assert.deepEqual(R.draftSigils(run, d), [], 'nothing left to give');
+  }
+  assert.ok(shown > 0);
+});
+
+test('link card: from round 2, 1 of 3 of the family followed; it can be swapped until Continue', () => {
+  for (let seed = 1; seed <= 120; seed++) {
+    let run = R.newRun(d, seed, NOW);
+    while (run.screen.type === 'start_pack') {
+      const round = run.screen.round;
+      run = R.packOpen(run, d, seed % spec.choices);
+      assert.ok(run.screen.type === 'start_pack');
+      const link = run.screen.link;
+      if (round === 1) assert.equal(link, undefined);
+      else {
+        assert.equal(link!.options.length, spec.traits.link_choices);
+        const counts = R.traitCounts(run, d);
+        const best = Math.max(...counts.values());
+        const pool = d.traits.filter((t) => counts.get(t.id) === best).flatMap((t) => t.cards);
+        assert.ok(link!.options.every((c) => pool.includes(c.base)));
+        const size = run.deck.length;
+        for (const i of [2, 1]) {
+          run = R.packLink(run, d, i);
+          assert.ok(run.screen.type === 'start_pack');
+          assert.equal(run.deck.length, size);
+          assert.deepEqual(run.deck.at(-1), link!.options[i]);
+          assert.deepEqual(run.screen.opened!.at(-1), link!.options[i]);
+          assert.equal(new Set(run.screen.opened!.map((c) => c.base)).size, spec.cards);
+          assert.equal(link!.options[i].mods.length, round === spec.mod_round ? 1 : 0);
+        }
+      }
+      run = R.packNext(run, d);
+      if (run.screen.type === 'start_pack') {
+        // at least one pack not opened yet shares a family with the deck
+        const counts = R.traitCounts(run, d);
+        const best = Math.max(...counts.values());
+        const news = run.screen.offers.filter((id) => !R.packCounts(run).has(id));
+        assert.ok(news.some((id) => d.packs.find((p) => p.id === id)!.traits.some((t) => counts.get(t) === best)), `seed ${seed}`);
+      }
+    }
+  }
 });

@@ -60,6 +60,7 @@ import {
   fieldIds,
   giftPoolIds,
   goldTotal,
+  nextTier,
   harmIds,
   handBonus,
   pickEnvAt,
@@ -220,6 +221,45 @@ export function packCounts(run: JourneyRun): Map<string, number> {
   return counts;
 }
 
+/** How many DIFFERENT packs of each family were opened (the same pack again does not count). */
+export function traitCounts(run: JourneyRun, data: JourneyData): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const id of packCounts(run).keys()) {
+    for (const t of data.packs.find((p) => p.id === id)?.traits ?? []) counts.set(t, (counts.get(t) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** The families followed most: all that share the highest count. */
+function topTraits(run: JourneyRun, data: JourneyData): Set<string> {
+  const counts = traitCounts(run, data);
+  const best = Math.max(0, ...counts.values());
+  return new Set([...counts].filter(([, n]) => n === best).map(([id]) => id));
+}
+
+/** The family step reached by `count` different packs (-1: none). */
+export function traitStep(data: JourneyData, count: number): number {
+  return data.economy.start_packs.traits.steps.reduce((step, s, i) => (count >= s.at ? i : step), -1);
+}
+
+/** Sigils the finished draft gives by itself: one per family that reached a step, and the missing own sigils of a
+ * pack opened every round. Called after the combo gifts. */
+export function draftSigils(run: JourneyRun, data: JourneyData): EnvInst[] {
+  const { traits, awaken } = data.economy.start_packs;
+  const counts = traitCounts(run, data);
+  const out: EnvInst[] = [];
+  for (const t of data.traits) {
+    const step = traitStep(data, counts.get(t.id) ?? 0);
+    if (step >= 0) out.push({ id: t.sigil, tier: traits.steps[step].tier });
+  }
+  for (const [id, n] of packCounts(run)) {
+    if (n < awaken.at) continue;
+    for (const sigil of data.packs.find((p) => p.id === id)?.sigils ?? []) out.push({ id: sigil, tier: awaken.tier });
+  }
+  const owned = new Set(run.env.map((e) => e.id));
+  return out.filter((e) => data.envDefs.has(e.id) && !owned.has(e.id));
+}
+
 /** `choices` different packs to choose from; after the first round `keep` of them are the packs opened most. */
 function packOffers(data: JourneyData, rng: Rng, run?: JourneyRun, avoid: readonly string[] = []): string[] {
   const sp = data.economy.start_packs;
@@ -236,6 +276,16 @@ function packOffers(data: JourneyData, rng: Rng, run?: JourneyRun, avoid: readon
   const fresh = others.filter((id) => !avoid.includes(id));
   const pool = fresh.length >= n - kept.length ? fresh : others;
   const rest = rng.shuffle(pool).slice(0, n - kept.length);
+  // from round 2 at least one new pack shares a family with the deck being built
+  if (run && kept.length && rest.length) {
+    const top = topTraits(run, data);
+    const opened = packCounts(run);
+    const fits = (id: string) => !opened.has(id) && data.packs.find((p) => p.id === id)!.traits.some((t) => top.has(t));
+    if (!rest.some(fits)) {
+      const match = pool.filter(fits);
+      if (match.length) rest[rest.length - 1] = rng.shuffle(match)[0];
+    }
+  }
   return rng.shuffle([...kept, ...rest]);
 }
 
@@ -326,17 +376,44 @@ export function packOpen(src: JourneyRun, data: JourneyData, index: number): Jou
     // different cards within one opening; the same pack opened again may give more than 3 copies (Journey has no limit)
     const cards: RunCard[] = packDraw(data, pack.cards, spec.cards, rng).map((base) => ({ base, mods: [] }));
     (run.packPicks ??= []).push(pack.id);
+    // from round 2 the last card is a link card: one of a few cards of the family the deck follows
+    let options: RunCard[] = [];
+    if (s.round > 1) {
+      const top = topTraits(run, data);
+      const drawn = new Set(cards.slice(0, -1).map((c) => c.base));
+      const links = new Set(data.traits.filter((t) => top.has(t.id)).flatMap((t) => t.cards));
+      options = rng
+        .shuffle([...links].filter((id) => !drawn.has(id) && data.cards.has(id)))
+        .slice(0, spec.traits.link_choices)
+        .map((base) => ({ base, mods: [] }));
+      if (options.length) cards[cards.length - 1] = options[0];
+    }
     if (s.round >= spec.mod_round) {
-      for (const c of cards) {
+      for (const c of new Set([...cards, ...options])) {
         const mod = packMod(data, c, rng);
         if (mod) c.mods.push(mod);
       }
     }
+    if (options.length) s.link = { options, pick: 0 };
     // the starting deck itself: not counted in stats.cardsAdded
     for (const c of cards) run.deck.push(cloneCard(c));
     s.opened = cards;
     s.openedIndex = index;
   });
+  return run;
+}
+
+/** Swaps the link card of the pack just opened for another option (until the next round). */
+export function packLink(src: JourneyRun, data: JourneyData, option: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'start_pack');
+  if (!s.opened || !s.link) fail('no link card to choose');
+  const card = s.link!.options[option] ?? fail(`no link card ${option}`);
+  if (!data.cards.has(card.base)) fail(`unknown card ${card.base}`);
+  s.link!.pick = option;
+  s.opened![s.opened!.length - 1] = cloneCard(card);
+  // the cards of the pack are the last ones of the deck, the link card the very last
+  run.deck[run.deck.length - 1] = cloneCard(card);
   return run;
 }
 
@@ -409,6 +486,14 @@ function startEnvScreen(run: JourneyRun, data: JourneyData, rng: Rng): RunScreen
   return { type: 'start_env', slots };
 }
 
+/** The draft is over: its free sigils, then the starting buff offer (without the sigils just received). */
+function endDraft(run: JourneyRun, data: JourneyData, rng: Rng): RunScreen {
+  const added = draftSigils(run, data);
+  run.env.push(...added);
+  const screen = startEnvScreen(run, data, rng);
+  return added.length && screen.type === 'start_env' ? { ...screen, envAdded: added.map((e) => ({ ...e })) } : screen;
+}
+
 /** After looking at the opened cards: the next round, or (after the last) the combo gifts and the starting buff. */
 export function packNext(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
@@ -420,7 +505,7 @@ export function packNext(src: JourneyRun, data: JourneyData): JourneyRun {
       return;
     }
     const combos = packCombos(run, data, rng);
-    run.screen = combos.length ? { type: 'start_gift', combos, index: 0 } : startEnvScreen(run, data, rng);
+    run.screen = combos.length ? { type: 'start_gift', combos, index: 0 } : endDraft(run, data, rng);
   });
   return run;
 }
@@ -444,7 +529,7 @@ export function giftPick(src: JourneyRun, data: JourneyData, option: number): Jo
     }
   }
   if (s.index + 1 < s.combos.length) s.index += 1;
-  else withRng(run, (rng) => (run.screen = startEnvScreen(run, data, rng)));
+  else withRng(run, (rng) => (run.screen = endDraft(run, data, rng)));
   return run;
 }
 
@@ -1344,7 +1429,7 @@ const MIN_MAX_LP = 1000;
 
 const kindOf = (data: JourneyData, e: EnvInst) => envDef(data, e.id).kind;
 const upgradable = (data: JourneyData, e: EnvInst) =>
-  kindOf(data, e) === 'pool' && e.tier < data.env.tiers.length - 1 && envDef(data, e.id).only_tier === undefined;
+  kindOf(data, e) === 'pool' && nextTier(envDef(data, e.id), e.tier) !== null;
 
 /** Whether the run can meet this event on this floor. */
 export function eventFits(run: JourneyRun, data: JourneyData, ev: EventDef, floor: number): boolean {
@@ -1485,7 +1570,7 @@ function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: Even
       const found = run.env.map((e, i) => (upgradable(data, e) ? i : -1)).filter((i) => i >= 0);
       if (!found.length) break;
       const i = rng.pick(found);
-      run.env[i] = { id: run.env[i].id, tier: run.env[i].tier + 1 };
+      run.env[i] = { id: run.env[i].id, tier: nextTier(envDef(data, run.env[i].id), run.env[i].tier)! };
       (out.envUpgraded ??= []).push({ ...run.env[i] });
     }
   }
@@ -1546,7 +1631,12 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
   });
   out.lpDelta = run.lp - lp0;
   out.goldDelta = run.gold - gold0;
-  if (run.screen.type !== 'event') return run;
+  if (run.screen.type === 'reward' || run.screen.type === 'env_pick') {
+    // the event's result panel is skipped: the next screen tells which sigils came or went
+    if (out.envAdded?.length) run.screen.envAdded = out.envAdded;
+    if (out.envRemoved?.length) run.screen.envRemoved = out.envRemoved;
+    return run;
+  }
 
   if (effect.duplicate_card) s.pick = { action: 'duplicate', count: effect.duplicate_card };
   else if (effect.remove_card) s.pick = { action: 'remove', count: effect.remove_card };

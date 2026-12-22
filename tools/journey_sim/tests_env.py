@@ -47,6 +47,8 @@ case("B21", 100, OPPONENT_ATTACKS.replace("T.battle()", "T.battle()") + e("nothi
 case("B21", 100, ATTACK_ON_MY_TURN + e("pierced", LP1, 6100), [field(0, GEMINI), field(1, MOKEY, DEFENSE)])
 case("B22", 2, OPPONENT_ATTACKS + e("no damage", LP0, 8000), [field(1, GEMINI)])
 case("B23", 1, SAVE + NEXT_TURN + e("draw and rescue", DELTA, 2))
+case("B23", 1, SAVE + NEXT_TURN + e("monster on the field: only the draw", DELTA, 1), [field(0, OX)])
+case("B23", 1, SAVE + NEXT_TURN + e("monsters in hand do not matter", DELTA, 2), [hand(0, OX)] * 2)
 case("B24", 1, SAVE + "T.pass()\n" + e("drew", DELTA, 1))
 case("B25", 30, e("dead", atk(0, OX), 1790), [field(0, OX), grave(0, MOKEY), grave(0, MOKEY), grave(0, MOKEY)])
 case("B26", 50, e("two", atk(0, OX), 1800), [field(0, OX), field(0, ELF)])

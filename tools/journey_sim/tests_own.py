@@ -1,4 +1,4 @@
-"""One duel per sigil of the packs (B82-B135, 2026-12-18): does it do what its text says, and only that?
+"""One duel per sigil of the packs (B82-B135, 2026-12-18) and of their families (B136-B141, 2026-12-22): does it do what its text says, and only that?
 
   python tools/journey_sim/tests_own.py [case name ...]
 
@@ -24,7 +24,7 @@ def dfn(p, code):
 
 
 REMOVED = None
-ALL = ["B%d" % n for n in range(82, 136)]
+ALL = ["B%d" % n for n in range(82, 142)]
 
 
 def case(name, env, v, lua, cards=(), shown=None, **kw):
@@ -192,6 +192,23 @@ case("B134 Tribute Summon Rock/Pyro", "B134", 200, "T.summon(%d)\n" % STONE_OGRE
 case("B134 other Tribute Summon", "B134", 200, TRIB + e("trap stays", N(1, "SZONE"), 1), [hand(0, SKULL), field(0, MOKEY), (1, JAR, SZONE, SET)], shown=[])
 case("B135 Defense Rock is attacked", "B135", 300, OPPONENT_ATTACKS + e("survived", N(0, "MZONE"), 1) + e("burn", LP1, 7700), [field(0, ROCK, DEFENSE), field(1, SKULL)], shown=S1 * 2)
 case("B135 other tribe", "B135", 300, OPPONENT_ATTACKS + e("dies", N(0, "MZONE"), 0), [field(0, ELF, DEFENSE), field(1, SKULL)], shown=[])
+
+# ---------------- families of the packs (2026-12-22)
+case("B136 destroys by battle", "B136", 200, ATTACK_ON_MY_TURN + e("grew", atk(0, OX), 1900) + NEXT_TURN + e("still", atk(0, OX), 1900), [field(0, OX), field(1, MOKEY)], shown=S1)
+case("B136 the foe destroys", "B136", 200, OPPONENT_ATTACKS + e("not theirs", atk(1, GEMINI), 1900), [field(0, MOKEY), field(1, GEMINI)], shown=[])
+case("B137 Set monster holds", "B137", 1000, OPPONENT_ATTACKS + e("alive", N(0, "MZONE"), 1) + e("DEF", dfn(0, OX), 2000), [(0, OX, MZONE, SET), field(1, GEMINI)], shown=S1)
+case("B137 too weak", "B137", 300, OPPONENT_ATTACKS + e("dies", N(0, "MZONE"), 0), [(0, OX, MZONE, SET), field(1, GEMINI)])
+case("B137 face-up", "B137", 1000, OPPONENT_ATTACKS + e("dies", N(0, "MZONE"), 0), [field(0, OX, DEFENSE), field(1, GEMINI)], shown=[])
+case("B138 first Spell only", "B138", 200, "T.use(%d)\nT.use(%d)\n" % (DIAN, DIAN) + e("1000 + 200 + 1000", LP0, 10200), [hand(0, DIAN)] * 2, shown=S1)
+case("B138 foe's Spell", "B138", 200, "T.pass()\nT.use(%d)\n" % DIAN + e("nothing", LP0, 8000), [hand(1, DIAN)], shown=[])
+case("B139 Tribute comes back", "B139", 1, TRIB + e("in hand", "T.n(0,LOCATION_HAND,%d)" % OX, 1) + e("not in the GY", N(0, "GRAVE"), 0), [hand(0, SKULL), field(0, OX)], shown=S1)
+case("B139 once a duel at 1", "B139", 1, TRIB + "T.pass()\nT.pass()\n" + TRIB + e("only the first", "T.n(0,LOCATION_GRAVE,%d)" % SKULL + "+T.n(0,LOCATION_GRAVE,%d)" % OX, 1),
+     [hand(0, SKULL), hand(0, SKULL), field(0, OX)])
+case("B139 no Tribute", "B139", 1, "T.summon(%d)\n" % OX + e("nothing", N(0, "GRAVE"), 0), [hand(0, OX)], shown=[])
+case("B140 once a turn", "B140", 200, DESTROY(0, OX) + DESTROY(0, ELF) + e("200", LP1, 7800), [field(0, OX), field(0, ELF)], shown=S1)
+case("B140 foe's monster", "B140", 200, DESTROY(1, OX) + e("nothing", LP1, 8000), [field(1, OX)], shown=[])
+case("B141 card burn", "B141", 100, "T.use(%d)\n" % OOKAZI + e("800 + 100", LP1, 7100), [hand(0, OOKAZI)], shown=S1)
+case("B141 + B82", None, 0, "T.use(%d)\n" % OOKAZI + e("800 + 100 + 200", LP1, 6900), [hand(0, OOKAZI)], rules0=[("B141", 100), ("B82", 200)])
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

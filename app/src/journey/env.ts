@@ -37,8 +37,16 @@ export const giftPoolIds = (data: JourneyData, owned: readonly EnvInst[] = []) =
 export function envWeight(data: JourneyData, d: EnvDef): number {
   return d.weight ?? (d.narrow ? data.env.narrow_weight : 1);
 }
-/** Can this buff be offered at `tier`? */
-export const fitsTier = (d: EnvDef, tier: number) => d.only_tier === undefined || d.only_tier === tier;
+/** Can this buff be offered at `tier`? Not at a tier that gives the same as the one below it. */
+export const fitsTier = (d: EnvDef, tier: number) =>
+  d.only_tier !== undefined ? d.only_tier === tier : tier === 0 || d.values[tier] !== d.values[tier - 1];
+
+/** The next tier at which this buff really gets stronger, or null. */
+export function nextTier(d: EnvDef, tier: number): number | null {
+  if (d.only_tier !== undefined) return null;
+  for (let t = tier + 1; t < d.values.length; t++) if (d.values[t] !== d.values[tier]) return t;
+  return null;
+}
 
 /** An enemy's own buff: its signature one, or the core of a special enemy. */
 export function signatureOf(data: JourneyData, enemyId: string): EnvDef {

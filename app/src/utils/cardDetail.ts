@@ -63,11 +63,36 @@ function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Arr
   return out;
 }
 
-async function analyze(artId: number, region: HighlightRegion): Promise<CardHighlights | null> {
+/**
+ * Loads the card picture as something drawable. An <img> first: the Android WebView only routes
+ * goat:// through shouldInterceptRequest for page loads like <img>, while fetch() rejects the
+ * custom scheme outright. fetch() stays as the fallback for hosts that support it.
+ */
+async function loadPicture(artId: number): Promise<{ src: CanvasImageSource; width: number; height: number; done: () => void } | null> {
+  const url = `goat://pics/${artId}.jpg`;
+  const img = await new Promise<HTMLImageElement | null>((resolve) => {
+    const el = new Image();
+    el.crossOrigin = 'anonymous'; // without it the canvas is tainted and getImageData throws
+    el.decoding = 'async';
+    el.onload = () => resolve(el.naturalWidth > 0 ? el : null);
+    el.onerror = () => resolve(null);
+    el.src = url;
+  });
+  if (img) return { src: img, width: img.naturalWidth, height: img.naturalHeight, done: () => {} };
   try {
-    const resp = await fetch(`goat://pics/${artId}.jpg`);
+    const resp = await fetch(url);
     if (!resp.ok) return null;
     const bmp = await createImageBitmap(await resp.blob());
+    return { src: bmp, width: bmp.width, height: bmp.height, done: () => bmp.close?.() };
+  } catch {
+    return null;
+  }
+}
+
+async function analyze(artId: number, region: HighlightRegion): Promise<CardHighlights | null> {
+  try {
+    const bmp = await loadPicture(artId);
+    if (!bmp) return null;
     const r = region === 'art' ? ART_REGION : { x: 0, y: 0, w: 1, h: 1 };
     const sx = bmp.width * r.x;
     const sy = bmp.height * r.y;
@@ -80,8 +105,8 @@ async function analyze(artId: number, region: HighlightRegion): Promise<CardHigh
     cv.height = H;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
-    ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, W, H);
-    bmp.close?.();
+    ctx.drawImage(bmp.src, sx, sy, sw, sh, 0, 0, W, H);
+    bmp.done();
     const px = ctx.getImageData(0, 0, W, H).data;
 
     const lum = new Float32Array(W * H);

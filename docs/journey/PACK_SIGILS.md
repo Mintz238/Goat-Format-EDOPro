@@ -56,7 +56,7 @@ Giá trị theo 4 bậc: Thường / Hiếm / Cực hiếm / Huyền thoại. �
 | Mã | Tên | Hiệu ứng | Giá trị |
 |---|---|---|---|
 | B77 | Sóng ngầm | Mỗi lần quái Thủy tộc, Cá hoặc Hải Long của ta tấn công: địch mất X LP. | 150 / 250 / 400 / 600 |
-| B126 | Thủy triều | Đầu lượt ta, có từ 2 Thủy tộc/Cá/Hải Long: 1 quái mặt ngửa ngẫu nhiên của địch có công không quá X về tay. | 1400 / 1800 / 2200 / 9999 |
+| B126 | Triều rút | Đầu lượt ta, có từ 2 Thủy tộc/Cá/Hải Long: 1 quái mặt ngửa ngẫu nhiên của địch có công không quá X về tay. | 1400 / 1800 / 2200 / 9999 |
 | B127 | Áp lực nước | Quái của địch mất X công cho mỗi Thủy tộc/Cá/Hải Long mặt ngửa của ta. | 100 / 150 / 200 / 300 |
 
 ## Côn trùng & Cây cỏ (swarm)
@@ -71,7 +71,7 @@ Giá trị theo 4 bậc: Thường / Hiếm / Cực hiếm / Huyền thoại. �
 
 | Mã | Tên | Hiệu ứng | Giá trị |
 |---|---|---|---|
-| B79 | Thánh ca | Đầu lượt ta: ta hồi X LP cho mỗi quái Thiên Thần mặt ngửa của ta. | 150 / 250 / 400 / 600 |
+| B79 | Thánh vịnh | Đầu lượt ta: ta hồi X LP cho mỗi quái Thiên Thần mặt ngửa của ta. | 150 / 250 / 400 / 600 |
 | B130 | Phán xét | Mỗi lần ta hồi LP: địch mất X LP (tối đa 3 lần mỗi lượt). | 150 / 250 / 350 / 500 |
 | B131 | Khiên thánh | 1 lần mỗi lượt, Thiên Thần của ta không bị phá, và ta hồi X LP. | 200 / 350 / 500 / 800 |
 
@@ -87,9 +87,9 @@ Giá trị theo 4 bậc: Thường / Hiếm / Cực hiếm / Huyền thoại. �
 
 | Mã | Tên | Hiệu ứng | Giá trị |
 |---|---|---|---|
-| B80 | Gió lốc | Quái Điểu Thú và Lôi tộc của ta tấn công trực tiếp: gây thêm X sát thương. | 200 / 350 / 500 / 800 |
+| B80 | Không kích | Quái Điểu Thú và Lôi tộc của ta tấn công trực tiếp: gây thêm X sát thương. | 200 / 350 / 500 / 800 |
 | B132 | Bổ nhào | Điểu Thú/Lôi tộc của ta được tấn công trực tiếp dù địch có quái. Khi đó chỉ gây X% sát thương. | 30 / 45 / 60 / 80 |
-| B133 | Sấm sét | 1 lần mỗi lượt, khi ta triệu hồi Điểu Thú/Lôi tộc: quái có công cao nhất của địch mất X công đến hết trận. | 300 / 500 / 700 / 1000 |
+| B133 | Thiên lôi | 1 lần mỗi lượt, khi ta triệu hồi Điểu Thú/Lôi tộc: quái có công cao nhất của địch mất X công đến hết trận. | 300 / 500 / 700 / 1000 |
 
 ## Đá & Lửa (earth)
 
@@ -112,7 +112,7 @@ Giá trị theo 4 bậc: Thường / Hiếm / Cực hiếm / Huyền thoại. �
 | Mã | Tên | Hiệu ứng | Giá trị |
 |---|---|---|---|
 | B85 | Phục kích | 1 lần mỗi lượt, khi quái của ta được lật ngửa: phá 1 quái mặt ngửa ngẫu nhiên của địch có công không quá X. | 1500 / 1900 / 2400 / 9999 |
-| B86 | Ẩn mình | Cuối lượt ta: úp lại (thế thủ) tối đa X quái Lật mặt ngửa của ta. | 1 / 1 / 2 / 3 |
+| B86 | Ẩn mình | Cuối lượt ta: úp lại (thế thủ) tối đa X quái Lật mặt ngửa của ta. | 1 / 2 / 3 / 4 |
 | B87 | Mật thư | 1 lần mỗi lượt, khi quái của ta được lật ngửa và tay ta có không quá X lá: ta rút 1 lá. | 2 / 3 / 4 / 6 |
 
 ## Đế vương (monarch)
@@ -129,7 +129,7 @@ Giá trị theo 4 bậc: Thường / Hiếm / Cực hiếm / Huyền thoại. �
 |---|---|---|---|
 | B91 | Song cực | Mộ của ta có cả quái QUANG và TỐI: quái của ta thêm X công. | 200 / 350 / 500 / 750 |
 | B92 | Hư không | Mỗi lá của ta bị loại khỏi cuộc chơi: địch mất X LP (tối đa 3 lá mỗi lượt). | 200 / 300 / 450 / 650 |
-| B93 | Luân hồi | Đầu lượt ta: tối đa X quái ngẫu nhiên của ta đang bị loại trở về Mộ. | 1 / 2 / 3 / 5 |
+| B93 | Hoàn dương | Đầu lượt ta: tối đa X quái ngẫu nhiên của ta đang bị loại trở về Mộ. | 1 / 2 / 3 / 5 |
 
 ## Trang bị (equip)
 
@@ -178,3 +178,16 @@ Giá trị theo 4 bậc: Thường / Hiếm / Cực hiếm / Huyền thoại. �
 | B109 | Bầy dê | Đầu trận: X Token Dê trên sân ta, thế thủ. | 1 / 2 / 3 / 4 |
 | B110 | Sừng dê | Token của ta thêm X công và thủ. | 400 / 700 / 1000 / 1500 |
 | B111 | Hiến dê | Token của ta rời sân: ta hồi X LP mỗi Token. Lần đầu mỗi lượt, ta rút 1 lá. | 200 / 350 / 500 / 800 |
+
+# Hệ của các pack (B136–B141, 2026-12-22)
+
+Mỗi pack thuộc 2 trong 6 hệ (`PACK_TRAITS` trong `tools/build_journey_data.py`). Mở 3 / 5 pack **khác nhau** cùng hệ thì cuối lượt chọn pack nhận ấn ký hệ ở bậc Thường / Cực hiếm (`economy.json` → `start_packs.traits`). Mở lại pack cũ không tính thêm. Từ vòng 2, lá thứ 5 của pack là lá nối: chọn 1 trong 3 lá của hệ đang theo. Mở một pack đủ 6 lần thì nhận các ấn ký riêng còn thiếu ở bậc Thường (`start_packs.awaken`). Khi sinh dữ liệu, mỗi pack phải có ít nhất 5 lá hợp với từng hệ (`trait_fit`).
+
+| Hệ | Pack | Mã | Ấn ký | Hiệu ứng | Giá trị |
+|---|---|---|---|---|---|
+| Giao chiến | Long tộc, Chiến binh, Dã thú, Bầu trời, Trang bị, Mãnh thú, Ninja thứ nguyên, Phong ấn | B136 | Giao chiến | Mỗi khi quái của ta phá quái trong chiến đấu: nó thêm X công đến hết trận. | 200 / 300 / 400 / 600 |
+| Úp lật | Pháp sư, Dã thú, Biển cả, Côn trùng & Cây cỏ, Xác sống, Lật úp, Pacman, Dê kiểm soát | B137 | Thủ thế | Khi quái úp của ta bị tấn công: nó thêm X thủ đến hết trận. | 300 / 500 / 700 / 1000 |
+| Phép thuật | Pháp sư, Hỏa công, Lật úp, Đế vương, Hỗn mang, Trang bị, Dê kiểm soát | B138 | Dưỡng thuật | 1 lần mỗi lượt, khi Phép của ta giải quyết xong: ta hồi X LP. | 200 / 350 / 500 / 800 |
+| Hiến tế | Long tộc, Cỗ máy, Biển cả, Thiên thần, Bầu trời, Đá & Lửa, Đế vương | B139 | Hoàn tế | 1 lần mỗi lượt, tối đa X lần mỗi trận, khi ta Triệu hồi Hiến tế: 1 quái ngẫu nhiên vừa bị hiến tế về tay. | 1 / 2 / 4 / 99 |
+| Mộ địa | Chiến binh, Ác ma, Côn trùng & Cây cỏ, Xác sống, Hỗn mang, Mãnh thú, Ninja thứ nguyên | B140 | Vong linh | 1 lần mỗi lượt, khi quái của ta vào Mộ: địch mất X LP. | 200 / 350 / 500 / 800 |
+| Thiêu đốt | Ác ma, Cỗ máy, Thiên thần, Đá & Lửa, Hỏa công, Phong ấn, Pacman | B141 | Lửa lan | Mỗi lần địch nhận sát thương hiệu ứng do bài hoặc ấn ký của ta gây ra: thêm X sát thương. | 100 / 150 / 250 / 400 |

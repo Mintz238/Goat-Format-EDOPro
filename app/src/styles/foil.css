@@ -202,13 +202,39 @@
 .card-tile { --star-k: 0.72; }
 
 /* ---- pointer / gyro driven mode: light follows the cursor, card tilts ---- */
+/* The light no longer is one narrow band pushed around (tilting slid it off the card and left
+   whole stretches bare): a repeating set of bands on an oversized layer always covers the card,
+   and tilting rolls the bands across it. Layer = 300% of the card, shift ≤ ±48% of the card. */
 [data-foil='live'] .fx-sweep,
 .gyro-foil-on .fx-sweep {
+  inset: -100%;
+  background: repeating-linear-gradient(var(--sparkle-angle, 115deg),
+    transparent 0, transparent 9%, var(--f-band2) 12.5%, var(--f-band) 14%, var(--f-band2) 15.5%,
+    transparent 19%, transparent 25%);
   animation: none;
-  transform: translate(calc((var(--fx, var(--gyro-fx, 50)) - 50) * 0.8%), calc((var(--fy, var(--gyro-fy, 50)) - 50) * 0.8%));
+  transform: translate(calc((var(--fx, var(--gyro-fx, 50)) - 50) * 0.33%), calc((var(--fy, var(--gyro-fy, 50)) - 50) * 0.33%));
   transition: transform 0.12s ease-out;
 }
-[data-foil='live'] .fx-holo { animation-play-state: paused; }
+/* S+: each band gets a thin trailing glint line */
+[data-foil='live'].tier-S .fx-sweep, [data-foil='live'].tier-SS .fx-sweep, [data-foil='live'].tier-SSS .fx-sweep,
+[data-foil='live'].card-frame-foil-S .fx-sweep, [data-foil='live'].card-frame-foil-SS .fx-sweep, [data-foil='live'].card-frame-foil-SSS .fx-sweep,
+.gyro-foil-on .tier-S .fx-sweep, .gyro-foil-on .tier-SS .fx-sweep, .gyro-foil-on .tier-SSS .fx-sweep,
+.gyro-foil-on .card-frame-foil-S .fx-sweep, .gyro-foil-on .card-frame-foil-SS .fx-sweep, .gyro-foil-on .card-frame-foil-SSS .fx-sweep {
+  background: repeating-linear-gradient(var(--sparkle-angle, 115deg),
+    transparent 0, transparent 8%, var(--f-band2) 11.5%, var(--f-band) 13.5%, var(--f-band2) 15.5%,
+    transparent 18%, transparent 19.2%, var(--f-band) 19.9%, transparent 20.6%, transparent 25%);
+}
+/* holo texture follows the tilt too; SSS rainbow shifts hue as the card turns */
+[data-foil='live'] .fx-holo,
+.gyro-foil-on .fx-holo {
+  animation: none;
+  transform: translate(calc((var(--fx, var(--gyro-fx, 50)) - 50) * 0.12%), calc((var(--fy, var(--gyro-fy, 50)) - 50) * 0.12%));
+  transition: transform 0.12s ease-out;
+}
+[data-foil='live'].tier-SSS .fx-holo, [data-foil='live'].card-frame-foil-SSS .fx-holo,
+.gyro-foil-on .tier-SSS .fx-holo, .gyro-foil-on .card-frame-foil-SSS .fx-holo {
+  filter: hue-rotate(calc(var(--sparkle-hue, 0deg) + (var(--fx, var(--gyro-fx, 50)) - 50) * 4deg)) saturate(1.2);
+}
 .card-tile[data-foil='live'] {
   transform: translateY(-2px) scale(1.03);
 }

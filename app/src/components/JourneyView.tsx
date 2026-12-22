@@ -3,7 +3,7 @@ import { CardEntry, CharacterDef, Language, ProfileData } from '../types';
 import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
-import { TIERS, type EnvInst, type JourneyData, type JourneyRun, type MapNode, type ModOffer, type NodeKind, type PackDef, type RunCard, type Tier } from '../journey/types';
+import { TIERS, type EnvInst, type JourneyData, type JourneyRun, type MapNode, type ModOffer, type NodeKind, type PackDef, type PackTrait, type RunCard, type Tier } from '../journey/types';
 import { combineEnv, envDef, envText } from '../journey/env';
 import { cardView, groupDeck, hasDebuff, isDebuff, modifyLine, modTier, variantKey } from '../journey/cards';
 import * as R from '../journey/run';
@@ -18,7 +18,7 @@ const TX = {
   vi: {
     title: 'HÀNH TRÌNH',
     intro:
-      'Chế độ roguelike: mở 5 pack để tạo bộ bài 25 lá, chọn một ấn ký, đi qua bản đồ nhiều nhánh, thắng trận để nhận lá bài cường hóa. Mỗi đối thủ có ấn ký riêng. Thua một trận là mất cả hành trình. LP mang qua các trận.',
+      'Chế độ roguelike: mở 6 pack để tạo bộ bài 30 lá, chọn một ấn ký, đi qua bản đồ nhiều nhánh, thắng trận để nhận lá bài cường hóa. Mỗi đối thủ có ấn ký riêng. Thua một trận là mất cả hành trình. LP mang qua các trận.',
     start: 'Bắt đầu hành trình',
     records: 'Kỷ lục',
     runs: 'Số lần đi',
@@ -124,7 +124,6 @@ const TX = {
     packSpellTrap: 'Phép & Bẫy',
     packModHint: 'Pack cuối: mọi lá nhận được đều có 1 modify ngẫu nhiên!',
     packReroll: '🎲 Đổi 5 pack khác',
-    packRerollHint: 'Chỉ ở lượt đầu: đổi không giới hạn để chọn pack khởi đầu theo ý bạn.',
     packCounts: (m: number, st: number) => `${m} quái thú · ${st} phép/bẫy`,
     packOpen: 'Chọn pack',
     packGot: (name: string) => `Bạn nhận được từ pack ${name}`,
@@ -134,6 +133,12 @@ const TX = {
     packKind: { tribe: 'Tộc', deck: 'Deck meta' },
     packComboHint: (a: number, b: number, c: number) =>
       `Combo pack cùng loại: ${a} pack = quà nhỏ · ${b} pack = quà lớn · ${c} pack = quà lớn +1 bậc. Một bộ bài có thể có nhiều combo cùng lúc.`,
+    traitHint: (a: number, b: number) => `Hệ: mở ${a} pack khác nhau cùng hệ = ấn ký hệ · ${b} pack = ấn ký hệ mạnh hơn. Mở lại pack cũ không tính thêm.`,
+    traitTitle: 'Hệ của pack này',
+    traitGift: (n: number) => `Đủ ${n} pack khác nhau`,
+    linkTitle: (n: number) => `Lá nối: chọn 1 trong ${n}`,
+    draftSigils: 'Thưởng chọn pack',
+    awakenHint: (n: number) => `Mở pack này đủ ${n} lần: nhận trọn bộ ấn ký riêng của pack.`,
     comboStep: ['Quà nhỏ', 'Quà lớn', 'Quà lớn +1 bậc'],
     comboNext: (n: number, label: string) => `còn ${n} → ${label}`,
     packGiftsTitle: 'Quà combo của pack này',
@@ -189,7 +194,7 @@ const TX = {
   en: {
     title: 'JOURNEY',
     intro:
-      'Roguelike mode: open 5 packs to build a 25-card deck, pick one sigil, travel a branching map and win duels to earn enhanced cards. Every opponent has sigils of their own. Lose one duel and the whole journey ends. LP carries over between duels.',
+      'Roguelike mode: open 6 packs to build a 30-card deck, pick one sigil, travel a branching map and win duels to earn enhanced cards. Every opponent has sigils of their own. Lose one duel and the whole journey ends. LP carries over between duels.',
     start: 'Start a journey',
     records: 'Records',
     runs: 'Runs',
@@ -295,7 +300,6 @@ const TX = {
     packSpellTrap: 'Spells & Traps',
     packModHint: 'Last pack: every card you get carries a random modifier!',
     packReroll: '🎲 Roll 5 new packs',
-    packRerollHint: 'First round only: roll as often as you like to pick the pack you start with.',
     packCounts: (m: number, st: number) => `${m} monsters · ${st} Spells/Traps`,
     packOpen: 'Choose pack',
     packGot: (name: string) => `You got from the ${name} pack`,
@@ -305,6 +309,12 @@ const TX = {
     packKind: { tribe: 'Tribe', deck: 'Meta deck' },
     packComboHint: (a: number, b: number, c: number) =>
       `Same-pack combos: ${a} packs = small gift · ${b} packs = big gift · ${c} packs = big gift, one tier up. A deck can have several combos.`,
+    traitHint: (a: number, b: number) => `Families: ${a} different packs of one family = its sigil · ${b} packs = a stronger one. The same pack again does not count.`,
+    traitTitle: 'Families of this pack',
+    traitGift: (n: number) => `${n} different packs`,
+    linkTitle: (n: number) => `Link card: choose 1 of ${n}`,
+    draftSigils: 'Pack reward',
+    awakenHint: (n: number) => `Open this pack ${n} times: you get all of its own sigils.`,
     comboStep: ['Small gift', 'Big gift', 'Big gift +1 tier'],
     comboNext: (n: number, label: string) => `${n} more → ${label}`,
     packGiftsTitle: 'Combo gifts of this pack',
@@ -614,13 +624,57 @@ const EnvCard: React.FC<{
 };
 
 /** One owned or offered buff, before any combining. */
+/** Sigils an event gave or took before it opened a "choose one" screen (that screen replaces the event's result). */
+const EnvChanges: React.FC<{ screen: { envAdded?: EnvInst[]; envRemoved?: EnvInst[] }; data: JourneyData; lang: Language; t: (typeof TX)['vi'] }> = ({ screen, data, lang, t }) => {
+  const rows = (
+    [
+      [t.envGained, screen.envAdded],
+      [t.envLost, screen.envRemoved],
+    ] as [string, EnvInst[] | undefined][]
+  ).filter(([, list]) => list?.length);
+  if (!rows.length) return null;
+  return (
+    <div data-journey="env-changes" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+      {rows.map(([label, list]) =>
+        list!.map((e, i) => (
+          <div key={label + i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 11.5, color: '#d8c2a8' }}>{label}:</span>
+            <EnvCard data={data} env={instView(data, e)} owner="player" lang={lang} />
+          </div>
+        )),
+      )}
+    </div>
+  );
+};
+
+/** A family of packs and how many different packs of it were opened, out of the next step. */
+const TraitChip: React.FC<{ data: JourneyData; trait: PackTrait; count: number; gain?: boolean; lang: Language }> = ({ data, trait, count, gain, lang }) => {
+  const steps = data.economy.start_packs.traits.steps;
+  const step = R.traitStep(data, count);
+  const next = steps[step + 1] ?? steps[steps.length - 1];
+  const color = step >= 0 ? envColor(steps[step].tier) : gain ? '#9ee0ff' : '#d8c2a8';
+  return (
+    <span
+      data-journey={`trait-${trait.id}`}
+      style={{ fontSize: 10.5, fontWeight: 800, color, whiteSpace: 'nowrap', padding: '1px 6px', borderRadius: 9, border: `1px solid ${color}` }}
+    >
+      {trait.icon} {lang === 'vi' ? trait.name_vi : trait.name_en} {count}/{next.at}
+      {step >= 0 ? ' ✓' : ''}
+    </span>
+  );
+};
+
 /** Top bar of the starting draft: the packs opened so far and the combo each one reached. */
-const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; lang: Language; t: (typeof TX)['vi'] }> = ({ data, run, lang, t }) => {
+/** `brief` (an opened pack is shown below): only packs opened twice or more, and no rules. */
+const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boolean; lang: Language; t: (typeof TX)['vi'] }> = ({ data, run, brief, lang, t }) => {
   const steps = data.economy.start_packs.combo.steps;
+  const traitSteps = data.economy.start_packs.traits.steps;
+  const traits = R.traitCounts(run, data);
   const rows = [...R.packCounts(run)]
     .map(([id, n]) => ({ pack: data.packs.find((p) => p.id === id)!, n }))
-    .filter((r) => r.pack)
+    .filter((r) => r.pack && (!brief || r.n >= steps[0].at))
     .sort((a, b) => b.n - a.n);
+  const started = traits.size > 0;
   const frame: React.CSSProperties = { flexShrink: 0, padding: '5px 9px', borderRadius: 7, background: 'rgba(14, 10, 8, 0.92)' };
   return (
     <div data-journey="pack-progress" style={{ ...frame, border: '1px solid rgba(199, 152, 56, 0.35)', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -638,13 +692,30 @@ const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; lang: Languag
               >
                 {r.pack.icon} {lang === 'vi' ? r.pack.name_vi : r.pack.name_en} ×{r.n}
                 {step >= 0 ? ` ✓ ${t.comboStep[step]}` : ''}
-                {next ? <span style={{ fontWeight: 600, color: '#c9b79a' }}> ({t.comboNext(next.at - r.n, t.comboStep[step + 1])})</span> : null}
+                {next && r.n >= steps[0].at ? <span style={{ fontWeight: 600, color: '#c9b79a' }}> ({t.comboNext(next.at - r.n, t.comboStep[step + 1])})</span> : null}
               </span>
             );
           })}
         </div>
       )}
-      <div style={{ fontSize: 10.5, color: '#d8c2a8', textAlign: 'center' }}>{t.packComboHint(steps[0].at, steps[1].at, steps[2].at)}</div>
+      {started && (
+        <div data-journey="trait-progress" style={{ display: 'flex', flexWrap: 'wrap', gap: 5, justifyContent: 'center' }}>
+          {data.traits
+            .map((x) => ({ x, n: traits.get(x.id) ?? 0 }))
+            .filter((r) => r.n > 0)
+            .sort((a, b) => b.n - a.n)
+            .map(({ x, n }) => (
+              <TraitChip key={x.id} data={data} trait={x} count={n} lang={lang} />
+            ))}
+        </div>
+      )}
+      {/* the rules, until the first pack is open; later the chips tell the progress */}
+      {!started && (
+        <>
+          <div style={{ fontSize: 10.5, color: '#d8c2a8', textAlign: 'center' }}>{t.packComboHint(steps[0].at, steps[1].at, steps[2].at)}</div>
+          <div style={{ fontSize: 10.5, color: '#d8c2a8', textAlign: 'center' }}>{t.traitHint(traitSteps[0].at, traitSteps[1].at)}</div>
+        </>
+      )}
     </div>
   );
 };
@@ -1424,6 +1495,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       const d = data.envDefs.get(id);
       return d ? (lang === 'vi' ? d.name_vi : d.name_en) : id;
     };
+    const traitNow = R.traitCounts(run, data);
     const isMonster = (id: number) => ((idx.byId.get(id)?.type ?? 0) & 0x1) !== 0;
     const packs = s.offers.map((id) => data.packs.find((p) => p.id === id)!).filter(Boolean);
     const opened = s.opened;
@@ -1434,46 +1506,66 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     };
     if (opened) {
       // the cards of the opened pack, face up
+      const link = s.link && s.link.options.length > 1 ? s.link : null;
+      const packTile = (c: RunCard, id: string, on: boolean, onClick: () => void, chosen = false) => {
+        const buffed = c.mods.some((m) => !isDebuff(data, m));
+        const tier = buffed ? cardView(data, c, 'en').tier : null;
+        return (
+          <div key={id} style={{ width: link ? 60 : 96, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div
+              data-journey={id}
+              className={tier ? `journey-mod-glow journey-mod-glow-${tier}` : undefined}
+              onClick={onClick}
+              style={{
+                position: 'relative',
+                aspectRatio: '421 / 614',
+                borderRadius: 6,
+                overflow: 'hidden',
+                cursor: 'pointer',
+                background: '#0c0907',
+                border: `2px solid ${on ? '#ffffff' : tier ? TIER_COLOR[tier] : '#6f501a'}`,
+                boxShadow: on ? '0 0 10px 2px rgba(255, 216, 107, 0.9)' : '0 4px 12px rgba(0,0,0,0.78)',
+                opacity: id.startsWith('pack-link') && !chosen ? 0.6 : 1,
+              }}
+            >
+              <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              {tier && (
+                <div style={{ position: 'absolute', top: 3, left: 3 }}>
+                  <TierBadge tier={tier} />
+                </div>
+              )}
+              {chosen && (
+                <div style={{ position: 'absolute', right: 3, bottom: 3, padding: '0 5px', borderRadius: 8, background: '#1d6b3a', color: '#fff', fontSize: 11, fontWeight: 900 }}>✓</div>
+              )}
+            </div>
+            <ModNames data={data} idx={idx} card={c} lang={lang} />
+          </div>
+        );
+      };
       body = (
         <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
           <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
             {openedPack ? `${openedPack.icon} ` : ''}
             {t.packGot(openedPack ? packName(openedPack) : '')}
           </div>
-          <PackProgress data={data} run={run} lang={lang} t={t} />
-          <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packDeck(run.deck.length)}</div>
-          <div style={{ flex: 1, display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', padding: '4px 0' }}>
-            {opened.map((c, i) => {
-              const buffed = c.mods.some((m) => !isDebuff(data, m));
-              const tier = buffed ? cardView(data, c, 'en').tier : null;
-              return (
-                <div key={i} style={{ width: 96, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <div
-                    data-journey={`pack-card-${i}`}
-                    className={tier ? `journey-mod-glow journey-mod-glow-${tier}` : undefined}
-                    onClick={() => setPackCard(c)}
-                    style={{
-                      position: 'relative',
-                      aspectRatio: '421 / 614',
-                      borderRadius: 6,
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                      background: '#0c0907',
-                      border: `2px solid ${packCard === c ? '#ffffff' : tier ? TIER_COLOR[tier] : '#6f501a'}`,
-                      boxShadow: packCard === c ? '0 0 10px 2px rgba(255, 216, 107, 0.9)' : '0 4px 12px rgba(0,0,0,0.78)',
-                    }}
-                  >
-                    <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    {tier && (
-                      <div style={{ position: 'absolute', top: 3, left: 3 }}>
-                        <TierBadge tier={tier} />
-                      </div>
-                    )}
-                  </div>
-                  <ModNames data={data} idx={idx} card={c} lang={lang} />
+          <PackProgress data={data} run={run} brief lang={lang} t={t} />
+          {!s.link && <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packDeck(run.deck.length)}</div>}
+          <div style={{ flex: 1, display: 'flex', gap: link ? 6 : 8, justifyContent: 'center', alignItems: 'center', flexWrap: link ? 'nowrap' : 'wrap', padding: '4px 0' }}>
+            {/* 4 cards of the pack and, beside them, the link card options (the chosen one is the 5th card) */}
+            {(link ? opened.slice(0, -1) : opened).map((c, i) => packTile(c, `pack-card-${i}`, packCard === c, () => setPackCard(c)))}
+            {link && (
+              <div data-journey="pack-link" style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '5px 6px', borderRadius: 8, border: '1px solid rgba(158, 224, 255, 0.55)', background: 'rgba(20, 40, 56, 0.35)' }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: '#9ee0ff', textAlign: 'center' }}>{t.linkTitle(link.options.length)}</div>
+                <div style={{ display: 'flex', gap: 7, justifyContent: 'center' }}>
+                  {link.options.map((c, i) =>
+                    packTile(c, `pack-link-${i}`, link.pick === i, () => {
+                      if (link.pick !== i) act(() => R.packLink(run, data, i), 'click');
+                      setPackCard(c);
+                    }, link.pick === i),
+                  )}
                 </div>
-              );
-            })}
+              </div>
+            )}
           </div>
           <StickyBar>
             <button className="btn-gold" data-journey="pack-next" style={{ fontSize: 13, minWidth: 160 }} onClick={() => act(() => R.packNext(run, data))}>
@@ -1486,12 +1578,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       const cover = (p: PackDef) =>
         p.cards.filter(isMonster).sort((a, b) => (idx.byId.get(b)?.atk ?? 0) - (idx.byId.get(a)?.atk ?? 0))[0] ?? p.cards[0];
       body = (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minHeight: 0, overflowY: 'auto', padding: '2px 4px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minHeight: 0, overflowY: 'auto', padding: '2px 4px' }}>
           <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
             {t.packTitle(s.round, sp.rounds)}
           </div>
           <PackProgress data={data} run={run} lang={lang} t={t} />
-          <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packHint(sp.cards, packs.length)}</div>
           {s.round === 1 && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
               <button
@@ -1506,7 +1597,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
               >
                 {t.packReroll}
               </button>
-              <span style={{ fontSize: 10, color: '#9c8a70' }}>{t.packRerollHint}</span>
+              <span style={{ fontSize: 10, color: '#c9b79a', maxWidth: 420 }}>{t.packHint(sp.cards, packs.length)}</span>
             </div>
           )}
           {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>}
@@ -1541,7 +1632,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                       position: 'relative',
                       display: 'flex',
                       justifyContent: 'center',
-                      padding: '8px 6px',
+                      padding: '4px 6px',
                       borderRadius: 7,
                       background: 'radial-gradient(circle at 50% 45%, rgba(245, 209, 108, 0.20), rgba(10, 8, 6, 0.90) 76%)',
                       border: '1px solid rgba(199, 152, 56, 0.35)',
@@ -1569,7 +1660,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                     >
                       ⓘ
                     </span>
-                    <PackArt pack={p} cover={cover(p)} name={packName(p)} width={92} />
+                    <PackArt pack={p} cover={cover(p)} name={packName(p)} width={66} />
                     {opened > 0 && (
                       <span
                         style={{
@@ -1593,8 +1684,17 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                   <div style={{ textAlign: 'center', cursor: 'pointer' }} onClick={() => setPackInspect(i)}>
                     <div style={{ fontSize: 12.5, fontWeight: 900, color: 'var(--gold-bright)' }}>{packName(p)}</div>
                     <div style={{ fontSize: 10, color: '#c9b79a' }}>{t.packCounts(monsters, p.cards.length - monsters)}</div>
-                    <div style={{ fontSize: 9.5, color: '#9ee0ff' }}>{t.packKind[p.kind ?? 'tribe']}</div>
-                    <div style={{ fontSize: 9.5, color: '#e0b654' }}>{t.packSigil(p.sigils.length)}</div>
+                    <div style={{ fontSize: 9.5, color: '#e0b654' }}>
+                      <span style={{ color: '#9ee0ff' }}>{t.packKind[p.kind ?? 'tribe']}</span> · {t.packSigil(p.sigils.length)}
+                    </div>
+                    {/* the count each family would have with this pack */}
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, marginTop: 4 }}>
+                      {data.traits
+                        .filter((x) => p.traits.includes(x.id))
+                        .map((x) => (
+                          <TraitChip key={x.id} data={data} trait={x} count={(traitNow.get(x.id) ?? 0) + (opened > 0 ? 0 : 1)} gain={opened === 0} lang={lang} />
+                        ))}
+                    </div>
                   </div>
                   <button className="btn-gold" data-journey={`pack-open-${i}`} style={{ fontSize: 13, marginTop: 'auto' }} onClick={() => openPack(i)}>
                     {t.packOpen}
@@ -1653,7 +1753,23 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                     <EnvCard key={id} data={data} env={instView(data, { id, tier: 0 })} owner="player" lang={lang} />
                   ))}
                 </div>
+                <div style={{ fontSize: 10.5, color: '#c9b79a' }}>{t.awakenHint(sp.awaken.at)}</div>
                 {section(t.giftKind.boss, ip.boss ?? [])}
+                <div style={{ fontSize: 11, color: '#9ee0ff', fontWeight: 800 }}>{t.traitTitle}</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 5 }}>
+                  {data.traits
+                    .filter((x) => ip.traits.includes(x.id))
+                    .flatMap((x) =>
+                      sp.traits.steps.map((st) => (
+                        <div key={x.id + st.at} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          <div style={{ fontSize: 10.5, color: '#d8c2a8' }}>
+                            {x.icon} {lang === 'vi' ? x.name_vi : x.name_en} · {t.traitGift(st.at)}
+                          </div>
+                          <EnvCard data={data} env={instView(data, { id: x.sigil, tier: st.tier })} owner="player" lang={lang} />
+                        </div>
+                      )),
+                    )}
+                </div>
               </div>
             </Split>
           </Modal>
@@ -1726,6 +1842,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           {t.startEnvTitle}
         </div>
         <div style={{ fontSize: 11, color: '#d8c2a8' }}>{t.startEnvHint}</div>
+        {s.envAdded && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT }}>✦ {t.draftSigils}</div>}
+        <EnvChanges screen={s} data={data} lang={lang} t={t} />
         {s.bonus && (
           <div data-journey="start-bonus" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.startBonus}</div>
@@ -1801,6 +1919,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         <div className="gold-title" style={{ fontSize: 16 }}>
           {field ? t.fieldTitle : t.envPickTitle}
         </div>
+        <EnvChanges screen={s} data={data} lang={lang} t={t} />
         {field && <div style={{ fontSize: 11.5, color: '#d8c2a8', textAlign: 'center' }}>{t.fieldHint}</div>}
         <ChoiceRow>
           {s.offers.map((o, i) => (
@@ -2003,6 +2122,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
           {t.rewardTitle}
         </div>
+        <EnvChanges screen={s} data={data} lang={lang} t={t} />
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
           {s.offers.map((o, i) => (
             <div

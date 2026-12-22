@@ -50,7 +50,7 @@ Bậc: Thường / Hiếm / Cực hiếm / Huyền thoại. Cột "Giá trị" t
 | B01 | Suối nguồn | Đầu lượt của ta: ta hồi X LP. | 200 / 300 / 500 / 800 |
 | B08 | Chiến lợi phẩm | Quái của ta phá quái trong chiến đấu: ta hồi X LP. | 300 / 500 / 800 / 1200 |
 | B11 | Hút máu | Ta gây sát thương chiến đấu: ta hồi X% lượng đó. | 25 / 35 / 50 / 70 (%) |
-| B14 | Sinh khí | Đầu trận: ta hồi X LP. | 500 / 800 / 1200 / 2000 |
+| B14 | Sinh khí | Đầu trận: ta hồi X LP (không quá máu tối đa). | 500 / 800 / 1200 / 2000 |
 | B18 | Hậu cần | Mỗi lần ta kích hoạt Phép: ta hồi X LP. | 150 / 250 / 350 / 500 |
 | B47 | Thịnh vượng | Mỗi lần ta Triệu hồi Đặc biệt: ta hồi X LP. | 200 / 300 / 450 / 600 |
 
@@ -91,7 +91,7 @@ Bậc: Thường / Hiếm / Cực hiếm / Huyền thoại. Cột "Giá trị" t
 |---|---|---|---|
 | B12 | Tiếp tế | Bài trên tay ta lúc bắt đầu trận: thêm X lá. | 1 / 2 / 3 / 4 |
 | B13 | Quân tiếp viện | Trong X lượt đầu của ta: mỗi lượt được Triệu hồi Thường thêm 1 lần. | 2 / 3 / 5 / 99 |
-| B23 | Cứu viện | Đầu lượt ta, nếu không có quái: thêm X quái cấp 4 trở xuống ngẫu nhiên từ Deck lên tay. | 1 / 1 / 2 / 2 |
+| B23 | Cứu viện | Đầu lượt ta, nếu ta không có quái trên sân: thêm X quái cấp 4 trở xuống ngẫu nhiên từ Deck lên tay. | 1 / 1 / 2 / 2 |
 | B24 | Tay trắng | Cuối lượt ta, nếu trên tay còn không quá X lá: ta rút 1 lá. | 0 / 1 / 2 / 3 |
 | B29 | Xói mòn | Đầu lượt địch: X lá trên cùng Deck của địch vào Mộ. | 1 / 2 / 3 / 5 |
 | B48 | Linh cảm | Trong X lượt đầu của ta: rút thêm 1 lá ở Standby Phase. | 1 / 2 / 3 / 5 |

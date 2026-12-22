@@ -833,10 +833,11 @@ local function burn_source(rp)
 end
 E.burn_source=burn_source
 
---A random face-up monster of the opponent of p with at most `maxatk` ATK (nil if none).
-local function foe_monster(p,maxatk)
+--A random face-up monster of the opponent of p with at most `maxatk` ATK (nil if none). `use` (per_turn) is
+--spent only when there is one; with no use left nothing is pointed at.
+local function foe_monster(p,maxatk,use)
 	local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and tc:GetAttack()<=maxatk end,p,0,LOCATION_MZONE,nil)
-	if #g==0 then return nil end
+	if #g==0 or not use() then return nil end
 	local tc=g:RandomSelect(p,1):GetFirst()
 	Duel.HintSelection(Group.FromCards(tc))
 	return tc
@@ -924,8 +925,8 @@ local function flipped_mine(p) return function(e,tp,eg) return eg:IsExists(Card.
 RULES.B85=function(c,p,v)
 	local use=per_turn(1)
 	on(c,p,EVENT_FLIP,function()
-		local tc=foe_monster(p,v)
-		if tc and use() then show() Duel.Destroy(tc,REASON_EFFECT) end
+		local tc=foe_monster(p,v,use)
+		if tc then show() Duel.Destroy(tc,REASON_EFFECT) end
 	end,flipped_mine(p))
 end
 --B86: at the end of the owner's turn, up to v of their face-up Flip monsters are Set again.
@@ -1196,8 +1197,8 @@ RULES.B112=function(c,p,v)
 	local use=per_turn(1)
 	for _,code in ipairs(SUMMONS) do
 		on(c,p,code,function()
-			local tc=foe_monster(p,v)
-			if tc and use() then show() Duel.Destroy(tc,REASON_EFFECT) end
+			local tc=foe_monster(p,v,use)
+			if tc then show() Duel.Destroy(tc,REASON_EFFECT) end
 		end,function(e,tp,eg) return summoned(eg,p,function(tc) return tc:IsRace(RACE_DRAGON) and tc:IsLevelAbove(5) end) end)
 	end
 end
@@ -1265,8 +1266,8 @@ end
 RULES.B120=function(c,p,v)
 	local use=per_turn(1)
 	on(c,p,EVENT_DESTROYED,function()
-		local tc=foe_monster(p,v)
-		if tc and use() then show() Duel.Destroy(tc,REASON_EFFECT) end
+		local tc=foe_monster(p,v,use)
+		if tc then show() Duel.Destroy(tc,REASON_EFFECT) end
 	end,function(e,tp,eg) return monsters_destroyed(eg,p,RACE_MACHINE)>0 end)
 end
 --B121: at the start of the owner's turn, with no Machine on their field: add a random Machine of Level v or lower from the GY to the hand.
@@ -1419,6 +1420,66 @@ RULES.B135=function(c,p,v)
 		damage(1-p,v)
 	end)
 end
+
+---- families of the starting packs (2026-12-22): 3 / 5 different packs of one family give its sigil
+--B136 combat: a monster of the owner that destroys one by battle gains v ATK.
+RULES.B136=function(c,p,v)
+	on(c,p,EVENT_BATTLE_DESTROYING,function(e,tp,eg)
+		for tc in aux.Next(eg) do
+			if tc:IsControler(p) and tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE) then atk_on(c,tc,v) end
+		end
+	end)
+end
+--B137 flip: a Set monster of the owner that is attacked gains v DEF (until it is Set again or leaves).
+RULES.B137=function(c,p,v)
+	on_attacked(c,p,Card.IsFacedown,function(a,d)
+		show()
+		local e=Effect.CreateEffect(c)
+		e:SetType(EFFECT_TYPE_SINGLE)
+		e:SetCode(EFFECT_UPDATE_DEFENSE)
+		e:SetValue(v)
+		e:SetReset(RESET_EVENT+RESETS_STANDARD)
+		d:RegisterEffect(e)
+	end)
+end
+--B138 spells: once a turn, a Spell of the owner heals them v.
+RULES.B138=function(c,p,v)
+	local use=per_turn(1)
+	on_spell(c,p,p,function() if use() then heal(p,v) end end)
+end
+--B139 tribute: once a turn, v times a duel, one monster Tributed for a Tribute Summon goes back to the hand.
+RULES.B139=function(c,p,v)
+	local use=per_turn(1)
+	local total=0
+	local function back(eg)
+		local g=Group.CreateGroup()
+		for tc in aux.Next(eg) do
+			if tc:IsSummonPlayer(p) and tribute_summoned(tc) then
+				g:Merge(tc:GetMaterial():Filter(function(m)
+					return m:IsLocation(LOCATION_GRAVE) and m:GetOwner()==p and m:IsMonster() and m:IsAbleToHand()
+				end,nil))
+			end
+		end
+		return g
+	end
+	on(c,p,EVENT_SUMMON_SUCCESS,function(e,tp,eg)
+		local g=back(eg)
+		if #g==0 or total>=v or not use() then return end
+		total=total+1
+		local sg=g:RandomSelect(p,1)
+		show()
+		Duel.SendtoHand(sg,nil,REASON_EFFECT)
+		Duel.ConfirmCards(1-p,sg)
+	end,function(e,tp,eg) return total<v and summoned(eg,p,tribute_summoned) end)
+end
+--B140 graveyard: once a turn, when a monster of the owner goes to the GY: the opponent loses v.
+RULES.B140=function(c,p,v)
+	local use=per_turn(1)
+	on(c,p,EVENT_TO_GRAVE,function() if use() then damage(1-p,v) end end,
+		function(e,tp,eg) return eg:IsExists(function(tc) return tc:GetOwner()==p and tc:IsMonster() end,1,nil) end)
+end
+--B141 burn: as B82, both add up.
+RULES.B141=function(c,p,v) RULES.B82(c,p,v) end
 
 --Groups of the data of B50/B51 (run.ts runtimeModData): flat numbers, per group
 --[member count, member codes..., mod count, hidden variant codes...]. Returns

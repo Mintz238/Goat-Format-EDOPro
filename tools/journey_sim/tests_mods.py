@@ -240,6 +240,13 @@ JAMMER_SET = "T.sset(V[1])\nT.pass()\nT.pass()\n" + SAVE + "T.use(%d,V[1])\n" % 
 case("fx_counter_draw", 1, JAMMER, JAMMER_SET + e("negated, discarded, drew", DELTA, -1) + e("not healed", LP0, 8000), [hand(0, DIAN), hand(0, MOKEY)], where=HAND)
 case("fx_retort", 500, JAMMER, JAMMER_SET + e("opponent lost LP", LP1, 7500), [hand(0, DIAN), hand(0, MOKEY)], where=HAND)
 
+# ---------------- amplifiers leave summon procedures alone: the Tributes are still paid
+BEHEMOTH, OBELISK, RA = 22996376, 10000000, 10000010
+GY0, MZ0 = N(0, "GRAVE"), N(0, "MZONE")
+case("fx_homeward", 1, BEHEMOTH, "T.summon(V[1])\n" + e("1 Tribute", GY0, 1) + e("alone", MZ0, 1) + e("2000 ATK", ATK, 2000), [field(0, OX)], where=HAND)
+case("fx_sweep", 1, OBELISK, "T.summon(V[1])\n" + e("3 Tributes", GY0, 3) + e("alone", MZ0, 1), [field(0, OX)] * 3, where=HAND)
+case("fx_sweep", 1, RA, "T.summon(V[1])\n" + e("3 Tributes", GY0, 3) + e("alone", MZ0, 1), [field(0, OX)] * 3, where=HAND)
+
 if __name__ == "__main__":
     wanted = sys.argv[1:]
     cases = [c for c in CASES if not wanted or c.name in wanted]

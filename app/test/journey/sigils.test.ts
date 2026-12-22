@@ -218,3 +218,28 @@ test('trial: once per run from floor 3; win to pick the Exodia cards, gold or an
 test('the Exodia cards are in the catalog', () => {
   for (const id of d.env.trial.cards) assert.ok(d.cards.has(id), String(id));
 });
+
+test('no sigil is offered at a tier that gives the same as the one below; an upgrade always makes it stronger', () => {
+  for (const x of d.env.defs.filter((x) => x.kind === 'pool' && x.only_tier === undefined)) {
+    for (let t = 1; t < x.values.length; t++) assert.equal(E.fitsTier(x, t), x.values[t] !== x.values[t - 1], `${x.id} ${t}`);
+    for (let t = 0; t < x.values.length; t++) {
+      const n = E.nextTier(x, t);
+      if (n !== null) assert.notEqual(x.values[n], x.values[t], x.id);
+    }
+  }
+  assert.equal(E.nextTier(def('B31'), 0), 2);
+  assert.equal(E.nextTier(def('B23'), 2), null, 'Epic and Legendary are the same');
+});
+
+test('an event that opens a choice screen still tells which sigils it gave or took', () => {
+  const base = plainRun(3, NOW);
+  const at = (eventId: string, env: { id: string; tier: number }[]): JourneyRun => ({
+    ...base, env, screen: { type: 'event', nodeId: '2-0', eventId, choice: null, pick: null, outcome: null },
+  });
+  const library = R.eventChoose(at('forbidden_library', []), d, 1);
+  assert.ok(library.screen.type === 'reward');
+  assert.deepEqual(library.screen.envAdded, library.env);
+  const smith = R.eventChoose(at('sigil_smith', [{ id: 'B05', tier: 1 }]), d, 1);
+  assert.ok(smith.screen.type === 'env_pick');
+  assert.deepEqual(smith.screen.envRemoved, [{ id: 'B05', tier: 1 }]);
+});

@@ -1465,18 +1465,19 @@ PACK_SIGILS = {
 # "Glue" cards that tie a pack together: searchers and tribe Equips. They only have to work with the pack's own
 # cards (searchers need at least PACK_GLUE_TARGETS targets there), and replace the weakest cards of the pick.
 PACK_GLUE = {
-    "dragon": ["Masked Dragon", "Dragon Treasure"],
-    "warrior": ["Legendary Sword", "The Warrior Returning Alive"],
+    "dragon": ["Masked Dragon", "Dragon Treasure", "Big Bang Shot", "Fairy Meteor Crush"],
+    "warrior": ["Legendary Sword", "The Warrior Returning Alive", "D.D. Survivor", "Monster Reincarnation"],
     "caster": ["Apprentice Magician", "Book of Secret Arts"],
-    "fiend": ["Mystic Tomato", "Dark Energy"],
-    "machine": ["Machine Conversion Factory", "Limiter Removal"],
-    "beast": ["Giant Rat", "Beast Fangs"],
-    "sea": ["Mother Grizzly", "Power of Kaishin"],
+    "fiend": ["Mystic Tomato", "Dark Energy", "Coffin Seller", "Cemetary Bomb", "Dark Room of Nightmare", "Just Desserts"],
+    "machine": ["Machine Conversion Factory", "Limiter Removal", "KA-2 Des Scissors", "Needle Burrower", "Dark Room of Nightmare"],
+    "beast": ["Giant Rat", "Beast Fangs", "Big Bang Shot", "Dark Cat with White Tail", "Desertapir"],
+    "sea": ["Mother Grizzly", "Power of Kaishin", "Penguin Soldier", "Nightmare Penguin", "Man-Eater Bug", "Book of Moon", "Book of Taiyou"],
     "swarm": ["Howling Insect", "Laser Cannon Armor"],
-    "fairy": ["Shining Angel", "Silver Bow and Arrow"],
-    "zombie": ["Pyramid Turtle", "Violet Crystal"],
-    "sky": ["Flying Kamakiri #1", "Follow Wind"],
-    "earth": ["Giant Rat", "Raise Body Heat"],
+    "fairy": ["Shining Angel", "Silver Bow and Arrow", "Fire Princess", "Solemn Wishes", "Solar Ray", "Just Desserts", "Dark Room of Nightmare",
+              "Poison of the Old Man"],
+    "zombie": ["Pyramid Turtle", "Violet Crystal", "Des Lacooda", "Royal Keeper", "Poison Mummy", "Wandering Mummy", "Book of Moon"],
+    "sky": ["Flying Kamakiri #1", "Follow Wind", "Big Bang Shot", "Fairy Meteor Crush", "Horn of the Unicorn"],
+    "earth": ["Giant Rat", "Raise Body Heat", "Solar Flare Dragon", "Lady Assailant of Flames", "Meteor of Destruction", "Wave-Motion Cannon"],
 }
 PACK_GLUE_TARGETS = 3
 # searcher -> does `c` count as one of its targets
@@ -1508,7 +1509,8 @@ DECK_PACKS = [
      ["Magician of Faith", "Tsukuyomi", "Mask of Darkness", "Night Assailant", "Penguin Soldier", "Hane-Hane",
       "Old Vindictive Magician", "Man-Eater Bug", "Morphing Jar", "Golem Sentry", "Guardian Sphinx", "Moai Interceptor Cannons",
       "Criosphinx", "Neo Aqua Madoor",
-      "Book of Moon", "Book of Taiyou", "Time Seal", "Drop Off", "Scapegoat", "Metamorphosis", "Stop Defense", "Threatening Roar"],
+      "Book of Moon", "Book of Taiyou", "Time Seal", "Soul Reversal", "Scapegoat", "Metamorphosis", "Stop Defense",
+      "Swords of Concealing Light"],
      ["Guardian Sphinx", "Moai Interceptor Cannons", "Hieracosphinx"]),
     ("monarch", "👑", "Đế vương", "Monarchs",
      ["Zaborg the Thunder Monarch", "Mobius the Frost Monarch", "Thestalos the Firestorm Monarch", "Granmarg the Rock Monarch",
@@ -1535,7 +1537,7 @@ DECK_PACKS = [
      ["Bazoo the Soul-Eater", "Berserk Gorilla", "Enraged Battle Ox", "Pitch-Black Warwolf", "Chiron the Mage", "Giant Rat",
       "Gyaku-Gire Panda", "Des Wombat", "Nimble Momonga", "Mad Sword Beast", "Big-Tusked Mammoth", "Ghost Knight of Jackal",
       "Two Thousand Needles", "Big Koala", "Mystical Knight of Jackal",
-      "Smashing Ground", "Creature Swap", "Rush Recklessly", "Sakuretsu Armor", "Book of Moon", "Dust Tornado"],
+      "Smashing Ground", "Creature Swap", "Monster Reincarnation", "Sakuretsu Armor", "Book of Moon", "Dust Tornado"],
      ["Behemoth the King of All Animals", "Big Koala", "Mystical Knight of Jackal"]),
     ("ninja", "🥷", "Ninja thứ nguyên", "Dimension Ninjas",
      ["Strike Ninja", "Mystic Tomato", "D.D. Scout Plane", "Don Zaloog", "Spirit Reaper", "D.D. Warrior Lady", "D.D. Assailant",
@@ -1544,27 +1546,98 @@ DECK_PACKS = [
       "Dimension Fusion", "Shift", "Different Dimension Gate", "Book of Moon", "Dust Tornado", "Sakuretsu Armor"],
      ["Different Dimension Dragon", "Dark Ruler Ha Des", "Kaiser Glider"]),
     ("skilldrain", "🚫", "Phong ấn", "Skill Drain Beatdown",
-     ["Goblin Attack Force", "Zombyra the Dark", "Giant Orc", "Berserk Gorilla", "Gilasaurus", "Mad Dog of Darkness",
-      "Neo Bug", "Insect Knight", "Spear Dragon", "Archfiend Soldier", "Sonic Duck", "Dragon Zombie", "Dark Ruler Ha Des",
+     ["Goblin Attack Force", "Zombyra the Dark", "Giant Orc", "Berserk Gorilla", "Mad Dog of Darkness",
+      "Insect Knight", "Spear Dragon", "Archfiend Soldier", "Sonic Duck", "Dark Ruler Ha Des",
       "Ryu Kokki", "Summoned Skull", "Fusilier Dragon, the Dual-Mode Beast",
-      "Skill Drain", "Solemn Judgment", "Smashing Ground", "Book of Moon", "Dust Tornado", "Rush Recklessly",
-      "Sakuretsu Armor"],
+      "Skill Drain", "Solemn Judgment", "Smashing Ground", "Book of Moon", "Sakuretsu Armor", "Just Desserts",
+      "Secret Barrel", "Tremendous Fire", "Ookazi", "Meteor of Destruction"],
      ["Fusilier Dragon, the Dual-Mode Beast", "Tyrant Dragon", "Dark Ruler Ha Des"]),
     ("pacman", "👻", "Pacman", "Pacman",
      ["Des Lacooda", "Stealth Bird", "Swarm of Scarabs", "Swarm of Locusts", "Tsukuyomi", "Penguin Soldier",
-      "Mask of Darkness", "Spirit Reaper", "Magician of Faith", "Golem Sentry", "Guardian Sphinx", "Moai Interceptor Cannons",
+      "Des Koala", "Spirit Reaper", "Magician of Faith", "Golem Sentry", "Guardian Sphinx", "Moai Interceptor Cannons",
       "Criosphinx", "Hieracosphinx", "Dark Jeroid",
-      "Wave-Motion Cannon", "Book of Moon", "Book of Taiyou", "Solemn Judgment", "Dust Tornado", "Waboku",
+      "Wave-Motion Cannon", "Book of Moon", "Book of Taiyou", "Solemn Judgment", "Just Desserts", "Secret Barrel",
       "Threatening Roar"],
      ["Guardian Sphinx", "Criosphinx", "Moai Interceptor Cannons"]),
     ("goat", "🐐", "Dê kiểm soát", "Goat Control",
      ["Airknight Parshath", "Tsukuyomi", "Magician of Faith", "Asura Priest", "Spirit Reaper", "Night Assailant",
       "D.D. Warrior Lady", "Kycoo the Ghost Destroyer", "Blade Knight", "Sinister Serpent", "Exiled Force",
       "Thousand-Eyes Idol", "Luminous Soldier",
-      "Scapegoat", "Metamorphosis", "Book of Moon", "Smashing Ground", "Sakuretsu Armor", "Dust Tornado",
+      "Scapegoat", "Metamorphosis", "Book of Moon", "Smashing Ground", "Sakuretsu Armor", "Book of Taiyou",
       "Solemn Judgment", "Nobleman of Crossout", "Enemy Controller"],
      ["Black Luster Soldier - Envoy of the Beginning", "Airknight Parshath", "Chaos Sorcerer"]),
 ]
+
+# Families ("hệ", 2026-12-22): each pack belongs to 2 of these 6. Opening 3 / 5 DIFFERENT packs of one family gives
+# its sigil (economy.json start_packs.traits), so a mixed draft is worth something too. `cards` are the link cards:
+# from round 2 one card of each pack is chosen from 3 of them.
+TRAITS = [
+    ("combat", "⚔️", "Giao chiến", "Combat", "B136",
+     ["Big Bang Shot", "Fairy Meteor Crush", "Horn of the Unicorn", "Axe of Despair", "Rush Recklessly", "Goblin Attack Force",
+      "Spear Dragon", "Mataza the Zapper", "Berserk Gorilla", "D.D. Assailant", "Enraged Battle Ox", "Command Knight"]),
+    ("flip", "🎭", "Úp lật", "Flip", "B137",
+     ["Book of Moon", "Book of Taiyou", "Swords of Concealing Light", "Magician of Faith", "Tsukuyomi", "Man-Eater Bug",
+      "Penguin Soldier", "Swarm of Locusts", "Des Lacooda", "Old Vindictive Magician", "Guardian Sphinx", "Mask of Darkness"]),
+    ("spell", "📜", "Phép thuật", "Spells", "B138",
+     ["Magical Marionette", "Apprentice Magician", "Magician of Faith", "Maha Vailo", "Book of Moon", "Smashing Ground",
+      "Scapegoat", "Giant Trunade", "Enemy Controller", "Black Pendant", "Fissure", "Rush Recklessly"]),
+    ("tribute", "👑", "Hiến tế", "Tribute", "B139",
+     ["Soul Exchange", "Brain Control", "Scapegoat", "Enemy Controller", "Zaborg the Thunder Monarch", "Mobius the Frost Monarch",
+      "Thestalos the Firestorm Monarch", "Granmarg the Rock Monarch", "Airknight Parshath", "Spirit Reaper",
+      "Giant Germ", "Mystic Tomato"]),
+    ("grave", "⚰️", "Mộ địa", "Graveyard", "B140",
+     ["Mystic Tomato", "Shining Angel", "Giant Rat", "Mother Grizzly", "Pyramid Turtle", "Bazoo the Soul-Eater",
+      "Kycoo the Ghost Destroyer", "D.D. Survivor", "Don Zaloog", "Monster Reincarnation", "Coffin Seller", "Dimension Fusion"]),
+    ("burn", "🔥", "Thiêu đốt", "Burn", "B141",
+     ["Dark Room of Nightmare", "Just Desserts", "Secret Barrel", "Poison of the Old Man", "Wave-Motion Cannon", "Ookazi",
+      "Tremendous Fire", "Solar Flare Dragon", "Cannon Soldier", "Stealth Bird", "Bowganian", "Des Koala"]),
+]
+PACK_TRAITS = {
+    "dragon": ["combat", "tribute"], "warrior": ["combat", "grave"], "caster": ["spell", "flip"], "fiend": ["grave", "burn"],
+    "machine": ["tribute", "burn"], "beast": ["combat", "flip"], "sea": ["tribute", "flip"], "swarm": ["flip", "grave"],
+    "fairy": ["tribute", "burn"], "zombie": ["grave", "flip"], "sky": ["combat", "tribute"], "earth": ["tribute", "burn"],
+    "burn": ["burn", "spell"], "flip": ["flip", "spell"], "monarch": ["tribute", "spell"], "chaos": ["grave", "spell"],
+    "equip": ["combat", "spell"], "zoo": ["combat", "grave"], "ninja": ["grave", "combat"], "skilldrain": ["combat", "burn"],
+    "pacman": ["flip", "burn"], "goat": ["spell", "flip"],
+}
+# Every pack must hold at least this many cards that really do what its family is about (trait_fit).
+TRAIT_MIN_CARDS = 5
+_NOT_FLIP = {"Trap Hole", "Bottomless Trap Hole", "Acid Trap Hole", "Scapegoat", "Nobleman of Crossout", "Blade Knight",
+             "Great Long Nose", "Dark Dust Spirit", "Asura Priest"}
+
+
+def trait_fit(c, trait):
+    """Does the card work towards the family?"""
+    d, t = c["desc_en"], c["type"]
+    mon = t & TYPE_MONSTER
+    if trait == "combat":
+        return bool(mon and c["level"] <= 4 and c["atk"] >= 1700 or re.search(
+            r"piercing|battle damage to your opponent|destroys .{0,40}by battle|attack twice|equipped monster gains", d, re.I))
+    if trait == "tribute":
+        return bool(mon and c["level"] >= 5 or re.search(r"tribute summon|2 tributes|monster token|take control", d, re.I)
+                    or c["name_en"] == "Soul Exchange")
+    if trait == "burn":
+        return bool(re.search(r"inflict[^.]{0,60}damage", re.sub(r"inflicts? (piercing )?battle damage", "", d, flags=re.I), re.I))
+    if trait == "flip":
+        return c["name_en"] not in _NOT_FLIP and bool(t & TYPE_FLIP or re.search(r"\bflip|face-down", d, re.I))
+    if trait == "spell":
+        return bool(t & TYPE_SPELL or mon and re.search(r"spell card|spell counter", d, re.I))
+    if trait == "grave":
+        return bool(re.search(r"graveyard|\bGY\b|remove[^.]*from play|banish", d, re.I))
+    raise ValueError(trait)
+
+
+def build_traits():
+    out = []
+    for tid, icon, nv, ne, sigil, names in TRAITS:
+        for n in names:
+            c = BY_NAME.get(n)
+            assert c, f"trait {tid}: {n} is not in the Goat pool"
+            assert c.get("limit_strict", 0) == 3, f"trait {tid}: {n} is not unlimited"
+            assert neutral_card(c, DECK_PACK_ALLOW), f"trait {tid}: {n} is not neutral"
+        out.append({"id": tid, "icon": icon, "name_vi": nv, "name_en": ne, "sigil": sigil, "cards": [BY_NAME[n]["id"] for n in names]})
+    return out
+
 
 # Pack cards must be neutral: playable in any deck the 6 packs make, no strict conditions. Filtered by
 # rule in neutral_card() (names other cards, cannot be Normal Summoned, Spell/Trap tied to one Type) and
@@ -1722,6 +1795,11 @@ def build_packs(templates):
         boss = [BY_NAME[n]["id"] for n in bosses]
         out.append({"id": pid, "kind": "deck", "icon": icon, "name_vi": nv, "name_en": ne,
                     "sigils": PACK_SIGILS[pid], "boss": boss, "cards": cards})
+    for p in out:
+        p["traits"] = PACK_TRAITS[p["id"]]
+        for tr in p["traits"]:
+            n = sum(1 for i in p["cards"] if trait_fit(BY_ID[i], tr))
+            assert n >= TRAIT_MIN_CARDS, f"pack {p['id']}: only {n} {tr} cards"
     return out
 
 
@@ -1812,7 +1890,48 @@ def fx_tags(c):
     d = c["desc_en"].lower().replace("\n", " ")
     d = re.sub(r"(when|if|each time|whenever|after) you draw[^.;]*", " ", d)
     d = d.replace("draw phase", " ")
-    return [k for k, rx in _FX_RX.items() if rx.search(d)]
+    return [k for k, rx in _FX_RX.items() if rx.search(d) and fx_scripted(c, k)]
+
+
+# The texts alone say too much ("inflict piercing battle damage to your opponent", "negate the effects of monsters
+# it destroys"): an amplifier only works when the card's script really calls the function J.AMP measures.
+SCRIPTS = os.path.join(ROOT, "engine", "runtime", "script")
+FX_CALLS = {
+    "fx_draw": r"Duel\.Draw\(",
+    "fx_opp_discard": r"Duel\.(DiscardHand|SendtoGrave)\(",
+    "fx_search": r"Duel\.SendtoHand\(",
+    "fx_grave_to_hand": r"Duel\.SendtoHand\(",
+    "fx_damage": r"Duel\.Damage\(",
+    "fx_recover": r"Duel\.Recover\(",
+    "fx_destroy": r"Duel\.Destroy\(",
+    "fx_banish": r"Duel\.Remove\(",
+    "fx_bounce": r"Duel\.SendtoHand\(",
+    "fx_revive": r"Duel\.SpecialSummon(Step)?\(",
+    "fx_sspecial": r"Duel\.SpecialSummon(Step)?\(",
+    "fx_position": r"Duel\.ChangePosition\(",
+    "fx_negate": r"Duel\.Negate(Activation|Effect|Summon)\(",
+}
+_scripts = {}
+
+
+def fx_scripted(c, tag):
+    call = FX_CALLS.get(tag)
+    if not call:
+        return True
+    if c["id"] not in _scripts:
+        paths = [os.path.join(SCRIPTS, f"c{i}.lua") for i in (c["id"], c.get("rule_alias")) if i]
+        path = next((p for p in paths if os.path.exists(p)), None)
+        # Normal Monsters have no script
+        text = open(path, encoding="utf-8", errors="replace").read() if path else ""
+        _scripts[c["id"]] = re.sub(r"--[^\n]*", "", text)
+    s = _scripts[c["id"]]
+    if not re.search(call, s):
+        return False
+    # LP only the opponent gains (Snatch Steal) is not "you gain LP"
+    if tag == "fx_recover" and (not re.search(r"Duel\.Recover\((?!1-tp)", s)
+                                or ("SetTargetPlayer(1-tp)" in s and "SetTargetPlayer(tp)" not in s and "Duel.Recover(tp" not in s)):
+        return False
+    return True
 
 
 def build_card_tags():
@@ -1864,6 +1983,8 @@ def build_card_tags():
 
 
 def main():
+    if not os.path.isdir(SCRIPTS):
+        sys.exit(f"card scripts not found in {SCRIPTS}: the fx_* tags need them")
     specs = json.load(open(os.path.join(DATA, "bot_deck_specs.json"), encoding="utf-8"))
     phantoms = json.load(open(os.path.join(DATA, "phantom_decks.json"), encoding="utf-8"))
     os.makedirs(OUT, exist_ok=True)
@@ -1877,6 +1998,7 @@ def main():
         "enemies.json": {"pools": ENEMY_POOLS, "special": ENEMY_SPECIAL, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "enemies": build_enemy_decks(specs)},
         "templates.json": build_templates(specs, phantoms),
         "packs.json": build_packs(build_templates(specs, phantoms)),
+        "traits.json": build_traits(),
         "fusion_bundles.json": {"fusion": fusions, "ritual": rituals},
         "card_tags.json": build_card_tags(),
         "links.json": build_links(),

@@ -20,6 +20,7 @@ export function loadData(): JourneyData {
     enemies: read('journey/enemies.json'),
     templates: read('journey/templates.json'),
     packs: read('journey/packs.json'),
+    traits: read('journey/traits.json'),
     bundles: read('journey/fusion_bundles.json'),
     tags: read('journey/card_tags.json'),
     links: read('journey/links.json'),

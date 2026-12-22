@@ -1508,15 +1508,21 @@ J.AMP.fx_retort={
 	cond=function(r) return r.negated or r.destroyed_opp>0 end,
 	run=function(e,tp,r,v) Duel.Damage(1-tp,v,REASON_EFFECT) end}
 
+--Summon/Set procedures (Tributes, banishing from the GY ...) are how the card is paid for, not an effect of it:
+--never amplified. The engine also calls them with more arguments (the card, zones ...).
+local PROC={}
+for _,code in ipairs({EFFECT_SUMMON_PROC,EFFECT_LIMIT_SUMMON_PROC,EFFECT_SET_PROC,EFFECT_LIMIT_SET_PROC,
+	EFFECT_SPSUMMON_PROC,EFFECT_SPSUMMON_PROC_G}) do PROC[code]=true end
+
 --Wraps the operation of effect e so that the amplifiers `amps` {{def,v,desc},..} see what it did.
 local function wrap_amp(e,amps)
 	local op=e:GetOperation()
 	if not op then return end
-	e:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
+	e:SetOperation(function(e,tp,...)
 		local prev=J.rec
 		local rec=new_rec(tp)
 		J.rec=rec
-		op(e,tp,eg,ep,ev,re,r,rp)
+		op(e,tp,...)
 		J.rec=prev
 		local broke=false
 		for _,a in ipairs(amps) do
@@ -1609,7 +1615,7 @@ function J.Apply(c,base,mods)
 	end
 	if #amps>0 then
 		for _,e in ipairs(all) do
-			if e:GetCode()~=EVENT_ADJUST then wrap_amp(e,amps) end
+			if e:GetCode()~=EVENT_ADJUST and not PROC[e:GetCode()] then wrap_amp(e,amps) end
 		end
 	end
 	for _,b in ipairs(last) do after[#after+1]=b end
