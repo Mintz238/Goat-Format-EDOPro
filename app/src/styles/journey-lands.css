@@ -603,6 +603,36 @@
 [data-ui='map'] .jl-grudge, [data-ui='manga'] .jl-grudge { color: #2a0a10; background: #ffdfe2; }
 [data-ui='map'] .jl-grudge.friend, [data-ui='manga'] .jl-grudge.friend { color: #0b2c1c; background: #d3f0df; }
 
+.jl-camp { display: flex; gap: 16px; width: 100%; max-width: 900px; height: 100%; margin: auto; align-items: center; }
+.jl-camp figure { position: relative; flex: 0 0 210px; height: min(100%, 300px); margin: 0; overflow: hidden; border-radius: 10px; border: 2px solid #ff9a4a; box-shadow: 0 0 34px rgba(255, 140, 50, 0.4); animation: jlFire 2.4s ease-in-out infinite; }
+.jl-camp figure .u-face { width: 100%; height: 100%; }
+.jl-camp figure::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(255, 110, 20, 0.42), transparent 55%); mix-blend-mode: screen; animation: jlFlick 0.9s steps(3) infinite alternate; }
+.jl-camp figcaption { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 22px 10px 7px; color: #fff; font-family: var(--titlef); font-size: 19px; line-height: 1.1; text-shadow: 0 1px 4px #000; background: linear-gradient(0deg, rgba(0, 0, 0, 0.82), transparent); }
+@keyframes jlFire { 50% { box-shadow: 0 0 56px rgba(255, 150, 60, 0.62); } }
+@keyframes jlFlick { from { opacity: 0.55; } to { opacity: 1; } }
+.jl-camp .talk { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.jl-camp blockquote { position: relative; margin: 0 0 4px; padding: 11px 15px; font-size: 16px; line-height: 1.35; font-style: italic; color: #2a1a0c; background: #fff4dc; border-radius: 12px; animation: jlFade 0.3s backwards; }
+.jl-camp blockquote::before { content: ''; position: absolute; left: -9px; top: 18px; border: 6px solid transparent; border-right-color: #fff4dc; border-left: 0; transform: scale(1.4); }
+.jl-camp .deal { display: flex; flex-direction: column; gap: 5px; padding: 9px 13px; text-align: left; cursor: pointer; color: var(--ink); background: var(--panel); border: 2px solid var(--line); border-radius: var(--rad); animation: jlRise 0.3s calc(0.12s + var(--i) * 70ms) backwards; transition: transform 0.12s, border-color 0.15s; }
+.jl-camp .deal:hover:not(:disabled) { border-color: #ff9a4a; transform: translateX(4px); }
+.jl-camp .deal:active:not(:disabled) { transform: scale(0.985); }
+.jl-camp .deal:disabled { opacity: 0.5; cursor: default; }
+.jl-camp .deal > b { font-size: 15.5px; line-height: 1.15; }
+.jl-camp .deal.sit { flex-direction: row; align-items: center; justify-content: space-between; }
+.jl-camp .deal span, .jl-camp .got { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; }
+.jl-camp .deal i { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.jl-camp em { padding: 2px 9px; font-style: normal; font-size: 12.8px; font-weight: 700; line-height: 1.35; color: #0d2a17; background: #a9e8bd; border-radius: 9px; }
+.jl-camp em.bad { color: #3a0a0a; background: #ffb9b0; }
+.jl-camp em.odds { color: #2a1c00; background: #ffd86b; }
+.jl-camp em.love { color: #4a0a20; background: #ffb6c9; }
+.jl-camp .got em { font-size: 14px; animation: jlPop 0.3s backwards; }
+.jl-camp .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.jl-camp .cards li { flex: 1 1 170px; max-width: 250px; display: flex; align-items: center; gap: 9px; padding: 6px 9px; font-size: 12.8px; line-height: 1.3; background: var(--panel); border: var(--edge); border-radius: var(--rad); animation: jlRise 0.35s calc(var(--i) * 90ms) backwards; }
+.jl-camp .cards img { width: 44px; border-radius: 3px; }
+.jl-camp .cards b { display: block; }
+.jl-campenv { display: flex; flex-wrap: wrap; gap: 8px; max-height: 128px; overflow-y: auto; }
+.jl-campenv > * { flex: 1 1 210px; }
+.jl-camp .talk > .jl-btn { align-self: flex-end; margin-top: 4px; }
 .jl-revenge { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 900px; margin: auto; }
 .jl-revenge article { display: flex; gap: 12px; align-items: stretch; padding: 12px; min-width: 0; border-radius: var(--rad, 10px); border: var(--edge, 1px solid #6b2a35); background: var(--panel, rgba(20, 6, 10, 0.85)); color: var(--ink, #fff); animation: jlRise 0.45s backwards; }
 .jl-revenge article + article { animation-delay: 0.14s; }

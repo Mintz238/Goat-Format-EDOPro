@@ -24,6 +24,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Nemesis | `nemesis.ts` | who ended the last run comes back with the player's best card |
 | Hall and arena | `hall.ts` | decks of won runs are kept; one of them can fight boss after boss |
 | Written pages | `twists.ts` | rules the player switches on for a run, and codes to share a run |
+| Guests | `camp.ts` | another soul may sit at a rest site with two offers of its own |
 | Bonds | `bonds.ts` | travelling with a soul opens talks and puts its favourite card into the starting deck |
 | Story | `story.ts` | scenes, boss lines, epilogues |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
@@ -104,3 +105,11 @@ chapter, darkness level or feat and sets no tower record.
   the end; `MUTATIONS` in `world.ts` must not change its order.
 - A run from a code is a `guest`: no perks, no bond card, no nemesis, so both players get the same start; it opens nothing.
 - Tests: `app/test/journey/twists.test.ts`.
+
+## Guests
+
+At a rest site in the lands another soul may sit by the fire (`GUEST_CHANCE`, at most one per land, nobody twice in a run, never
+the player's own soul, the boss of the land or the nemesis). The screen `camp` comes before the rest site itself: two offers of
+that soul (`GUESTS`, prices and gains as data in `CampGain`), or just sitting together. All three bring bond points
+(`run.met`, added to `meta.bond` at the end of the run). Offers are texts made from the data, so they cannot say anything else
+than what happens. Tests: `app/test/journey/camp.test.ts`.

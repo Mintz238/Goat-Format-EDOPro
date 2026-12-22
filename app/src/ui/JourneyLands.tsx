@@ -14,6 +14,8 @@ import { relicDef, type RelicRarity } from '../journey/relics';
 import { contractDef } from '../journey/contracts';
 import { pageCode, twistDef } from '../journey/twists';
 import { featDef, type JourneyMeta } from '../journey/meta';
+import { knobsOf } from '../journey/tune';
+import { GUESTS, quietLine, SIT_BOND, type CampGain } from '../journey/camp';
 import { BOND_GIFTS, BOND_NAMES, SIGNATURE } from '../journey/bonds';
 import { HIGHLOW_STEPS, MEMORY_MISSES, SLOT_BET, SLOT_FACES } from '../journey/games';
 import type { GameAction } from '../journey/games';
@@ -228,6 +230,7 @@ export const RelicPick: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lan
     boss: L('Chiến lợi phẩm của trùm', 'Spoils of the boss'),
     start: L('Của gia truyền', 'The heirloom'),
     contract: L('Khế ước đã trọn', 'Contract fulfilled'),
+    guest: L('Món quà bên lửa trại', 'A gift by the campfire'),
   }[s.source];
   return (
     <Stage
@@ -239,7 +242,7 @@ export const RelicPick: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lan
       foot={
         s.skip > 0 && (
           <Btn themed={themed} dj="relic-skip" onClick={() => act(() => R.relicPick(run, data, null), 'click')}>
-            {L(`Bán cả rương lấy ${s.skip} vàng`, `Sell the chest for ${s.skip} gold`)}
+            {s.source === 'guest' ? L(`Xin ${s.skip} vàng thay vì cổ vật`, `Ask for ${s.skip} gold instead`) : L(`Bán cả rương lấy ${s.skip} vàng`, `Sell the chest for ${s.skip} gold`)}
           </Btn>
         )
       }
@@ -575,6 +578,118 @@ export const SecondChance: React.FC<{ run: JourneyRun; data: JourneyData; lang: 
         <p>
           LP <b>{run.lp}</b>/{run.maxLp} · {L(`còn ${s.left} lần`, `${s.left} left`)}
         </p>
+      </div>
+    </Stage>
+  );
+};
+
+// ---------------------------------------------------------------- guests at the campfire
+
+const SIGIL_TIER = (data: JourneyData, tier: number, lang: Lang) => (lang === 'vi' ? data.env.tiers[tier]?.vi : data.env.tiers[tier]?.en) ?? '';
+/** What an offer costs and brings, one short piece each; `bad` ones are the price. */
+function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: string; bad?: boolean }[] {
+  const L = say(lang);
+  const out: { text: string; bad?: boolean }[] = [];
+  if (g.gold) out.push(g.gold > 0 ? { text: L(`+${g.gold} vàng`, `+${g.gold} gold`) } : { text: L(`−${-g.gold} vàng`, `−${-g.gold} gold`), bad: true });
+  if (g.lp) out.push(g.lp > 0 ? { text: L(`Hồi ${g.lp}% LP`, `Recover ${g.lp}% LP`) } : { text: L(`Mất ${-g.lp}% LP`, `Lose ${-g.lp}% LP`), bad: true });
+  if (g.maxLp) out.push(g.maxLp > 0 ? { text: L(`LP tối đa +${g.maxLp}`, `Max LP +${g.maxLp}`) } : { text: L(`LP tối đa −${-g.maxLp}`, `Max LP −${-g.maxLp}`), bad: true });
+  if (g.curse) out.push({ text: L('Nhận 1 lời nguyền', 'Gain a curse'), bad: true });
+  if (g.mods) out.push({ text: L(`${g.mods[0]} lá ngẫu nhiên nhận modify hạng ${g.mods[1]}`, `${g.mods[0]} random card(s) get a tier ${g.mods[1]} modifier`) });
+  if (g.card) out.push({ text: L(`Nhận ${cardNameOf(data, g.card[0], lang)} có modify hạng ${g.card[1]}`, `Get ${cardNameOf(data, g.card[0], lang)} with a tier ${g.card[1]} modifier`) });
+  if (g.relic) out.push({ text: L('Chọn 1 cổ vật', 'Choose a relic') });
+  if (g.sigil !== undefined) out.push({ text: L(`1 ấn ký ${SIGIL_TIER(data, g.sigil, lang)}`, `A sigil: ${SIGIL_TIER(data, g.sigil, lang)}`) });
+  if (g.reward) out.push({ text: L('Chọn 1 lá như vừa thắng Tinh Anh', 'Pick a card as after an Elite') });
+  if (g.shards) out.push({ text: L(`+${g.shards} mảnh ký ức`, `+${g.shards} memory shards`) });
+  return out;
+}
+
+export const Campfire: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act; sigils?: React.ReactNode }> = ({ run, data, lang, themed, act, sigils }) => {
+  const s = run.screen as Of<'camp'>;
+  const L = say(lang);
+  const guest = GUESTS[s.soul];
+  const who = nameOf(data, s.soul, lang);
+  const r = s.result;
+  const chips = (g: CampGain) =>
+    gainTexts(data, g, lang).map((x, i) => (
+      <em key={i} className={x.bad ? 'bad' : ''}>
+        {x.text}
+      </em>
+    ));
+  const modName = (id: string) => (lang === 'vi' ? data.mods.get(id)?.name_vi : data.mods.get(id)?.name_en) ?? id;
+  return (
+    <Stage kind="camp" art={76103675} hue={['#ff9a4a', '#1a0c06']}>
+      <div className="jl-camp" data-done={r ? 1 : undefined}>
+        <figure>
+          <Face data={data} id={s.soul} />
+          <figcaption>{who}</figcaption>
+        </figure>
+        <div className="talk">
+          <blockquote key={r ? 1 : 0}>{tr(r ? (r.choice === null ? quietLine(run.seed + run.path.length) : guest.deals[r.choice].after) : guest.hello, lang)}</blockquote>
+          {r ? (
+            <>
+              <div className="got">
+                {r.lucky !== undefined && <em className={r.lucky ? '' : 'bad'}>{r.lucky ? L('May quá!', 'Lucky!') : L('Hụt rồi', 'No luck')}</em>}
+                {r.gold !== 0 && <em className={r.gold < 0 ? 'bad' : ''}>{r.gold > 0 ? '+' : '−'}{Math.abs(r.gold)} {L('vàng', 'gold')}</em>}
+                {r.maxLp !== 0 && <em className={r.maxLp < 0 ? 'bad' : ''}>{L('LP tối đa', 'Max LP')} {r.maxLp > 0 ? '+' : '−'}{Math.abs(r.maxLp)}</em>}
+                {r.lp !== 0 && <em className={r.lp < 0 ? 'bad' : ''}>LP {r.lp > 0 ? '+' : '−'}{Math.abs(r.lp)}</em>}
+                {r.shards > 0 && <em>+{r.shards} ✦</em>}
+                <em className="love">
+                  +{r.bond} ♥ {who}
+                </em>
+              </div>
+              {(r.cards.length > 0 || r.modded.length > 0) && (
+                <ul className="cards">
+                  {[...r.cards, ...r.modded].map((c, i) => (
+                    <li key={i} style={{ '--i': i } as React.CSSProperties}>
+                      <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} />
+                      <span>
+                        <b>{cardNameOf(data, c.base, lang)}</b>
+                        {c.mods.length ? `+ ${modName(c.mods[c.mods.length - 1].id)}` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {r.env.length > 0 && sigils}
+              <Btn themed={themed} main big dj="camp-leave" onClick={() => act(() => R.campLeave(run), 'click')}>
+                {L('Thêm củi, đi nghỉ', 'Add some wood and rest')}
+              </Btn>
+            </>
+          ) : (
+            <>
+              {guest.deals.map((deal, i) => {
+                const no = R.campBlocked(run, i);
+                return (
+                  <button key={i} className="deal" data-journey={`camp-${i}`} disabled={!!no} style={{ '--i': i } as React.CSSProperties} onClick={() => act(() => R.campChoose(run, data, i), 'confirm')}>
+                    <b>{tr(deal.label, lang)}</b>
+                    <span>
+                      {chips(deal)}
+                      {deal.odds && (
+                        <>
+                          <em className="odds">{Math.min(100, deal.odds.pct + knobsOf(data).luck)}%</em>
+                          {chips(deal.odds.good)}
+                          {gainTexts(data, deal.odds.bad, lang).length > 0 && (
+                            <>
+                              <i>{L('nếu không', 'or else')}</i>
+                              {chips(deal.odds.bad)}
+                            </>
+                          )}
+                        </>
+                      )}
+                      {no && <i>{no === 'gold' ? L('Không đủ vàng', 'Not enough gold') : L('Không đủ LP', 'Not enough LP')}</i>}
+                    </span>
+                  </button>
+                );
+              })}
+              <button className="deal sit" data-journey="camp-sit" style={{ '--i': 2 } as React.CSSProperties} onClick={() => act(() => R.campChoose(run, data, null), 'click')}>
+                <b>{L('Chỉ ngồi cùng thôi', 'Just sit together')}</b>
+                <span>
+                  <em className="love">+{SIT_BOND} ♥</em>
+                </span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </Stage>
   );
@@ -949,6 +1064,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
             },
           ]
         : []),
+      ...(g.met ? [{ icon: '🔥', title: L('Bên lửa trại', 'By the campfire'), text: Object.entries(g.met).map(([id, n]) => `${soulDef(id).name} +${n} ♥`).join(', '), face: '' }] : []),
       ...(g.level ? [{ icon: '🌑', title: L('Bóng Tối mới', 'New darkness'), text: `${tr(chapterDef(g.level.chapter).name, lang)}: ${g.level.level}`, face: '' }] : []),
       ...(g.nemesis
         ? [

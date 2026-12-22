@@ -18,7 +18,7 @@ import { Icon, Portrait } from '../ui/icons';
 import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } from '../ui/JourneyThemed';
 import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
-import { Bag, Blessing, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
+import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
 import { byeOf, endingScene, helloOf, sceneDef } from '../journey/story';
@@ -1651,6 +1651,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   else if (s.type === 'game') body = <ShadowGame {...ui} />;
   else if (s.type === 'second_chance') body = <SecondChance {...ui} />;
   else if (s.type === 'revenge') body = <Revenge {...ui} />;
+  else if (s.type === 'camp') body = <Campfire {...ui} sigils={<div className="jl-campenv">{s.result?.env.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />)}</div>} />;
   else if (s.type === 'blessing') body = <Blessing {...ui} sigil={<EnvCard data={data} env={instView(data, s.env)} owner="player" lang={lang} />} />;
   else if (s.type === 'story') {
     const scene = sceneDef(s.scene);

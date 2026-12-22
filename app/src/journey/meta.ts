@@ -64,6 +64,8 @@ export interface RunGains {
   nemesis?: { id: string; wins: number; card?: RunCard };
   /** the soul of the run: points gained, bond level before and after */
   bond?: { soul: string; n: number; from: number; to: number };
+  /** bond points with the guests of the campfire */
+  met?: Record<string, number>;
   /** bosses beaten in the arena */
   arena?: number;
   score: number;
@@ -307,6 +309,11 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
     const had = bondPoints(meta, rules.soul);
     meta.bond = { ...(meta.bond ?? {}), [rules.soul]: had + closer };
     gains.bond = { soul: rules.soul, n: closer, from: bondLevelOf(had), to: bondLevelOf(had + closer) };
+  }
+  if (rules && !rules.daily && run.met && Object.keys(run.met).length) {
+    meta.bond = { ...(meta.bond ?? {}) };
+    for (const [id, n] of Object.entries(run.met)) meta.bond[id] = (meta.bond[id] ?? 0) + n;
+    gains.met = { ...run.met };
   }
   if (won) {
     const first = !hallOf(meta).length;

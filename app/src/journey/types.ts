@@ -733,6 +733,20 @@ export interface EventOutcome {
   envUpgraded?: EnvInst[];
 }
 
+/** What the evening with a guest brought. `choice` null: only sat together. */
+export interface CampResult {
+  choice: number | null;
+  bond: number;
+  lucky?: boolean;
+  gold: number;
+  lp: number;
+  maxLp: number;
+  shards: number;
+  modded: RunCard[];
+  cards: RunCard[];
+  env: EnvInst[];
+}
+
 export type RunScreen =
   | { type: 'map' }
   /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened (the last one is
@@ -778,10 +792,12 @@ export type RunScreen =
   | { type: 'rest'; nodeId: string; offers: ModOffer[]; done?: ('heal' | 'mod' | 'forge' | 'remove')[] }
   /** the nemesis is beaten: take the cards back, or make peace (help against the next boss) */
   | { type: 'revenge'; nodeId: string; enemyId: string; cards: RunCard[] }
+  /** a soul at the campfire (camp.ts): `result` once something was chosen, then the rest site itself */
+  | { type: 'camp'; nodeId: string; soul: string; result?: CampResult }
   /** choose the next land */
   | { type: 'crossroads'; offers: string[] }
   /** choose one of the relics (a chest, a beaten boss, a contract, an event) */
-  | { type: 'relic_pick'; source: 'chest' | 'boss' | 'contract' | 'start'; offers: string[]; skip: number }
+  | { type: 'relic_pick'; source: 'chest' | 'boss' | 'contract' | 'start' | 'guest'; offers: string[]; skip: number }
   /** a scene of the story (story.ts) */
   | { type: 'story'; scene: string }
   /** a shadow game (games.ts) */
@@ -886,6 +902,9 @@ export interface JourneyRun {
   nemesis?: Nemesis & { done?: 'cards' | 'peace' };
   /** a spared nemesis helps against the next boss */
   ally?: string;
+  /** bond points with souls met at the campfire, and the land of the last one */
+  met?: Record<string, number>;
+  metAt?: number;
   /** a lost run: the card the winner keeps */
   stolen?: RunCard;
 }

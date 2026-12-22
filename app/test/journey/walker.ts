@@ -37,6 +37,11 @@ export function step(run: JourneyRun, d: JourneyData, rng: Rng, lose: (run: Jour
       return R.relicPick(run, d, s.offers.length ? maybe(s.offers.length) : null);
     case 'blessing':
       return R.blessingPick(run, s.cards.length ? maybe(s.cards.length) : null);
+    case 'camp': {
+      if (s.result) return R.campLeave(run);
+      const can = [0, 1].filter((i) => !R.campBlocked(run, i));
+      return R.campChoose(run, d, can.length && rng.next() < 0.8 ? rng.pick(can) : null);
+    }
     case 'second_chance':
       return R.secondChance(run);
     case 'duel': {

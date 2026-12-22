@@ -9,6 +9,7 @@ import type {
   EventDef,
   EventEffect,
   EventOutcome,
+  CampResult,
   FightKind,
   HallEntry,
   JourneyData,
@@ -57,6 +58,7 @@ import {
 import { findNode, generateMap, lastFloor, makeFloors, nextChoices } from './map.ts';
 import { assignFoes, landEnv, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
 import { SIGNATURE } from './bonds.ts';
+import { GUEST_CHANCE, GUESTS, OFFER_BOND, SIT_BOND, type CampGain } from './camp.ts';
 import { SHADOW_ROUND } from './hall.ts';
 import { hasTwist, twistMutations } from './twists.ts';
 import { ALLY_PCT, armNemesis, canBeNemesis, cleanCards, prizeCard } from './nemesis.ts';
@@ -1197,6 +1199,14 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
       }
       case 'rest':
         run.screen = { type: 'rest', nodeId: node.id, offers: rollModOffers(data, run, rng) };
+        if (run.rules) {
+          const soul = campGuest(run, rng);
+          if (soul) {
+            run.queue = [run.screen, ...(run.queue ?? [])];
+            run.screen = { type: 'camp', nodeId: node.id, soul };
+            run.metAt = run.stages!.length;
+          }
+        }
         break;
       case 'shop': {
         const cards = shopStock(data, run.deck, run.picks, rng, run.polySkips ?? 0);
@@ -2103,6 +2113,94 @@ export function restAddMod(src: JourneyRun, offerIndex: number, data?: JourneyDa
   applyModOffer(run, s.offers[offerIndex] ?? fail(`no offer ${offerIndex}`));
   if (data && knobsOf(data).restBoth) heal(run, lpShare(run, data.economy.rest.heal_pct / 2));
   restDone(run, data, 'mod');
+  return run;
+}
+
+// ---- guests at the campfire
+
+/** Who sits at this rest site already, if anybody: one guest per land, nobody twice, nobody the player fights here. */
+function campGuest(run: JourneyRun, rng: Rng): string | null {
+  if (run.metAt === run.stages!.length || rng.next() >= GUEST_CHANCE) return null;
+  const not = new Set([run.rules!.soul, currentStage(run)!.boss, run.nemesis?.id, ...Object.keys(run.met ?? {})]);
+  const pool = Object.keys(GUESTS).filter((id) => !not.has(id));
+  return pool.length ? rng.pick(pool) : null;
+}
+
+/** Why offer `index` cannot be taken now. */
+export function campBlocked(run: JourneyRun, index: number): 'gold' | 'lp' | null {
+  const s = run.screen as Extract<RunScreen, { type: 'camp' }>;
+  const deal = GUESTS[s.soul].deals[index];
+  if ((deal.gold ?? 0) < 0 && run.gold < -deal.gold!) return 'gold';
+  if ((deal.lp ?? 0) < 0 && run.lp <= lpShare(run, -deal.lp!)) return 'lp';
+  if ((deal.maxLp ?? 0) < 0 && run.maxLp + deal.maxLp! < 1500) return 'lp';
+  return null;
+}
+
+/** Take offer `index` of the guest, or only sit together (null). */
+export function campChoose(src: JourneyRun, data: JourneyData, index: number | null): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'camp');
+  if (s.result) fail('the evening is over');
+  const out: CampResult = { choice: index, bond: index === null ? SIT_BOND : OFFER_BOND, gold: 0, lp: 0, maxLp: 0, shards: 0, modded: [], cards: [], env: [] };
+  if (index !== null) {
+    const deal = GUESTS[s.soul].deals[index] ?? fail(`no offer ${index}`);
+    if (campBlocked(run, index)) fail('this offer cannot be paid');
+    withRng(run, (rng) => {
+      campGain(data, run, s.nodeId, deal, out, rng);
+      if (deal.odds) {
+        out.lucky = rng.next() * 100 < deal.odds.pct + knobsOf(data).luck;
+        campGain(data, run, s.nodeId, out.lucky ? deal.odds.good : deal.odds.bad, out, rng);
+      }
+    });
+  }
+  run.met = { ...(run.met ?? {}), [s.soul]: out.bond };
+  s.result = out;
+  return run;
+}
+
+function campGain(data: JourneyData, run: JourneyRun, nodeId: string, g: CampGain, out: CampResult, rng: Rng) {
+  const before = { gold: run.gold, lp: run.lp, maxLp: run.maxLp };
+  if (g.gold) {
+    run.gold += g.gold;
+    if (g.gold > 0) run.stats.goldEarned += g.gold;
+  }
+  if (g.maxLp) {
+    run.maxLp += g.maxLp;
+    run.lp = Math.max(1, Math.min(run.maxLp, run.lp + Math.max(0, g.maxLp)));
+  }
+  if (g.lp) run.lp = Math.max(1, Math.min(run.maxLp, run.lp + lpShare(run, g.lp)));
+  if (g.shards) run.bonusShards = (run.bonusShards ?? 0) + g.shards;
+  if (g.mods) out.modded.push(...modRandomCards(data, run, rng, g.mods[0], g.mods[1]).map(cloneCard));
+  if (g.card && data.cards.has(g.card[0])) {
+    const card: RunCard = { base: g.card[0], mods: [] };
+    const mod = modAtMost(data, card, g.card[1], rng);
+    if (mod) card.mods.push(mod);
+    addCards(run, [card]);
+    out.cards.push(cloneCard(card));
+  }
+  const envs: EnvInst[] = [];
+  if (g.sigil !== undefined) envs.push(envAt(data, giftPoolIds(data, ownedForPools(run)), g.sigil, rng));
+  if (g.curse) envs.push({ id: rng.pick(harmIds(data).filter((id) => !owns(run, id))), tier: 0 });
+  run.env.push(...envs);
+  out.env.push(...envs.map((e) => ({ ...e })));
+  const next: RunScreen[] = [];
+  if (g.relic) {
+    const offers = relicOffers(run, rng, knobsOf(data).relicChoices);
+    if (offers.length) next.push({ type: 'relic_pick', source: 'guest', offers, skip: 60 });
+  }
+  if (g.reward) next.push(cardReward(data, run, nodeId, g.reward, strengthNow(run), rng));
+  if (next.length) run.queue = [...next, ...(run.queue ?? [])];
+  out.gold += run.gold - before.gold;
+  out.lp += run.lp - before.lp;
+  out.maxLp += run.maxLp - before.maxLp;
+  out.shards += g.shards ?? 0;
+}
+
+/** On to the rest site, after anything the guest left to choose. */
+export function campLeave(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  if (!expect(run, 'camp').result) fail('choose something first');
+  toMap(run);
   return run;
 }
 
