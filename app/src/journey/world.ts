@@ -78,7 +78,7 @@ export const REGIONS: RegionDef[] = [
     bosses: ['ishizu', 'odion'], fights: ['bonz', 'solomon', 'kajiki', 'ryuzaki', 'panik'], elites: ['shadi', 'odion', 'ishizu'],
   },
   {
-    id: 'maze', icon: '🧱', law: 'L09', art: 64389297, hue: ['#a07a52', '#251a10'],
+    id: 'maze', icon: '🧱', law: 'L09', art: 67284908, hue: ['#a07a52', '#251a10'],
     name: T('Mê Cung', 'The Maze'),
     text: T('Muốn đánh ai ở đây, trước hết phải đi xuyên tường.', 'To hit anyone here you first go through a wall.'),
     bosses: ['paradox'], fights: ['panik', 'haga', 'misawa', 'solomon', 'honda'], elites: ['bakura', 'arkana'],
@@ -90,7 +90,7 @@ export const REGIONS: RegionDef[] = [
     bosses: ['duke'], fights: ['keith', 'mai', 'mokuba', 'honda', 'anzu'], elites: ['jonouchi', 'espa_roba'],
   },
   {
-    id: 'shadow', icon: '🌑', law: 'L11', art: 59197169, hue: ['#7a3fb0', '#0d0616'],
+    id: 'shadow', icon: '🌑', law: 'L11', art: 95308449, hue: ['#7a3fb0', '#0d0616'],
     name: T('Cõi Bóng Tối', 'Shadow Realm'),
     text: T('Quái chết, chủ đau. Ở đây không ai đánh nhau hộ ai.', 'When a monster dies its owner hurts. Nobody fights for you here.'),
     bosses: ['marik'], fights: ['panik', 'bonz', 'solomon', 'mai', 'lumis'], elites: ['strings', 'odion', 'bakura'],
@@ -184,7 +184,7 @@ const without = (...ids: string[]) => ALL.filter((id) => !ids.includes(id));
 
 export const CHAPTERS: ChapterDef[] = [
   {
-    id: 'kingdom', icon: '⭐', art: 15259703, hue: ['#e0668a', '#1a1030'], scale: 1.25, lives: 3, needs: [], levels: 15,
+    id: 'kingdom', icon: '⭐', art: 15259703, hue: ['#e0668a', '#1a1030'], scale: 1.1, lives: 3, needs: [], levels: 15,
     name: T('Vương Quốc Đấu Sĩ', 'Duelist Kingdom'),
     text: T('Hòn đảo của Pegasus. Ngắn, ồn ào, và có sao để cược mạng.', "Pegasus's island. Short, loud, and played for stars."),
     notes: [T('12 tầng, 2 vùng đất', '12 floors, 2 lands'), T('3 ngôi sao: thua trận mất 1 sao và đấu lại', '3 stars: a lost duel costs one and is fought again'), T('Trùm cuối: Pegasus', 'Last boss: Pegasus')],
@@ -228,7 +228,7 @@ export const CHAPTERS: ChapterDef[] = [
     ],
   },
   {
-    id: 'tower', icon: '♾️', art: 37313786, hue: ['#8a78b8', '#120c20'], scale: 1, endless: true, needs: ['battle_city'], levels: 0,
+    id: 'tower', icon: '♾️', art: 94256039, hue: ['#8a78b8', '#120c20'], scale: 1, endless: true, needs: ['battle_city'], levels: 0,
     name: T('Tháp Vô Tận', 'The Endless Tower'),
     text: T('Không có tầng cuối. Chỉ có tầng cao nhất bạn từng tới.', 'There is no last floor. Only the highest one you reached.'),
     notes: [T('Không có điểm dừng', 'No end'), T('Từ vùng thứ 3, mỗi vùng mới thêm một biến dị', 'From the third land on every land adds a mutation'), T('Tính điểm theo tầng', 'Scored by floor')],

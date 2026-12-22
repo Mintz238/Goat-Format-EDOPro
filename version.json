@@ -1,9 +1,9 @@
 {
-  "channel": "main",
-  "versionName": "1.23.0",
-  "appVersionCode": 34,
+  "channel": "AI_modify",
+  "versionName": "2.0.0",
+  "appVersionCode": 200,
   "minAppVersionCode": 1,
-  "contentVersion": 45,
+  "contentVersion": 200,
   "repoOwner": "Mintz238",
   "repoName": "Goat-Format-EDOPro"
 }

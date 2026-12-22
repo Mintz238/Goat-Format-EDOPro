@@ -681,7 +681,8 @@ const EnvCard: React.FC<{
 
 /** One owned or offered buff, before any combining. */
 /** Sigils an event gave or took before it opened a "choose one" screen (that screen replaces the event's result). */
-const EnvChanges: React.FC<{ screen: { envAdded?: EnvInst[]; envRemoved?: EnvInst[] }; data: JourneyData; lang: Language; t: (typeof TX)['vi'] }> = ({ screen, data, lang, t }) => {
+/** `lead`: one label for the whole list, and the sigils side by side (a screen that also needs room for a choice). */
+const EnvChanges: React.FC<{ screen: { envAdded?: EnvInst[]; envRemoved?: EnvInst[] }; data: JourneyData; lang: Language; t: (typeof TX)['vi']; lead?: string }> = ({ screen, data, lang, t, lead }) => {
   const rows = (
     [
       [t.envGained, screen.envAdded],
@@ -689,6 +690,13 @@ const EnvChanges: React.FC<{ screen: { envAdded?: EnvInst[]; envRemoved?: EnvIns
     ] as [string, EnvInst[] | undefined][]
   ).filter(([, list]) => list?.length);
   if (!rows.length) return null;
+  if (lead)
+    return (
+      <div data-journey="env-changes" className="jl-gifts">
+        <b>✦ {lead}</b>
+        {rows.map(([, list]) => list!.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />))}
+      </div>
+    );
   return (
     <div data-journey="env-changes" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
       {rows.map(([label, list]) =>
@@ -2117,8 +2125,6 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         text={t.startEnvHint}
         note={
           <>
-            {s.envAdded && <div className="ur-note">{t.draftSigils}</div>}
-            <EnvChanges screen={s} data={data} lang={lang} t={t} />
             {s.bonus && (
               <div data-journey="start-bonus" className="ur-bonus">
                 <div className="ur-note">{t.startBonus}</div>
@@ -2144,6 +2150,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             ),
           )}
         </div>
+        <EnvChanges screen={s} data={data} lang={lang} t={t} lead={t.draftSigils} />
       </Room>
     );
   } else if (s.type === 'ransom' && themed) {
@@ -2296,8 +2303,6 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           {t.startEnvTitle}
         </div>
         <div style={{ fontSize: 11, color: '#d8c2a8' }}>{t.startEnvHint}</div>
-        {s.envAdded && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT }}>✦ {t.draftSigils}</div>}
-        <EnvChanges screen={s} data={data} lang={lang} t={t} />
         {s.bonus && (
           <div data-journey="start-bonus" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.startBonus}</div>
@@ -2325,6 +2330,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </div>
           ))}
         </ChoiceRow>
+        <EnvChanges screen={s} data={data} lang={lang} t={t} lead={t.draftSigils} />
       </div>
     );
   } else if (s.type === 'ransom') {

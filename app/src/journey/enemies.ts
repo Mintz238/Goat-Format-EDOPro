@@ -13,7 +13,9 @@ export const strengthOf = (n: { floor: number; depth?: number }) => n.depth ?? n
 /** base + per_floor × (floor − 1), × elite_mult / boss_mult, capped (data/journey/economy.json enemy_lp). */
 export function enemyLp(data: JourneyData, kind: FightKind, floor: number): number {
   const e = data.economy.enemy_lp;
-  const mult = kind === 'elite' ? e.elite_mult : kind === 'boss' ? e.boss_mult : 1;
+  // the bosses of the first lands are not yet the walls the last ones are
+  const boss = e.boss_first ? e.boss_first + (e.boss_mult - e.boss_first) * Math.min(1, floor / 20) : e.boss_mult;
+  const mult = kind === 'elite' ? e.elite_mult : kind === 'boss' ? boss : 1;
   return Math.min(e.max, Math.round((e.base + e.per_floor * (floor - 1)) * mult));
 }
 
@@ -132,6 +134,9 @@ export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng, land?:
       if (isFight(n.kind)) {
         const pool = poolFor(data, n, land?.pools ?? data.enemies.pools);
         let fresh = pool.filter((id) => !met.has(id) && !used.includes(id));
+        // the small pools of a land: not the same face on the whole floor either, a relic lets the player leave the paths
+        const near = land ? [...previous, ...nodes].flatMap((x) => (x.foe ? [x.foe.enemyId] : [])) : [];
+        if (land && fresh.length < 2) fresh = pool.filter((id) => !met.has(id) && !near.includes(id));
         if (!fresh.length) fresh = pool.filter((id) => !met.has(id));
         if (!fresh.length) fresh = pool.filter((id) => !parents.some((p) => p.foe?.enemyId === id));
         const enemyId = rng.pick(fresh.length ? fresh : pool);

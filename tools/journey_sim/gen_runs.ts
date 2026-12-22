@@ -1,5 +1,6 @@
 // Plays whole Journey runs on autopilot (every duel counts as won) and writes the payload of every duel met
-// on the way as JSON, for pace.py:  node tools/journey_sim/gen_runs.ts <runs> [seed] > duels.json
+// on the way as JSON, for pace.py:  node tools/journey_sim/gen_runs.ts <runs> [seed] [chapter[:darkness]] > duels.json
+// With a chapter the runs are runs of the lands (souls in turn, no perks), else the classic journey.
 // The player's deck, mods, sigils, LP and max LP grow the way a real run grows them: rewards are picked at
 // random, rests heal when low (else add a mod), shops buy max LP and a mod when affordable.
 import { loadData } from '../../app/test/journey/helper.ts';
@@ -7,9 +8,14 @@ import * as R from '../../app/src/journey/run.ts';
 import { deckCodes } from '../../app/src/journey/run.ts';
 import { RULE_BASE } from '../../app/src/journey/env.ts';
 import { makeRng } from '../../app/src/journey/rng.ts';
+import { runData } from '../../app/src/journey/tune.ts';
+import { SOULS } from '../../app/src/journey/heroes.ts';
+import { step as walk, NOW } from '../../app/test/journey/walker.ts';
 import type { JourneyRun } from '../../app/src/journey/types.ts';
 
-const d = loadData();
+const plain = loadData();
+let d = plain;
+const [chapter, level] = (process.argv[4] ?? '').split(':');
 const runs = Number(process.argv[2] ?? 10);
 const seed0 = Number(process.argv[3] ?? 1);
 const out: unknown[] = [];
@@ -46,13 +52,19 @@ function guessGrowth(run: JourneyRun, rng: ReturnType<typeof makeRng>): number[]
 for (let n = 0; n < runs; n++) {
   const seed = seed0 + n;
   const rng = makeRng(seed * 977 + 5);
-  let run = R.newRun(d, seed);
+  let run = chapter ? R.newRun(plain, seed, NOW, { rules: { chapter, level: Number(level ?? 0), soul: SOULS[n % SOULS.length].id, perks: {} } }) : R.newRun(plain, seed);
+  d = runData(plain, run);
   while (run.screen.type === 'start_pack') run = R.packNext(R.packOpen(run, d, rng.int(0, run.screen.offers.length - 1)), d);
   while (run.screen.type === 'start_gift') run = R.giftPick(run, d, rng.int(0, run.screen.combos[run.screen.index].options.length - 1));
   run = R.startPick(run, rng.int(0, 2));
   for (let step = 0; step < 400 && run.screen.type !== 'over'; step++) {
+    d = runData(plain, run);
     const s = run.screen;
     const before = run;
+    if (['crossroads', 'relic_pick', 'blessing', 'game', 'second_chance', 'story'].includes(s.type)) {
+      run = walk(run, d, rng);
+      continue;
+    }
     switch (s.type) {
       case 'map': {
         const nodes = R.availableNodes(run);
@@ -72,6 +84,10 @@ for (let n = 0; n < runs; n++) {
           run: seed,
           floor: s.enemy.floor,
           kind: s.enemy.kind,
+          final: !!s.enemy.final,
+          chapter: run.rules?.chapter,
+          soul: run.rules?.soul,
+          depth: s.enemy.depth ?? s.enemy.floor,
           special: !!s.enemy.special,
           enemy: s.enemy.enemyId,
           botAi: p.botAi,
@@ -106,6 +122,10 @@ for (let n = 0; n < runs; n++) {
         run = R.coreTake(run);
         break;
       case 'rest':
+        if (s.done?.length) {
+          run = R.leaveNode(run); // two things at one fire (a relic): the lab does one
+          break;
+        }
         run = run.lp < run.maxLp * 0.6 || !s.offers.length ? R.restHeal(run, d) : R.restAddMod(run, 0);
         break;
       case 'shop':

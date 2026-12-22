@@ -28,10 +28,11 @@ function lands(t: Tuned) {
   e.elite_bonus = { floors: [], lp: 0 };
   e.enemy_lp.max = 1_000_000;
   e.enemy_lp.boss_mult = 1.5;
+  e.enemy_lp.boss_first = 1;
   t.knobs.finalLp += 20;
   t.enemies.mods.boss = [
-    { to_floor: 9, count: [3, 5], tiers: ['B', 'A'] },
-    { to_floor: 17, count: [6, 8], tiers: ['B', 'A'], second: 2 },
+    { to_floor: 9, count: [2, 4], tiers: ['B'] },
+    { to_floor: 17, count: [5, 7], tiers: ['B', 'A'], second: 1 },
     { to_floor: 999, count: [9, 11], tiers: ['B', 'A', 'S'], second: 4, third: 1 },
   ];
   t.env.enemy_extra = [

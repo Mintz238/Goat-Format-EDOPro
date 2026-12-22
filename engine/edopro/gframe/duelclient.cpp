@@ -1670,14 +1670,18 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			std::unique_lock<epro::mutex> lock(mainGame->gMutex);
 			// aux.Stringid(code, i) = (code << 20) | i
 			const auto code = static_cast<uint32_t>(data >> 20);
-			const auto idx = static_cast<size_t>(data & 0xfffff);
+			auto idx = static_cast<size_t>(data & 0xfffff);
 			const bool mine = player == 0;
 			bool modify = false;
+			std::wstring clock; // "2/3": a sigil that is still counting (journey_realm.lua, clock)
 			std::wstring name{ gDataManager->GetName(code) };
 			std::wstring text{ gDataManager->GetText(code) };
-			if(!text.empty() && text[0] >= 0xE000 && text[0] <= 0xE003)
-				text.erase(0, 1); // a sigil: rule card, its text starts with U+E000 + tier
-			else {
+			if(!text.empty() && text[0] >= 0xE000 && text[0] <= 0xE003) { // a sigil: rule card, its text starts with U+E000 + tier
+				text.erase(0, 1);
+				if(idx >> 8)
+					clock = epro::format(L"  {}/{}", idx & 0xff, idx >> 8);
+				idx = 0;
+			} else {
 				// a modifier: the idx-th line of the text that starts with a tier marker
 				modify = true;
 				size_t found = 0;
@@ -1696,13 +1700,15 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			}
 			if(name.empty())
 				name = CampaignMode::GetLanguage() == "en" ? L"Modifier" : L"Modify";
+			name += clock;
 			mainGame->AddLog(std::wstring{ mine ? L"[+] " : L"[-] " } + name + (text.empty() ? L"" : L": " + text));
 			// the name of a modifier leads its line: "Name: what it does"
 			if(const auto colon = text.find(L": "); modify && colon != std::wstring::npos && colon < 40) {
 				name = text.substr(0, colon);
 				text.erase(0, colon + 2);
 			}
-			DuelScene::Count(player);
+			if(clock.empty())
+				DuelScene::Count(player);
 			const int frames = DuelScene::Activate(code, idx, mine, modify, name, text);
 			Play(SoundManager::SFX::ACTIVATE);
 			mainGame->WaitFrameSignal(frames, lock);

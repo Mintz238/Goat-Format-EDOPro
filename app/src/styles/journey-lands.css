@@ -495,3 +495,8 @@
 .jl-hub[data-w='slim'] .jl-who .txt { padding: 4px 10px 30px; font-size: 12.3px; }
 .jl-hub[data-w='slim'] .jl-souls .grid b { font-size: 11px; }
 .jl-hub[data-w='slim'] .jl-souls .card { flex-basis: 290px; }
+
+/* sigils won by the draft, side by side above the start choice */
+.jl-gifts { display: flex; align-items: stretch; gap: 8px; width: 100%; }
+.jl-gifts > b { flex: 0 0 auto; max-width: 92px; align-self: center; font-size: 12px; line-height: 1.25; }
+.jl-gifts > :not(b) { flex: 1 1 0; min-width: 0; max-width: 420px; }

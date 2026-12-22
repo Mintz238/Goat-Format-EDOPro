@@ -1057,7 +1057,7 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
         const kind = node.special ? 'elite' : node.kind;
         const enemy = landEnemy(data, run, node, kind, rng);
         run.usedEnemies.push(enemy.enemyId);
-        refreshFoes(data, run.map, node.floor, run.usedEnemies, rng, landFoes(run));
+        refreshFoes(data, run.map, node.floor, run.rules ? run.usedEnemies.slice(-3) : run.usedEnemies, rng, landFoes(run));
         openDuel(data, run, rng, { type: 'duel', nodeId: node.id, enemy });
         break;
       }
@@ -1284,7 +1284,7 @@ export function altarChallenge(src: JourneyRun, data: JourneyData): JourneyRun {
   withRng(run, (rng) => {
     const enemy = extraElite(data, run, s.nodeId, rng, 1);
     run.usedEnemies.push(enemy.enemyId);
-    refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng, landFoes(run));
+    refreshFoes(data, run.map, enemy.floor, run.rules ? run.usedEnemies.slice(-3) : run.usedEnemies, rng, landFoes(run));
     openDuel(data, run, rng, { type: 'duel', nodeId: s.nodeId, enemy, challenge: true });
   });
   return run;
@@ -1314,7 +1314,7 @@ export function trialFight(src: JourneyRun, data: JourneyData): JourneyRun {
   withRng(run, (rng) => {
     const enemy = extraElite(data, run, s.nodeId, rng, 0);
     run.usedEnemies.push(enemy.enemyId);
-    refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng, landFoes(run));
+    refreshFoes(data, run.map, enemy.floor, run.rules ? run.usedEnemies.slice(-3) : run.usedEnemies, rng, landFoes(run));
     openDuel(data, run, rng, { type: 'duel', nodeId: s.nodeId, enemy, trial: true });
   });
   return run;

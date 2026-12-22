@@ -31,8 +31,8 @@ OUT = os.path.join(HERE, "pace_data")
 STAGES = ((1, 5, "tầng 1-5"), (6, 12, "tầng 6-12"), (13, 19, "tầng 13-19"), (20, 24, "tầng 20-24"))
 
 
-def gen(runs, seed, tree=ROOT):
-    raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_runs.ts"), str(runs), str(seed)], cwd=tree,
+def gen(runs, seed, tree=ROOT, chapter=None):
+    raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_runs.ts"), str(runs), str(seed), *([chapter] if chapter else [])], cwd=tree,
                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
     return json.loads(raw[raw.index("["):])
 
@@ -123,7 +123,7 @@ def play_one(duel, idx, player_ai, maxturns):
     r = wa.play(decks[0], decks[1], seed=idx + 1, difficulty=duel["difficulty"], executor=player_ai, executor_b=duel["botAi"],
                 timeout=400, maxturns=maxturns, extra_cdbs=cdbs, scenario_extra=scen, think=20)
     shutil.rmtree(tmp, ignore_errors=True)
-    keep = {k: duel[k] for k in ("run", "floor", "kind", "special", "enemy", "playerLp", "playerCap", "botLp")}
+    keep = {k: duel.get(k) for k in ("run", "floor", "kind", "special", "enemy", "playerLp", "playerCap", "botLp", "final", "chapter", "soul", "depth")}
     keep["env0"] = [e["id"] for e in duel["env0"]]
     keep["env1"] = [e["id"] for e in duel["env1"]]
     keep.update({k: r.get(k) for k in ("winner", "reason", "turns", "lp0", "lp1", "first", "retry", "lua_errors", "stats", "secs")})
@@ -135,7 +135,9 @@ def cmd_run(a):
         wa.BOT = os.path.join(os.path.abspath(a.bot), "WindBotAndroid.exe")
     if a.tree:
         wa.JOURNEY = os.path.join(os.path.abspath(a.tree), "engine", "journey")
-    duels = gen(a.runs, a.seed, a.tree or ROOT)
+    duels = []
+    for chapter in (a.chapters.split(",") if a.chapters else [None]):
+        duels += gen(a.runs, a.seed, a.tree or ROOT, chapter)
     duels = [d for d in duels if d["floor"] >= a.from_floor and (not a.kind or d["kind"] in a.kind.split(","))]
     if a.max_duels:
         duels = duels[: a.max_duels]
@@ -232,6 +234,7 @@ def main():
     r.add_argument("--max-duels", type=int, default=0)
     r.add_argument("--from-floor", type=int, default=1, help="play only the duels from this floor on")
     r.add_argument("--kind", help="play only these kinds, e.g. elite,boss")
+    r.add_argument("--chapters", help="runs of the lands: chapter[:darkness],... (app/src/journey/world.ts); none = the classic journey")
     r.add_argument("--bot", help="folder of another WindBotAndroid.exe build (both sides use it)")
     r.add_argument("--tree", help="another checkout of the project (git archive <tag>) whose runs, data and rules are played, to compare versions")
     p = sub.add_parser("report")
