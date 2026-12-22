@@ -58,6 +58,8 @@ import { ThemedShell } from './ui/ThemedShell';
 import { HomeThemed } from './ui/HomeThemed';
 import { CampaignThemed } from './ui/CampaignThemed';
 import { getJourneyData } from './journey/data';
+import { runData as journeyRunData } from './journey/tune';
+import type { JourneyMeta } from './journey/meta';
 import type { JourneyRun } from './journey/types';
 import { RUN_VERSION as JOURNEY_RUN_VERSION } from './journey/types';
 import {
@@ -65,6 +67,7 @@ import {
   buildDuelPayload as buildJourneyDuelPayload,
   cancelDuelStart as cancelJourneyDuelStart,
   commitRun as commitJourneyRun,
+  emptyJourneyProfile,
   isLaunchFailure,
   loadRun as loadJourneyRun,
   markDuelStarted as markJourneyDuelStarted,
@@ -244,6 +247,9 @@ export const App: React.FC = () => {
   const commitJourney = (run: JourneyRun | null) => {
     updateActiveProfile((p) => ({ ...p, journey: commitJourneyRun(p.journey, run) }));
   };
+  const commitJourneyMeta = (meta: JourneyMeta) => {
+    updateActiveProfile((p) => ({ ...p, journey: { ...(p.journey ?? emptyJourneyProfile()), meta } }));
+  };
 
   /**
    * Opening a profile: a Journey duel that never reported back was abandoned (spec: run lost),
@@ -263,7 +269,7 @@ export const App: React.FC = () => {
       const result = run.pendingDuelId
         ? await window.goatAPI.journeyDuelResult?.(prof.slot, run.pendingDuelId)
         : null;
-      const resolved = resolvePendingJourneyDuel(run, journeyData, result ?? null);
+      const resolved = resolvePendingJourneyDuel(run, journeyRunData(journeyData, run), result ?? null);
       const next = { ...prof, journey: commitJourneyRun(prof.journey, resolved) };
       await saveProfileNow(next);
       setScreen('journey');
@@ -281,7 +287,8 @@ export const App: React.FC = () => {
     try {
       const enemyId = run.screen.enemy.enemyId;
       const lang = activeProfile.settings.language;
-      const payload = buildJourneyDuelPayload(run, journeyData, {
+      const data = journeyRunData(journeyData, run);
+      const payload = buildJourneyDuelPayload(run, data, {
         slot: activeProfile.slot,
         language: lang,
         playerName: activeProfile.name,
@@ -305,7 +312,7 @@ export const App: React.FC = () => {
       });
       const after = isLaunchFailure(result)
         ? cancelJourneyDuelStart(started)
-        : applyJourneyDuelResult(started, journeyData, result);
+        : applyJourneyDuelResult(started, data, result);
       prof = await saveProfileNow({
         ...prof,
         journey: commitJourneyRun(prof.journey, after),
@@ -775,6 +782,7 @@ export const App: React.FC = () => {
             characters={staticData.campaign.characters}
             duelBusy={duelBusy}
             onCommit={commitJourney}
+            onMeta={commitJourneyMeta}
             onStartDuel={() => void handleJourneyDuel()}
           />
         )}

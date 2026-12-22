@@ -1,0 +1,818 @@
+// The screens the lands add to a run (docs/journey/AI_MODIFY.md), the same component in every interface: crossroads,
+// relics, scenes of the story, shadow games, second chance, God cards, contracts, the bag, what a finished run brought.
+// Colours and fonts come from the interface (journey-lands.css), the scenery from the land's own card art.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { CharacterDef } from '../types';
+import type { ContractPay, EnvInst, JourneyData, JourneyRun, RunScreen } from '../journey/types';
+import * as R from '../journey/run';
+import { instText } from '../journey/env';
+import { enemyDef } from '../journey/enemies';
+import { chapterDef, chapterFloors, DARKNESS, regionDef, stageAt, type RegionDef, type Text } from '../journey/world';
+import { soulDef } from '../journey/heroes';
+import { relicDef, type RelicRarity } from '../journey/relics';
+import { contractDef } from '../journey/contracts';
+import { featDef, type JourneyMeta } from '../journey/meta';
+import { HIGHLOW_STEPS, MEMORY_MISSES, SLOT_BET, SLOT_FACES } from '../journey/games';
+import type { GameAction } from '../journey/games';
+import { lostLine, sceneDef, SPEAKER, type Scene } from '../journey/story';
+import { audio } from '../utils/audio';
+import { missingPic } from '../utils/missingPic';
+import { Portrait } from './icons';
+import { Art } from './JourneyRooms';
+
+export type Lang = 'vi' | 'en';
+export type Act = (fn: () => JourneyRun | null, sfx?: Parameters<typeof audio.playSfx>[0]) => void;
+type Of<T extends RunScreen['type']> = Extract<RunScreen, { type: T }>;
+
+export const tr = (x: Text | undefined | null, lang: Lang) => (x ? x[lang] : '');
+export const say = (lang: Lang) => (vi: string, en: string) => (lang === 'vi' ? vi : en);
+export const hueVars = (hue: [string, string], extra: Record<string, string | number> = {}) => ({ '--c1': hue[0], '--c2': hue[1], ...extra }) as React.CSSProperties;
+
+/** Button in the look of the interface. */
+export const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { themed: boolean; main?: boolean; big?: boolean; dj?: string }> = ({ themed, main, big, dj, className = '', ...rest }) => (
+  <button {...rest} data-journey={dj} className={`${themed ? (main ? 'u-cta' : 'u-btn') : main ? 'btn-gold' : 'btn-stone'} ${big ? 'big' : ''} jl-btn ${className}`} />
+);
+
+/** A scene that fills the panel: art in the colours of a land, title on it, the content under it. */
+export const Stage: React.FC<{
+  kind: string;
+  art: number;
+  hue: [string, string];
+  title?: React.ReactNode;
+  text?: React.ReactNode;
+  foot?: React.ReactNode;
+  children?: React.ReactNode;
+}> = ({ kind, art, hue, title, text, foot, children }) => (
+  <section className="jl" data-jl={kind} style={hueVars(hue)}>
+    <div className="jl-bg" aria-hidden="true">
+      <Art id={art} />
+    </div>
+    {title && (
+      <header className="jl-head">
+        <h1>{title}</h1>
+        {text && <p>{text}</p>}
+      </header>
+    )}
+    <div className="jl-main">{children}</div>
+    {foot && <footer className="jl-foot">{foot}</footer>}
+  </section>
+);
+
+export const Face: React.FC<{ data: JourneyData; id: string; className?: string }> = ({ data, id, className }) => {
+  const art = data.enemies.enemies.find((e) => e.id === id)?.art ?? id;
+  return <Portrait id={art} className={className} />;
+};
+export const nameOf = (data: JourneyData, id: string, lang: Lang) => {
+  const e = data.enemies.enemies.find((x) => x.id === id);
+  return e ? (lang === 'vi' ? e.name_vi : e.name_en) : id;
+};
+const cardNameOf = (data: JourneyData, id: number, lang: Lang) => {
+  const c = data.cards.get(id) as { name_vi?: string; name_en?: string; name?: string } | undefined;
+  return (lang === 'vi' ? c?.name_vi : c?.name_en) ?? c?.name_en ?? c?.name ?? String(id);
+};
+
+// ---------------------------------------------------------------- crossroads
+
+/** The lands crossed so far and the ones to come, as dots. */
+const Trail: React.FC<{ run: JourneyRun; lang: Lang }> = ({ run, lang }) => {
+  const ch = chapterDef(run.rules!.chapter);
+  const done = run.stages ?? [];
+  const n = ch.endless ? done.length + 2 : ch.stages.length;
+  return (
+    <ol className="jl-trail">
+      {Array.from({ length: n }, (_, i) => {
+        const st = done[i];
+        const r = st && regionDef(st.region);
+        return (
+          <li key={i} className={st ? 'done' : i === done.length ? 'now' : ''}>
+            <i>{r ? r.icon : i === n - 1 && !ch.endless ? '👑' : i + 1}</i>
+            {r && <span>{tr(r.name, lang)}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
+
+export const LandLaw: React.FC<{ data: JourneyData; law: EnvInst; lang: Lang }> = ({ data, law, lang }) => {
+  const x = instText(data, law, 'enemy', lang);
+  return (
+    <div className="jl-law">
+      <b>⚖ {x.name}</b>
+      <p>{x.text}</p>
+    </div>
+  );
+};
+
+export const Crossroads: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act }> = ({ run, data, lang, themed, act }) => {
+  const s = run.screen as Of<'crossroads'>;
+  const L = say(lang);
+  const ch = chapterDef(run.rules!.chapter);
+  const i = run.stages!.length;
+  const stage = stageAt(ch, i)!;
+  const from = run.map.length + 1;
+  const [gone, setGone] = useState<number | null>(null);
+  const go = (k: number) => {
+    if (gone !== null) return;
+    setGone(k);
+    audio.playSfx('card_flip');
+    window.setTimeout(() => act(() => R.pickLand(run, data, k), 'pack_open'), 420);
+  };
+  return (
+    <Stage
+      kind="roads"
+      art={ch.art}
+      hue={ch.hue}
+      title={stage.final ? L('Vùng đất cuối cùng', 'The last land') : i === 0 ? L('Bắt đầu từ đâu?', 'Where do you begin?') : L('Ngã ba đường', 'Crossroads')}
+      text={L(`Chọn một trang để bước vào. Tầng ${from} đến ${from + stage.floors - 1}.`, `Choose a page to step into. Floors ${from} to ${from + stage.floors - 1}.`)}
+    >
+      <Trail run={run} lang={lang} />
+      <div className="jl-lands" data-n={s.offers.length} data-gone={gone === null ? undefined : 1}>
+        {s.offers.map((id, k) => {
+          const r = regionDef(id);
+          const law = R.lawFor(run, id, from);
+          const bosses = stage.boss ? [stage.boss] : r.bosses;
+          return (
+            <article key={id} className={`jl-land ${gone === k ? 'go' : ''}`} style={hueVars(r.hue, { '--i': k })} data-land={id}>
+              <div className="pic">
+                <Art id={r.art} />
+                <span className="ico">{r.icon}</span>
+              </div>
+              <div className="boss">
+                {bosses.map((b) => (
+                  <Face key={b} data={data} id={b} />
+                ))}
+                <span>
+                  {L('Trùm', 'Boss')}
+                  <b>{bosses.map((b) => nameOf(data, b, lang)).join(L(' hoặc ', ' or '))}</b>
+                </span>
+              </div>
+              <h2>{tr(r.name, lang)}</h2>
+              <p className="tale">{tr(r.text, lang)}</p>
+              <LandLaw data={data} law={law} lang={lang} />
+              <Btn themed={themed} main dj={`land-${k}`} disabled={gone !== null} onClick={() => go(k)}>
+                {L('Bước vào', 'Step in')}
+              </Btn>
+            </article>
+          );
+        })}
+      </div>
+    </Stage>
+  );
+};
+
+/** The name of a land over the map when it was just entered. */
+export const LandBanner: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> = ({ run, data, lang }) => {
+  const st = R.currentStage(run);
+  const fresh = !!st && R.currentFloor(run) === st.from - 1;
+  const key = st ? `${run.seed}:${st.from}` : '';
+  const [shown, setShown] = useState('');
+  useEffect(() => {
+    if (!fresh || shown === key) return;
+    const h = window.setTimeout(() => setShown(key), 2600);
+    return () => window.clearTimeout(h);
+  }, [fresh, key, shown]);
+  if (!st || !fresh || shown === key) return null;
+  const r = regionDef(st.region);
+  return (
+    <div className="jl-banner" style={hueVars(r.hue)} onClick={() => setShown(key)}>
+      <Art id={r.art} />
+      <div>
+        <i>{r.icon}</i>
+        <h1>{tr(r.name, lang)}</h1>
+        <p>{instText(data, st.law, 'enemy', lang).text}</p>
+      </div>
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------- relics
+
+const RARITY: Record<RelicRarity, Text> = { common: { vi: 'Thường', en: 'Common' }, rare: { vi: 'Hiếm', en: 'Rare' }, boss: { vi: 'Cổ vật của trùm', en: 'Boss relic' } };
+
+export const RelicPick: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act }> = ({ run, data, lang, themed, act }) => {
+  const s = run.screen as Of<'relic_pick'>;
+  const L = say(lang);
+  const st = R.currentStage(run);
+  const hue: [string, string] = st ? regionDef(st.region).hue : chapterDef(run.rules!.chapter).hue;
+  const title = {
+    chest: L('Rương Cổ Vật', 'A Relic Chest'),
+    boss: L('Chiến lợi phẩm của trùm', 'Spoils of the boss'),
+    start: L('Của gia truyền', 'The heirloom'),
+    contract: L('Khế ước đã trọn', 'Contract fulfilled'),
+  }[s.source];
+  return (
+    <Stage
+      kind="relics"
+      art={s.source === 'boss' ? 63571750 : 17092736}
+      hue={hue}
+      title={title}
+      text={L('Chọn một cổ vật. Nó ở lại đến hết lượt chơi.', 'Pick one relic. It stays for the whole run.')}
+      foot={
+        s.skip > 0 && (
+          <Btn themed={themed} dj="relic-skip" onClick={() => act(() => R.relicPick(run, data, null), 'click')}>
+            {L(`Bán cả rương lấy ${s.skip} vàng`, `Sell the chest for ${s.skip} gold`)}
+          </Btn>
+        )
+      }
+    >
+      <div className="jl-relics" data-n={s.offers.length}>
+        {s.offers.map((id, i) => {
+          const r = relicDef(id)!;
+          return (
+            <button key={id} className="jl-relic" data-rarity={r.rarity} data-journey={`relic-${i}`} style={{ '--i': i } as React.CSSProperties} onClick={() => act(() => R.relicPick(run, data, i), r.rarity === 'common' ? 'rare_pull' : 'ultra_pull')}>
+              <i>{r.icon}</i>
+              <small>{tr(RARITY[r.rarity], lang)}</small>
+              <b>{tr(r.name, lang)}</b>
+              <p>{tr(r.text, lang)}</p>
+              {r.charges ? <em>{L(`Dùng được ${r.charges} lần`, `${r.charges} use(s)`)}</em> : null}
+            </button>
+          );
+        })}
+      </div>
+    </Stage>
+  );
+};
+
+// ---------------------------------------------------------------- story
+
+export const StoryScene: React.FC<{ scene: Scene; data: JourneyData; characters: CharacterDef[]; playerName: string; lang: Lang; themed: boolean; onDone: () => void }> = ({ scene, data, playerName, lang, themed, onDone }) => {
+  const L = say(lang);
+  const [i, setI] = useState(0);
+  const line = scene.lines[i];
+  const full = tr(line.text, lang);
+  const [n, setN] = useState(0);
+  const done = n >= full.length;
+  useEffect(() => {
+    setN(0);
+    const h = window.setInterval(() => setN((x) => x + 2), 28);
+    return () => window.clearInterval(h);
+  }, [i, scene.id]);
+  const next = () => {
+    if (!done) return setN(full.length);
+    audio.playSfx('click');
+    if (i + 1 < scene.lines.length) setI(i + 1);
+    else onDone();
+  };
+  // who has spoken last on each side: the speaker is bright, the other one dim
+  const cast = [...new Set(scene.lines.map((l) => l.who).filter((w) => w && w !== 'you'))];
+  const seen = cast.filter((w) => scene.lines.slice(0, i + 1).some((l) => l.who === w)).slice(-2);
+  const who = line.who === 'you' ? playerName : line.who ? nameOf(data, line.who, lang) : tr(SPEAKER[''], lang);
+  return (
+    <section className="jl jl-story" data-jl="story" data-scene={scene.id} style={hueVars(scene.hue)} onClick={next}>
+      <div className="jl-bg" aria-hidden="true">
+        <Art id={scene.art} />
+      </div>
+      <h1 className="name">{tr(scene.title, lang)}</h1>
+      <div className="cast">
+        {seen.map((w) => (
+          <Face key={w} data={data} id={w} className={w === line.who ? 'on' : ''} />
+        ))}
+      </div>
+      <div className={`box ${line.who ? '' : 'tell'}`} data-line={i}>
+        {who && <b>{who}</b>}
+        <p>
+          {full.slice(0, n)}
+          <span className="ghost">{full.slice(n)}</span>
+        </p>
+        {done && <i className="more">▼</i>}
+      </div>
+      <Btn
+        themed={themed}
+        className="skip"
+        dj="story-skip"
+        onClick={(e) => {
+          e.stopPropagation();
+          onDone();
+        }}
+      >
+        {L('Bỏ qua', 'Skip')}
+      </Btn>
+    </section>
+  );
+};
+
+// ---------------------------------------------------------------- shadow games
+
+const Coins: React.FC<{ n: number; lang: Lang }> = ({ n, lang }) => (
+  <span className="jl-pot">
+    💰 <b key={n}>{n}</b> {lang === 'vi' ? 'vàng' : 'gold'}
+  </span>
+);
+
+export const ShadowGame: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act }> = ({ run, data, lang, themed, act }) => {
+  const s = run.screen as Of<'game'>;
+  const g = s.game;
+  const L = say(lang);
+  const play = (a: GameAction, sfx: Parameters<typeof audio.playSfx>[0] = 'card_flip') => act(() => R.gameAct(run, data, a), sfx);
+  const leave = (take: number | null = null) => act(() => R.gameLeave(run, take), 'click');
+  const atk = (id: number) => data.cards.get(id)?.atk ?? 0;
+  const pic = (id: number) => <img src={`goat://pics/${id}.jpg`} alt="" draggable={false} onError={missingPic} />;
+  // a card face up / face down
+  const card = (key: React.Key, id: number, up: boolean, more: { on?: () => void; cls?: string; dj?: string } = {}) => (
+    <button key={key} className={`jl-card ${up ? 'up' : ''} ${more.cls ?? ''}`} data-journey={more.dj} disabled={!more.on} onClick={more.on}>
+      <span className="in">
+        <span className="back" />
+        <span className="front">{up ? pic(id) : null}</span>
+      </span>
+    </button>
+  );
+  const [spin, setSpin] = useState(0);
+  useEffect(() => {
+    if (!spin) return;
+    const h = window.setTimeout(() => setSpin(0), 900);
+    return () => window.clearTimeout(h);
+  }, [spin]);
+
+  let title = '';
+  let text = '';
+  let body: React.ReactNode = null;
+  let foot: React.ReactNode = null;
+  const close = (
+    <Btn themed={themed} main dj="game-leave" onClick={() => leave()}>
+      {g.pot > 0 ? L(`Lấy ${g.pot} vàng và đi tiếp`, `Take ${g.pot} gold and go on`) : L('Đi tiếp', 'Go on')}
+    </Btn>
+  );
+
+  if (g.kind === 'memory') {
+    title = L('Lật Bài Trí Nhớ', 'Memory');
+    text = L('Tìm 6 cặp. Mỗi cặp 15 vàng. Đủ cả 6 thì được lấy thêm 2 bản của một lá.', 'Find 6 pairs, 15 gold each. All 6: take 2 copies of one of them.');
+    const up = new Set([...g.open, ...(g.last ?? [])]);
+    const waiting = (g.last ?? []).length === 1;
+    body = g.over && g.prize ? (
+      <div className="jl-hand">
+        {g.prize.map((id, i) => (
+          <button key={id} className="jl-card up take" data-journey={`game-prize-${i}`} title={cardNameOf(data, id, lang)} onClick={() => leave(i)}>
+            <span className="in">
+              <span className="front">{pic(id)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    ) : (
+      <div className="jl-memo" data-bad={g.ok === false && (g.last ?? []).length === 2 ? 1 : undefined}>
+        {g.cards.map((id, i) => {
+          const open = g.open.includes(i);
+          const can = !g.over && !open && !(waiting && g.last!.includes(i));
+          return card(i, id, up.has(i) || !!g.over, { cls: open ? 'done' : '', on: can ? () => play({ flip: i }) : undefined, dj: `flip-${i}` });
+        })}
+      </div>
+    );
+    foot = (
+      <>
+        <span className="jl-lives" aria-label={L('Số lần sai còn lại', 'Misses left')}>
+          {Array.from({ length: MEMORY_MISSES }, (_, i) => (
+            <i key={i} className={i < g.lives ? '' : 'off'}>
+              🔥
+            </i>
+          ))}
+        </span>
+        <Coins n={g.pot} lang={lang} />
+        {g.over && (g.prize ? <span className="jl-tip">{L('Chọn một lá để lấy 2 bản', 'Pick one card: you get 2 copies')}</span> : close)}
+      </>
+    );
+  } else if (g.kind === 'highlow') {
+    title = L('Cao Hay Thấp', 'High or Low');
+    text = L('Lá tiếp theo có công cao hơn hay thấp hơn? Đúng thì gấp đôi, sai thì mất hết.', 'Is the ATK of the next card higher or lower? Right doubles the pot, wrong loses it.');
+    const at = Math.min(g.step, g.cards.length - 1);
+    const shown = g.cards.slice(0, at + 1);
+    body = (
+      <div className="jl-row">
+        {shown.map((id, i) => (
+          <div key={i} className={`jl-atk ${i === at ? 'now' : ''} ${i === at && g.ok === false ? 'bad' : ''}`}>
+            {card(i, id, true)}
+            <b>{atk(id)}</b>
+          </div>
+        ))}
+        {!g.over && (
+          <div className="jl-atk next">
+            {card('next', 0, false)}
+            <b>?</b>
+          </div>
+        )}
+      </div>
+    );
+    foot = (
+      <>
+        <Coins n={g.pot} lang={lang} />
+        <span className="jl-steps">
+          {Array.from({ length: HIGHLOW_STEPS }, (_, i) => (
+            <i key={i} className={i < g.step && g.ok !== false ? 'on' : ''} />
+          ))}
+        </span>
+        {g.over ? (
+          close
+        ) : (
+          <>
+            <Btn themed={themed} main dj="guess-high" onClick={() => play({ guess: 'high' })}>
+              ▲ {L('Cao hơn', 'Higher')}
+            </Btn>
+            <Btn themed={themed} main dj="guess-low" onClick={() => play({ guess: 'low' })}>
+              ▼ {L('Thấp hơn', 'Lower')}
+            </Btn>
+            {g.step > 0 && (
+              <Btn themed={themed} dj="game-stop" onClick={() => play({ stop: true }, 'confirm')}>
+                {L(`Dừng, lấy ${g.pot}`, `Stop with ${g.pot}`)}
+              </Btn>
+            )}
+          </>
+        )}
+      </>
+    );
+  } else if (g.kind === 'guess') {
+    title = L('Mảnh Tranh Rách', 'A Torn Picture');
+    text = L('Nhìn một góc tranh, đoán tên lá bài. Đúng cả 3 có thưởng thêm.', 'Name the card from a corner of its picture. All 3 right pays extra.');
+    const show = g.over ? g.cards.length - 1 : g.step;
+    const prev = g.step > 0 ? g.cards[g.step - 1] : null;
+    // the corner differs per card, always the same one for this card
+    const spot = (id: number) => ({ x: 62 + (id % 7) * 26, y: 122 + (id % 5) * 34 });
+    const p = spot(g.cards[show]);
+    body = (
+      <div className="jl-guess">
+        <div className="peek" key={show}>
+          {g.over ? (
+            pic(g.cards[show])
+          ) : (
+            <svg viewBox={`${p.x} ${p.y} 92 92`} aria-hidden="true">
+              <image href={`goat://pics/${g.cards[show]}.jpg`} width="421" height="614" preserveAspectRatio="none" />
+            </svg>
+          )}
+        </div>
+        <div className="names">
+          {prev !== null && (
+            <p className={g.ok ? 'good' : 'bad'}>
+              {g.ok ? L('Đúng rồi! ', 'Right! ') : L('Chưa đúng. Đó là ', 'Not quite. It was ')}
+              <b>{cardNameOf(data, prev, lang)}</b>
+            </p>
+          )}
+          {!g.over &&
+            g.options![g.step].map((id, i) => (
+              <Btn key={id} themed={themed} dj={`answer-${i}`} onClick={() => play({ answer: i })}>
+                {cardNameOf(data, id, lang)}
+              </Btn>
+            ))}
+        </div>
+      </div>
+    );
+    foot = (
+      <>
+        <span className="jl-steps">
+          {g.cards.map((_, i) => (
+            <i key={i} className={g.open.includes(i) ? 'on' : i < g.step ? 'off' : ''} />
+          ))}
+        </span>
+        <Coins n={g.pot} lang={lang} />
+        {g.over && close}
+      </>
+    );
+  } else {
+    title = L('Máy Kéo Bóng Tối', 'The Shadow Machine');
+    text = L(`Mỗi lần kéo ${SLOT_BET} vàng. Ba 💎 ra cổ vật. Ba 💀 thì mất máu.`, `${SLOT_BET} gold a pull. Three 💎 give a relic. Three 💀 cost blood.`);
+    const faces = g.last ?? [2, 3, 0];
+    body = (
+      <div className={`jl-slots ${spin ? 'spin' : ''} ${!spin && g.last ? (g.ok ? 'win' : g.last.every((x) => x === 4) ? 'hurt' : 'miss') : ''}`} data-n={spin}>
+        {faces.map((f, i) => (
+          <div key={i} className="reel" style={{ '--i': i } as React.CSSProperties}>
+            <span>{SLOT_FACES[f]}</span>
+          </div>
+        ))}
+      </div>
+    );
+    const can = g.lives > 0 && run.gold >= SLOT_BET && !g.over;
+    foot = (
+      <>
+        <Coins n={g.pot} lang={lang} />
+        <span className="jl-tip">{L(`Còn ${g.lives} lần kéo`, `${g.lives} pull(s) left`)}</span>
+        {can && (
+          <Btn
+            themed={themed}
+            main
+            dj="spin"
+            disabled={!!spin}
+            onClick={() => {
+              setSpin((x) => x + 1);
+              play({ spin: true }, 'pack_open');
+            }}
+          >
+            {L('Kéo', 'Pull')} (💰 {SLOT_BET})
+          </Btn>
+        )}
+        {g.over ? (
+          close
+        ) : (
+          <Btn themed={themed} dj="game-stop" onClick={() => play({ stop: true }, 'click')}>
+            {L('Thôi, đi tiếp', 'Enough, go on')}
+          </Btn>
+        )}
+      </>
+    );
+  }
+  return (
+    <Stage kind="game" art={{ memory: 4206964, highlow: 74137509, guess: 17653779, slots: 37313786 }[g.kind]} hue={['#a06fe0', '#140a24']} title={title} text={text} foot={foot}>
+      {body}
+    </Stage>
+  );
+};
+
+// ---------------------------------------------------------------- second chance, God cards
+
+export const SecondChance: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act }> = ({ run, data, lang, themed, act }) => {
+  const s = run.screen as Of<'second_chance'>;
+  const L = say(lang);
+  return (
+    <Stage
+      kind="chance"
+      art={97077563}
+      hue={['#e0605a', '#1a0a10']}
+      title={L('Chưa hết đâu', 'Not over yet')}
+      text={
+        s.by === 'star'
+          ? L('Một ngôi sao vỡ, nhận lấy trận thua thay bạn. Đứng dậy với nửa LP và đấu lại.', 'A star breaks and takes the loss for you. Get up with half your LP and duel again.')
+          : L('Lông phượng hoàng cháy thành tro ấm. Đứng dậy với nửa LP và đấu lại.', 'The phoenix feather burns to warm ash. Get up with half your LP and duel again.')
+      }
+      foot={
+        <Btn themed={themed} main big dj="chance-go" onClick={() => act(() => R.secondChance(run))}>
+          {L('Đấu lại', 'Duel again')}
+        </Btn>
+      }
+    >
+      <div className="jl-stars">
+        <Face data={data} id={s.duel.enemy.enemyId} />
+        <div>
+          {Array.from({ length: s.left }, (_, i) => (
+            <i key={i}>⭐</i>
+          ))}
+          <i className="broken">⭐</i>
+        </div>
+        <p>
+          LP <b>{run.lp}</b>/{run.maxLp} · {L(`còn ${s.left} lần`, `${s.left} left`)}
+        </p>
+      </div>
+    </Stage>
+  );
+};
+
+export const Blessing: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act; sigil: React.ReactNode }> = ({ run, data, lang, themed, act, sigil }) => {
+  const s = run.screen as Of<'blessing'>;
+  const L = say(lang);
+  return (
+    <Stage
+      kind="blessing"
+      art={76754619}
+      hue={['#f0c860', '#241406']}
+      title={L('Các vị thần thức giấc', 'The gods awaken')}
+      text={L('Mượn một vị thần cho bộ bài, hoặc nhận ấn ký huyền thoại.', 'Borrow a god for your deck, or take the legendary sigil.')}
+    >
+      <div className="jl-gods">
+        {s.cards.map((id, i) => (
+          <button key={id} className="jl-god" style={{ '--i': i } as React.CSSProperties} data-journey={`god-${i}`} onClick={() => act(() => R.blessingPick(run, i), 'ultra_pull')}>
+            <img src={`goat://pics/${id}.jpg`} alt={cardNameOf(data, id, lang)} draggable={false} onError={missingPic} />
+            <b>{cardNameOf(data, id, lang)}</b>
+          </button>
+        ))}
+        <div className="jl-godsigil">
+          {sigil}
+          <Btn themed={themed} main dj="god-sigil" onClick={() => act(() => R.blessingPick(run, null), 'ultra_pull')}>
+            {L('Lấy ấn ký', 'Take the sigil')}
+          </Btn>
+        </div>
+      </div>
+    </Stage>
+  );
+};
+
+// ---------------------------------------------------------------- contracts
+
+export const payText = (p: ContractPay, lang: Lang): string => {
+  const L = say(lang);
+  if ('gold' in p) return L(`${p.gold} vàng`, `${p.gold} gold`);
+  if ('lp' in p) return L(`+${p.lp} LP tối đa`, `+${p.lp} max LP`);
+  if ('mod' in p) return L(`1 modify hạng ${p.mod}`, `1 ${p.mod} modifier`);
+  if ('shards' in p) return L(`${p.shards} mảnh ký ức`, `${p.shards} memory shards`);
+  return L('1 cổ vật', '1 relic');
+};
+export const contractText = (id: string, n: number, lang: Lang) => tr(contractDef(id)?.text, lang).replace('{n}', String(n));
+
+/** Contracts of a duel: sign one or none before it starts. */
+export const Contracts: React.FC<{ run: JourneyRun; lang: Lang; act: Act }> = ({ run, lang, act }) => {
+  const s = run.screen as Of<'duel'>;
+  const L = say(lang);
+  if (!s.contracts?.length) return null;
+  return (
+    <div className="jl-pacts">
+      <h3>📜 {L('Khế ước', 'Contracts')} <small>{L('ký một, hoặc bỏ qua', 'sign one, or none')}</small></h3>
+      {s.contracts.map((c, i) => {
+        const def = contractDef(c.id);
+        if (!def) return null;
+        const on = s.contract === i;
+        return (
+          <button key={c.id} className={on ? 'on' : ''} data-journey={`pact-${i}`} aria-pressed={on} onClick={() => act(() => R.signContract(run, on ? null : i), 'click')}>
+            <i>{def.icon}</i>
+            <span>
+              <b>{tr(def.name, lang)}</b>
+              {contractText(c.id, c.n, lang)}
+            </span>
+            <em>{payText(c.pay, lang)}</em>
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
+/** One line on the screen after a duel: was the contract kept? */
+export const contractNote = (run: JourneyRun, lang: Lang): { ok: boolean; text: string } | null => {
+  const c = run.lastContract;
+  if (!c) return null;
+  const L = say(lang);
+  const name = tr(contractDef(c.id)?.name, lang);
+  return { ok: c.ok, text: c.ok ? L(`Khế ước "${name}" trọn vẹn: ${payText(c.pay, lang)}`, `Contract "${name}" fulfilled: ${payText(c.pay, lang)}`) : L(`Khế ước "${name}" không thành`, `Contract "${name}" failed`) };
+};
+
+// ---------------------------------------------------------------- the bag
+
+/** Everything that holds for this run: soul, relics, law of the land, darkness, mutations. */
+export const Bag: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> = ({ run, data, lang }) => {
+  const L = say(lang);
+  const rules = run.rules!;
+  const soul = soulDef(rules.soul);
+  const power = instText(data, { id: soul.power, tier: 0 }, 'player', lang);
+  const ch = chapterDef(rules.chapter);
+  const st = R.currentStage(run);
+  const muts = R.mutationsOf(run);
+  return (
+    <div className="jl-bag">
+      <div className="me">
+        <Face data={data} id={soul.id} />
+        <div>
+          <b>{soul.name}</b>
+          <small>{tr(soul.title, lang)}</small>
+          <p>
+            <strong>{power.name}.</strong> {power.text}
+          </p>
+          <p>{tr(soul.gift, lang)}</p>
+          {soul.cost && <p className="cost">{tr(soul.cost, lang)}</p>}
+        </div>
+      </div>
+      <h3>
+        {L('Cổ vật', 'Relics')} ({run.relics?.length ?? 0})
+      </h3>
+      <div className="relics">
+        {(run.relics ?? []).map((x) => {
+          const r = relicDef(x.id);
+          if (!r) return null;
+          return (
+            <div key={x.id} data-rarity={r.rarity} className={x.left === 0 ? 'used' : ''}>
+              <i>{r.icon}</i>
+              <span>
+                <b>{tr(r.name, lang)}</b>
+                {tr(r.text, lang)}
+                {r.charges ? <em> {x.left ? L(`Còn ${x.left} lần.`, `${x.left} left.`) : L('Đã dùng hết.', 'Used up.')}</em> : null}
+              </span>
+            </div>
+          );
+        })}
+        {!run.relics?.length && <p>{L('Chưa có. Tìm rương trên bản đồ, hoặc hạ trùm.', 'None yet. Look for chests on the map, or beat a boss.')}</p>}
+      </div>
+      {st && (
+        <>
+          <h3>
+            {regionDef(st.region).icon} {tr(regionDef(st.region).name, lang)}
+          </h3>
+          <LandLaw data={data} law={st.law} lang={lang} />
+        </>
+      )}
+      {(rules.level > 0 || muts.length > 0) && (
+        <>
+          <h3>
+            {tr(ch.name, lang)}
+            {rules.level > 0 ? ` · ${L('Bóng Tối', 'Darkness')} ${rules.level}` : ''}
+          </h3>
+          <ul>
+            {DARKNESS.slice(0, rules.level).map((d, i) => (
+              <li key={i}>{tr(d, lang)}</li>
+            ))}
+            {muts.map((id) => {
+              const x = instText(data, { id, tier: 0 }, 'enemy', lang);
+              return (
+                <li key={id}>
+                  <b>{L('Biến dị', 'Mutation')}: {x.name}.</b> {x.text}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+};
+
+/** Tint of the map: the art of the land behind it. */
+export const LandBackdrop: React.FC<{ run: JourneyRun }> = ({ run }) => {
+  const st = R.currentStage(run);
+  if (!st) return null;
+  const r: RegionDef = regionDef(st.region);
+  return (
+    <div className="jl-back" style={hueVars(r.hue)} aria-hidden="true">
+      <Art id={r.art} />
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------- the end of a run
+
+const PART: Record<string, Text> = {
+  floors: { vi: 'Số tầng', en: 'Floors' },
+  fights: { vi: 'Trận thắng', en: 'Duels won' },
+  elites: { vi: 'Tinh Anh', en: 'Elites' },
+  bosses: { vi: 'Trùm', en: 'Bosses' },
+  win: { vi: 'Hoàn thành', en: 'Finished' },
+  found: { vi: 'Nhặt được', en: 'Found' },
+  bonus: { vi: 'Thưởng thêm', en: 'Bonus' },
+};
+
+/** Counts up to n when it appears. */
+export const CountUp: React.FC<{ n: number; ms?: number }> = ({ n, ms = 900 }) => {
+  const [v, setV] = useState(0);
+  const t0 = useRef(0);
+  useEffect(() => {
+    let h = 0;
+    t0.current = performance.now();
+    const tick = () => {
+      const p = Math.min(1, (performance.now() - t0.current) / ms);
+      setV(Math.round(n * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) h = requestAnimationFrame(tick);
+    };
+    h = requestAnimationFrame(tick);
+    // a page in the background gets no frames: be sure to end on the right number
+    const end = window.setTimeout(() => setV(n), ms + 150);
+    return () => {
+      cancelAnimationFrame(h);
+      window.clearTimeout(end);
+    };
+  }, [n, ms]);
+  return <>{v}</>;
+};
+
+export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyData; lang: Lang }> = ({ run, meta, data, lang }) => {
+  const L = say(lang);
+  const g = meta.gains && meta.gains.seed === run.seed ? meta.gains : null;
+  const won = run.screen.type === 'over' && run.screen.won;
+  const news = useMemo(() => {
+    if (!g) return [];
+    return [
+      ...g.chapters.map((id) => ({ icon: chapterDef(id).icon, title: L('Chương mới mở', 'New chapter'), text: tr(chapterDef(id).name, lang), face: '' })),
+      ...g.souls.map((id) => ({ icon: '👥', title: L('Linh hồn thức giấc', 'A soul awakens'), text: soulDef(id).name, face: id })),
+      ...(g.level ? [{ icon: '🌑', title: L('Bóng Tối mới', 'New darkness'), text: `${tr(chapterDef(g.level.chapter).name, lang)}: ${g.level.level}`, face: '' }] : []),
+      ...g.feats.map((id) => ({ icon: featDef(id)!.icon, title: tr(featDef(id)!.name, lang), text: `${tr(featDef(id)!.text, lang)} (+${featDef(id)!.shards} ✦)`, face: '' })),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g, lang]);
+  if (!g) return null;
+  return (
+    <div className="jl-gains">
+      <div className="sum">
+        <strong>
+          ✦ <CountUp n={g.shards} />
+        </strong>
+        <span>{L('mảnh ký ức', 'memory shards')}</span>
+        <dl>
+          {g.parts.map((p) => (
+            <div key={p.label}>
+              <dt>{tr(PART[p.label], lang)}</dt>
+              <dd>{p.n}</dd>
+            </div>
+          ))}
+        </dl>
+        {(run.rules?.daily || run.rules?.chapter === 'tower') && (
+          <p className={g.best ? 'best' : ''}>
+            {L('Điểm', 'Score')} <b>{g.score}</b> {g.best && L('· kỷ lục mới!', '· new record!')}
+          </p>
+        )}
+      </div>
+      {news.length > 0 && (
+        <ul className="news">
+          {news.map((x, i) => (
+            <li key={i} style={{ '--i': i } as React.CSSProperties}>
+              {x.face ? <Face data={data} id={x.face} /> : <i>{x.icon}</i>}
+              <span>
+                <b>{x.title}</b>
+                {x.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!won && (
+        <blockquote>
+          “{tr(lostLine(run.seed), lang)}”<cite>{nameOf(data, 'phantom_duelist', lang)}</cite>
+        </blockquote>
+      )}
+    </div>
+  );
+};
+
+/** Floors to show as "x / y" for a run. */
+export const floorsOf = (run: JourneyRun): string => (run.rules ? String(chapterFloors(chapterDef(run.rules.chapter)) ?? '∞') : String(run.map.length));
+export const sceneOf = (id: string) => sceneDef(id);
+export const foeOf = enemyDef;

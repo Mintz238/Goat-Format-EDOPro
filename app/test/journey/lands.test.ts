@@ -6,128 +6,15 @@ import { CHAPTERS, chapterDef, chapterFloors, REGIONS } from '../../src/journey/
 import { SOULS } from '../../src/journey/heroes.ts';
 import { RELICS } from '../../src/journey/relics.ts';
 import { runData } from '../../src/journey/tune.ts';
-import { hasDebuff } from '../../src/journey/cards.ts';
 import { commitRun, emptyJourneyProfile } from '../../src/journey/run.ts';
+import { newGame, playGame } from '../../src/journey/games.ts';
+import { dailyOf } from '../../src/journey/daily.ts';
+import { byeOf, helloOf, PAGES, SCENES, sceneDef } from '../../src/journey/story.ts';
+import { buyPerk, emptyMeta, PERKS, perkState, resetPerks } from '../../src/journey/meta.ts';
 import { makeRng } from '../../src/journey/rng.ts';
-import type { Rng } from '../../src/journey/rng.ts';
-import type { JourneyData, JourneyRun, RunRules } from '../../src/journey/types.ts';
+import { NOW, play, rules } from './walker.ts';
 
 const plain = loadData();
-const NOW = '2026-12-23T00:00:00.000Z';
-const rules = (over: Partial<RunRules> = {}): RunRules => ({ chapter: 'kingdom', level: 0, soul: 'yugi', perks: {}, ...over });
-
-/** One step of a player who picks at random; duels are won unless `lose` says otherwise. */
-export function step(run: JourneyRun, d: JourneyData, rng: Rng, lose: (run: JourneyRun) => boolean = () => false): JourneyRun {
-  const s = run.screen;
-  const maybe = (n: number) => (rng.next() < 0.15 ? null : rng.int(0, n - 1));
-  switch (s.type) {
-    case 'map': {
-      const jumps = R.jumpNodes(run);
-      const near = R.availableNodes(run);
-      assert.ok(near.length, 'a way on');
-      const node = jumps.length && rng.next() < 0.5 ? rng.pick(jumps) : rng.pick(near);
-      return R.enterNode(run, d, node.id);
-    }
-    case 'start_pack':
-      return s.opened ? R.packNext(run, d) : R.packOpen(run, d, rng.int(0, s.offers.length - 1));
-    case 'start_gift':
-      return R.giftPick(run, d, 0);
-    case 'start_env':
-      return R.startPick(run, rng.int(0, s.slots.length - 1));
-    case 'story':
-      return R.storyNext(run);
-    case 'crossroads':
-      return R.pickLand(run, d, rng.int(0, s.offers.length - 1));
-    case 'relic_pick':
-      return R.relicPick(run, d, s.offers.length ? maybe(s.offers.length) : null);
-    case 'blessing':
-      return R.blessingPick(run, s.cards.length ? maybe(s.cards.length) : null);
-    case 'second_chance':
-      return R.secondChance(run);
-    case 'duel': {
-      if (s.contracts?.length) run = R.signContract(run, maybe(s.contracts.length));
-      const payload = R.buildDuelPayload(run, d, { slot: 1, language: 'vi', playerName: 'P' });
-      assert.ok(payload.botLp >= 1000, 'the enemy has LP');
-      assert.equal(run.screen.type, 'duel');
-      const won = !lose(run);
-      return R.applyDuelResult(run, d, {
-        winner: won ? 'player' : 'bot',
-        player_lp: won ? Math.max(100, run.lp - rng.int(0, 1499)) : 0,
-        turns: 4 + rng.int(0, 19),
-        damage_dealt: 4000,
-        damage_taken: rng.int(0, 2999),
-        max_single_hit: 1000 + rng.int(0, 5999),
-      }, NOW);
-    }
-    case 'reward': {
-      const k = maybe(s.offers.length);
-      return k === null ? R.skipReward(run, d) : R.takeReward(run, d, k);
-    }
-    case 'env_pick':
-      return R.pickEnv(run, maybe(s.offers.length));
-    case 'core_reward':
-      return R.coreTake(run);
-    case 'trial_reward':
-      return R.trialTake(run, d, 'env');
-    case 'rest': {
-      if (run.deck.length > 24 && rng.next() < 0.3 && !s.done?.includes('remove')) return R.restRemove(run, d, rng.int(0, run.deck.length - 1));
-      if (s.done?.includes('heal')) return R.leaveNode(run);
-      return R.restHeal(run, d);
-    }
-    case 'game': {
-      const g = s.game;
-      if (g.over) return R.gameLeave(run, g.prize?.length ? 0 : null);
-      if (g.kind === 'memory') return R.gameAct(run, d, { flip: rng.pick(g.cards.map((_, i) => i).filter((i) => !g.open.includes(i) && !(g.last?.length === 1 && g.last.includes(i)))) });
-      if (g.kind === 'highlow') return R.gameAct(run, d, rng.next() < 0.3 ? { stop: true } : { guess: rng.next() < 0.5 ? 'high' : 'low' });
-      if (g.kind === 'guess') return R.gameAct(run, d, { answer: rng.int(0, 3) });
-      return R.gameAct(run, d, run.gold >= 20 && rng.next() < 0.7 ? { spin: true } : { stop: true });
-    }
-    case 'over':
-      return run;
-    case 'event': {
-      if (s.pick?.action === 'add_mod') return R.eventAddMod(run, 0);
-      if (s.pick) {
-        const cards = run.deck.map((_, i) => i).filter((i) => s.pick!.action !== 'cleanse' || hasDebuff(d, run.deck[i]));
-        return R.eventPick(run, d, cards.slice(0, s.pick.count));
-      }
-      if (s.choice !== null) return R.leaveNode(run);
-      const choices = d.events.find((e) => e.id === s.eventId)!.choices;
-      const open = choices.map((_, i) => i).filter((i) => !R.eventChoiceBlocked(run, d, choices[i].effect));
-      return open.length ? R.eventChoose(run, d, rng.pick(open)) : R.leaveNode(run);
-    }
-    case 'altar':
-      return rng.next() < 0.5 ? R.altarChallenge(run, d) : R.leaveNode(run);
-    case 'trial':
-      return rng.next() < 0.5 ? R.trialFight(run, d) : R.leaveNode(run);
-    case 'ransom':
-      return R.ransomContinue(run);
-    case 'shop': {
-      const i = s.cards.findIndex((o) => !o.sold && R.lpPrice(run, d, o.price) !== null);
-      if (i >= 0 && rng.next() < 0.6) return R.shopBuyCard(run, d, i);
-      if (s.envOffer && !s.envOffer.sold && R.lpPrice(run, d, s.envOffer.price) !== null) return R.shopBuyEnv(run, d);
-      return R.leaveNode(run);
-    }
-    default:
-      return R.leaveNode(run);
-  }
-}
-
-
-/** Plays until the run is over (or `stop` says so). */
-function play(first: JourneyRun, seed: number, lose?: (run: JourneyRun) => boolean, stop: (run: JourneyRun) => boolean = () => false): JourneyRun {
-  const d = runData(plain, first);
-  const rng = makeRng(seed);
-  let run = first;
-  for (let i = 0; run.screen.type !== 'over' && !stop(run); i++) {
-    assert.ok(i < 2000, `stuck on ${run.screen.type}`);
-    const before = JSON.stringify(run);
-    const next = step(run, d, rng, lose);
-    assert.equal(JSON.stringify(run), before, 'actions never change the run they get');
-    // every screen survives saving
-    run = JSON.parse(JSON.stringify(next));
-  }
-  return run;
-}
 
 const lands = CHAPTERS.filter((c) => !c.classic);
 
@@ -254,4 +141,62 @@ test('progress: a finished run pays shards and records, once', () => {
   // the classic journey pays too
   const classic = R.newRun(plain, 32, NOW);
   assert.equal(classic.rules, undefined);
+});
+
+test('shadow games: the tables are set right and pay what they say', () => {
+  const deck = R.newRun(plain, 1, NOW, { rules: rules() }).deck;
+  for (let seed = 1; seed <= 40; seed++) {
+    const rng = makeRng(seed);
+    const memory = newGame('memory', plain, deck, rng);
+    assert.equal(memory.cards.length, 12);
+    assert.equal(new Set(memory.cards).size, 6);
+    // a perfect memory wins every pair and a card
+    let g = memory;
+    memory.cards.forEach((id, i) => {
+      const j = memory.cards.indexOf(id, i + 1);
+      if (j > 0) g = playGame(playGame(g, plain, { flip: i }, rng).game, plain, { flip: j }, rng).game;
+    });
+    assert.ok(g.over && g.pot === 90 && g.prize?.length === 6);
+    const high = newGame('highlow', plain, deck, rng);
+    assert.equal(new Set(high.cards.map((id) => plain.cards.get(id)!.atk)).size, high.cards.length, 'no equal ATK');
+    assert.ok(high.cards.length >= 6);
+    const guess = newGame('guess', plain, deck, rng);
+    guess.options!.forEach((o, i) => {
+      assert.equal(new Set(o).size, 4);
+      assert.ok(o.includes(guess.cards[i]));
+    });
+  }
+});
+
+test('the page of the day is the same for everyone and changes with the date', () => {
+  const a = dailyOf('2026-12-24');
+  assert.deepEqual(a, dailyOf('2026-12-24'));
+  const days = Array.from({ length: 60 }, (_, i) => dailyOf(`2027-01-${String(i).padStart(2, '0')}`));
+  assert.ok(new Set(days.map((x) => x.seed)).size === 60 && new Set(days.map((x) => x.rules.soul)).size > 8);
+  for (const x of days.slice(0, 6)) {
+    const end = play(R.newRun(plain, x.seed, NOW, { rules: x.rules }), x.seed);
+    const p = commitRun({ ...emptyJourneyProfile(), run: { ...end, endedAt: undefined } as never }, end, NOW);
+    assert.ok(p.meta!.daily![x.date] > 0, 'its score is kept');
+    assert.deepEqual(p.meta!.wins, {}, 'it opens no chapters');
+  }
+});
+
+test('the story: every scene, page and voice belongs to something', () => {
+  const ids = new Set(plain.enemies.enemies.map((e) => e.id));
+  for (const s of SCENES) for (const l of s.lines) assert.ok(l.who === '' || l.who === 'you' || ids.has(l.who), `${s.id}: ${l.who}`);
+  assert.deepEqual([...PAGES].map((p) => p.region).sort(), REGIONS.map((r) => r.id).sort());
+  assert.deepEqual([...PAGES].map((p) => p.no).sort((a, b) => a - b), PAGES.map((_, i) => i + 1));
+  for (const e of plain.enemies.enemies) assert.ok(helloOf(e.id) && byeOf(e.id), `${e.id} has something to say`);
+  for (const c of CHAPTERS.filter((x) => !x.classic)) assert.ok(sceneDef(`chapter:${c.id}`), c.id);
+  for (const s of SOULS) assert.ok(ids.has(s.id) && plain.envDefs.get(s.power)?.kind === 'soul', s.id);
+});
+
+test('perks: bought in order, paid for, given back', () => {
+  let m = { ...emptyMeta(), shards: 10000 };
+  assert.throws(() => buyPerk(m, 'will'), 'needs the ones before');
+  for (let left = PERKS.length * 5; left-- && PERKS.some((p) => perkState(m, p).can); ) m = buyPerk(m, PERKS.find((p) => perkState(m, p).can)!.id);
+  assert.ok(PERKS.every((p) => perkState(m, p).max));
+  assert.equal(resetPerks(m).shards, 10000);
+  const run = play(R.newRun(plain, 77, NOW, { rules: rules({ perks: m.perks, level: 15, soul: 'kaiba' }) }), 77);
+  assert.ok(run.screen.type === 'over' && run.screen.won, 'a run with everything');
 });

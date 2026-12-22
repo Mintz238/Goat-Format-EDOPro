@@ -16,7 +16,13 @@ import { isMonsterCard } from '../utils/deckRules';
 import { useUi } from '../ui/context';
 import { Icon } from '../ui/icons';
 import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } from '../ui/JourneyThemed';
-import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats } from '../ui/JourneyRooms';
+import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
+import { JourneyHub } from '../ui/JourneyHub';
+import { Bag, Blessing, contractNote, Contracts, Crossroads, floorsOf, LandBackdrop, LandBanner, LandLaw, RelicPick, RunGainsView, SecondChance, ShadowGame, StoryScene, tr } from '../ui/JourneyLands';
+import { runData, knobsOf } from '../journey/tune';
+import { emptyMeta, type JourneyMeta } from '../journey/meta';
+import { byeOf, endingScene, helloOf, sceneDef } from '../journey/story';
+import { regionDef } from '../journey/world';
 
 // ---------------------------------------------------------------- text
 
@@ -1406,16 +1412,22 @@ interface Props {
   characters: CharacterDef[];
   duelBusy: boolean;
   onCommit: (run: JourneyRun | null) => void;
+  /** progress between runs changed (perks, souls, scenes read) */
+  onMeta: (meta: JourneyMeta) => void;
   onStartDuel: () => void;
 }
 
-export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, duelBusy, onCommit, onStartDuel }) => {
+export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, characters, duelBusy, onCommit, onMeta, onStartDuel }) => {
   const lang = profile.settings.language;
   const t = TX[lang];
   const themed = useUi() !== 'classic';
   const loaded = R.loadRun(profile.journey?.run);
-  const run = useMemo(() => (loaded ? R.sanitizeRun(loaded, data) : null), [loaded, data]);
+  const run = useMemo(() => (loaded ? R.sanitizeRun(loaded, plain) : null), [loaded, plain]);
+  // the numbers this run plays with: chapter, darkness, soul, perks and relics change them
+  const data = useMemo(() => (run ? runData(plain, run) : plain), [run, plain]);
   const records = profile.journey?.records ?? R.emptyRecords();
+  const meta = useMemo(() => ({ ...emptyMeta(), ...(profile.journey?.meta ?? {}) }), [profile.journey?.meta]);
+  const [showBag, setShowBag] = useState(false);
   const [focus, setFocus] = useState<RunCard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showDeck, setShowDeck] = useState(false);
@@ -1479,74 +1491,42 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
   const focusEntry = useMemo(() => (focus ? moddedEntry(data, idx, focus) : null), [focus, data, idx]);
   const focusModGlow = focus && focus.mods.some((m) => !isDebuff(data, m)) ? cardView(data, focus, 'en').tier : null;
 
-  // ---------------- no run: intro
-  if (!run && themed) {
-    return (
-      <Room
-        kind="intro"
-        art={SCENES.intro}
-        title={t.title}
-        text={t.intro}
-        foot={
-          <button className="u-cta big" data-journey="start" onClick={() => act(() => R.newRun(data, newSeed()))}>
-            <Icon name="compass" size={22} /> {t.start}
-          </button>
-        }
-      >
-        <h2 className="ur-sub">{t.records}</h2>
-        <Stats
-          rows={[
-            [t.runs, records.runs],
-            [t.wins, records.wins],
-            [t.bestFloor, records.bestFloor],
-            [t.mostFights, records.mostFightsWon],
-            [t.bestWinLp, records.bestWinLp],
-          ]}
-        />
-      </Room>
-    );
-  }
+  // ---------------- no run: the hub
   if (!run) {
     return (
-      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div className="stone-panel gold-frame" style={{ width: 'min(94%, 540px)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="gold-title" style={{ fontSize: 22, textAlign: 'center' }}>
-            🧭 {t.title}
-          </div>
-          <div style={{ fontSize: 13, color: '#e8dcc6', lineHeight: 1.55 }}>{t.intro}</div>
-          <div className="stone-panel" style={{ padding: '10px 12px' }}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--gold-bright)', marginBottom: 6 }}>{t.records}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, textAlign: 'center' }}>
-              {[
-                [t.runs, records.runs],
-                [t.wins, records.wins],
-                [t.bestFloor, records.bestFloor],
-                [t.mostFights, records.mostFightsWon],
-                [t.bestWinLp, records.bestWinLp],
-              ].map(([k, v]) => (
-                <div key={String(k)}>
-                  <div style={{ fontSize: 18, fontWeight: 900, color: '#fff4d2' }}>{v}</div>
-                  <div style={{ fontSize: 10, color: '#c9b79a' }}>{k}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <button
-            className="btn-gold"
-            data-journey="start"
-            style={{ fontSize: 15, padding: '10px 0' }}
-            onClick={() => act(() => R.newRun(data, newSeed()))}
-          >
-            {t.start}
-          </button>
-        </div>
-      </div>
+      <JourneyHub
+        data={plain}
+        meta={meta}
+        records={records}
+        characters={characters}
+        playerName={profile.name}
+        lang={lang}
+        themed={themed}
+        onMeta={onMeta}
+        onStart={(r) =>
+          act(
+            () =>
+              R.newRun(
+                plain,
+                r.seed ?? newSeed(),
+                undefined,
+                r.rules ? { rules: r.rules, scenes: r.scenes, shadow: meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined } : {},
+              ),
+            'pack_open',
+          )
+        }
+      />
     );
   }
 
   const s = run.screen;
   const floor = R.currentFloor(run);
   const heal = data.economy.shop.heal;
+  const canPay = (price: number) => R.lpPrice(run, data, price) !== null;
+  const stage = R.currentStage(run);
+  const lands = !!run.rules;
+  const ui = { run, data, lang, themed, act };
+  const readScene = (id: string) => onMeta({ ...meta, story: [...new Set([...meta.story, id])] });
 
   // ---------------- screens
   let body: React.ReactNode = null;
@@ -1564,6 +1544,62 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       {buttons}
     </div>
   );
+  // rest sites of the lands: two more things to do, and what was done already
+  const did = lang === 'vi' ? 'Đã làm rồi' : 'Already done';
+  const restMore: Option[] =
+    s.type === 'rest' && lands
+      ? [
+          {
+            key: 'rest-forge',
+            icon: 'swap',
+            title: lang === 'vi' ? 'Rèn: chuyển modify' : 'Forge: move modifiers',
+            note: lang === 'vi' ? 'Phá một lá, dồn mọi modify của nó sang lá khác' : 'Destroy a card, its modifiers go to another one',
+            disabled: !run.deck.some((c) => c.mods.length > 0),
+            why: s.done?.includes('forge') ? did : undefined,
+            onClick: () =>
+              openPicker({
+                count: 1,
+                title: lang === 'vi' ? 'Phá lá nào? Modify của nó sẽ chuyển đi' : 'Which card is destroyed? Its modifiers move on',
+                only: (c) => c.mods.length > 0,
+                onConfirm: ([from]) =>
+                  openPicker({
+                    count: 1,
+                    title: lang === 'vi' ? `Chuyển modify của ${cardName(idx, run.deck[from].base, lang)} sang lá nào?` : `Where do the modifiers of ${cardName(idx, run.deck[from].base, lang)} go?`,
+                    only: (c) => R.forgePreview(run, data, from, run.deck.indexOf(c)) !== null,
+                    onConfirm: ([to]) => act(() => R.restForge(run, data, from, to), 'rank_up'),
+                  }),
+              }),
+          },
+          {
+            key: 'rest-remove',
+            icon: 'fire',
+            title: lang === 'vi' ? 'Đốt 1 lá' : 'Burn 1 card',
+            note: lang === 'vi' ? 'Bỏ hẳn một lá yếu khỏi bộ bài' : 'A weak card leaves the deck for good',
+            why: s.done?.includes('remove') ? did : undefined,
+            onClick: () => openPicker({ count: 1, title: lang === 'vi' ? 'Đốt lá nào?' : 'Which card burns?', onConfirm: ([i]) => act(() => R.restRemove(run, data, i), 'card_flip') }),
+          },
+        ]
+      : [];
+  // rewards of the lands: other cards, or none
+  const rolls = s.type === 'reward' && s.source !== 'event' && lands ? knobsOf(data).rewardRerolls - (s.rolled ?? 0) : 0;
+  const skipGold = knobsOf(data).skipGold;
+  const rewardTools =
+    s.type === 'reward' && lands ? (
+      <>
+        {rolls > 0 && (
+          <button className={themed ? 'u-btn' : 'btn-stone'} data-journey="reward-reroll" onClick={() => act(() => R.rewardReroll(run, data), 'card_flip')}>
+            🎲 {lang === 'vi' ? `Đổi lá khác (${rolls})` : `Other cards (${rolls})`}
+          </button>
+        )}
+        <button className={themed ? 'u-btn' : 'btn-stone'} data-journey="reward-skip" onClick={() => act(() => R.skipReward(run, data), 'click')}>
+          {skipGold ? (lang === 'vi' ? `Bỏ qua, nhận ${skipGold} vàng` : `Skip for ${skipGold} gold`) : lang === 'vi' ? 'Không lấy lá nào' : 'Take none'}
+        </button>
+      </>
+    ) : undefined;
+  // the first screen after a won duel: what the beaten enemy says
+  const beaten = run.stats.beaten?.at(-1);
+  const bye = lands && run.lastGold && beaten && (s.type === 'reward' || s.type === 'env_pick' || s.type === 'core_reward' || (s.type === 'relic_pick' && s.source === 'boss')) ? tr(byeOf(beaten), lang) : '';
+  const pactNote = s.type !== 'map' && s.type !== 'duel' ? contractNote(run, lang) : null;
   // gold of the duel just won, by source, while its reward screen is open
   const lg = run.lastGold;
   const goldLine =
@@ -1579,7 +1615,19 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         )
       : null;
 
-  if (s.type === 'start_pack') {
+  if (s.type === 'crossroads') body = <Crossroads {...ui} />;
+  else if (s.type === 'relic_pick') body = <RelicPick {...ui} />;
+  else if (s.type === 'game') body = <ShadowGame {...ui} />;
+  else if (s.type === 'second_chance') body = <SecondChance {...ui} />;
+  else if (s.type === 'blessing') body = <Blessing {...ui} sigil={<EnvCard data={data} env={instView(data, s.env)} owner="player" lang={lang} />} />;
+  else if (s.type === 'story') {
+    const scene = sceneDef(s.scene);
+    const done = () => {
+      readScene(s.scene);
+      act(() => R.storyNext(run), 'click');
+    };
+    body = scene ? <StoryScene key={scene.id} scene={scene} data={data} characters={characters} playerName={profile.name} lang={lang} themed={themed} onDone={done} /> : <button className="btn-gold" onClick={done}>→</button>;
+  } else if (s.type === 'start_pack') {
     const sp = data.economy.start_packs;
     const packName = (p: PackDef) => (lang === 'vi' ? p.name_vi : p.name_en);
     const envName = (id: string) => {
@@ -2436,6 +2484,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         lang={lang}
         run={run}
         actNames={t.mapActs}
+        land={stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, from: stage.from, back: <LandBackdrop run={run} /> } : undefined}
+        jumps={R.jumpNodes(run)}
         label={(n) => nodeLabel(t, n)}
         road={road}
         onEnter={(id) => act(() => R.enterNode(run, data, id), 'click')}
@@ -2478,7 +2528,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         </div>
       </div>
     );
-    const prize = s.enemy.special ? 'special' : s.trial ? 'trial' : s.challenge ? 'elite' : s.enemy.kind === 'boss' && s.enemy.floor >= run.map.length ? 'last' : (s.enemy.kind as 'fight' | 'elite' | 'boss');
+    const hello = lands ? tr(helloOf(s.enemy.enemyId, run.rules!.soul), lang) : '';
+    const pacts = lands ? <Contracts run={run} lang={lang} act={act} /> : null;
+    const law = s.enemy.law ? <LandLaw data={data} law={s.enemy.law} lang={lang} /> : null;
+    const foeLp = R.duelEnemyLp(s);
+    const prize = s.enemy.special ? 'special' : s.trial ? 'trial' : s.challenge ? 'elite' : s.enemy.kind === 'boss' && (lands ? s.enemy.final : s.enemy.floor >= run.map.length) ? 'last' : (s.enemy.kind as 'fight' | 'elite' | 'boss');
     body = themed ? (
       <JourneyDuel
         lang={lang}
@@ -2487,13 +2541,16 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
         kind={`${s.enemy.special ? t.specialKind : s.challenge ? t.challengeTag : s.trial ? t.trialTitle : t.kinds[s.enemy.kind]}, ${t.floor.toLowerCase()} ${s.enemy.floor}`}
         name={lang === 'vi' ? def.name_vi : def.name_en}
         title={ch ? (lang === 'vi' ? ch.title_vi : ch.title_en) : undefined}
-        foeLp={s.enemy.lp}
+        hello={hello}
+        foeLp={foeLp}
         myLp={R.duelStartLp(data, run)}
         myName={profile.name}
         win={t.winPrize[prize]}
         warn={t.duelWarn}
         foeEnv={<EnvList data={data} list={s.enemy.env} owner="enemy" lang={lang} title={t.foeEnv} empty={t.noEnv} />}
         myEnv={<EnvList data={data} list={run.env} owner="player" lang={lang} title={t.yourEnv} empty={t.noEnv} />}
+        pacts={pacts}
+        law={law}
         extra={moddedBox}
         go={t.enterDuel.replace('⚔ ', '')}
         busy={duelBusy}
@@ -2521,7 +2578,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             {ch && <div style={{ fontSize: 12, color: '#d8c2a8' }}>{lang === 'vi' ? ch.title_vi : ch.title_en}</div>}
             <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
               <span className="pill pill-red">
-                {t.enemyLp}: {s.enemy.lp}
+                {t.enemyLp}: {foeLp}
               </span>
               <span className="pill pill-green">
                 {t.yourLp}: {R.duelStartLp(data, run)}
@@ -2529,6 +2586,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             </div>
           </div>
         </div>
+        {hello && <div className="jl-say">{hello}</div>}
+        {pacts && <div style={{ width: '100%' }}>{pacts}</div>}
+        {law && <div style={{ width: '100%' }}>{law}</div>}
         <div style={{ fontSize: 11, color: '#ffb48a' }}>{t.duelWarn}</div>
         <button className="btn-gold" data-journey="duel" disabled={duelBusy} style={{ fontSize: 16, padding: '10px 40px' }} onClick={onStartDuel}>
           {t.enterDuel}
@@ -2542,6 +2602,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     body = (
       <JourneyReward
         title={t.rewardTitle}
+        tools={rewardTools}
         note={<EnvChanges screen={s} data={data} lang={lang} t={t} />}
         cards={s.offers.map((o, i) => {
           const e = moddedEntry(data, idx, o.card);
@@ -2550,7 +2611,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             id: o.card.base,
             frame: !e || monster ? 'monster' : e.type & 0x2 ? 'spell' : 'trap',
             tier: o.tier,
-            tierName: o.tier,
+            tierName: o.ante ? (lang === 'vi' ? 'Lá cược' : 'Ante') : o.tier,
             name: cardName(idx, o.card.base, lang),
             line: e ? (monster ? `${lang === 'vi' ? 'Cấp' : 'Level'} ${e.level}, ATK ${e.atk < 0 ? '?' : e.atk} / DEF ${e.def < 0 ? '?' : e.def}` : getCardKindTag(e, lang)) : '',
             text: e ? (lang === 'vi' ? e.desc_vi : e.desc_en) : '',
@@ -2583,6 +2644,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           {t.rewardTitle}
         </div>
         <EnvChanges screen={s} data={data} lang={lang} t={t} />
+        {rewardTools && <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>{rewardTools}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
           {s.offers.map((o, i) => (
             <div
@@ -2612,7 +2674,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     );
   } else if (s.type === 'rest' && themed) {
     body = (
-      <Room kind="rest" art={SCENES.rest} title={t.restTitle} text={lang === 'vi' ? 'Lửa ấm, đêm dài. Bạn chỉ kịp làm một việc trước khi trời sáng.' : 'A warm fire, a long night. There is time for one thing before dawn.'}>
+      <Room kind="rest" art={SCENES.rest} foot={s.done?.length ? leave() : undefined} title={t.restTitle} text={lang === 'vi' ? 'Lửa ấm, đêm dài. Bạn chỉ kịp làm một việc trước khi trời sáng.' : 'A warm fire, a long night. There is time for one thing before dawn.'}>
         <Options
           list={[
             {
@@ -2621,7 +2683,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
               tone: 'main',
               title: t.restHeal(R.lpShare(run, data.economy.rest.heal_pct)),
               note: `LP ${run.lp} → ${Math.min(run.maxLp, run.lp + R.lpShare(run, data.economy.rest.heal_pct))}/${run.maxLp}`,
-              why: run.lp >= run.maxLp ? (lang === 'vi' ? 'LP đã đầy' : 'LP is full') : undefined,
+              why: s.done?.includes('heal') ? did : run.lp >= run.maxLp ? (lang === 'vi' ? 'LP đã đầy' : 'LP is full') : undefined,
               onClick: () => act(() => R.restHeal(run, data)),
             },
             {
@@ -2630,8 +2692,10 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
               title: t.restAddMod,
               note: lang === 'vi' ? 'Chọn 1 trong 3 lá để cường hóa' : 'Choose 1 of 3 cards to improve',
               disabled: s.offers.length === 0,
-              onClick: () => openOffers(s.offers, false, (i) => R.restAddMod(run, i)),
+              why: s.done?.includes('mod') ? did : undefined,
+              onClick: () => openOffers(s.offers, false, (i) => R.restAddMod(run, i, data)),
             },
+            ...restMore,
           ]}
         />
       </Room>
@@ -2644,7 +2708,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
       <section className="ur-shop">
         <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
           {cur && (
-            <button className="u-cta" data-journey="shop-buy" disabled={cur.sold || run.gold < cur.price} onClick={() => act(() => R.shopBuyCard(run, data, s.cards.indexOf(cur)))}>
+            <button className="u-cta" data-journey="shop-buy" disabled={cur.sold || !canPay(cur.price)} onClick={() => act(() => R.shopBuyCard(run, data, s.cards.indexOf(cur)))}>
               {cur.sold ? (
                 t.sold
               ) : (
@@ -2663,7 +2727,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 key={i}
                 data-journey={`shop-card-${i}`}
                 data-tier={o.tier}
-                className={`${o === cur ? 'on' : ''} ${o.sold ? 'sold' : ''} ${!o.sold && run.gold < o.price ? 'poor' : ''}`}
+                className={`${o === cur ? 'on' : ''} ${o.sold ? 'sold' : ''} ${!o.sold && !canPay(o.price) ? 'poor' : ''}`}
                 onClick={() => {
                   audio.playSfx('click');
                   setSel(i);
@@ -2678,7 +2742,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
           <div className="ur-deal">
             {s.envOffer && (
               <EnvCard data={data} env={instView(data, s.envOffer.env)} owner="player" lang={lang}>
-                <button className="u-cta" data-journey="shop-env" disabled={s.envOffer.sold || run.gold < s.envOffer.price} onClick={() => act(() => R.shopBuyEnv(run))}>
+                <button className="u-cta" data-journey="shop-env" disabled={s.envOffer.sold || !canPay(s.envOffer.price)} onClick={() => act(() => R.shopBuyEnv(run, data))}>
                   {s.envOffer.sold ? (
                     t.sold
                   ) : (
@@ -2696,7 +2760,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 label={t.addMod}
                 note={t.oncePerVisit}
                 price={Number.isFinite(minModPrice) ? <Gold n={`${minModPrice}+`} /> : '—'}
-                disabled={s.modUsed || s.modOffers.length === 0 || run.gold < minModPrice}
+                disabled={s.modUsed || s.modOffers.length === 0 || !canPay(minModPrice)}
                 onClick={() => openOffers(s.modOffers, true, (i) => R.shopAddMod(run, data, i))}
               />
               <Service
@@ -2705,7 +2769,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 label={t.removeCard}
                 note={t.oncePerVisit}
                 price={<Gold n={data.economy.shop.remove_card} />}
-                disabled={s.removeUsed || run.gold < data.economy.shop.remove_card}
+                disabled={s.removeUsed || !canPay(data.economy.shop.remove_card)}
                 onClick={() => openPicker({ count: 1, title: t.pickCards(1, t.pickVerb.remove), onConfirm: ([i]) => act(() => R.shopRemoveCard(run, data, i)) })}
               />
               <Service
@@ -2722,7 +2786,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 label={t.maxLpUp(lpSale.lp)}
                 note={t.oncePerVisit}
                 price={<Gold n={lpSale.price} />}
-                disabled={s.lpUsed || run.gold < lpSale.price}
+                disabled={s.lpUsed || !canPay(lpSale.price)}
                 onClick={() => act(() => R.shopBuyLp(run, data))}
               />
             </div>
@@ -2744,7 +2808,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                   <RunCardTile key={k} data={data} card={c} size={58} onClick={() => setFocus(c)} />
                 ))}
               </div>
-              <button className="u-cta" data-journey={`bundle-${i}`} disabled={b.sold || run.gold < b.price} onClick={() => act(() => R.buyBundle(run, data, i))}>
+              <button className="u-cta" data-journey={`bundle-${i}`} disabled={b.sold || !canPay(b.price)} onClick={() => act(() => R.buyBundle(run, data, i))}>
                 {b.sold ? (
                   t.sold
                 ) : (
@@ -2770,7 +2834,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             className="btn-gold"
             data-journey="rest-heal"
             style={{ padding: '12px 22px', fontSize: 14 }}
-            disabled={run.lp >= run.maxLp}
+            disabled={run.lp >= run.maxLp || s.done?.includes('heal')}
             onClick={() => act(() => R.restHeal(run, data))}
           >
             ❤ {t.restHeal(R.lpShare(run, data.economy.rest.heal_pct))}
@@ -2779,12 +2843,22 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             className="btn-gold"
             data-journey="rest-mod"
             style={{ padding: '12px 22px', fontSize: 14 }}
-            disabled={s.offers.length === 0}
-            onClick={() => openOffers(s.offers, false, (i) => R.restAddMod(run, i))}
+            disabled={s.offers.length === 0 || s.done?.includes('mod')}
+            onClick={() => openOffers(s.offers, false, (i) => R.restAddMod(run, i, data))}
           >
             ✦ {t.restAddMod}
           </button>
+          {restMore.map((o) => (
+            <button key={o.key} className="btn-gold" data-journey={o.key} style={{ padding: '12px 22px', fontSize: 14 }} title={o.why} disabled={o.disabled || !!o.why} onClick={o.onClick}>
+              {o.title}
+            </button>
+          ))}
         </div>
+        {!!s.done?.length && (
+          <button className="btn-stone" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
+            {t.leave}
+          </button>
+        )}
       </div>
     );
   } else if (s.type === 'shop') {
@@ -2800,7 +2874,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 className="btn-gold"
                 data-journey="shop-buy"
                 style={{ fontSize: 12 }}
-                disabled={cur.sold || run.gold < cur.price}
+                disabled={cur.sold || !canPay(cur.price)}
                 onClick={() => act(() => R.shopBuyCard(run, data, s.cards.indexOf(cur)))}
               >
                 {cur.sold ? t.sold : `${t.buy} ${cur.price}💰 (${t.copies(R.pickCopies(run, data, cur.card, 'shop'))})`}
@@ -2835,7 +2909,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             >
               <RunCardTile data={data} card={o.card} size={50} />
               <ModNames data={data} idx={idx} card={o.card} lang={lang} />
-              <div style={{ fontSize: 11, fontWeight: 800, color: o.sold ? '#c9b79a' : run.gold < o.price ? '#ff9a9a' : '#ffe47a' }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: o.sold ? '#c9b79a' : !canPay(o.price) ? '#ff9a9a' : '#ffe47a' }}>
                 {o.sold ? t.sold : `${o.price}💰`}
               </div>
             </div>
@@ -2849,8 +2923,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 className="btn-gold"
                 data-journey="shop-env"
                 style={{ fontSize: 11.5, alignSelf: 'flex-start', padding: '4px 14px' }}
-                disabled={s.envOffer.sold || run.gold < s.envOffer.price}
-                onClick={() => act(() => R.shopBuyEnv(run))}
+                disabled={s.envOffer.sold || !canPay(s.envOffer.price)}
+                onClick={() => act(() => R.shopBuyEnv(run, data))}
               >
                 {s.envOffer.sold ? t.sold : `${t.buy} ${s.envOffer.price}💰`}
               </button>
@@ -2863,7 +2937,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             className="btn-stone"
             style={{ fontSize: 11, padding: '5px 8px' }}
             data-journey="shop-mod"
-            disabled={s.modUsed || s.modOffers.length === 0 || run.gold < minModPrice}
+            disabled={s.modUsed || s.modOffers.length === 0 || !canPay(minModPrice)}
             onClick={() => openOffers(s.modOffers, true, (i) => R.shopAddMod(run, data, i))}
           >
             ✦ {t.addMod} ({t.oncePerVisit})
@@ -2872,7 +2946,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             className="btn-stone"
             style={{ fontSize: 11, padding: '5px 8px' }}
             data-journey="shop-remove"
-            disabled={s.removeUsed || run.gold < data.economy.shop.remove_card}
+            disabled={s.removeUsed || !canPay(data.economy.shop.remove_card)}
             onClick={() =>
               openPicker({
                 count: 1,
@@ -2896,7 +2970,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             className="btn-stone"
             style={{ fontSize: 11, padding: '5px 8px' }}
             data-journey="shop-lp"
-            disabled={s.lpUsed || run.gold < lpSale.price}
+            disabled={s.lpUsed || !canPay(lpSale.price)}
             onClick={() => act(() => R.shopBuyLp(run, data))}
           >
             ⬆ {t.maxLpUp(lpSale.lp)} ({lpSale.price}💰, {t.oncePerVisit})
@@ -2930,7 +3004,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
                 <button
                   className="btn-gold"
                   data-journey={`bundle-${i}`}
-                  disabled={b.sold || run.gold < b.price}
+                  disabled={b.sold || !canPay(b.price)}
                   onClick={() => act(() => R.buyBundle(run, data, i))}
                 >
                   {b.sold ? t.sold : `${t.buy} ${b.price}💰`}
@@ -3103,7 +3177,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
     );
   } else if (s.type === 'over') {
     const st = run.stats;
-    body = themed ? (
+    const end = s.won && run.rules && !run.rules.daily ? endingScene(meta, run.rules.chapter) : null;
+    const gains = <RunGainsView run={run} meta={meta} data={data} lang={lang} />;
+    body = end ? (
+      <StoryScene key={end} scene={sceneDef(end)!} data={data} characters={characters} playerName={profile.name} lang={lang} themed={themed} onDone={() => readScene(end)} />
+    ) : themed ? (
       <Room
         kind={s.won ? 'won' : 'lost'}
         art={s.won ? SCENES.won : SCENES.lost}
@@ -3126,6 +3204,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             [t.statMods, st.modsAdded],
           ]}
         />
+        {gains}
       </Room>
     ) : (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, height: '100%' }}>
@@ -3150,6 +3229,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             </div>
           ))}
         </div>
+        {gains}
         <button className="btn-gold" data-journey="finish" style={{ padding: '10px 30px', fontSize: 14 }} onClick={() => act(() => null, 'click')}>
           {t.finish}
         </button>
@@ -3171,6 +3251,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             lang={lang}
             run={run}
             floor={floor}
+            floors={floorsOf(run)}
+            onBag={lands ? () => setShowBag(true) : undefined}
             onEnv={() => setShowEnv(true)}
             onDeck={() => {
               setDeckFocus(run.deck[0] ?? null);
@@ -3190,9 +3272,15 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
               💰 {run.gold}
             </span>
             <span className="pill pill-blue" style={nowrap}>
-              {t.floor} {floor}/{run.map.length}
+              {t.floor} {floor}/{floorsOf(run)}
             </span>
+            {!!run.lives && run.lives > 0 && <span className="jl-hudstars" title={lang === 'vi' ? 'Số lần được đấu lại' : 'Lost duels you may fight again'}>{'⭐'.repeat(run.lives)}</span>}
             <div style={{ flex: 1 }} />
+            {lands && (
+              <button className="btn-stone" data-journey="bag" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowBag(true)}>
+                🎒 {lang === 'vi' ? 'Hành trang' : 'Bag'} ({run.relics?.length ?? 0})
+              </button>
+            )}
             <button className="btn-stone" data-journey="env" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowEnv(true)}>
               ✦ {t.envButton} ({run.env.length})
             </button>
@@ -3214,16 +3302,41 @@ export const JourneyView: React.FC<Props> = ({ profile, data, idx, characters, d
             ⚠ {error}
           </div>
         )}
-        {goldLine && (
-          <div className="pill" data-journey-gold-note style={{ alignSelf: 'center', fontSize: 11, color: '#ffd76a' }}>
-            {themed ? '' : '💰 '}{goldLine}
+        {(goldLine || pactNote || bye) && (
+          <div className="jl-notes">
+            {bye && <q>{bye}</q>}
+            {goldLine && (
+              <div className="pill" data-journey-gold-note style={{ fontSize: 11, color: '#ffd76a' }}>
+                {themed ? '' : '💰 '}{goldLine}
+              </div>
+            )}
+            {pactNote && (
+              <div className={`jl-note ${pactNote.ok ? 'ok' : ''}`} data-journey-pact={pactNote.ok ? 1 : 0}>
+                {pactNote.text}
+              </div>
+            )}
           </div>
         )}
-        <div className="stone-panel" data-journey-screen={s.type} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto' }}>
+        <div className="stone-panel" data-journey-screen={s.type} style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowX: 'hidden', overflowY: 'auto' }}>
           {body}
+          {s.type === 'map' && <LandBanner run={run} data={data} lang={lang} />}
         </div>
       </div>
       {packModal}
+
+      {showBag && lands && (
+        <Modal
+          title={lang === 'vi' ? 'Hành trang' : 'Bag'}
+          width={720}
+          footer={
+            <button className="btn-gold" data-journey="bag-close" onClick={() => setShowBag(false)}>
+              {t.close}
+            </button>
+          }
+        >
+          <Bag run={run} data={data} lang={lang} />
+        </Modal>
+      )}
 
       {showDeck && (
         <Modal

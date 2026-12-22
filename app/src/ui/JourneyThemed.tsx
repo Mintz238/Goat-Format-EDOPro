@@ -27,13 +27,17 @@ export const JourneyHud: React.FC<{
   lang: Lang;
   run: JourneyRun;
   floor: number;
+  /** floors of the whole run */
+  floors: string;
+  /** the lands: relics, soul, law */
+  onBag?: () => void;
   onEnv: () => void;
   onDeck: () => void;
   onGiveUp?: () => void;
-}> = ({ lang, run, floor, onEnv, onDeck, onGiveUp }) => {
+}> = ({ lang, run, floor, floors, onBag, onEnv, onDeck, onGiveUp }) => {
   const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
   return (
-    <div className="uj-hud">
+    <div className={`uj-hud ${onBag ? 'lands' : ''}`}>
       <span className="lp" data-journey-lp={run.lp}>
         <Icon name="heart" size={17} width={2.4} />
         <i>
@@ -46,15 +50,28 @@ export const JourneyHud: React.FC<{
       <span className="gold" data-journey-gold={run.gold}>
         <Icon name="coin" size={18} width={2.2} />
         <span>
-          <b>{run.gold}</b> {L('vàng', 'gold')}
+          <b>{run.gold}</b> {!onBag && L('vàng', 'gold')}
         </span>
       </span>
       <span className="floor">
         <span>
-          {L('Tầng', 'Floor')} <b>{floor}</b>/{run.map.length}
+          {L('Tầng', 'Floor')} <b>{floor}</b>/{floors}
         </span>
       </span>
+      {!!run.lives && run.lives > 0 && (
+        <span className="jl-hudstars" title={L('Số lần được đấu lại', 'Lost duels you may fight again')}>
+          {'⭐'.repeat(run.lives)}
+        </span>
+      )}
       <div className="u-gap" />
+      {onBag && (
+        <button data-journey="bag" onClick={onBag}>
+          <Icon name="chest" size={16} />
+          <span>
+            {L('Hành trang', 'Bag')} <b>{run.relics?.length ?? 0}</b>
+          </span>
+        </button>
+      )}
       <button data-journey="env" onClick={onEnv}>
         <Icon name="sigil" size={16} />
         <span>
@@ -68,9 +85,9 @@ export const JourneyHud: React.FC<{
         </span>
       </button>
       {onGiveUp && (
-        <button data-journey="giveup" onClick={onGiveUp}>
+        <button data-journey="giveup" onClick={onGiveUp} aria-label={L('Bỏ cuộc', 'Give up')} title={L('Bỏ cuộc', 'Give up')}>
           <Icon name="flag" size={16} />
-          <span>{L('Bỏ cuộc', 'Give up')}</span>
+          {!onBag && <span>{L('Bỏ cuộc', 'Give up')}</span>}
         </button>
       )}
     </div>
@@ -93,9 +110,14 @@ export const JourneyMap: React.FC<{
   road: (n: MapNode) => RoadInfo;
   onEnter: (id: string) => void;
   onPreview: (n: MapNode) => void;
-}> = ({ lang, run, actNames, label, road, onEnter, onPreview }) => {
+  /** the land the player is in, its first floor and its scenery */
+  land?: { name: string; from: number; back: React.ReactNode };
+  /** nodes the Blink Boots can reach */
+  jumps?: MapNode[];
+}> = ({ lang, run, actNames, label, road, onEnter, onPreview, land, jumps = [] }) => {
   const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
   const m = mapModel(run);
+  const hop = new Set(jumps.map((n) => n.id));
   const scroll = useRef<HTMLDivElement>(null);
   const width = Math.max(560, m.floors * 76);
   const now = currentFloor(run);
@@ -107,9 +129,10 @@ export const JourneyMap: React.FC<{
   const kinds = [...new Set(m.all.filter((n) => m.reach.has(n.id)).map((n) => (n.special ? 'special' : n.kind)))];
 
   return (
-    <div className="uj-map" data-n={m.nextNodes.length}>
+    <div className="uj-map" data-n={Math.min(5, m.nextNodes.length + jumps.length)}>
       <div className="uj-board">
-        <div className="uj-act">{actNames[act]}</div>
+        {land?.back}
+        <div className="uj-act">{land ? land.name : actNames[act]}</div>
         <div className="uj-scroll" ref={scroll}>
           <div className="uj-land" style={{ width }}>
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -126,9 +149,9 @@ export const JourneyMap: React.FC<{
                 <button
                   key={n.id}
                   data-node={n.id}
-                  className={`uj-node ${state} k-${n.special ? 'special' : n.kind}`}
+                  className={`uj-node ${state} ${hop.has(n.id) ? 'hop' : ''} k-${n.special ? 'special' : n.kind}`}
                   style={{ left: `${p.x}%`, top: `calc(30px + (100% - 52px) * ${p.y / 100})` }}
-                  disabled={!can && !n.foe}
+                  disabled={!can && !n.foe && !hop.has(n.id)}
                   aria-label={`${label(n)}, ${L('tầng', 'floor')} ${n.floor}`}
                   onClick={() => {
                     audio.playSfx('click');
@@ -161,7 +184,7 @@ export const JourneyMap: React.FC<{
       <div className="uj-roads">
         <h2>{m.nextNodes.length > 1 ? L('Chọn đường đi', 'Choose a road') : L('Đường phía trước', 'The road ahead')}</h2>
         <div className="uj-list">
-          {m.nextNodes.map((n) => {
+          {[...m.nextNodes, ...jumps].map((n) => {
             const r = road(n);
             return (
               <div key={n.id} className={`uj-road k-${n.special ? 'special' : n.kind}`} data-road={n.id}>
@@ -190,7 +213,7 @@ export const JourneyMap: React.FC<{
                     </button>
                   )}
                   <button className="u-cta" data-journey="road-go" onClick={() => onEnter(n.id)}>
-                    {L('Đi tới', 'Go')} <Icon name="next" size={16} width={3} />
+                    {hop.has(n.id) ? L('👢 Nhảy tới', '👢 Blink') : L('Đi tới', 'Go')} <Icon name="next" size={16} width={3} />
                   </button>
                 </div>
               </div>
@@ -209,6 +232,10 @@ export const JourneyDuel: React.FC<{
   kind: string;
   name: string;
   title?: string;
+  /** what the enemy says */
+  hello?: string;
+  pacts?: React.ReactNode;
+  law?: React.ReactNode;
   foeLp: number;
   myLp: number;
   myName: string;
@@ -231,11 +258,18 @@ export const JourneyDuel: React.FC<{
             <Icon name={iconOf(p.icon)} size={15} width={2.4} /> {p.kind}
           </span>
           <h1>{p.name}</h1>
-          {p.title && <small>{p.title}</small>}
+          {p.hello ? <span className="jl-say">{p.hello}</span> : p.title && <small>{p.title}</small>}
         </div>
       </div>
-      <div className="env foe">{p.foeEnv}{p.extra}</div>
-      <div className="env me">{p.myEnv}</div>
+      <div className="env foe">
+        {p.foeEnv}
+        {p.law}
+        {p.extra}
+      </div>
+      <div className="env me">
+        {p.pacts}
+        {p.myEnv}
+      </div>
       <div className="foot">
         <div className="lps">
           <span>
@@ -271,9 +305,10 @@ export interface RewardCard {
   onInspect: () => void;
 }
 
-export const JourneyReward: React.FC<{ title: string; note?: React.ReactNode; cards: RewardCard[] }> = ({ title, note, cards }) => (
+export const JourneyReward: React.FC<{ title: string; note?: React.ReactNode; tools?: React.ReactNode; cards: RewardCard[] }> = ({ title, note, tools, cards }) => (
   <div className="uj-reward">
     <h1>{title}</h1>
+    {tools && <div className="uj-tools">{tools}</div>}
     {note}
     <div className="uj-cards">
       {cards.map((c, i) => (

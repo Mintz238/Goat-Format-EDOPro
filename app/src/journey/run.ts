@@ -227,8 +227,8 @@ export interface NewRunOptions {
   rules?: RunRules;
   /** the last won run, for the Shadow */
   shadow?: JourneyRun['shadow'];
-  /** a scene to open with */
-  scene?: string;
+  /** scenes to open with */
+  scenes?: string[];
 }
 
 export function newRun(plain: JourneyData, seed: number, now = new Date().toISOString(), opts: NewRunOptions = {}): JourneyRun {
@@ -328,9 +328,10 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
   const queue: RunScreen[] = [];
   if ((rules.perks.heirloom ?? 0) > 0) queue.push({ type: 'relic_pick', source: 'start', offers: relicOffers(run, rng, 3, 'common'), skip: 0 });
   queue.push({ type: 'crossroads', offers: landOffers(data, run, rng) });
-  if (opts.scene) {
-    queue.unshift(run.screen);
-    run.screen = { type: 'story', scene: opts.scene };
+  const scenes = opts.scenes ?? [];
+  if (scenes.length) {
+    queue.unshift(...scenes.slice(1).map((scene): RunScreen => ({ type: 'story', scene })), run.screen);
+    run.screen = { type: 'story', scene: scenes[0] };
   }
   run.queue = queue;
   run.rng = rng.state();
@@ -400,6 +401,9 @@ function enterLand(data: JourneyData, run: JourneyRun, region: string, rng: Rng)
   if (hasRelic(run, 'quill')) modRandomCards(data, run, rng, 2, 'B');
   if (hasRelic(run, 'gem_eye')) run.env.push(...rollEnvs(data, giftPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, depthOf(chapter, from)), rng, 1));
 }
+
+/** The law land `region` would have if it were entered at floor `from`. */
+export const lawFor = (run: JourneyRun, region: string, from: number): EnvInst => lawAt(region, depthOf(chapterDef(run.rules!.chapter), from));
 
 /** Crossroads: enter land `index`. */
 export function pickLand(src: JourneyRun, data: JourneyData, index: number): JourneyRun {

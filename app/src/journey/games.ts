@@ -20,7 +20,7 @@ const EXTRA = 0x4000 | 0x40; // tokens, Fusion Monsters
 
 function gameCards(data: JourneyData, deck: readonly RunCard[], n: number, rng: Rng, ok: (id: number) => boolean): number[] {
   const own = [...new Set(deck.map((c) => c.base))].filter(ok);
-  const all = [...data.cards.values()].filter((c) => !c.rule_alias && !(c.type & EXTRA) && ok(c.id)).map((c) => c.id);
+  const all = [...data.cards.values()].filter((c) => (c.rule_alias ?? c.id) === c.id && !(c.type & EXTRA) && ok(c.id)).map((c) => c.id);
   // half of them the player knows from the deck
   const out = rng.shuffle(own).slice(0, Math.floor(n / 2));
   for (const id of rng.shuffle(all)) {
