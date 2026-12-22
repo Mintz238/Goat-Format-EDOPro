@@ -42,7 +42,7 @@ namespace YGOSharp.OCGWrapper
                     IDataReader reader;
                     try
                     {
-                        command = new SqliteCommand(baseColumns + ", datas.category" + tables, connection);
+                        command = new SqliteCommand(baseColumns + ", datas.category, texts.str16" + tables, connection);
                         reader = command.ExecuteReader();
                     }
                     catch (Exception)

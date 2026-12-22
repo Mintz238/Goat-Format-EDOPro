@@ -51,8 +51,21 @@ bufferevent* DuelClient::client_bev = nullptr;
 bool DuelClient::is_closing = false;
 uint64_t DuelClient::select_hint = 0;
 std::wstring DuelClient::event_string;
-// Goat Pro: the current phase is the Standby Phase (for the auto resolve option).
-static bool standby_phase = false;
+// Goat Pro: reading order of a card on screen for the auto activate option: columns from left
+// to right, the monster before the Spell/Trap below it. Cards outside the field come last, those
+// that just left it (e.g. destroyed together) in the order of the zones they were in.
+static int ScreenOrder(const ClientCard* card) {
+	int column;
+	if(card->location == LOCATION_MZONE)
+		column = card->sequence < 5 ? static_cast<int>(card->sequence) : (card->sequence == 5 ? 1 : 3);
+	else if(card->location == LOCATION_SZONE)
+		column = card->sequence == 5 ? -1 : static_cast<int>(card->sequence);
+	else
+		return 100 + card->field_order;
+	if(card->controler == 1)
+		column = 4 - column;
+	return column * 2 + (card->location == LOCATION_SZONE ? 1 : 0);
+}
 RNG::mt19937 DuelClient::rnd;
 
 ReplayStream DuelClient::replay_stream;
@@ -2387,19 +2400,20 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			DuelClient::SendResponse();
 			return true;
 		}
-		if(mainGame->tabSettings.chkAutoChainOrder->isChecked() && mainGame->dField.chain_forced && !(always_chain || chain_when_avail)) {
-			SetResponseI(0);
-			mainGame->dField.ClearChainSelect();
-			DuelClient::SendResponse();
-			return true;
-		}
-		// Goat Pro: "auto resolve Standby Phase" takes the first mandatory effect itself; the
+		// Goat Pro: "auto activate" takes the leftmost mandatory effect itself, in any phase; the
 		// engine asks again while more are left. Optional effects are never taken for the player,
 		// and an effect that needs a choice still shows its own prompt.
-		if(mandatory && standby_phase && gGameConfig->auto_standby) {
-			const auto first = mainGame->dField.activatable_cards.front();
+		// (The option keeps its old name, auto_standby: it used to cover the Standby Phase only.)
+		if(mandatory && count && gGameConfig->auto_standby) {
+			const auto& cards = mainGame->dField.activatable_cards;
+			uint32_t pick = 0;
+			for(uint32_t i = 1; i < std::min(mandatory, count); ++i) {
+				if(ScreenOrder(cards[i]) < ScreenOrder(cards[pick]))
+					pick = i;
+			}
+			const auto first = cards[pick];
 			const uint32_t first_code = first->code ? first->code : first->chain_code;
-			SetResponseI(0);
+			SetResponseI(static_cast<int32_t>(pick));
 			mainGame->dField.ClearChainSelect();
 			{
 				std::unique_lock<epro::mutex> toast(mainGame->gMutex);
@@ -2409,6 +2423,12 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 				mainGame->PopupElement(mainGame->wACMessage, 20);
 				mainGame->WaitFrameSignal(30, toast);
 			}
+			DuelClient::SendResponse();
+			return true;
+		}
+		if(mainGame->tabSettings.chkAutoChainOrder->isChecked() && mainGame->dField.chain_forced && !(always_chain || chain_when_avail)) {
+			SetResponseI(0);
+			mainGame->dField.ClearChainSelect();
 			DuelClient::SendResponse();
 			return true;
 		}
@@ -2467,6 +2487,23 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		} else
 			text = gDataManager->GetDesc(select_hint ? select_hint : 570, mainGame->dInfo.compat_mode).data();
 		select_hint = 0;
+		// Goat Pro: "auto place" puts the card in the first free zone from the left of the screen.
+		// Effects that choose zones (MSG_SELECT_DISFIELD, e.g. Ground Collapse) still ask.
+		if(mainGame->dInfo.curMsg == MSG_SELECT_PLACE && gGameConfig->auto_place && mainGame->dField.select_min == 1) {
+			for(int i = 0; i < 20; ++i) {
+				const int player = i / 10, row = (i / 5) % 2, column = i % 5;
+				const int sequence = player ? 4 - column : column;
+				if(!(mainGame->dField.selectable_field & (1u << (player * 16 + row * 8 + sequence))))
+					continue;
+				respbuf[0] = mainGame->LocalPlayer(player);
+				respbuf[1] = row ? LOCATION_SZONE : LOCATION_MZONE;
+				respbuf[2] = static_cast<uint8_t>(sequence);
+				mainGame->dField.selectable_field = 0;
+				SetResponseB(respbuf, 3);
+				DuelClient::SendResponse();
+				return true;
+			}
+		}
 		mainGame->stHintMsg->setText(text.data());
 		mainGame->stHintMsg->setVisible(true);
 		if (mainGame->dInfo.curMsg == MSG_SELECT_PLACE && (
@@ -3217,7 +3254,6 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->btnShuffle->setVisible(false);
 		mainGame->showcarddif = 30;
 		mainGame->showcardp = 0;
-		standby_phase = phase == PHASE_STANDBY;
 		switch (phase) {
 		case PHASE_DRAW:
 			event_string = gDataManager->GetSysString(20).data();
@@ -3343,6 +3379,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 				if((previous.location & LOCATION_ONFIELD) && (current.location != previous.location))
 					pcard->counters.clear();
 				if(current.location != previous.location) {
+					pcard->field_order = (previous.location & LOCATION_ONFIELD) ? ScreenOrder(pcard) : 99;
 					pcard->ClearTarget();
 					if(pcard->equipTarget) {
 						pcard->equipTarget->is_showequip = false;

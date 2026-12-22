@@ -278,15 +278,24 @@ export const App: React.FC = () => {
       setDuelBusy(true);
       if (character) setLaunchingDuel({ character, deckName: lang === 'vi' ? 'Hành Trình' : 'Journey', matchMode: false });
       audio.pauseBgm();
-      const result = await window.goatAPI.launchDuel({ ...payload, duelId, autoStandby: activeProfile.settings.autoStandby ?? true });
+      const result = await window.goatAPI.launchDuel({
+        ...payload,
+        duelId,
+        autoStandby: activeProfile.settings.autoStandby ?? true,
+        autoPlace: activeProfile.settings.autoPlace ?? false,
+      });
       const after = isLaunchFailure(result)
         ? cancelJourneyDuelStart(started)
         : applyJourneyDuelResult(started, journeyData, result);
       prof = await saveProfileNow({
         ...prof,
         journey: commitJourneyRun(prof.journey, after),
-        // the box may have been toggled from the pause menu during the duel
-        settings: { ...prof.settings, autoStandby: result.auto_standby ?? prof.settings.autoStandby },
+        // the boxes may have been toggled from the pause menu during the duel
+        settings: {
+          ...prof.settings,
+          autoStandby: result.auto_standby ?? prof.settings.autoStandby,
+          autoPlace: result.auto_place ?? prof.settings.autoPlace,
+        },
       });
       if (!isLaunchFailure(result)) audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
     } finally {
@@ -436,6 +445,7 @@ export const App: React.FC = () => {
         duelMat: resolvedMat,
         autoSaveReplay: activeProfile.settings.autoSaveReplay ?? true,
         autoStandby: activeProfile.settings.autoStandby ?? true,
+        autoPlace: activeProfile.settings.autoPlace ?? false,
       });
 
       const isWin = result.winner === 'player';
@@ -532,7 +542,11 @@ export const App: React.FC = () => {
           dp: p.dp + dpEarned + milestoneBonusDp,
           rank: nextRank,
           rp: nextRp,
-          settings: { ...p.settings, autoStandby: result.auto_standby ?? p.settings.autoStandby },
+          settings: {
+            ...p.settings,
+            autoStandby: result.auto_standby ?? p.settings.autoStandby,
+            autoPlace: result.auto_place ?? p.settings.autoPlace,
+          },
           progressionVersion: PROGRESSION_VERSION,
           claimedRankMilestones: nextClaimedMilestones,
           characterCampaignTier: nextCampTier,

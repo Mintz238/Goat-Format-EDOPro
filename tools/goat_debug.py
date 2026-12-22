@@ -391,6 +391,8 @@ def cmd_testduel(a):
         "playerName": "Debug",
         "autoSaveReplay": False,
         "language": a.lang,
+        "autoStandby": getattr(a, "auto", False),
+        "autoPlace": getattr(a, "auto_place", False),
     }
     if a.lp:
         payload["playerLp"] = a.lp
@@ -730,6 +732,8 @@ def main():
     p.add_argument("--lp", type=int); p.add_argument("--bot-lp", type=int); p.add_argument("--lp-cap", type=int)
     p.add_argument("--no-check", action="store_true", default=True)
     p.add_argument("--extra-cdb"); p.add_argument("--extra-script-dir")
+    p.add_argument("--auto", action="store_true", help="auto-activate mandatory effects")
+    p.add_argument("--auto-place", action="store_true", help="first free zone from the left")
     p.add_argument("--lang", default="en")
     p = add("journeyduel", cmd_journeyduel, "start a Journey duel from a launchDuel payload JSON file")
     p.add_argument("payload", help="JSON: mainIds, variants, botDeckIds, playerLp, botLp, playerLpCap...")

@@ -1654,8 +1654,11 @@ void Game::PopulateTabSettingsWindow() {
 		menuHandler.MakeElementSynchronized(tabSettings.chkHideChainButtons);
 		defaultStrings.emplace_back(tabSettings.chkHideChainButtons, 1355);
 		tabSettings.chkAutoStandby = env->addCheckBox(gGameConfig->auto_standby, GetNextRect(), tabPanel, CHECKBOX_AUTO_STANDBY,
-			CampaignMode::GetLanguage() == "en" ? L"Auto-resolve Standby Phase" : L"Tự xử lý Standby Phase");
+			CampaignMode::GetLanguage() == "en" ? L"Auto-activate mandatory effects" : L"Tự kích hoạt hiệu ứng bắt buộc");
 		menuHandler.MakeElementSynchronized(tabSettings.chkAutoStandby);
+		tabSettings.chkAutoPlace = env->addCheckBox(gGameConfig->auto_place, GetNextRect(), tabPanel, CHECKBOX_AUTO_PLACE,
+			CampaignMode::GetLanguage() == "en" ? L"Auto-place in the first free zone" : L"Tự đặt vào ô trống đầu tiên");
+		menuHandler.MakeElementSynchronized(tabSettings.chkAutoPlace);
 		tabSettings.chkAutoChainOrder = env->addCheckBox(gGameConfig->chkAutoChain, GetNextRect(), tabPanel, CHECKBOX_AUTO_CHAIN_ORDER, gDataManager->GetSysString(1276).data());
 		menuHandler.MakeElementSynchronized(tabSettings.chkAutoChainOrder);
 		defaultStrings.emplace_back(tabSettings.chkAutoChainOrder, 1276);
@@ -1830,8 +1833,11 @@ void Game::PopulateSettingsWindow() {
 		ResetXandY();
 		auto* sPanel = gSettings.system.panel->getSubpanel();
 		gSettings.chkAutoStandby = env->addCheckBox(gGameConfig->auto_standby, GetNextRect(), sPanel, CHECKBOX_AUTO_STANDBY,
-			CampaignMode::GetLanguage() == "en" ? L"Auto-resolve Standby Phase" : L"Tự xử lý Standby Phase");
+			CampaignMode::GetLanguage() == "en" ? L"Auto-activate mandatory effects" : L"Tự kích hoạt hiệu ứng bắt buộc");
 		menuHandler.MakeElementSynchronized(gSettings.chkAutoStandby);
+		gSettings.chkAutoPlace = env->addCheckBox(gGameConfig->auto_place, GetNextRect(), sPanel, CHECKBOX_AUTO_PLACE,
+			CampaignMode::GetLanguage() == "en" ? L"Auto-place in the first free zone" : L"Tự đặt vào ô trống đầu tiên");
+		menuHandler.MakeElementSynchronized(gSettings.chkAutoPlace);
 		gSettings.chkIgnoreOpponents = env->addCheckBox(gGameConfig->chkIgnore1, GetNextRect(), sPanel, CHECKBOX_IGNORE_OPPONENTS, gDataManager->GetSysString(1290).data());
 		menuHandler.MakeElementSynchronized(gSettings.chkIgnoreOpponents);
 		defaultStrings.emplace_back(gSettings.chkIgnoreOpponents, 1290);
@@ -2721,6 +2727,7 @@ void Game::SaveConfig() {
 	gGameConfig->chkRandomPos = gSettings.chkRandomPos->isChecked();
 	gGameConfig->chkAutoChain = gSettings.chkAutoChainOrder->isChecked();
 	gGameConfig->auto_standby = gSettings.chkAutoStandby->isChecked();
+	gGameConfig->auto_place = gSettings.chkAutoPlace->isChecked();
 	gGameConfig->chkWaitChain = gSettings.chkNoChainDelay->isChecked();
 	gGameConfig->chkAutoRPS = gSettings.chkAutoRPS->isChecked();
 	gGameConfig->chkIgnore1 = gSettings.chkIgnoreOpponents->isChecked();

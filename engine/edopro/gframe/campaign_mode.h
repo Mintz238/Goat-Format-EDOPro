@@ -26,7 +26,8 @@ struct CampaignLaunchConfig {
 	epro::path_string replay_dir;
 	epro::path_string result_out;
 	bool auto_save_replay{ true };
-	bool auto_standby{ false };
+	bool auto_standby{ false };       // take mandatory effects without asking, in any phase
+	bool auto_place{ false };         // put cards in the first free zone from the left
 	uint16_t port{ 17911 };
 	// Goat Pro Journey (roguelike) options; all optional, defaults keep campaign behaviour.
 	int player_lp{ 0 };               // > 0: human starts with this LP

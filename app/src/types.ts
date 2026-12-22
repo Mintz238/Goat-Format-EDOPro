@@ -173,8 +173,10 @@ export interface SettingsData {
   bgmVolume: number;
   duelMat: 'classic_stone' | 'duelist_kingdom' | 'battle_city' | 'pharaoh_temple' | 'ancient_tablet' | 'millennium_vault';
   autoSaveReplay?: boolean;
-  /** the duel takes mandatory Standby Phase effects without asking */
+  /** the duel takes mandatory effects by itself, in any phase, from left to right */
   autoStandby?: boolean;
+  /** cards go to the first free zone from the left without asking */
+  autoPlace?: boolean;
   /** set once the "ON by default" change has been applied to this profile */
   autoStandbyDefaulted?: boolean;
   autoCheckUpdate?: boolean;
@@ -347,8 +349,9 @@ export interface ProfileData {
 }
 
 export interface DuelResult {
-  /** value of the in-duel "auto-resolve Standby Phase" box when the duel ended */
+  /** values of the in-duel auto-activate and auto-place boxes when the duel ended */
   auto_standby?: boolean;
+  auto_place?: boolean;
   winner: 'player' | 'bot' | 'draw' | 'surrender';
   reason: string;
   player_wins: number;
@@ -481,6 +484,7 @@ declare global {
         duelMat: string;
         autoSaveReplay?: boolean;
         autoStandby?: boolean;
+        autoPlace?: boolean;
       } | (JourneyDuelPayload & { duelId?: string })) => Promise<DuelResult>;
       /** The stored result of a Journey duel that ended while the lobby was not running. */
       journeyDuelResult?: (slot: number, duelId: string) => Promise<DuelResult | null>;

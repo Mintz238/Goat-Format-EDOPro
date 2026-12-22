@@ -118,7 +118,7 @@ def play(deck_a, deck_b, seed=1, difficulty=4, executor="GoatControl", executor_
     for i, (deck, ex) in enumerate(((deck_a, executor), (deck_b, executor_b or executor))):
         exe = BOT if i == 0 or not bot_b else os.path.join(bot_b, "WindBotAndroid.exe")
         args = [exe, "HostInfo=", f"Deck={ex}", f"Port={port}", f"Version={40 | 1 << 8 | 10 << 16}", f"Name=Bot{i}", "Chat=false",
-                "Hand=0", f"Difficulty={difficulty}", "Debug=false", f"DbPath={dbs}", f"AssetPath={os.path.join(RUNTIME, 'WindBot')}",
+                "Hand=0", f"Difficulty={difficulty}", "Debug=false", f"DbPath={dbs.replace(chr(123) + chr(125), str(i))}", f"AssetPath={os.path.join(RUNTIME, 'WindBot')}",
                 f"DeckFile={os.path.abspath(deck)}"]
         out = open(os.path.join(tmp, f"bot{i}.log"), "w", encoding="utf8", errors="replace")
         bots.append((subprocess.Popen(args, stdout=out, stderr=subprocess.STDOUT, cwd=tmp), out))
@@ -245,6 +245,7 @@ def make_variants(deck_a, deck_b, seed, percent, tmp):
             run.execute(f"insert into datas values ({','.join('?' * len(cols))})", [d[c] for c in cols])
             t = list(text)
             t[0] = code
+            t[18] = "@mods " + " ".join(f"{mid}={v}" for mid, v in mods)  # as duelLaunch.ts writes it (str16)
             run.execute(f"insert into texts values ({','.join('?' * len(t))})", t)
             scenario.append("row " + " ".join(str(int(d[c])) for c in ("id", "alias", "setcode", "type", "atk", "def", "level", "race", "attribute")))
             flat = " ".join(f"{mid} {v}" for mid, v in mods)
@@ -272,6 +273,7 @@ def make_variants(deck_a, deck_b, seed, percent, tmp):
                             [code if c == "id" else (2 if c == "type" else 0) for c in cols])
                 t = list(src.execute("select * from texts limit 1").fetchone())
                 t[0] = code
+                t[18] = f"@env {e['id']}={value} side{player}"
                 run.execute(f"insert into texts values ({','.join('?' * len(t))})", t)
                 scenario.append(f"row {code} 0 0 2 0 0 0 0 0")
                 scenario.append(f"rulecard {code} {e['id']} {value}")
@@ -279,7 +281,15 @@ def make_variants(deck_a, deck_b, seed, percent, tmp):
     run.commit()
     run.close()
     src.close()
-    return out[0], out[1], (os.path.join(tmp, "run.cdb"),), scenario
+    for i in (0, 1):  # each bot gets its own copy: its sigils are "bot", the other side's "player"
+        path = os.path.join(tmp, f"run{i}.cdb")
+        shutil.copyfile(os.path.join(tmp, "run.cdb"), path)
+        db = sqlite3.connect(path)
+        for side in (0, 1):
+            db.execute("update texts set str16=replace(str16, ?, ?) where str16 like '@env%'", (f"side{side}", "bot" if side == i else "player"))
+        db.commit()
+        db.close()
+    return out[0], out[1], (os.path.join(tmp, "run{}.cdb"),), scenario
 
 
 def load_limits(name="goat_strict_2005"):

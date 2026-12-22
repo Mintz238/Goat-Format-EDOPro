@@ -265,6 +265,10 @@ async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang
       // without the rarity marker the card panel reads from the text
       txn.push({ sql: `UPDATE main.texts SET str${l + 1}=? WHERE id=?`, args: [lines[l].replace(/^[-]/, ''), code] });
 
+    // str16 tells the bot which modifiers the card has (engine/windbot GoatJourneyLogic.cs); no card uses it
+    const tag = (mods ?? []).map((m: any) => `${m[0]}=${Number.isFinite(Number(m[1])) ? Math.trunc(Number(m[1])) : 1}`).join(' ');
+    if (tag) txn.push({ sql: 'UPDATE main.texts SET str16=? WHERE id=?', args: [`@mods ${tag}`, code] });
+
     // run.cdb's alias is the original card (picture and bot), which hides a name the
     // card has through its own alias (A Legendary Ocean = "Umi"): Lua restores it.
     const aliasRows = read[i + 1];
@@ -274,16 +278,16 @@ async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang
       `-- Journey variant (generated)\nlocal s,id=GetID()\nDuel.LoadScript("journey_mods.lua")\nJourney.Variant(s,${base},{${lua}},${nameAlias})\n`,
     ]);
   });
-  writeJourneyRules(txn, files, scriptDir, optArray(p, 'playerRules'));
-  writeJourneyRules(txn, files, scriptDir, optArray(p, 'botRules'));
-  writeJourneyRules(txn, files, scriptDir, optArray(p, 'systemRules'));
+  writeJourneyRules(txn, files, scriptDir, optArray(p, 'playerRules'), 'player');
+  writeJourneyRules(txn, files, scriptDir, optArray(p, 'botRules'), 'bot');
+  writeJourneyRules(txn, files, scriptDir, optArray(p, 'systemRules'), 'player');
 
   await host.cdb({ db: runDb, attach: [['src', srcDb]], pre: createSql.map((sql) => ({ sql })), txn });
   for (const [path, text] of files) await host.writeText(path, text);
 }
 
 /** One rule card per environment buff: the card panel shows name and text, the script applies it. */
-function writeJourneyRules(txn: CdbStep[], files: [string, string][], scriptDir: string, rules: any[] | null) {
+function writeJourneyRules(txn: CdbStep[], files: [string, string][], scriptDir: string, rules: any[] | null, side: 'player' | 'bot') {
   for (const r of rules ?? []) {
     const code = getInt(r, 'code');
     const env = getString(r, 'env');
@@ -291,8 +295,8 @@ function writeJourneyRules(txn: CdbStep[], files: [string, string][], scriptDir:
     txn.push({ sql: 'INSERT INTO main.datas (id,ot,alias,setcode,type,atk,def,level,race,attribute,category) VALUES (?,3,0,0,0,0,0,0,0,0,0)', args: [code] });
     // str1 names the buff where the duel asks which effect to use (extra Normal Summon).
     txn.push({
-      sql: 'INSERT INTO main.texts (id,name,"desc",str1) VALUES (?,?,?,?)',
-      args: [code, getString(r, 'name'), getString(r, 'text'), getString(r, 'name')],
+      sql: 'INSERT INTO main.texts (id,name,"desc",str1,str16) VALUES (?,?,?,?,?)',
+      args: [code, getString(r, 'name'), getString(r, 'text'), getString(r, 'name'), `@env ${env}=${getInt(r, 'value')} ${side}`],
     });
     // "data": extra numbers for the rule (Legacy/Blessing: the mods they hand out), integers only
     let data = '';
@@ -354,6 +358,7 @@ export async function launchDuel(host: DuelHost, payload: Json): Promise<DuelRes
     launchCfg.result_out = resultOut;
     launchCfg.auto_save_replay = optBool(p, 'autoSaveReplay', true);
     launchCfg.auto_standby = optBool(p, 'autoStandby', false);
+    launchCfg.auto_place = optBool(p, 'autoPlace', false);
     // Goat Pro Journey options (absent for normal campaign duels).
     if (has(p, 'playerLp')) launchCfg.player_lp = optInt(p, 'playerLp', 0);
     if (has(p, 'botLp')) launchCfg.bot_lp = optInt(p, 'botLp', 0);

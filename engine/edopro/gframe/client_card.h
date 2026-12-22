@@ -71,6 +71,7 @@ public:
 	uint8_t cHint;
 	uint64_t chValue;
 	uint32_t opParam;
+	int32_t field_order{ 99 }; // Goat Pro: ScreenOrder of the zone it last left, 99 = not from the field
 	uint32_t symbol;
 	uint32_t cmdFlag;
 	ClientCard* overlayTarget;

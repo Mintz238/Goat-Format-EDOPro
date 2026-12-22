@@ -313,16 +313,17 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.DeSpell, DeSpellEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.StampingDestruction, StampingDestructionEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.DarkMagicAttack, () => Enemy.GetSpellCount() > 0);
-            AddExecutor(ExecutorType.Activate, GoatCardId.HarpiesFeatherDuster, DefaultHarpiesFeatherDusterFirst);
+            AddExecutor(ExecutorType.Activate, GoatCardId.HarpiesFeatherDuster, () => SmartAt("spell") ? SmartDuster() : DefaultHarpiesFeatherDusterFirst());
             AddExecutor(ExecutorType.Activate, GoatCardId.HeavyStorm, SmartHeavyStormEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.GiantTrunade, GiantTrunadeEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.MysticalSpaceTyphoon, SmartMstEffect);
 
             // 4. Board Clears & Targeted Removal
             AddExecutor(ExecutorType.Activate, GoatCardId.ThousandKnives, ThousandKnivesEffect);
-            AddExecutor(ExecutorType.Activate, GoatCardId.Raigeki, DefaultRaigeki);
-            AddExecutor(ExecutorType.Activate, GoatCardId.DarkHole, DefaultDarkHole);
-            AddExecutor(ExecutorType.Activate, GoatCardId.SmashingGround, DefaultSmashingGround);
+            AddExecutor(ExecutorType.Activate, GoatCardId.Raigeki, () => SmartAt("spell") ? SmartSweep(false) : DefaultRaigeki());
+            AddExecutor(ExecutorType.Activate, GoatCardId.DarkHole, () => SmartAt("spell") ? SmartSweep(true) : DefaultDarkHole());
+            AddExecutor(ExecutorType.Activate, GoatCardId.SmashingGround, () => SmartAt("spell")
+                ? SmartDestroyOne(Enemy.GetMonsters().Where(m => m.IsFaceup()).OrderByDescending(m => m.Defense).FirstOrDefault()) : DefaultSmashingGround());
             AddExecutor(ExecutorType.Activate, GoatCardId.Fissure, FissureEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.NoblemanOfCrossout, NoblemanEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.BurstStreamOfDestruction, BurstStreamEffect);
@@ -403,6 +404,8 @@ namespace WindBot.Game.AI.Decks
             AddEarlyGenericExecutors();
 
             // 8. Normal Summon & Flip Set
+            AddExecutor(ExecutorType.MonsterSet, SmartSet);   // Journey: see GoatJourneyLogic
+            AddExecutor(ExecutorType.Summon, SmartSummon);
             AddExecutor(ExecutorType.MonsterSet, FlipSetCheck);
             AddExecutor(ExecutorType.Summon, GenericGoatSummon);
             AddExecutor(ExecutorType.MonsterSet, GenericGoatDefenseSet);
@@ -444,7 +447,7 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.MessengerOfPeace, FloodgateEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.SwordsOfRevealingLight, SwordsEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.LimiterRemoval, LimiterRemovalEffect);
-            AddExecutor(ExecutorType.Activate, GoatCardId.BookOfMoon, DefaultBookOfMoon);
+            AddExecutor(ExecutorType.Activate, GoatCardId.BookOfMoon, () => SmartAt("spell") ? SmartTurnDown() : DefaultBookOfMoon());
             AddExecutor(ExecutorType.Activate, GoatCardId.EnemyController, EnemyControllerEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.Scapegoat, GoatScapegoatEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.GracefulDice, BattleTrickEffect);
@@ -463,7 +466,7 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.MirrorWall, AttackResponseTrap);
             AddExecutor(ExecutorType.Activate, GoatCardId.BottomlessTrapHole, SummonTrapEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.TrapHole, SummonTrapEffect);
-            AddExecutor(ExecutorType.Activate, GoatCardId.CallOfTheHaunted, DefaultCallOfTheHaunted);
+            AddExecutor(ExecutorType.Activate, GoatCardId.CallOfTheHaunted, () => SmartAt("trap") ? SmartCallOfTheHaunted() : DefaultCallOfTheHaunted());
             AddExecutor(ExecutorType.Activate, GoatCardId.DustTornado, DustTornadoEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.ImperialOrder, ImperialOrderEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.SolemnJudgment, SolemnJudgmentEffect);
@@ -687,8 +690,10 @@ namespace WindBot.Game.AI.Decks
 
         private bool FieldSpellEffect()
         {
-            if (Bot.HasInSpellZone(Card.Id)) return false;
-            return DefaultField();
+            // my own copy that lies face-down in the Field Zone can be turned up
+            if (Card.Location == CardLocation.SpellZone && Card.IsFacedown()) return true;
+            if (Bot.HasInSpellZone(Card.Id, false, true)) return false;
+            return DefaultField() || Smart && Bot.SpellZone[5].IsFacedown();
         }
 
         private bool ToonWorldEffect()
@@ -697,12 +702,15 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool FissureEffect() => Enemy.GetMonsters().Any(m => m.IsFaceup());
+        private bool FissureEffect() => SmartAt("spell")
+            ? SmartDestroyOne(Enemy.GetMonsters().Where(m => m.IsFaceup()).OrderBy(m => m.Attack).FirstOrDefault())
+            : Enemy.GetMonsters().Any(m => m.IsFaceup());
         private bool NoblemanEffect() => Enemy.GetMonsters().Any(m => m.IsFacedown());
         private bool BurstStreamEffect() => Bot.HasInMonstersZone(GoatCardId.BlueEyesWhiteDragon, true) && Enemy.GetMonsterCount() > 0;
 
         private bool TakeControlEffect()
         {
+            if (Smart) return SmartTakeControl(Card.IsCode(GoatCardId.SnatchSteal));
             ClientCard best = Util.GetBestEnemyMonster(true, true);
             return best != null && best.Attack >= 1400;
         }
@@ -716,6 +724,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool ReviveEffect()
         {
+            if (Smart && Card.IsCode(GoatCardId.MonsterReborn)) return SmartReborn();
             ClientCard best = Bot.Graveyard.GetMatchingCards(c => c.IsCanRevive()).OrderByDescending(c => c.Attack).FirstOrDefault();
             if (best == null) return false;
             AI.SelectCard(best);
@@ -1062,6 +1071,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool FlipSetCheck()
         {
+            if (SmartAt("summon")) return false;
             if (Difficulty <= 1 && !Card.IsCode(GoatCardId.ManEaterBug)) return false;
             if (SetPreferredMonsters.Contains(Card.Id)) return true;
             // every other Flip monster (its FLIP effect, or a Journey "when flipped" mod) is Set too, so it can happen
@@ -1077,6 +1087,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool GenericGoatSummon()
         {
+            if (SmartAt("summon")) return false;
             if (SetPreferredMonsters.Contains(Card.Id) && Difficulty >= 2)
                 return false;
             if (IsSetFlip(Card) && Difficulty >= 2)
@@ -1097,6 +1108,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool GenericGoatDefenseSet()
         {
+            if (SmartAt("summon")) return false;
             if (Card.Level > 4) return false;
             return Card.Defense > Card.Attack && Card.Attack < 1400;
         }
@@ -1137,6 +1149,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool EnemyControllerEffect()
         {
+            if (SmartAt("spell")) return SmartTurnDown();
             if (Duel.Player == 1 && Duel.Phase == DuelPhase.BattleStart)
             {
                 ClientCard atk = Enemy.BattlingMonster;
@@ -1163,6 +1176,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool GoatMonsterRepos()
         {
+            if (SmartAt("repos")) return SmartRepos();
             if (SetPreferredMonsters.Contains(Card.Id) && Card.IsFacedown() && Difficulty >= 3)
             {
                 // Flip summon Flip monsters when safe or useful
@@ -1226,6 +1240,7 @@ namespace WindBot.Game.AI.Decks
             if (Duel.Player == 0) return false;
             ClientCard atk = Enemy.BattlingMonster;
             if (atk == null) return false;
+            if (SmartAt("trap")) return !IgnoresMyTraps(atk) && WorthStopping(atk);
             if (Difficulty >= 4)
                 return atk.Attack >= 1400 || Util.GetTotalAttackingMonsterAttack(1) >= Bot.LifePoints || Bot.GetMonsterCount() == 0;
             return true;
@@ -1259,6 +1274,7 @@ namespace WindBot.Game.AI.Decks
         private bool SolemnJudgmentEffect()
         {
             if (Bot.LifePoints <= 1200) return false;
+            if (SmartAt("trap")) return SmartSolemn();
             if (Difficulty >= 7)
                 return Duel.LastChainPlayer == 1 && DefaultSolemnJudgment();
             return Duel.LastChainPlayer == 1;

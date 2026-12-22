@@ -2006,6 +2006,10 @@ bool ClientField::OnCommonEvent(const irr::SEvent& event, bool& stopPropagation)
 				gGameConfig->auto_standby = static_cast<irr::gui::IGUICheckBox*>(event.GUIEvent.Caller)->isChecked();
 				return true;
 			}
+			case CHECKBOX_AUTO_PLACE: {
+				gGameConfig->auto_place = static_cast<irr::gui::IGUICheckBox*>(event.GUIEvent.Caller)->isChecked();
+				return true;
+			}
 			case CHECKBOX_QUICK_ANIMATION: {
 				gGameConfig->quick_animation = mainGame->tabSettings.chkQuickAnimation->isChecked();
 				return true;

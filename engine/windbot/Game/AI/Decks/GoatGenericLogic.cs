@@ -75,6 +75,11 @@ namespace WindBot.Game.AI.Decks
             if (c.IsMonster())
             {
                 int v = Math.Max(c.Attack, c.Defense / 2);
+                if (Smart)
+                {
+                    if (v > GoodAttack) v = GoodAttack + (v - GoodAttack) / 2;
+                    v += ModWorth(c);
+                }
                 if (c.Attack < 0) v = 0;
                 if (c.HasType(CardType.Effect)) v += 150;
                 if (c.Level >= 7) v += 300;
@@ -82,8 +87,8 @@ namespace WindBot.Game.AI.Decks
                 return v;
             }
             uint cat = CategoryOf(c);
-            int s = 1200;
-            if ((cat & (CatDraw | CatSearch | CatDestroyMonster | CatDestroySpell | CatNegate | CatControl | CatSpSummon)) != 0) s = 2000;
+            int s = 1200 + (Smart ? ModWorth(c) : 0);
+            if ((cat & (CatDraw | CatSearch | CatDestroyMonster | CatDestroySpell | CatNegate | CatControl | CatSpSummon)) != 0) s += 800;
             if (c.HasType(CardType.Continuous) || c.HasType(CardType.Field)) s += 100;
             return s;
         }
@@ -199,6 +204,7 @@ namespace WindBot.Game.AI.Decks
         {
             attacker = Enemy.BattlingMonster;
             if (Duel.Player != 1 || attacker == null || !InBattlePhase()) return false;
+            if (SmartAt("trap")) return WorthStopping(attacker);
             ClientCard best = Util.GetBestBotMonster(true);
             return Bot.GetMonsterCount() == 0 || attacker.Attack >= 1500 || best != null && attacker.Attack > best.Attack
                 || attacker.Attack >= Bot.LifePoints / 2;
@@ -252,7 +258,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool GenericFlipReposition()
         {
-            if (Card == null || !Card.IsFacedown() || !Card.HasType(CardType.Flip) || SetPreferredMonsters.Contains(Card.Id)) return false;
+            if (Smart || Card == null || !Card.IsFacedown() || !Card.HasType(CardType.Flip) || SetPreferredMonsters.Contains(Card.Id)) return false;
             return Enemy.GetMonsterCount() > 0 || (CategoryOf(Card) & CatGain) != 0 || Duel.Phase == DuelPhase.Main2;
         }
 
@@ -289,7 +295,7 @@ namespace WindBot.Game.AI.Decks
             {
                 if (mine.Count > 0)
                 {
-                    pick = mine.OrderBy(CardValue).ToList();
+                    pick = mine.OrderBy(c => Smart ? SacrificeCost(c, false) : CardValue(c)).ToList();
                     count = min;
                 }
             }
@@ -336,6 +342,8 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, () => GenericActivate(false));
             AddExecutor(ExecutorType.SpSummon, GenericSpSummon);
             AddExecutor(ExecutorType.Repos, GenericFlipReposition);
+            AddExecutor(ExecutorType.Activate, PlayForMods);
+            AddExecutor(ExecutorType.GoToBattlePhase, DefensiveAttackersReady);
         }
     }
 }

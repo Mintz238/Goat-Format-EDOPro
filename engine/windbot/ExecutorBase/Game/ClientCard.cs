@@ -95,6 +95,17 @@ namespace WindBot.Game
             return data != null && data.Alias != 0 ? data.Alias : code;
         }
 
+        /// <summary>A copy to reason about: this card as it would stand on the field.</summary>
+        public ClientCard Posed(CardPosition position, int attack, int defense)
+        {
+            ClientCard copy = (ClientCard)MemberwiseClone();
+            copy.Location = CardLocation.MonsterZone;
+            copy.Position = (int)position;
+            copy.Attack = attack;
+            copy.Defense = defense;
+            return copy;
+        }
+
         public void SetId(int id)
         {
             if (id >= JourneyVariantBase)
