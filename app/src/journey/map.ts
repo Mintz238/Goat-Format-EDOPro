@@ -1,12 +1,17 @@
 // Random branching map: floors from economy.map.floors, links only go to the next floor (no going back).
 
-import type { EconomyFile, MapNode, NodeKind } from './types.ts';
+import type { EconomyFile, FloorSpec, MapNode, NodeKind } from './types.ts';
 import type { Rng } from './rng.ts';
 
 export const nodeId = (floor: number, index: number) => `${floor}-${index}`;
 
 export function generateMap(eco: EconomyFile, rng: Rng): MapNode[][] {
-  const spec = eco.map;
+  return makeFloors({ ...eco.map }, rng);
+}
+
+/** Draws the floors of `spec` (their numbers are absolute) and links them; `before`: floors already on the map,
+ * whose last nodes get links to every node of the first new floor. */
+export function makeFloors(spec: { floors: FloorSpec[]; max_edges_per_node: number }, rng: Rng, before: MapNode[][] = []): MapNode[][] {
   const maxEdges = Math.max(1, spec.max_edges_per_node);
   const floors: MapNode[][] = [];
   let prevCount = 0;
@@ -32,6 +37,7 @@ export function generateMap(eco: EconomyFile, rng: Rng): MapNode[][] {
   }
   for (let f = 0; f + 1 < floors.length; f++) link(floors[f], floors[f + 1], maxEdges, rng);
   for (const nodes of floors) for (const n of nodes) n.next.sort();
+  if (before.length && floors.length) for (const n of before[before.length - 1]) n.next = floors[0].map((x) => x.id);
   return floors;
 }
 

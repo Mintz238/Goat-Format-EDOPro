@@ -21,7 +21,7 @@ const shop = (extra: Partial<Extract<RunScreen, { type: 'shop' }>> = {}): RunScr
 
 test('every enemy has its own buff and every buff has a rule in journey_env.lua', () => {
   for (const e of d.enemies.enemies) assert.equal(E.signatureOf(d, e.id).enemy, e.id);
-  const lua = readFileSync(new URL('../../../engine/journey/journey_env.lua', import.meta.url), 'utf8');
+  const lua = ['journey_env', 'journey_realm'].map((f) => readFileSync(new URL(`../../../engine/journey/${f}.lua`, import.meta.url), 'utf8')).join('\n');
   for (const def of d.env.defs) {
     assert.equal(def.values.length, 4, def.id);
     assert.ok(new RegExp(`RULES\\.${def.id}=`).test(lua) || new RegExp(`SAME=\\{[^}]*${def.id}=`).test(lua), def.id);

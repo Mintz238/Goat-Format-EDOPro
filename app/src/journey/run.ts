@@ -25,6 +25,7 @@ import type {
   PackDef,
   RewardSource,
   RunCard,
+  RunRules,
   RunScreen,
   Tier,
 } from './types.ts';
@@ -38,6 +39,7 @@ import {
   cloneCard,
   groupDeck,
   hasDebuff,
+  modFits,
   isPlain,
   isDebuff,
   isExtraDeck,
@@ -50,8 +52,18 @@ import {
   rollSharedMod,
   variantKey,
 } from './cards.ts';
-import { findNode, generateMap, lastFloor, nextChoices } from './map.ts';
-import { assignFoes, placeSpecials, planEnemy, enemyDef, refreshFoes } from './enemies.ts';
+import { findNode, generateMap, lastFloor, makeFloors, nextChoices } from './map.ts';
+import { assignFoes, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
+import type { LandFoes } from './enemies.ts';
+import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, regionDef, stageAt, stageFloors } from './world.ts';
+import { knobsOf, runData } from './tune.ts';
+import { soulDef } from './heroes.ts';
+import { RELICS, relicDef } from './relics.ts';
+import type { RelicRarity } from './relics.ts';
+import { contractDef, rollContracts } from './contracts.ts';
+import { GAME_KINDS, newGame, playGame, SLOT_BET } from './games.ts';
+import type { GameAction } from './games.ts';
+import { settleRun } from './meta.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
 import {
   envWeight,
@@ -71,6 +83,7 @@ import {
   rollEnvs,
   rollEnvTier,
   ruleCards,
+  broadPoolIds,
 } from './env.ts';
 import { TIERS } from './types.ts';
 import { ruleId } from './cards.ts';
@@ -166,7 +179,42 @@ export function currentFloor(run: JourneyRun): number {
   return currentNode(run)?.floor ?? 0;
 }
 
+/** Back to the map, or to the next screen that waits (relics, the next land, a scene of the story). */
+function toMap(run: JourneyRun) {
+  let next = run.queue?.shift();
+  while (next?.type === 'relic_pick') {
+    // a relic of the screen before may have brought one of these
+    next.offers = next.offers.filter((id) => !run.relics?.some((r) => r.id === id));
+    if (next.offers.length) break;
+    next = run.queue?.shift();
+  }
+  if (run.queue && !run.queue.length) delete run.queue;
+  run.screen = next ?? { type: 'map' };
+}
+
+/** Strength of the floor the player is on (its depth in the lands). */
+const strengthNow = (run: JourneyRun): number => {
+  const n = currentNode(run);
+  return n ? strengthOf(n) : 1;
+};
+
+/** Pays `price` in gold; with Blood Pact (or Marik) LP make up for missing gold, 10 for 1. */
+function pay(run: JourneyRun, data: JourneyData, price: number) {
+  const lp = lpPrice(run, data, price);
+  if (lp === null) fail('not enough gold');
+  run.gold -= Math.min(run.gold, price);
+  run.lp -= lp;
+}
+/** LP a purchase takes on top of the gold held; null when it cannot be paid. */
+export function lpPrice(run: JourneyRun, data: JourneyData, price: number): number | null {
+  if (run.gold >= price) return 0;
+  if (!knobsOf(data).payWithLp) return null;
+  const lp = (price - run.gold) * 10;
+  return lp < run.lp ? lp : null;
+}
+
 function endRun(run: JourneyRun, won: boolean, now: string) {
+  delete run.queue;
   run.screen = { type: 'over', won };
   run.endedAt = now;
   run.pendingDuel = false;
@@ -174,7 +222,18 @@ function endRun(run: JourneyRun, won: boolean, now: string) {
 
 // ---------------------------------------------------------------- start / map
 
-export function newRun(data: JourneyData, seed: number, now = new Date().toISOString()): JourneyRun {
+export interface NewRunOptions {
+  /** none: the classic journey */
+  rules?: RunRules;
+  /** the last won run, for the Shadow */
+  shadow?: JourneyRun['shadow'];
+  /** a scene to open with */
+  scene?: string;
+}
+
+export function newRun(plain: JourneyData, seed: number, now = new Date().toISOString(), opts: NewRunOptions = {}): JourneyRun {
+  if (opts.rules) return newLandRun(plain, seed, now, opts as NewRunOptions & { rules: RunRules });
+  const data = plain;
   const rng = makeRng(seed);
   const map = generateMap(data.economy, rng);
   placeSpecials(data, map, rng);
@@ -212,6 +271,344 @@ export function newRun(data: JourneyData, seed: number, now = new Date().toISOSt
       modsAdded: 0,
     },
   };
+}
+
+// ---------------------------------------------------------------- lands (docs/journey/AI_MODIFY.md)
+
+const hasRelic = (run: JourneyRun, id: string) => !!run.relics?.some((r) => r.id === id && r.left !== 0);
+/** Uses up one charge of a relic; false when it has none left. */
+function useRelic(run: JourneyRun, id: string): boolean {
+  const r = run.relics?.find((x) => x.id === id && (x.left ?? 0) > 0);
+  if (!r) return false;
+  r.left!--;
+  return true;
+}
+
+function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunOptions & { rules: RunRules }): JourneyRun {
+  const { rules } = opts;
+  const chapter = chapterDef(rules.chapter);
+  if (chapter.classic) fail('the classic journey has no rules');
+  const data = runData(plain, { rules });
+  const rng = makeRng(seed);
+  const run: JourneyRun = {
+    version: RUN_VERSION,
+    seed,
+    rng: 0,
+    startedAt: now,
+    rules: clone(rules),
+    map: [],
+    at: null,
+    path: [],
+    lp: data.economy.player_lp_start,
+    maxLp: data.economy.player_lp_start,
+    lpBought: 0,
+    env: [],
+    gold: data.economy.gold.start,
+    deck: chapter.id === 'academy' ? [{ base: POLYMERIZATION, mods: [] }, { base: POLYMERIZATION, mods: [] }] : [],
+    picks: 0,
+    usedEnemies: [],
+    usedEvents: [],
+    stages: [],
+    relics: [],
+    queue: [],
+    lives: (chapter.lives ?? 0) + ((rules.perks.will ?? 0) > 0 ? 1 : 0),
+    ...(opts.shadow ? { shadow: clone(opts.shadow) } : {}),
+    screen: { type: 'start_pack', round: 1, offers: packOffers(data, rng), opened: null },
+    pendingDuel: false,
+    stats: { fightsWon: 0, elitesWon: 0, bossesWon: 0, turns: 0, damageDealt: 0, damageTaken: 0, goldEarned: 0, cardsAdded: 0, modsAdded: 0 },
+  };
+  // the bargain with the soul, and the curse of the darkness
+  const curse = () => run.env.push({ id: rng.pick(harmIds(data).filter((id) => !owns(run, id))), tier: 0 });
+  if (rules.soul === 'bakura') {
+    run.env.push(envAt(data, giftPoolIds(data, []), 2, rng));
+    curse();
+  }
+  if (rules.level >= 8) curse();
+  if (rules.soul === 'phantom_duelist') for (const id of relicOffers(run, rng, 1, 'rare')) gainRelic(plain, run, id, rng);
+  const queue: RunScreen[] = [];
+  if ((rules.perks.heirloom ?? 0) > 0) queue.push({ type: 'relic_pick', source: 'start', offers: relicOffers(run, rng, 3, 'common'), skip: 0 });
+  queue.push({ type: 'crossroads', offers: landOffers(data, run, rng) });
+  if (opts.scene) {
+    queue.unshift(run.screen);
+    run.screen = { type: 'story', scene: opts.scene };
+  }
+  run.queue = queue;
+  run.rng = rng.state();
+  return run;
+}
+const POLYMERIZATION = 24094653;
+
+/** Lands to choose from for the next stage: ones not crossed yet; a last stage always shows all of its own. */
+function landOffers(data: JourneyData, run: JourneyRun, rng: Rng): string[] {
+  const chapter = chapterDef(run.rules!.chapter);
+  const stage = stageAt(chapter, run.stages!.length) ?? fail('the chapter has no more lands');
+  const crossed = run.stages!.map((s) => s.region);
+  const last = crossed[crossed.length - 1];
+  let pool = stage.pool.filter((id) => !crossed.includes(id));
+  if (pool.length < 2 && !stage.final) pool = stage.pool.filter((id) => id !== last);
+  const want = stage.final ? pool.length : knobsOf(data).regionChoices;
+  return rng.shuffle(pool).slice(0, Math.max(1, want));
+}
+
+/** What every enemy of the run carries: the mutations of a daily run, and in the tower one more per land from the 3rd on. */
+export function mutationsOf(run: JourneyRun): string[] {
+  const own = run.rules?.mutations ?? [];
+  if (!run.rules || !chapterDef(run.rules.chapter).endless) return own;
+  const n = Math.max(0, (run.stages?.length ?? 0) - 2);
+  // the order differs from run to run
+  const order = makeRng(run.seed ^ 0x5eed).shuffle(MUTATIONS);
+  return [...new Set([...own, ...order.slice(0, n)])];
+}
+
+/** The land the player is in (or about to enter). */
+export const currentStage = (run: JourneyRun) => run.stages?.[run.stages.length - 1] ?? null;
+
+function landFoes(run: JourneyRun): LandFoes | undefined {
+  const s = currentStage(run);
+  if (!s) return undefined;
+  const r = regionDef(s.region);
+  return { pools: { fight: r.fights, elite: r.elites, boss: [s.boss] }, mutations: mutationsOf(run) };
+}
+
+/** Draws the floors of a land after the ones already on the map. */
+function enterLand(data: JourneyData, run: JourneyRun, region: string, rng: Rng) {
+  const chapter = chapterDef(run.rules!.chapter);
+  const stage = stageAt(chapter, run.stages!.length) ?? fail('the chapter has no more lands');
+  const def = regionDef(region);
+  const from = run.map.length + 1;
+  const to = from + stage.floors - 1;
+  const boss = stage.boss ?? rng.pick(def.bosses);
+  run.stages!.push({ region, from, to, boss, law: lawAt(region, depthOf(chapter, from)) });
+  const k = knobsOf(data);
+  const specs = stageFloors(stage.floors, from, from === 1, k.treasure > 0 ? { treasure: k.treasure } : {});
+  const floors = makeFloors({ floors: specs, max_edges_per_node: data.economy.map.max_edges_per_node }, rng, run.map);
+  let specials = 0;
+  for (const nodes of floors) {
+    for (const n of nodes) {
+      n.depth = depthOf(chapter, n.floor);
+      if (n.kind === 'boss' && stage.final) n.final = true;
+      const spec = data.enemies.special;
+      if (!spec || n.kind !== 'fight' || n.depth < spec.from_floor || specials > k.specials) continue;
+      if (rng.next() < spec.chance * (1 + 4 * k.specials)) {
+        n.special = true;
+        specials++;
+      }
+    }
+  }
+  run.map.push(...floors);
+  assignFoes(data, floors, rng, landFoes(run), run.usedEnemies.slice(-6));
+  if (hasRelic(run, 'quill')) modRandomCards(data, run, rng, 2, 'B');
+  if (hasRelic(run, 'gem_eye')) run.env.push(...rollEnvs(data, giftPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, depthOf(chapter, from)), rng, 1));
+}
+
+/** Crossroads: enter land `index`. */
+export function pickLand(src: JourneyRun, data: JourneyData, index: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'crossroads');
+  const region = s.offers[index] ?? fail(`no land ${index}`);
+  withRng(run, (rng) => enterLand(data, run, region, rng));
+  toMap(run);
+  return run;
+}
+
+/** The story scene was read. */
+export function storyNext(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  expect(run, 'story');
+  toMap(run);
+  return run;
+}
+
+// ---- relics
+
+/** `n` relics the run does not have: from a chest mostly common ones, or all of one rarity. */
+export function relicOffers(run: JourneyRun, rng: Rng, n: number, rarity?: RelicRarity): string[] {
+  const have = new Set((run.relics ?? []).map((r) => r.id));
+  const out: string[] = [];
+  const left = () => RELICS.filter((r) => !have.has(r.id) && !out.includes(r.id));
+  while (out.length < n) {
+    const want: RelicRarity = rarity ?? (rng.next() < 0.6 ? 'common' : 'rare');
+    let pool = left().filter((r) => r.rarity === want);
+    if (!pool.length) pool = left().filter((r) => r.rarity !== 'boss');
+    if (!pool.length) break;
+    out.push(rng.pick(pool).id);
+  }
+  return out;
+}
+
+/** A mod of `tier` (or the nearest lower one) on `n` random cards. */
+function modRandomCards(data: JourneyData, run: JourneyRun, rng: Rng, n: number, tier: Tier): RunCard[] {
+  const out: RunCard[] = [];
+  for (const i of rng.shuffle(run.deck.map((_, j) => j))) {
+    if (out.length >= n) break;
+    if (!canAddMod(data, run.deck[i])) continue;
+    const mod = modAtMost(data, run.deck[i], tier, rng);
+    if (!mod) continue;
+    run.deck[i] = { ...cloneCard(run.deck[i]), mods: [...run.deck[i].mods, mod] };
+    run.stats.modsAdded++;
+    out.push(run.deck[i]);
+  }
+  return out;
+}
+
+function gainRelic(data: JourneyData, run: JourneyRun, id: string, rng: Rng) {
+  const def = relicDef(id) ?? fail(`unknown relic ${id}`);
+  if (run.relics!.some((r) => r.id === id)) fail(`relic ${id} is already owned`);
+  run.relics!.push({ id, ...(def.charges ? { left: def.charges } : {}) });
+  switch (id) {
+    case 'herb':
+      raiseMaxLp(run, 1000);
+      break;
+    case 'pouch':
+      run.gold += 200;
+      run.stats.goldEarned += 200;
+      break;
+    case 'dragon_heart':
+      raiseMaxLp(run, 3500);
+      break;
+    case 'feather':
+      run.lives = (run.lives ?? 0) + 1;
+      break;
+    case 'star':
+      run.lives = (run.lives ?? 0) + 1;
+      run.lp = run.maxLp;
+      break;
+    case 'incense':
+      for (const other of relicOffers(run, rng, 2)) gainRelic(data, run, other, rng);
+      run.env.push(...rollEnvs(data, harmIds(data), 1, [0, 1, 0, 0], rng));
+      break;
+    case 'forbidden_book':
+      modRandomCards(data, run, rng, 3, 'S');
+      run.maxLp = Math.max(MIN_MAX_LP, run.maxLp - 1500);
+      run.lp = Math.min(run.lp, run.maxLp);
+      break;
+  }
+}
+
+/** Take relic `index` of the offers, or leave them (null) for the gold in `skip`. */
+export function relicPick(src: JourneyRun, data: JourneyData, index: number | null): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'relic_pick');
+  if (index === null) {
+    run.gold += s.skip;
+    run.stats.goldEarned += s.skip;
+  } else {
+    const id = s.offers[index] ?? fail(`no relic ${index}`);
+    withRng(run, (rng) => gainRelic(data, run, id, rng));
+  }
+  toMap(run);
+  return run;
+}
+
+/** Pharaoh's Memory: take God card `index`, or the sigil (null). */
+export function blessingPick(src: JourneyRun, index: number | null): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'blessing');
+  if (index === null) run.env.push(s.env);
+  else addCards(run, [{ base: s.cards[index] ?? fail(`no card ${index}`), mods: [] }]);
+  toMap(run);
+  return run;
+}
+const GODS = [10000000, 10000020, 10000010];
+
+// ---- shadow games
+
+export function gameAct(src: JourneyRun, data: JourneyData, action: GameAction): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'game');
+  if (s.game.kind === 'slots' && 'spin' in action) {
+    if (run.gold < SLOT_BET) fail('not enough gold');
+  }
+  withRng(run, (rng) => {
+    const k = knobsOf(data);
+    const step = playGame(s.game, data, action, rng, k.luck);
+    s.game = step.game;
+    if (step.bet) run.gold -= step.bet;
+    if (step.hurt) run.lp = Math.max(1, run.lp - lpShare(run, step.hurt));
+    if (step.relic) {
+      const offers = relicOffers(run, rng, k.relicChoices);
+      if (offers.length) (run.queue ??= []).push({ type: 'relic_pick', source: 'chest', offers, skip: 60 });
+    }
+    if (s.game.over) {
+      s.game.pot = Math.round((s.game.pot * (100 + k.gamePct)) / 100);
+      run.gold += s.game.pot;
+      run.stats.goldEarned += s.game.pot;
+    }
+  });
+  return run;
+}
+
+/** Leaves a finished game; `take`: the card of the prize (memory), 2 copies. */
+export function gameLeave(src: JourneyRun, take: number | null = null): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'game');
+  if (!s.game.over) fail('the game is not over');
+  if (take !== null) {
+    const base = s.game.prize?.[take] ?? fail(`no prize ${take}`);
+    addCards(run, [{ base, mods: [] }, { base, mods: [] }]);
+  }
+  toMap(run);
+  return run;
+}
+
+/** After a lost duel with a star left: the same enemy again. */
+export function secondChance(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'second_chance');
+  run.screen = { type: 'duel', nodeId: s.nodeId, enemy: s.duel.enemy, ...(s.duel.challenge ? { challenge: true } : {}), ...(s.duel.trial ? { trial: true } : {}) };
+  return run;
+}
+/** A lost duel in the lands: a star (or feather) pays for it; false when there is none. */
+function loseStar(run: JourneyRun, s: Extract<RunScreen, { type: 'duel' }>): boolean {
+  if (!run.rules || !run.lives || run.lives <= 0) return false;
+  run.lives--;
+  run.lp = Math.max(run.lp, Math.floor(run.maxLp / 2));
+  run.lastGold = undefined;
+  run.lastContract = null;
+  run.screen = {
+    type: 'second_chance',
+    nodeId: s.nodeId,
+    by: chapterDef(run.rules.chapter).lives ? 'star' : 'relic',
+    left: run.lives,
+    duel: { enemy: s.enemy, ...(s.challenge ? { challenge: true } : {}), ...(s.trial ? { trial: true } : {}) },
+  };
+  return true;
+}
+
+/** Sign contract `index` of the duel screen, or none (null). */
+export function signContract(src: JourneyRun, index: number | null): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'duel');
+  if (index !== null && !s.contracts?.[index]) fail(`no contract ${index}`);
+  s.contract = index;
+  return run;
+}
+const signed = (s: Extract<RunScreen, { type: 'duel' }>) => (s.contract === null || s.contract === undefined ? null : (s.contracts?.[s.contract] ?? null));
+/** LP of the enemy with the contract signed. */
+export function duelEnemyLp(s: Extract<RunScreen, { type: 'duel' }>): number {
+  const c = signed(s);
+  return Math.round((s.enemy.lp * (100 + (c ? (contractDef(c.id)?.lp ?? 0) : 0))) / 100);
+}
+
+/** Plans the enemy of a duel node with everything the land adds. */
+function landEnemy(data: JourneyData, run: JourneyRun, node: MapNode, kind: FightKind, rng: Rng): EnemyPlan {
+  const foes = landFoes(run);
+  if (!foes) return planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special);
+  const enemy = planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special, { depth: strengthOf(node), ...foes, final: node.final });
+  enemy.law = { ...currentStage(run)!.law };
+  if (enemy.enemyId === 'shadow' && run.shadow && mainCount(data, run.shadow.deck) >= 20) {
+    // the player's own last winning deck, with the sigils an enemy can use
+    const cards = run.shadow.deck.filter((c) => data.cards.has(c.base)).map((c) => ({ base: c.base, mods: c.mods.filter((m) => data.mods.has(m.id) && !data.mods.get(m.id)!.player_only) }));
+    enemy.main = cards.filter((c) => !isExtraDeck(cardOf(data, c.base)));
+    enemy.extra = [...enemy.extra, ...cards.filter((c) => isExtraDeck(cardOf(data, c.base)))];
+    const own = new Set(enemy.env.map((e) => e.id));
+    const usable = run.shadow.env.filter((e) => {
+      const d = data.envDefs.get(e.id);
+      return d && d.kind === 'pool' && !d.player_only && !d.grow && !d.per_gold && !own.has(e.id);
+    });
+    enemy.env.splice(2, 0, ...[...usable].sort((a, b) => b.tier - a.tier).slice(0, 5).map((e) => ({ id: e.id, tier: e.tier })));
+  }
+  return enemy;
 }
 
 // ---------------------------------------------------------------- starting packs
@@ -484,7 +881,8 @@ export function packCombos(run: JourneyRun, data: JourneyData, rng: Rng): PackCo
 function startEnvScreen(run: JourneyRun, data: JourneyData, rng: Rng): RunScreen {
   const owned = new Set(run.env.map((e) => e.id));
   const ids = playerPoolIds(data).filter((id) => !owned.has(id));
-  const slots = rollEnvs(data, ids, 3, data.env.rates.start, rng, 0, startWeight(run, data)).map((env) => ({ env, rerolled: false }));
+  const k = knobsOf(data);
+  const slots = rollEnvs(data, ids, 3 + k.startSigils, data.env.rates.start, rng, k.sigilMinTier, startWeight(run, data)).map((env) => ({ env, rerolled: false }));
   return { type: 'start_env', slots };
 }
 
@@ -555,7 +953,7 @@ export function startPick(src: JourneyRun, slot: number): JourneyRun {
   run.env.push((s.slots[slot] ?? fail(`no slot ${slot}`)).env);
   // runs saved before v1.15.0 may still carry the old free tribe sigil
   if (s.bonus) run.env.push(s.bonus);
-  run.screen = { type: 'map' };
+  toMap(run);
   return run;
 }
 
@@ -621,18 +1019,31 @@ export function sanitizeRun(run: JourneyRun, data: JourneyData): JourneyRun {
 }
 
 export function availableNodes(run: JourneyRun): MapNode[] {
-  return run.screen.type === 'map' ? nextChoices(run.map, run.at) : [];
+  if (run.screen.type !== 'map') return [];
+  return hasRelic(run, 'gate') ? nextFloor(run) : nextChoices(run.map, run.at);
+}
+const nextFloor = (run: JourneyRun): MapNode[] => run.map[run.at === null ? 0 : currentFloor(run)] ?? [];
+/** Nodes the Blink Boots can reach now: the unlinked ones of the next floor. */
+export function jumpNodes(run: JourneyRun): MapNode[] {
+  if (run.screen.type !== 'map' || !run.relics?.some((r) => r.id === 'boots' && (r.left ?? 0) > 0)) return [];
+  const near = new Set(availableNodes(run).map((n) => n.id));
+  return nextFloor(run).filter((n) => !near.has(n.id));
 }
 
 /** Move to a linked node and open its screen. */
 export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): JourneyRun {
   const run = clone(src);
   expect(run, 'map');
-  const node = nextChoices(run.map, run.at).find((n) => n.id === nodeId);
-  if (!node) fail(`node ${nodeId} is not reachable`);
+  let node = availableNodes(run).find((n) => n.id === nodeId);
+  if (!node) {
+    node = jumpNodes(run).find((n) => n.id === nodeId);
+    if (!node || !useRelic(run, 'boots')) fail(`node ${nodeId} is not reachable`);
+  }
   run.at = node.id;
   run.path.push(node.id);
   run.lastGold = undefined;
+  delete run.lastContract;
+  const at = strengthOf(node);
   withRng(run, (rng) => {
     switch (node.kind) {
       case 'fight':
@@ -640,9 +1051,9 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
       case 'boss': {
         // a special enemy is fought like an elite (LP, modded cards)
         const kind = node.special ? 'elite' : node.kind;
-        const enemy = planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special);
+        const enemy = landEnemy(data, run, node, kind, rng);
         run.usedEnemies.push(enemy.enemyId);
-        refreshFoes(data, run.map, node.floor, run.usedEnemies, rng);
+        refreshFoes(data, run.map, node.floor, run.usedEnemies, rng, landFoes(run));
         openDuel(data, run, rng, { type: 'duel', nodeId: node.id, enemy });
         break;
       }
@@ -652,18 +1063,28 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
       case 'shop': {
         const cards = shopStock(data, run.deck, run.picks, rng, run.polySkips ?? 0);
         const modOffers = rollModOffers(data, run, rng);
-        run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers, modUsed: false, envOffer: shopEnvOffer(data, run, node.floor, rng), lpUsed: false };
+        run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers, modUsed: false, envOffer: shopEnvOffer(data, run, at, rng), lpUsed: false };
         break;
       }
+      case 'treasure': {
+        const offers = relicOffers(run, rng, knobsOf(data).relicChoices);
+        run.screen = { type: 'relic_pick', source: 'chest', offers, skip: 60 };
+        break;
+      }
+      case 'game':
+        run.screen = { type: 'game', nodeId: node.id, game: newGame(rng.pick(GAME_KINDS), data, run.deck, rng) };
+        break;
       case 'fusion_shop':
         run.screen = { type: 'fusion_shop', nodeId: node.id, bundles: bundleStock(data, rng) };
         break;
       case 'event': {
+        const comfort = knobsOf(data).eventHeal;
+        if (comfort) heal(run, lpShare(run, comfort));
         const roll = rng.next();
         const altarShare = data.env.altar.share_of_events;
         const fieldShare = altarShare + data.env.field_event.share_of_events;
         if (roll < altarShare) {
-          run.screen = { type: 'altar', nodeId: node.id, curse: rollCurse(data, run, node.floor, rng) };
+          run.screen = { type: 'altar', nodeId: node.id, curse: rollCurse(data, run, at, rng) };
           break;
         }
         if (roll < fieldShare) {
@@ -671,15 +1092,15 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
           const ids = fieldIds(data);
           const fresh = ids.filter((id) => !owns(run, id));
           const id = rng.pick(fresh.length ? fresh : ids);
-          run.screen = { type: 'env_pick', nodeId: node.id, source: 'field', offers: [{ id, tier: rollEnvTier(ratesOn(data.env.rates.reward, node.floor), rng) }] };
+          run.screen = { type: 'env_pick', nodeId: node.id, source: 'field', offers: [{ id, tier: rollEnvTier(ratesOn(data.env.rates.reward, at), rng) }] };
           break;
         }
-        if (roll < fieldShare + data.env.trial.share_of_events && trialOpen(data, run, node.floor)) {
+        if (roll < fieldShare + data.env.trial.share_of_events && trialOpen(data, run, at)) {
           run.usedEvents.push(TRIAL);
           run.screen = { type: 'trial', nodeId: node.id };
           break;
         }
-        const fits = data.events.filter((e) => eventFits(run, data, e, node.floor));
+        const fits = data.events.filter((e) => eventFits(run, data, e, at));
         const fresh = fits.filter((e) => !run.usedEvents.includes(e.id));
         const ev = rng.pick(fresh.length ? fresh : fits);
         run.usedEvents.push(ev.id);
@@ -703,13 +1124,16 @@ export function leaveNode(src: JourneyRun): JourneyRun {
   }
   // Polymerization on offer and left behind makes the next one less likely (economy.poly)
   if (run.screen.type === 'shop' && run.screen.cards.some((o) => o.poly && !o.sold)) run.polySkips = (run.polySkips ?? 0) + 1;
-  run.screen = { type: 'map' };
+  toMap(run);
   return run;
 }
 
 // ---------------------------------------------------------------- environment buffs
 
-const floorOf = (run: JourneyRun, nodeId: string) => findNode(run.map, nodeId)?.floor ?? 1;
+const floorOf = (run: JourneyRun, nodeId: string) => {
+  const n = findNode(run.map, nodeId);
+  return n ? strengthOf(n) : 1;
+};
 
 /**
  * Rare find: with a chance that grows with the packs the player drafted, one of `offers` becomes an own sigil of a
@@ -740,7 +1164,7 @@ export function packSigilFind(data: JourneyData, run: JourneyRun, rng: Rng, offe
 
 function shopEnvOffer(data: JourneyData, run: JourneyRun, floor: number, rng: Rng) {
   if (rng.next() >= data.env.shop.chance) return null;
-  const rolled = rollEnvs(data, playerPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, floor), rng);
+  const rolled = rollEnvs(data, playerPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, floor), rng, knobsOf(data).sigilMinTier);
   const [env] = packSigilFind(data, run, rng, rolled);
   return env ? { env, price: data.env.shop.price[env.tier], sold: false } : null;
 }
@@ -763,7 +1187,7 @@ function rollCurse(data: JourneyData, run: JourneyRun, floor: number, rng: Rng):
 /** "Choose 1 of 3" buffs of at least `minTier`. */
 function envPick(data: JourneyData, run: JourneyRun, rng: Rng, nodeId: string, source: 'elite' | 'altar' | 'event', minTier: number): RunScreen {
   const rates = ratesOn(data.env.rates.reward, floorOf(run, nodeId));
-  const rolled = rollEnvs(data, playerPoolIds(data, ownedForPools(run)), data.env.altar.choices, rates, rng, minTier);
+  const rolled = rollEnvs(data, playerPoolIds(data, ownedForPools(run)), data.env.altar.choices, rates, rng, Math.max(minTier, knobsOf(data).sigilMinTier));
   return { type: 'env_pick', nodeId, source, offers: packSigilFind(data, run, rng, rolled) };
 }
 
@@ -788,7 +1212,7 @@ export function coreTake(src: JourneyRun): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'core_reward');
   run.env.push(s.env);
-  run.screen = { type: 'map' };
+  toMap(run);
   return run;
 }
 
@@ -796,8 +1220,12 @@ export function coreTake(src: JourneyRun): JourneyRun {
 export function pickEnv(src: JourneyRun, index: number | null): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'env_pick');
-  if (index !== null) run.env.push(s.offers[index] ?? fail(`no buff ${index}`));
-  run.screen = { type: 'map' };
+  if (index !== null) {
+    const env = s.offers[index] ?? fail(`no buff ${index}`);
+    run.env.push(env);
+    if (useRelic(run, 'twin_mirror')) run.env.push({ ...env });
+  }
+  toMap(run);
   return run;
 }
 
@@ -830,14 +1258,29 @@ export function altarSacrificeCards(src: JourneyRun, data: JourneyData, cards: n
   return run;
 }
 
+/** An elite met off the map (altar, trial), with `more` sigils on top. */
+function extraElite(data: JourneyData, run: JourneyRun, nodeId: string, rng: Rng, more: number): EnemyPlan {
+  const node = findNode(run.map, nodeId)!;
+  const foes = landFoes(run);
+  if (!foes) return planEnemy(data, 'elite', node.floor, run.usedEnemies, rng, undefined, more ? enemyExtra(data, 'elite', node.floor) + more : undefined);
+  const depth = strengthOf(node);
+  const enemy = planEnemy(data, 'elite', node.floor, run.usedEnemies, rng, undefined, undefined, false, { depth, ...foes });
+  for (let i = 0; i < more; i++) {
+    const have = new Set(enemy.env.map((e) => e.id));
+    enemy.env.push(...rollEnvs(data, broadPoolIds(data).filter((id) => !have.has(id)), 1, ratesOn(data.env.rates.enemy, depth), rng));
+  }
+  enemy.law = { ...currentStage(run)!.law };
+  return enemy;
+}
+
 /** A duel against an elite with one more buff; winning gives a high buff, losing ends the run. */
 export function altarChallenge(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'altar');
   withRng(run, (rng) => {
-    const enemy = planEnemy(data, 'elite', floorOf(run, s.nodeId), run.usedEnemies, rng, undefined, enemyExtra(data, 'elite', floorOf(run, s.nodeId)) + 1);
+    const enemy = extraElite(data, run, s.nodeId, rng, 1);
     run.usedEnemies.push(enemy.enemyId);
-    refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng);
+    refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng, landFoes(run));
     openDuel(data, run, rng, { type: 'duel', nodeId: s.nodeId, enemy, challenge: true });
   });
   return run;
@@ -847,7 +1290,7 @@ export function altarCurse(src: JourneyRun): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'altar');
   run.env.push(s.curse.buff, s.curse.harm);
-  run.screen = { type: 'map' };
+  toMap(run);
   return run;
 }
 
@@ -865,9 +1308,9 @@ export function trialFight(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'trial');
   withRng(run, (rng) => {
-    const enemy = planEnemy(data, 'elite', floorOf(run, s.nodeId), run.usedEnemies, rng);
+    const enemy = extraElite(data, run, s.nodeId, rng, 0);
     run.usedEnemies.push(enemy.enemyId);
-    refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng);
+    refreshFoes(data, run.map, enemy.floor, run.usedEnemies, rng, landFoes(run));
     openDuel(data, run, rng, { type: 'duel', nodeId: s.nodeId, enemy, trial: true });
   });
   return run;
@@ -886,7 +1329,7 @@ export function trialTake(src: JourneyRun, data: JourneyData, prize: TrialPrize)
     run.stats.goldEarned += trial.gold;
   } else if (prize === 'env') run.env.push(s.env);
   else fail(`unknown prize ${prize}`);
-  run.screen = { type: 'map' };
+  toMap(run);
   return run;
 }
 
@@ -902,6 +1345,11 @@ function openDuel(data: JourneyData, run: JourneyRun, rng: Rng, screen: Extract<
     for (const offer of modOffers(data, run.deck, count, data.economy.mod_offers.tier_rates, rng)) applyModOffer(run, offer);
   }
   run.screen = screen;
+  if (run.rules) {
+    const e = screen.enemy;
+    screen.contracts = rollContracts(data, e.depth ?? e.floor, e.kind, rng, relicOffers(run, makeRng(1), 1).length > 0);
+    screen.contract = null;
+  }
 }
 
 export interface DuelPayloadOptions {
@@ -1042,10 +1490,17 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     return code;
   };
   const runtime = runtimeModData(data, run, codeOf, dummyOf);
+  const pact = signed(s);
+  const pactDef = pact ? contractDef(pact.id) : undefined;
   const playerRules = ruleCards(data, run.env, 'player', opts.language, 0, run.gold).map((r) =>
     runtime[r.env] ? { ...r, data: runtime[r.env] } : r,
   );
-  const botRules = ruleCards(data, enemy.env, 'enemy', opts.language, playerRules.length);
+  // after the sigils owned: applyGrowth finds those by their place. The soul's power, then what a contract asks for
+  const guest = [...(run.rules ? [{ id: soulDef(run.rules.soul).power, tier: 0 }] : []), ...(pactDef?.mine ?? [])];
+  playerRules.push(...ruleCards(data, guest, 'player', opts.language, playerRules.length));
+  // the law of the land first: it is the ground both stand on
+  const botEnv = [...(enemy.law ? [enemy.law] : []), ...enemy.env, ...(pactDef?.theirs ?? [])];
+  const botRules = ruleCards(data, botEnv, 'enemy', opts.language, playerRules.length);
   // system rules belong to the player, but are no sigils: the duel never lists or shows them
   const systemRules = [
     {
@@ -1066,7 +1521,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     },
   ];
   const def = enemyDef(data, enemy.enemyId);
-  const progress = Math.max(0, Math.min(1, (enemy.floor - 1) / Math.max(1, lastFloor(run.map) - 1)));
+  const progress = Math.max(0, Math.min(1, enemy.depth !== undefined ? (enemy.depth - 1) / 23 : (enemy.floor - 1) / Math.max(1, lastFloor(run.map) - 1)));
   const autoDifficulty =
     enemy.kind === 'boss'
       ? 10
@@ -1089,13 +1544,13 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     variants,
     botDeckIds: bot,
     playerLp: duelStartLp(data, run),
-    botLp: enemy.lp,
+    botLp: duelEnemyLp(s),
     playerLpCap: run.maxLp,
     playerRules,
     botRules,
     systemRules,
     playerHandBonus: handBonus(data, run.env),
-    botHandBonus: handBonus(data, enemy.env),
+    botHandBonus: handBonus(data, botEnv),
   };
 }
 
@@ -1201,6 +1656,9 @@ export function isLaunchFailure(result: { winner: string; reason?: string }): bo
 export function resolveAbandonedDuel(src: JourneyRun, now = new Date().toISOString()): JourneyRun {
   if (!src.pendingDuel || src.screen.type === 'over') return src;
   const run = clone(src);
+  run.pendingDuel = false;
+  // a star pays for a duel that was left as it pays for a lost one
+  if (run.screen.type === 'duel' && loseStar(run, run.screen)) return run;
   run.stats.ended = 'abandoned';
   endRun(run, false, now);
   return run;
@@ -1255,10 +1713,11 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
       run.env = run.env.filter((e) => e.id !== RANSOM);
       run.lastGold = undefined;
       // the last floor's boss must still be beaten: that duel is fought again
-      const retry = s.enemy.floor >= lastFloor(run.map) ? { enemy: s.enemy, challenge: s.challenge, trial: s.trial } : null;
+      const retry = (run.rules ? s.enemy.kind === 'boss' : s.enemy.floor >= lastFloor(run.map)) ? { enemy: s.enemy, challenge: s.challenge, trial: s.trial } : null;
       run.screen = { type: 'ransom', nodeId: s.nodeId, paid, retry };
       return run;
     }
+    if (loseStar(run, s)) return run;
     run.stats.lostTo = s.enemy.enemyId;
     run.lp = Math.max(0, Math.min(run.lp, result.player_lp));
     endRun(run, false, now);
@@ -1277,10 +1736,17 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     const interest = Math.floor((run.gold * envValue(data, run, INTEREST)) / 100);
     const bounty = Math.floor((Math.max(0, result.damage_dealt ?? 0) * envValue(data, run, BOUNTY)) / 100);
     const loot = Math.max(0, Math.floor(result.gold_earned ?? 0));
-    const gold = fight + interest + bounty + loot;
+    let base = fight;
+    if (hasRelic(run, 'candle')) base = Math.round(base * (1 + 0.25 * run.env.filter((e) => kindOf(data, e) === 'harm').length));
+    if (hasRelic(run, 'coin')) base = rng.next() < 0.5 ? base * 3 : 0;
+    const gold = base + interest + bounty + loot;
     run.gold += gold;
     run.stats.goldEarned += gold;
-    run.lastGold = { fight, interest, bounty, loot };
+    run.lastGold = { fight: base, interest, bounty, loot };
+    if (run.rules) {
+      landVictory(data, run, s, result, rng, now);
+      return;
+    }
     if (s.enemy.floor >= lastFloor(run.map)) {
       endRun(run, true, now);
       return;
@@ -1308,6 +1774,98 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
   return run;
 }
 
+/** Everything a won duel brings in the lands: contract, healing, relics, the next land. */
+function landVictory(data: JourneyData, run: JourneyRun, s: Extract<RunScreen, { type: 'duel' }>, result: DuelOutcome, rng: Rng, now: string) {
+  const k = knobsOf(data);
+  const enemy = s.enemy;
+  const at = enemy.depth ?? enemy.floor;
+  const chapter = chapterDef(run.rules!.chapter);
+  const queue: RunScreen[] = [];
+  // the contract first: it looks at the LP the duel left
+  const pact = signed(s);
+  if (pact) {
+    const def = contractDef(pact.id);
+    const ok = !def?.met || def.met({ turns: result.turns ?? 0, taken: result.damage_taken ?? 0, hit: result.max_single_hit ?? 0, lpPct: (run.lp * 100) / run.maxLp }, pact.n);
+    run.lastContract = { id: pact.id, ok, pay: pact.pay };
+    if (ok) {
+      run.contractsWon = (run.contractsWon ?? 0) + 1;
+      if ('gold' in pact.pay) {
+        run.gold += pact.pay.gold;
+        run.stats.goldEarned += pact.pay.gold;
+      } else if ('lp' in pact.pay) raiseMaxLp(run, pact.pay.lp);
+      else if ('mod' in pact.pay) modRandomCards(data, run, rng, 1, pact.pay.mod);
+      else if ('shards' in pact.pay) run.bonusShards = (run.bonusShards ?? 0) + pact.pay.shards;
+      else {
+        const offers = relicOffers(run, rng, k.relicChoices);
+        if (offers.length) queue.push({ type: 'relic_pick', source: 'contract', offers, skip: 60 });
+      }
+    }
+  }
+  if (enemy.kind === 'boss') (run.landBosses ??= []).push(enemy.enemyId);
+  if (enemy.final) {
+    endRun(run, true, now);
+    return;
+  }
+  if (k.victoryHeal) heal(run, lpShare(run, k.victoryHeal));
+  if (enemy.kind === 'elite' && !s.trial) {
+    if (k.eliteLp) raiseMaxLp(run, k.eliteLp);
+    if (chapter.lives) run.lives = Math.min(5, (run.lives ?? 0) + 1);
+  }
+  const screens: RunScreen[] = [];
+  if (enemy.special) {
+    run.stats.specialsWon = (run.stats.specialsWon ?? 0) + 1;
+    screens.push({ type: 'core_reward', nodeId: s.nodeId, env: rollLegendary(data, run, rng), rerolled: false });
+  } else if (s.trial) {
+    screens.push({ type: 'trial_reward', nodeId: s.nodeId, env: envAt(data, giftPoolIds(data, ownedForPools(run)), data.env.trial.env_tier, rng) });
+  } else if (enemy.kind === 'elite') {
+    screens.push(envPick(data, run, rng, s.nodeId, s.challenge ? 'altar' : 'elite', s.challenge ? data.env.altar.challenge_min_tier : 0));
+  } else if (enemy.kind === 'fight') {
+    screens.push(cardReward(data, run, s.nodeId, 'fight', at, rng, chapter.ante ? enemy.enemyId : undefined));
+  } else {
+    // the boss of a land: rest, more max LP, a boss relic, a strong card, then the crossroads
+    raiseMaxLp(run, 1500);
+    if (k.bossHeal) heal(run, lpShare(run, k.bossHeal));
+    if (hasRelic(run, 'bank')) {
+      const more = Math.min(300, Math.floor(run.gold * 0.3));
+      run.gold += more;
+      run.stats.goldEarned += more;
+    }
+    const relics = relicOffers(run, rng, k.relicChoices + 1, 'boss');
+    if (relics.length) screens.push({ type: 'relic_pick', source: 'boss', offers: relics, skip: 100 });
+    if (chapter.id === 'memory') {
+      const cards = GODS.filter((id) => data.cards.has(id) && !run.deck.some((c) => c.base === id));
+      screens.push({ type: 'blessing', cards, env: rollLegendary(data, run, rng) });
+    }
+    screens.push(cardReward(data, run, s.nodeId, 'boss', at, rng));
+    screens.push({ type: 'crossroads', offers: landOffers(data, run, rng) });
+  }
+  run.queue = [...screens, ...queue.splice(0)];
+  // a contract's relic comes right after the duel's own reward, before the way goes on
+  const roads = run.queue.findIndex((x) => x.type === 'crossroads');
+  if (roads >= 0 && roads < run.queue.length - 1) run.queue.push(...run.queue.splice(roads, 1));
+  toMap(run);
+}
+
+function cardReward(data: JourneyData, run: JourneyRun, nodeId: string, source: FightKind, at: number, rng: Rng, ante?: string): RunScreen {
+  const offers = rewardOffers(data, run.deck, run.picks, source, rng, undefined, at, run.polySkips ?? 0);
+  const ace = ante ? enemyDef(data, ante).ace_card : 0;
+  if (ace && data.cards.has(ace)) offers.push({ card: { base: ace, mods: [] }, tier: 'A', price: 0, sold: false, ante: true });
+  return { type: 'reward', nodeId, source, offers };
+}
+
+/** Other cards for this reward: free, a limited number of times each (the ante stays). */
+export function rewardReroll(src: JourneyRun, data: JourneyData): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'reward');
+  if (s.source === 'event') fail('this reward cannot be rolled again');
+  if ((s.rolled ?? 0) >= knobsOf(data).rewardRerolls) fail('no rolls left');
+  const ante = s.offers.filter((o) => o.ante);
+  const node = findNode(run.map, s.nodeId)!;
+  s.offers = withRng(run, (rng) => [...rewardOffers(data, run.deck, run.picks, s.source, rng, undefined, strengthOf(node), run.polySkips ?? 0), ...ante]);
+  s.rolled = (s.rolled ?? 0) + 1;
+  return run;
+}
+
 // ---------------------------------------------------------------- rewards
 
 /** Copies the player gets for picking `card` as a fight reward, an event reward or in a shop. */
@@ -1316,7 +1874,7 @@ export function pickCopies(run: JourneyRun, data: JourneyData, card: RunCard, so
   if (source === 'event') return eco.copies_per_pick;
   const id = ruleId(data, card.base);
   if (run.deck.some((c) => ruleId(data, c.base) === id)) return eco.copies_owned;
-  if (source !== 'shop' && currentFloor(run) <= eco.copies_early.to_floor) return eco.copies_early.copies;
+  if (source !== 'shop' && strengthNow(run) <= eco.copies_early.to_floor) return eco.copies_early.copies;
   return eco.copies_per_pick;
 }
 
@@ -1325,20 +1883,23 @@ export function takeReward(src: JourneyRun, data: JourneyData, index: number): J
   const run = clone(src);
   const s = expect(run, 'reward');
   const offer = s.offers[index] ?? fail(`no reward ${index}`);
-  addCards(run, Array.from({ length: pickCopies(run, data, offer.card, s.source) }, () => offer.card));
+  addCards(run, Array.from({ length: offer.ante ? 1 : pickCopies(run, data, offer.card, s.source) }, () => offer.card));
   run.picks++;
   // taking Polymerization resets its odds; taking another card while it was on offer lowers them
   if (offer.poly) run.polySkips = 0;
   else if (s.offers.some((o) => o.poly)) run.polySkips = (run.polySkips ?? 0) + 1;
-  run.screen = { type: 'map' };
+  toMap(run);
   return run;
 }
 
-export function skipReward(src: JourneyRun): JourneyRun {
+export function skipReward(src: JourneyRun, data?: JourneyData): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'reward');
+  const gold = data ? knobsOf(data).skipGold : 0;
+  run.gold += gold;
+  run.stats.goldEarned += gold;
   if (s.offers.some((o) => o.poly)) run.polySkips = (run.polySkips ?? 0) + 1;
-  run.screen = { type: 'map' };
+  toMap(run);
   return run;
 }
 
@@ -1376,18 +1937,71 @@ function applyModOffer(run: JourneyRun, offer: ModOffer): RunCard {
 
 export function restHeal(src: JourneyRun, data: JourneyData): JourneyRun {
   const run = clone(src);
-  expect(run, 'rest');
+  const s = expect(run, 'rest');
+  if (s.done?.includes('heal')) fail('already rested here');
   heal(run, lpShare(run, data.economy.rest.heal_pct));
-  run.screen = { type: 'map' };
+  restDone(run, data, 'heal');
   return run;
 }
 
 /** Take one of the rest site's "add a mod" offers (instead of healing). */
-export function restAddMod(src: JourneyRun, offerIndex: number): JourneyRun {
+export function restAddMod(src: JourneyRun, offerIndex: number, data?: JourneyData): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'rest');
+  if (s.done?.includes('mod')) fail('a mod was already added here');
   applyModOffer(run, s.offers[offerIndex] ?? fail(`no offer ${offerIndex}`));
-  run.screen = { type: 'map' };
+  if (data && knobsOf(data).restBoth) heal(run, lpShare(run, data.economy.rest.heal_pct / 2));
+  restDone(run, data, 'mod');
+  return run;
+}
+
+/** One thing was done at a rest site: stay while relics allow another. */
+function restDone(run: JourneyRun, data: JourneyData | undefined, what: 'heal' | 'mod' | 'forge' | 'remove') {
+  const s = expect(run, 'rest');
+  s.done = [...(s.done ?? []), what];
+  const left = new Set(run.deck.map(variantKey));
+  s.offers = s.offers.filter((o) => left.has(o.key));
+  if (!data || s.done.length >= knobsOf(data).restActions) toMap(run);
+}
+
+/** Lands: move every modifier of card `from` onto card `to` (which must be able to carry them); the first one is
+ * destroyed. */
+export function restForge(src: JourneyRun, data: JourneyData, from: number, to: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'rest');
+  if (!run.rules) fail('only in the lands');
+  if (s.done?.includes('forge')) fail('already forged here');
+  const moved = forgePreview(run, data, from, to) ?? fail('these cards cannot be forged');
+  run.deck[to] = moved;
+  removeCards(data, run, [from]);
+  restDone(run, data, 'forge');
+  return run;
+}
+/** The card forging `from` into `to` gives, or null when nothing can be moved. */
+export function forgePreview(run: JourneyRun, data: JourneyData, from: number, to: number): RunCard | null {
+  const a = run.deck[from];
+  const b = run.deck[to];
+  if (!a || !b || from === to || !a.mods.length) return null;
+  const out = cloneCard(b);
+  let any = false;
+  for (const m of a.mods) {
+    const def = data.mods.get(m.id);
+    if (!def || !modFits(data, def, out.base)) continue;
+    if (def.once && out.mods.some((x) => x.id === m.id)) continue;
+    out.mods.push({ ...m });
+    any = true;
+  }
+  return any ? out : null;
+}
+
+/** Lands: throw one card into the fire. */
+export function restRemove(src: JourneyRun, data: JourneyData, index: number): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'rest');
+  if (!run.rules) fail('only in the lands');
+  if (s.done?.includes('remove')) fail('a card was already removed here');
+  removeCards(data, run, [index]);
+  restDone(run, data, 'remove');
   return run;
 }
 
@@ -1398,8 +2012,7 @@ export function shopBuyCard(src: JourneyRun, data: JourneyData, index: number): 
   const s = expect(run, 'shop');
   const offer = s.cards[index] ?? fail(`no shop card ${index}`);
   if (offer.sold) fail('already sold');
-  if (run.gold < offer.price) fail('not enough gold');
-  run.gold -= offer.price;
+  pay(run, data, offer.price);
   offer.sold = true;
   addCards(run, Array.from({ length: pickCopies(run, data, offer.card, 'shop') }, () => offer.card));
   run.picks++;
@@ -1413,10 +2026,8 @@ export function shopAddMod(src: JourneyRun, data: JourneyData, offerIndex: numbe
   const s = expect(run, 'shop');
   if (s.modUsed) fail('a mod was already bought in this shop');
   const offer = s.modOffers[offerIndex] ?? fail(`no offer ${offerIndex}`);
-  const price = modOfferPrice(data, offer);
-  if (run.gold < price) fail('not enough gold');
+  pay(run, data, modOfferPrice(data, offer));
   applyModOffer(run, offer);
-  run.gold -= price;
   s.modUsed = true;
   return run;
 }
@@ -1427,9 +2038,9 @@ export function shopRemoveCard(src: JourneyRun, data: JourneyData, cardIndex: nu
   const s = expect(run, 'shop');
   if (s.removeUsed) fail('card removal already used in this shop');
   const price = data.economy.shop.remove_card;
-  if (run.gold < price) fail('not enough gold');
+  if (lpPrice(run, data, price) === null) fail('not enough gold');
   removeCards(data, run, [cardIndex]);
-  run.gold -= price;
+  pay(run, data, price);
   s.removeUsed = true;
   // an "add a mod" offer for a card that is now gone cannot be bought any more
   const left = new Set(run.deck.map(variantKey));
@@ -1451,7 +2062,7 @@ export function shopHeal(src: JourneyRun, data: JourneyData): JourneyRun {
 /** Max LP for sale in the shop on this floor, and its price now. */
 export function lpOffer(run: JourneyRun, data: JourneyData): { lp: number; price: number } {
   const spec = data.economy.shop.lp;
-  const floor = currentFloor(run);
+  const floor = strengthNow(run);
   const amount = spec.amounts.find((a) => floor <= a.to_floor) ?? spec.amounts[spec.amounts.length - 1];
   return { lp: amount.lp, price: spec.price + spec.price_step * run.lpBought };
 }
@@ -1461,23 +2072,26 @@ export function shopBuyLp(src: JourneyRun, data: JourneyData): JourneyRun {
   const s = expect(run, 'shop');
   if (s.lpUsed) fail('max LP was already bought in this shop');
   const { lp, price } = lpOffer(run, data);
-  if (run.gold < price) fail('not enough gold');
-  run.gold -= price;
+  pay(run, data, price);
   raiseMaxLp(run, lp);
   run.lpBought++;
   s.lpUsed = true;
   return run;
 }
 
-export function shopBuyEnv(src: JourneyRun): JourneyRun {
+export function shopBuyEnv(src: JourneyRun, data?: JourneyData): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'shop');
   const offer = s.envOffer ?? fail('this shop sells no buff');
   if (offer.sold) fail('already sold');
-  if (run.gold < offer.price) fail('not enough gold');
-  run.gold -= offer.price;
+  if (data) pay(run, data, offer.price);
+  else {
+    if (run.gold < offer.price) fail('not enough gold');
+    run.gold -= offer.price;
+  }
   offer.sold = true;
   run.env.push(offer.env);
+  if (useRelic(run, 'twin_mirror')) run.env.push({ ...offer.env });
   return run;
 }
 
@@ -1486,8 +2100,7 @@ export function buyBundle(src: JourneyRun, data: JourneyData, index: number): Jo
   const s = expect(run, 'fusion_shop');
   const offer = s.bundles[index] ?? fail(`no bundle ${index}`);
   if (offer.sold) fail('already sold');
-  if (run.gold < offer.price) fail('not enough gold');
-  run.gold -= offer.price;
+  pay(run, data, offer.price);
   offer.sold = true;
   addCards(run, bundleCards(data, offer));
   // a Fusion bundle carries Polymerization: its odds start over
@@ -1572,7 +2185,7 @@ function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: Even
   if (effect.gain_gold && !effect.remove_card) run.gold += effect.gain_gold;
   if (effect.coin) {
     run.gold -= effect.coin.cost_gold;
-    const win = rng.next() < 0.5;
+    const win = rng.next() < 0.5 + knobsOf(data).luck / 100;
     if (win) run.gold += effect.coin.win_gold;
     out.coin = win ? 'win' : 'lose';
   }
@@ -1656,7 +2269,7 @@ function applyInstant(data: JourneyData, run: JourneyRun, rng: Rng, effect: Even
   if (effect.harm_random) gain(harmIds(data), effect.harm_random);
 
   if (effect.chance) {
-    const win = rng.next() * 100 < effect.chance.pct;
+    const win = rng.next() * 100 < effect.chance.pct + knobsOf(data).luck;
     out.chance = win ? 'win' : 'lose';
     applyInstant(data, run, rng, win ? effect.chance.win : effect.chance.lose, out, floor);
   }
@@ -1814,7 +2427,7 @@ export function summarizeRun(run: JourneyRun): JourneyRunSummary {
     won,
     end: won ? 'win' : st.ended ?? (st.lostTo ? 'duel' : 'gaveup'),
     floor: currentFloor(run),
-    floors: lastFloor(run.map),
+    floors: run.rules ? (chapterFloors(chapterDef(run.rules.chapter)) ?? currentFloor(run)) : lastFloor(run.map),
     foe: won ? beaten[beaten.length - 1] : st.lostTo,
     fights: st.fightsWon,
     elites: st.elitesWon,
@@ -1834,6 +2447,16 @@ export function summarizeRun(run: JourneyRun): JourneyRunSummary {
     env: run.env.map((e) => ({ ...e })),
     top,
     nodes,
+    ...(run.rules
+      ? {
+          chapter: run.rules.chapter,
+          level: run.rules.level,
+          soul: run.rules.soul,
+          regions: (run.stages ?? []).map((x) => x.region),
+          relics: (run.relics ?? []).map((r) => r.id),
+          ...(run.rules.daily ? { daily: run.rules.daily } : {}),
+        }
+      : {}),
   };
 }
 
@@ -1918,6 +2541,7 @@ function recordRun(rec: JourneyRecords, run: JourneyRun): JourneyRecords {
 export function commitRun(profile: JourneyProfile | undefined, run: JourneyRun | null, now = new Date().toISOString()): JourneyProfile {
   const prev = profile ?? emptyJourneyProfile();
   let records = prev.records;
+  let meta = prev.meta;
   let next = run;
   if (run === null && prev.run && !prev.run.endedAt) {
     // giving up a run in progress counts as a loss
@@ -1925,10 +2549,12 @@ export function commitRun(profile: JourneyProfile | undefined, run: JourneyRun |
     lost.stats.ended = 'gaveup';
     endRun(lost, false, now);
     records = recordRun(records, lost);
+    meta = settleRun(meta, lost, records);
   } else if (run && run.endedAt && !(prev.run && prev.run.endedAt && prev.run.seed === run.seed)) {
     records = recordRun(records, run);
+    meta = settleRun(meta, run, records);
   }
-  return { run: next, records };
+  return { ...prev, run: next, records, ...(meta ? { meta } : {}) };
 }
 
 /** Enemy shown on the duel screen. */

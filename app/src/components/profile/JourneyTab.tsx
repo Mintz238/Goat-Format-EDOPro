@@ -19,6 +19,8 @@ const NODE_NAME: Record<NodeKind, { vi: string; en: string }> = {
   shop: { vi: 'Cửa hàng', en: 'Shops' },
   event: { vi: 'Sự kiện', en: 'Events' },
   fusion_shop: { vi: 'Shop Fusion', en: 'Fusion shops' },
+  treasure: { vi: 'Rương cổ vật', en: 'Relic chests' },
+  game: { vi: 'Trò Chơi Bóng Tối', en: 'Shadow Games' },
 };
 
 export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journeyData: data, lang, onInspect }) => {

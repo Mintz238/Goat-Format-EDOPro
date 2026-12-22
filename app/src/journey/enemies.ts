@@ -4,6 +4,11 @@ import type { EnemyDef, EnemyModRow, EnemyPlan, FightKind, JourneyData, MapNode,
 import type { Rng } from './rng.ts';
 import { canGetAnyMod, rollDebuff, rollNewMod } from './cards.ts';
 import { enemyEnv, enemyExtra, enemyFitIds } from './env.ts';
+import { knobsOf } from './tune.ts';
+import { POWER_OF, realmTier } from './world.ts';
+
+/** Strength of a node: its depth in the lands, its floor in the classic journey. */
+export const strengthOf = (n: { floor: number; depth?: number }) => n.depth ?? n.floor;
 
 /** base + per_floor × (floor − 1), × elite_mult / boss_mult, capped (data/journey/economy.json enemy_lp). */
 export function enemyLp(data: JourneyData, kind: FightKind, floor: number): number {
@@ -32,7 +37,9 @@ export function modRow(data: JourneyData, kind: FightKind, floor: number): Enemy
 }
 
 /** Which of an enemy's deck lists to use on this floor (fight enemies have easy/mid, the rest one full list). */
-export function deckKeyFor(data: JourneyData, enemy: EnemyDef, floor: number): string {
+export function deckKeyFor(data: JourneyData, enemy: EnemyDef, floor: number, kind: FightKind = 'fight'): string {
+  // a common enemy who waits as an elite or as the boss of a land never plays the weak lists
+  if (kind !== 'fight' && enemy.kind === 'fight' && enemy.decks.full) return enemy.decks.late && floor >= (kind === 'boss' ? 14 : 17) ? 'late' : 'full';
   // from late_from on: the deck with the strongest staples of the format in it
   if (enemy.decks.late && floor >= (data.enemies.late_from?.[enemy.kind] ?? Infinity)) return 'late';
   const keys = Object.keys(enemy.decks).filter((k) => k !== 'late');
@@ -49,8 +56,14 @@ export function deckKeyFor(data: JourneyData, enemy: EnemyDef, floor: number): s
 const isFight = (kind: string): kind is FightKind => kind === 'fight' || kind === 'elite' || kind === 'boss';
 
 /** Who may wait on a fight node: the special pool on special nodes. */
-function poolFor(data: JourneyData, n: MapNode): string[] {
-  return n.special ? (data.enemies.special?.pool ?? []) : data.enemies.pools[n.kind as FightKind];
+function poolFor(data: JourneyData, n: MapNode, pools: Pools): string[] {
+  return n.special ? (data.enemies.special?.pool ?? []) : pools[n.kind as FightKind];
+}
+type Pools = Record<FightKind, string[]>;
+/** Set for the floors of a land: who may wait there and what everyone carries. */
+export interface LandFoes {
+  pools: Pools;
+  mutations: readonly string[];
 }
 
 /** A few fight nodes from enemies.special.from_floor on become special nodes (rolled before assignFoes). */
@@ -71,16 +84,37 @@ export function placeSpecials(data: JourneyData, map: MapNode[][], rng: Rng) {
 }
 
 /** Sigils that fit the deck an enemy plays on `floor` (env.enemyFitIds). */
-export function fitFor(data: JourneyData, enemyId: string, floor: number): string[] {
+export function fitFor(data: JourneyData, enemyId: string, floor: number, kind: FightKind = 'fight'): string[] {
   const enemy = enemyDef(data, enemyId);
-  return enemyFitIds(data, enemy.decks[deckKeyFor(data, enemy, floor)] ?? []);
+  return enemyFitIds(data, enemy.decks[deckKeyFor(data, enemy, floor, kind)] ?? []);
+}
+
+/** How many sigils of each sort an enemy of `kind` gets beyond the tables, by darkness. */
+function darkExtra(data: JourneyData, kind: FightKind) {
+  const k = knobsOf(data);
+  return { sigils: kind === 'elite' ? k.eliteSigils : kind === 'boss' ? k.bossSigils : 0, tricks: k.allTricks + (kind === 'fight' ? k.fightTricks : 0) };
+}
+
+/** Sigils of an enemy of the lands: its own, the power of a boss, random ones, tricks, rage (enemyEnv), and whatever
+ * the darkness and the mutations of the run add to everyone. */
+export function landEnv(data: JourneyData, enemyId: string, kind: FightKind, depth: number, rng: Rng, final: boolean, mutations: readonly string[]) {
+  const extra = darkExtra(data, kind);
+  const env = enemyEnv(data, enemyId, kind, depth, rng, enemyExtra(data, kind, depth) + extra.sigils, fitFor(data, enemyId, depth, kind), enemyDef(data, enemyId).rage, extra.tricks);
+  const power = kind === 'boss' ? POWER_OF[enemyId] : undefined;
+  if (power) env.splice(1, 0, { id: power, tier: Math.min(3, realmTier(depth) + (final ? 1 : 0)) });
+  if (knobsOf(data).enemyAtk) env.push({ id: 'B05', tier: 1 });
+  const seen = new Set(env.map((e) => e.id));
+  for (const id of mutations) if (!seen.has(id) && data.envDefs.has(id)) env.push({ id, tier: data.envDefs.get(id)!.only_tier ?? Math.min(3, realmTier(depth)) });
+  return env;
 }
 
 /** Buffs of the enemy on node n. A special enemy (elite fight) gets what a normal fight gets, plus its extra_env. */
-function foeEnv(data: JourneyData, n: MapNode, enemyId: string, rng: Rng) {
-  const fit = fitFor(data, enemyId, n.floor);
+function foeEnv(data: JourneyData, n: MapNode, enemyId: string, rng: Rng, land?: LandFoes) {
+  const at = strengthOf(n);
+  const fit = fitFor(data, enemyId, at);
+  if (land && !n.special) return landEnv(data, enemyId, n.kind as FightKind, at, rng, !!n.final, land.mutations);
   return n.special
-    ? enemyEnv(data, enemyId, 'elite', n.floor, rng, enemyExtra(data, 'fight', n.floor) + (data.enemies.special?.extra_env ?? 0), fit)
+    ? enemyEnv(data, enemyId, 'elite', at, rng, enemyExtra(data, 'fight', at) + (data.enemies.special?.extra_env ?? 0), fit)
     : enemyEnv(data, enemyId, n.kind as FightKind, n.floor, rng, undefined, fit, enemyDef(data, enemyId).rage);
 }
 
@@ -88,7 +122,7 @@ function foeEnv(data: JourneyData, n: MapNode, enemyId: string, rng: Rng) {
  * Rolls who waits on every fight node, with their buffs, so the player can see them on the map.
  * No enemy repeats along a path while the pool has others left.
  */
-export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng) {
+export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng, land?: LandFoes, used: readonly string[] = []) {
   const seen = new Map<string, Set<string>>(); // node id -> enemies met on some path up to and including it
   let previous: MapNode[] = [];
   for (const nodes of map) {
@@ -96,11 +130,12 @@ export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng) {
       const parents = previous.filter((p) => p.next.includes(n.id));
       const met = new Set(parents.flatMap((p) => [...seen.get(p.id)!]));
       if (isFight(n.kind)) {
-        const pool = poolFor(data, n);
-        let fresh = pool.filter((id) => !met.has(id));
+        const pool = poolFor(data, n, land?.pools ?? data.enemies.pools);
+        let fresh = pool.filter((id) => !met.has(id) && !used.includes(id));
+        if (!fresh.length) fresh = pool.filter((id) => !met.has(id));
         if (!fresh.length) fresh = pool.filter((id) => !parents.some((p) => p.foe?.enemyId === id));
         const enemyId = rng.pick(fresh.length ? fresh : pool);
-        n.foe = { enemyId, env: foeEnv(data, n, enemyId, rng) };
+        n.foe = { enemyId, env: foeEnv(data, n, enemyId, rng, land) };
         met.add(enemyId);
       }
       seen.set(n.id, met);
@@ -113,13 +148,13 @@ export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng) {
  * After a fight starts: nodes further up that hold an enemy already met get a new one (and new buffs),
  * as long as the pool has someone else. The map keeps showing what the player will really face.
  */
-export function refreshFoes(data: JourneyData, map: MapNode[][], fromFloor: number, used: string[], rng: Rng) {
+export function refreshFoes(data: JourneyData, map: MapNode[][], fromFloor: number, used: string[], rng: Rng, land?: LandFoes) {
   for (const n of map.slice(fromFloor).flat()) {
     if (!n.foe || !isFight(n.kind) || !used.includes(n.foe.enemyId)) continue;
-    const fresh = poolFor(data, n).filter((id) => !used.includes(id));
+    const fresh = poolFor(data, n, land?.pools ?? data.enemies.pools).filter((id) => !used.includes(id));
     if (!fresh.length) continue;
     const enemyId = rng.pick(fresh);
-    n.foe = { enemyId, env: foeEnv(data, n, enemyId, rng) };
+    n.foe = { enemyId, env: foeEnv(data, n, enemyId, rng, land) };
   }
 }
 
@@ -133,17 +168,25 @@ export function planEnemy(
   foe?: MapNode['foe'],
   extraEnv?: number,
   special = false,
+  /** lands: strength of the floor, who may be met, the boss that ends the chapter */
+  land?: { depth: number; pools: Pools; mutations: readonly string[]; final?: boolean },
 ): EnemyPlan {
-  const pool = data.enemies.pools[kind];
+  const realFloor = floor;
+  floor = land?.depth ?? floor;
+  const pool = land?.pools[kind] ?? data.enemies.pools[kind];
   const fresh = pool.filter((id) => !used.includes(id));
   const enemy = enemyDef(data, foe?.enemyId ?? rng.pick(fresh.length ? fresh : pool));
-  const env = foe?.env ?? enemyEnv(data, enemy.id, kind, floor, rng, extraEnv, fitFor(data, enemy.id, floor), enemy.rage);
-  const main: RunCard[] = enemy.decks[deckKeyFor(data, enemy, floor)].map((base) => ({ base, mods: [] }));
+  const env =
+    foe?.env ??
+    (land
+      ? landEnv(data, enemy.id, kind, floor, rng, false, land.mutations)
+      : enemyEnv(data, enemy.id, kind, floor, rng, extraEnv, fitFor(data, enemy.id, floor), enemy.rage));
+  const main: RunCard[] = enemy.decks[deckKeyFor(data, enemy, floor, kind)].map((base) => ({ base, mods: [] }));
   const extra: RunCard[] = enemy.extra.map((base) => ({ base, mods: [] }));
 
   // Mods scale with kind and floor (enemies.json mods): early fights have none; later ones, elites and bosses more of them, of higher tiers.
   const spec = modRow(data, kind, floor);
-  const count = rng.int(spec.count[0], spec.count[1]);
+  const count = rng.int(spec.count[0], spec.count[1]) + (spec.count[1] > 0 ? knobsOf(data).enemyMods : 0);
   const tiers = spec.tiers;
   if (count > 0 && tiers.length) {
     const ids = [...new Set(main.map((c) => c.base))].filter((id) => canGetAnyMod(data, id));
@@ -182,6 +225,19 @@ export function planEnemy(
       done++;
     }
   }
-  const lp = Math.round(buffedLp(data, kind, floor, env) * (enemy.lp_factor ?? 1));
-  return { enemyId: enemy.id, kind, floor, lp, main, extra, env, ...(special ? { special: true } : {}) };
+  const k = knobsOf(data);
+  const more = kind !== 'boss' ? 0 : land?.final ? k.finalLp : k.bossLp;
+  const lp = Math.round(buffedLp(data, kind, floor, env) * (enemy.lp_factor ?? 1) * (1 + more / 100));
+  return {
+    enemyId: enemy.id,
+    kind,
+    floor: realFloor,
+    lp,
+    main,
+    extra,
+    env,
+    ...(special ? { special: true } : {}),
+    ...(land ? { depth: floor } : {}),
+    ...(land?.final ? { final: true } : {}),
+  };
 }

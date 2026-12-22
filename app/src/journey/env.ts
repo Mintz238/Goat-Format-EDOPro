@@ -126,6 +126,7 @@ export function enemyEnv(
   extra = enemyExtra(data, kind, floor),
   fit: readonly string[] = [],
   rage: readonly number[] = [],
+  moreTricks = 0,
 ): EnvInst[] {
   const rates = ratesOn(data.env.rates.enemy, floor);
   const own = signatureOf(data, enemyId);
@@ -156,7 +157,7 @@ export function enemyEnv(
   // tricks only enemies know; the ones that suit the character come up more often
   const spec = data.env.enemy_only.find((r) => floor <= r.to_floor) ?? data.env.enemy_only[data.env.enemy_only.length - 1];
   const want = spec[kind];
-  const tricks = Math.floor(want) + (rng.next() < want % 1 ? 1 : 0);
+  const tricks = Math.floor(want) + (rng.next() < want % 1 ? 1 : 0) + moreTricks;
   const ids = enemyOnlyIds(data, floor);
   const weight = (_: JourneyData, d: EnvDef) => (d.weight ?? 1) * (d.suits?.includes(enemyId) ? 5 : 1);
   list.push(...rollEnvs(data, ids, tricks, rates, rng, 0, weight));

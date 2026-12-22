@@ -1321,7 +1321,51 @@ ENEMY_RAGE = {
     "yugi": ["Dark Magician", "Slifer the Sky Dragon"],
     "pegasus": ["Thousand-Eyes Restrict", "Reshef the Dark Being"],
     "marik": ["The Masked Beast", "The Winged Dragon of Ra"],
+    # characters of the lands of the Torn Book (AI_modify), bosses there
+    "haga": ["Insect Queen", "Perfectly Ultimate Great Moth"],
+    "kajiki": ["The Legendary Fisherman", "Levia-Dragon - Daedalus"],
+    "ryuzaki": ["Black Tyranno", "Tyrant Dragon"],
+    "mai": ["Harpie Lady Sisters", "Harpie's Pet Dragon"],
+    "keith": ["Barrel Dragon", "Metalzoa"],
+    "duke": ["Strike Ninja", "Dark Master - Zorc"],
+    "chronos": ["Ancient Gear Beast", "Ancient Gear Golem"],
+    "judai": ["Elemental HERO Flame Wingman", "Elemental HERO Thunder Giant"],
+    "manjoume": ["Armed Dragon LV7", "XYZ-Dragon Cannon"],
+    "misawa": ["Jinzo", "Horus the Black Flame Dragon LV8"],
+    "shadi": ["Airknight Parshath", "Black Luster Soldier - Envoy of the Beginning"],
+    "solomon": ["Andro Sphinx", "Guardian Angel Joan"],
+    "lumis": ["Dark Ruler Ha Des", "The Masked Beast"],
+    "kaiba_master": ["Blue-Eyes White Dragon", "Obelisk the Tormentor"],
+    "yugi_master": ["Dark Magician", "Slifer the Sky Dragon"],
+    "phantom_duelist": ["Dark Paladin", "Chaos Emperor Dragon - Envoy of the End"],
+    "shadow": ["Dark Necrofear", "Dark Magician of Chaos"],
 }
+
+# Characters met only in the lands of the Torn Book (app/src/journey/world.ts), never in the classic journey's pools.
+WORLD_ENEMIES = {
+    "fight": ["misawa", "manjoume", "solomon", "lumis"],
+    "elite": ["chronos", "judai", "shadi"],
+    "boss": ["kaiba_master", "yugi_master", "phantom_duelist", "shadow"],
+}
+KEEPER_DECK = [
+    ["Black Luster Soldier - Envoy of the Beginning", 1], ["Chaos Emperor Dragon - Envoy of the End", 1], ["Dark Magician of Chaos", 1],
+    ["Chaos Sorcerer", 2], ["Jinzo", 1], ["Airknight Parshath", 1], ["Vampire Lord", 1], ["Breaker the Magical Warrior", 1],
+    ["D.D. Warrior Lady", 1], ["Tribe-Infecting Virus", 1], ["Tsukuyomi", 1], ["Sangan", 1], ["Magician of Faith", 2],
+    ["Spirit Reaper", 1], ["Exiled Force", 1], ["Kycoo the Ghost Destroyer", 1],
+    ["Pot of Greed", 1], ["Graceful Charity", 1], ["Delinquent Duo", 1], ["Raigeki", 1], ["Dark Hole", 1],
+    ["Harpie's Feather Duster", 1], ["Heavy Storm", 1], ["Mystical Space Typhoon", 1], ["Change of Heart", 1],
+    ["Snatch Steal", 1], ["Monster Reborn", 1], ["Premature Burial", 1], ["Book of Moon", 2], ["Scapegoat", 1], ["Metamorphosis", 1],
+    ["Mirror Force", 1], ["Ring of Destruction", 1], ["Torrential Tribute", 1], ["Call of the Haunted", 1], ["Solemn Judgment", 1],
+    ["Magic Cylinder", 1],
+]
+# Not in bot_deck_specs.json: the Keeper of the Book, and the player's Shadow (this deck is only used until the player
+# has won a run; after that the app gives it the deck of the last won run).
+WORLD_SPECS = [
+    {"id": "phantom_duelist", "name_vi": "Người Giữ Sách", "name_en": "The Keeper", "bot_ai": "GoatControl", "ace_card": "Dark Paladin",
+     "deck_main": KEEPER_DECK, "deck_extra": [["Thousand-Eyes Restrict", 2], ["Dark Balter the Terrible", 1], ["Ryu Senshi", 1]]},
+    {"id": "shadow", "name_vi": "Cái Bóng Của Bạn", "name_en": "Your Shadow", "bot_ai": "GoatControl", "ace_card": "Dark Magician of Chaos",
+     "deck_main": KEEPER_DECK, "deck_extra": [["Thousand-Eyes Restrict", 2], ["Dark Balter the Terrible", 1], ["Ryu Senshi", 1]]},
+]
 
 # v1.22: from these floors on an enemy plays its "late" deck: the filler listed here (name -> copies taken out)
 # makes room for the strongest staples it does not play yet, in the order of LATE_POWER.
@@ -1590,8 +1634,8 @@ def build_enemy_decks(specs):
     normals = [c for c in catalog if c["type"] & TYPE_MONSTER and c["type"] & TYPE_NORMAL
                and not c["type"] & (TYPE_FUSION | TYPE_RITUAL | TYPE_TOKEN)]
     out = []
-    spec_by_id = {s["id"]: s for s in specs}
-    for kind, ids in ENEMY_POOLS.items():
+    spec_by_id = {s["id"]: s for s in [*specs, *WORLD_SPECS]}
+    for kind, ids in [*ENEMY_POOLS.items(), *WORLD_ENEMIES.items()]:
         for sid in ids:
             s = spec_by_id.get(sid)
             if not s:

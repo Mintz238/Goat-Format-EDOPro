@@ -1,6 +1,8 @@
 // Types for the Journey (Hành Trình) mode: static data from data/journey/*.json and the saved run.
 // See docs/journey/DESIGN.md §7.
 
+import type { JourneyMeta } from './meta.ts';
+
 export type Tier = 'C' | 'B' | 'A' | 'S';
 export const TIERS: readonly Tier[] = ['C', 'B', 'A', 'S'];
 
@@ -66,7 +68,16 @@ export interface ModifiersFile {
 }
 
 export type FightKind = 'fight' | 'elite' | 'boss';
-export type NodeKind = FightKind | 'rest' | 'shop' | 'event' | 'fusion_shop';
+export type NodeKind =
+  | FightKind
+  | 'rest'
+  | 'shop'
+  | 'event'
+  | 'fusion_shop'
+  /** a chest: choose a relic (lands only) */
+  | 'treasure'
+  /** a shadow game (games.ts, lands only) */
+  | 'game';
 export type RewardSource = FightKind | 'event';
 
 export interface FloorSpec {
@@ -84,8 +95,18 @@ export interface FloorRates {
 export interface EnvDef {
   id: string;
   /** enemy: only enemies have them; rage: what an elite or a boss does when its LP runs low (both rolled/set with the enemy) */
-  kind: 'pool' | 'harm' | 'signature' | 'core' | 'enemy' | 'rage';
-  /** signature / core: the enemy who always has it (cores belong to the special enemies only) */
+  kind:
+    | 'pool'
+    | 'harm'
+    | 'signature'
+    | 'core'
+    | 'enemy'
+    | 'rage'
+    /** lands of the Torn Book: the law of a land (both sides), the power of a boss, the soul that guides the player */
+    | 'law'
+    | 'power'
+    | 'soul';
+  /** signature / core / power / soul: the character who always has it (cores belong to the special enemies only) */
   enemy?: string;
   /** affects both sides: the player only gets it from the field event, enemies may roll it */
   field?: boolean;
@@ -442,7 +463,57 @@ export interface JCard {
   race?: number;
 }
 
+/** What chapters, souls, relics, perks and darkness change that is not a number of economy.json (tune.ts). */
+export interface Knobs {
+  /** free rolls of each card reward */
+  rewardRerolls: number;
+  /** % of max LP after every won duel / after a land's boss / on entering an event */
+  victoryHeal: number;
+  bossHeal: number;
+  eventHeal: number;
+  /** max LP per elite beaten */
+  eliteLp: number;
+  /** lands offered at a crossroads */
+  regionChoices: number;
+  /** relics in a chest and after a boss */
+  relicChoices: number;
+  /** % of a contract's reward / of the memory shards */
+  contractPct: number;
+  shardPct: number;
+  /** gold for leaving a card reward */
+  skipGold: number;
+  /** short of gold in a shop: 10 LP pay for 1 gold */
+  payWithLp: boolean;
+  /** adding a mod at a rest site also heals half */
+  restBoth: boolean;
+  restActions: number;
+  /** step to any node of the next floor */
+  freeWalk: boolean;
+  /** lowest tier of offered sigils */
+  sigilMinTier: number;
+  /** extra weight of chests / special enemies on the map */
+  treasure: number;
+  specials: number;
+  /** % better odds of gambles in events and % more from shadow games */
+  luck: number;
+  gamePct: number;
+  /** choices of the first sigil */
+  startSigils: number;
+  /** darkness: more sigils of elites / bosses, more tricks of common enemies / of all, modded cards, ATK */
+  eliteSigils: number;
+  bossSigils: number;
+  fightTricks: number;
+  allTricks: number;
+  enemyMods: number;
+  enemyAtk: boolean;
+  /** % of the LP of the boss of a land / of the last boss on top of enemyLp's boss_mult */
+  bossLp: number;
+  finalLp: number;
+}
+
 export interface JourneyData {
+  /** only on data made by tune.ts */
+  knobs?: Knobs;
   starter: { main: number[]; extra: number[] };
   economy: EconomyFile;
   modifiers: ModifiersFile;
@@ -489,6 +560,48 @@ export interface MapNode {
   foe?: { enemyId: string; env: EnvInst[] };
   /** a fight node that holds a special enemy (fought like an elite, rewarded with a legendary buff) */
   special?: boolean;
+  /** lands: how strong this floor is, on the scale of the classic journey's floors (default: floor) */
+  depth?: number;
+  /** the boss that ends the chapter */
+  final?: boolean;
+}
+
+/** A relic owned; `left` counts down the uses of one with charges. */
+export interface RelicInst {
+  id: string;
+  left?: number;
+}
+
+/** One land of the run: floors `from`..`to`. */
+export interface StageState {
+  region: string;
+  from: number;
+  to: number;
+  /** who waits at the end */
+  boss: string;
+  law: EnvInst;
+}
+
+/** Fixed at the start of a run (docs/journey/AI_MODIFY.md). A run without rules is the classic journey. */
+export interface RunRules {
+  chapter: string;
+  /** darkness 0..15 */
+  level: number;
+  soul: string;
+  /** ranks of the perks owned when the run started */
+  perks: Record<string, number>;
+  /** the date (YYYY-MM-DD) of a daily run */
+  daily?: string;
+  /** sigils every enemy has on top (daily runs, the endless tower adds more by land) */
+  mutations?: string[];
+}
+
+export type ContractPay = { gold: number } | { relic: true } | { lp: number } | { mod: Tier } | { shards: number };
+export interface ContractOffer {
+  id: string;
+  /** the number its text names */
+  n: number;
+  pay: ContractPay;
 }
 
 export interface EnemyPlan {
@@ -501,6 +614,10 @@ export interface EnemyPlan {
   env: EnvInst[];
   /** a special enemy (see MapNode.special) */
   special?: boolean;
+  /** lands: strength of the floor, the law of the land, the boss that ends the chapter */
+  depth?: number;
+  law?: EnvInst;
+  final?: boolean;
 }
 
 export interface Offer {
@@ -510,6 +627,8 @@ export interface Offer {
   sold: boolean;
   /** Polymerization offered by polyOffer (counts for run.polySkips) */
   poly?: boolean;
+  /** the beaten enemy's ace (Battle City): 1 copy */
+  ante?: boolean;
 }
 
 /** One gift of a pack combo: a sigil, boss cards (mods rolled already) or mods on cards of the deck. */
@@ -578,7 +697,16 @@ export type RunScreen =
   | { type: 'start_gift'; combos: PackCombo[]; index: number }
   | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[]; bonus?: EnvInst; envAdded?: EnvInst[] }
   /** challenge: the altar's duel; trial: the trial event's duel */
-  | { type: 'duel'; nodeId: string; enemy: EnemyPlan; challenge?: boolean; trial?: boolean }
+  | {
+      type: 'duel';
+      nodeId: string;
+      enemy: EnemyPlan;
+      challenge?: boolean;
+      trial?: boolean;
+      /** lands: contracts on offer and the one signed */
+      contracts?: ContractOffer[];
+      contract?: number | null;
+    }
   /** source field: the field event, one offer */
   | { type: 'env_pick'; nodeId: string; source: 'elite' | 'altar' | 'event' | 'field'; offers: EnvInst[]; envAdded?: EnvInst[]; envRemoved?: EnvInst[] }
   /** the trial event: duel an Elite-strength enemy or walk on */
@@ -591,8 +719,30 @@ export type RunScreen =
   | { type: 'ransom'; nodeId: string; paid: number; retry: { enemy: EnemyPlan; challenge?: boolean; trial?: boolean } | null }
   | { type: 'altar'; nodeId: string; curse: { buff: EnvInst; harm: EnvInst } }
   /** envAdded / envRemoved (also of env_pick): sigils the event gave or took on the way to this screen */
-  | { type: 'reward'; nodeId: string; source: RewardSource; offers: Offer[]; envAdded?: EnvInst[]; envRemoved?: EnvInst[] }
-  | { type: 'rest'; nodeId: string; offers: ModOffer[] }
+  | {
+      type: 'reward';
+      nodeId: string;
+      source: RewardSource;
+      offers: Offer[];
+      envAdded?: EnvInst[];
+      envRemoved?: EnvInst[];
+      /** free rolls used */
+      rolled?: number;
+    }
+  /** `done`: what was already done here (relics may allow two things) */
+  | { type: 'rest'; nodeId: string; offers: ModOffer[]; done?: ('heal' | 'mod' | 'forge' | 'remove')[] }
+  /** choose the next land */
+  | { type: 'crossroads'; offers: string[] }
+  /** choose one of the relics (a chest, a beaten boss, a contract, an event) */
+  | { type: 'relic_pick'; source: 'chest' | 'boss' | 'contract' | 'start'; offers: string[]; skip: number }
+  /** a scene of the story (story.ts) */
+  | { type: 'story'; scene: string }
+  /** a shadow game (games.ts) */
+  | { type: 'game'; nodeId: string; game: GameState }
+  /** a duel was lost but a star or a feather lets it be fought again */
+  | { type: 'second_chance'; nodeId: string; by: 'star' | 'relic'; left: number; duel: { enemy: EnemyPlan; challenge?: boolean; trial?: boolean } }
+  /** Pharaoh's Memory: a God card or a legendary sigil */
+  | { type: 'blessing'; cards: number[]; env: EnvInst }
   | {
       type: 'shop';
       nodeId: string;
@@ -632,7 +782,7 @@ export interface RunStats {
 }
 
 /** Saved runs of another version are dropped (see run.ts loadRun). */
-export const RUN_VERSION = 5;
+export const RUN_VERSION = 6;
 
 export interface JourneyRun {
   version: typeof RUN_VERSION;
@@ -668,6 +818,44 @@ export interface JourneyRun {
   ransomUsed?: boolean;
   /** gold from the last won duel, by source (shown on the next screen) */
   lastGold?: DuelGold;
+  // ---- the lands (AI_modify); none of these in a classic run
+  rules?: RunRules;
+  stages?: StageState[];
+  relics?: RelicInst[];
+  /** screens still to come before the map */
+  queue?: RunScreen[];
+  /** lost duels that may still be fought again (star chips) */
+  lives?: number;
+  /** shards from contracts and games, on top of the ones for the run itself */
+  bonusShards?: number;
+  /** what the last contract gave (shown on the next screen) */
+  lastContract?: { id: string; ok: boolean; pay: ContractPay } | null;
+  contractsWon?: number;
+  /** bosses of lands beaten, in order */
+  landBosses?: string[];
+  /** the last page: deck and sigils of the player's last won run, for the Shadow */
+  shadow?: { deck: RunCard[]; env: EnvInst[] };
+}
+
+/** State of a shadow game, kept in the save so closing the app changes nothing. */
+export interface GameState {
+  kind: 'memory' | 'highlow' | 'guess' | 'slots';
+  /** cards of the game (memory: 12 in order; highlow: the row; guess: the answer first asked) */
+  cards: number[];
+  /** memory: found pairs' places; highlow: how many were guessed; guess: right answers; slots: spins done */
+  open: number[];
+  step: number;
+  /** tries left */
+  lives: number;
+  pot: number;
+  /** guess: names to choose from per round; slots: the last three symbols */
+  options?: number[][];
+  last?: number[];
+  /** the last answer was right */
+  ok?: boolean;
+  over?: boolean;
+  /** a card the winner may take */
+  prize?: number[];
 }
 
 export interface DuelGold {
@@ -712,6 +900,15 @@ export interface JourneyRunSummary {
   top: RunCard[];
   /** map nodes visited, by kind */
   nodes: Partial<Record<NodeKind, number>>;
+  // ---- the lands
+  chapter?: string;
+  level?: number;
+  soul?: string;
+  regions?: string[];
+  relics?: string[];
+  shards?: number;
+  daily?: string;
+  score?: number;
 }
 
 export interface JourneyTotals {
@@ -769,4 +966,6 @@ export const JOURNEY_HISTORY_MAX = 30;
 export interface JourneyProfile {
   run: JourneyRun | null;
   records: JourneyRecords;
+  /** what stays between runs (meta.ts) */
+  meta?: JourneyMeta;
 }

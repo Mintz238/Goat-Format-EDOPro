@@ -18,6 +18,8 @@ export const KIND_ICON: Record<NodeKind, IconName> = {
   shop: 'coin',
   event: 'ask',
   fusion_shop: 'swirl',
+  treasure: 'chest',
+  game: 'dice',
 };
 const iconOf = (n: { kind: NodeKind; special?: boolean }): IconName => (n.special ? 'eye' : KIND_ICON[n.kind]);
 
