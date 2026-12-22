@@ -150,15 +150,15 @@ export const Crossroads: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
       kind="roads"
       art={ch.art}
       hue={ch.hue}
-      title={stage.final ? L('Vùng đất cuối cùng', 'The last land') : i === 0 ? L('Bắt đầu từ đâu?', 'Where do you begin?') : L('Ngã ba đường', 'Crossroads')}
-      text={L(`Chọn một trang để bước vào. Tầng ${from} đến ${from + stage.floors - 1}.`, `Choose a page to step into. Floors ${from} to ${from + stage.floors - 1}.`)}
+      title={ch.arena ? L(`Vòng ${i + 1}`, `Round ${i + 1}`) : stage.final ? L('Vùng đất cuối cùng', 'The last land') : i === 0 ? L('Bắt đầu từ đâu?', 'Where do you begin?') : L('Ngã ba đường', 'Crossroads')}
+      text={ch.arena ? (s.offers.length > 1 ? L('Chọn đối thủ kế tiếp. Trước trận có một chỗ dừng chân.', 'Choose who comes next. There is one stop before the duel.') : L('Có người mang tới một bộ bài trông rất quen.', 'Somebody has brought a deck that looks very familiar.')) : L(`Chọn một trang để bước vào. Tầng ${from} đến ${from + stage.floors - 1}.`, `Choose a page to step into. Floors ${from} to ${from + stage.floors - 1}.`)}
     >
       <Trail run={run} lang={lang} />
       <div className="jl-lands" data-n={s.offers.length} data-gone={gone === null ? undefined : 1}>
         {s.offers.map((id, k) => {
           const r = regionDef(id);
           const law = R.lawFor(run, id, from);
-          const bosses = stage.boss ? [stage.boss] : r.bosses;
+          const bosses = R.landBosses(run, id);
           return (
             <article key={id} className={`jl-land ${gone === k ? 'go' : ''}`} style={hueVars(r.hue, { '--i': k })} data-land={id}>
               <div className="pic">
@@ -925,6 +925,11 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
             </div>
           ))}
         </dl>
+        {g.arena !== undefined && (
+          <p className={g.best ? 'best' : ''}>
+            {L('Trùm đã hạ', 'Bosses beaten')} <b>{g.arena}</b> {g.best && L('· kỷ lục mới!', '· new record!')}
+          </p>
+        )}
         {(run.rules?.daily || run.rules?.chapter === 'tower') && (
           <p className={g.best ? 'best' : ''}>
             {L('Điểm', 'Score')} <b>{g.score}</b> {g.best && L('· kỷ lục mới!', '· new record!')}

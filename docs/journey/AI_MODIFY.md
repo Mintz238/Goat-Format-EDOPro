@@ -22,6 +22,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Contracts | `contracts.ts` | optional conditions of a duel for more reward |
 | Shadow games | `games.ts` | small games on `game` nodes |
 | Nemesis | `nemesis.ts` | who ended the last run comes back with the player's best card |
+| Hall and arena | `hall.ts` | decks of won runs are kept; one of them can fight boss after boss |
 | Bonds | `bonds.ts` | travelling with a soul opens talks and puts its favourite card into the starting deck |
 | Story | `story.ts` | scenes, boss lines, epilogues |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
@@ -75,3 +76,17 @@ a won chapter 12. Levels at 12, 36, 80 and 150 points:
 - The 48 talks are scenes like the story's; a read one is remembered in `meta.story` as `bond:<soul>:<n>`. They hint at the torn
   book but never say who tore it.
 - Tests: `app/test/journey/bonds.test.ts` (also checks that every talk fits the box and every picture is in the pool).
+
+## Hall and arena
+
+Every won run (also a classic or a daily one) leaves deck, sigils, relics and max LP in `meta.hall` (12 decks; a full hall drops
+the one that did worst in the arena, the oldest first). A save from before the hall uses `meta.lastWin`.
+
+- The chapter `arena` (`ChapterDef.arena`) opens with the first deck. `newArenaRun` starts without a draft, with the soul the deck
+  was won with; relics have their charges back.
+- A round is a land of 2 floors: three stops without a duel, then a boss. Strength 13.5 in round 1 and 3 more per round
+  (`from`, `scale`); one mutation after every third round; a boss gives 500 max LP instead of 1500.
+- Every fifth round is the Blank Page with the Shadow, who plays another deck of the hall (`shadowOf`).
+- It ends with the first lost duel (relics that save a run still work). It leaves no nemesis. `meta.arena` and
+  `HallEntry.best` keep the most bosses beaten; feats at 5 and 10.
+- Tests: `app/test/journey/hall.test.ts`.

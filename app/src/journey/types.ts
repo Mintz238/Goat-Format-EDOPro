@@ -605,12 +605,32 @@ export interface RunRules {
   soul: string;
   /** ranks of the perks owned when the run started */
   perks: Record<string, number>;
+  /** arena: the deck of the hall that fights */
+  hall?: string;
   /** level of the bond with the soul (bonds.ts; none in a daily run) */
   bond?: number;
   /** the date (YYYY-MM-DD) of a daily run */
   daily?: string;
   /** sigils every enemy has on top (daily runs, the endless tower adds more by land) */
   mutations?: string[];
+}
+
+/** The deck of a won run, kept in the hall (hall.ts). */
+export interface HallEntry {
+  id: string;
+  at: string;
+  /** '' when it is not known any more */
+  chapter: string;
+  level: number;
+  soul: string;
+  deck: RunCard[];
+  env: EnvInst[];
+  relics: string[];
+  /** 0: not known, the usual LP */
+  maxLp: number;
+  packs?: string[];
+  /** most bosses it beat in the arena */
+  best?: number;
 }
 
 export type ContractPay = { gold: number } | { relic: true } | { lp: number } | { mod: Tier } | { shards: number };

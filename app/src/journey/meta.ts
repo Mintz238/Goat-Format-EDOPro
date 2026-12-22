@@ -1,9 +1,10 @@
 // What stays between runs: memory shards, the tree they buy, awakened souls, darkness levels opened, feats.
 
-import type { EnvInst, JourneyRecords, JourneyRun, Nemesis, RunCard } from './types.ts';
+import type { EnvInst, HallEntry, JourneyRecords, JourneyRun, Nemesis, RunCard } from './types.ts';
 import { CHAPTERS, chapterDef, MAX_DARKNESS, type Text } from './world.ts';
 import { SOULS } from './heroes.ts';
 import { bondLevelOf, bondPoints, BOND_STEPS, runBond } from './bonds.ts';
+import { hallEntry, hallOf, keepInHall } from './hall.ts';
 import { grudgeAfter } from './nemesis.ts';
 import { fusionPrices, goldGain, raiseTiers, shopPrices, type RelicTune } from './relics.ts';
 
@@ -31,10 +32,14 @@ export interface JourneyMeta {
   lastWin?: { deck: RunCard[]; env: EnvInst[]; soul: string; at: string };
   /** best floor of the endless tower */
   tower?: number;
+  /** decks of won runs, newest first (hall.ts) */
+  hall?: HallEntry[];
+  /** most bosses beaten in one arena run */
+  arena?: number;
   /** best score per date */
   daily?: Record<string, number>;
   /** what was chosen last, to start there next time */
-  pick?: { chapter: string; level: number; soul: string };
+  pick?: { chapter: string; level: number; soul: string; hall?: string };
   /** what the last finished run brought (shown on its end screen) */
   gains?: RunGains;
   /** who ended a run and waits for the next one (nemesis.ts) */
@@ -56,6 +61,8 @@ export interface RunGains {
   nemesis?: { id: string; wins: number; card?: RunCard };
   /** the soul of the run: points gained, bond level before and after */
   bond?: { soul: string; n: number; from: number; to: number };
+  /** bosses beaten in the arena */
+  arena?: number;
   score: number;
   best: boolean;
 }
@@ -151,7 +158,7 @@ export function wakeSoul(meta: JourneyMeta, id: string): JourneyMeta {
   if (!s || soulAwake(meta, id) || meta.shards < s.price) throw new Error(`Journey: soul ${id} cannot be awakened`);
   return { ...meta, shards: meta.shards - s.price, souls: [...meta.souls, id] };
 }
-export const chapterOpen = (meta: JourneyMeta, id: string) => chapterDef(id).needs.every((n) => (meta.wins[n] ?? 0) > 0);
+export const chapterOpen = (meta: JourneyMeta, id: string) => (!chapterDef(id).arena || hallOf(meta).length > 0) && chapterDef(id).needs.every((n) => (meta.wins[n] ?? 0) > 0);
 /** Highest darkness level that can be chosen. */
 export const levelOpen = (meta: JourneyMeta, id: string) => Math.min(chapterDef(id).levels, MAX_DARKNESS, (meta.best[id] ?? -1) + 1);
 
@@ -192,6 +199,8 @@ export const FEATS: FeatDef[] = [
   { id: 'last_stand', icon: '💔', shards: 50, name: T('Suýt Nữa Thì', 'By a Thread'), text: T('Thắng một chương khi còn dưới 500 LP.', 'Win a chapter with less than 500 LP left.'), got: (r, _m, _c, w) => w && !!r.rules && r.lp < 500 },
   { id: 'payback', icon: '⚔️', shards: 40, name: T('Món Nợ Đã Trả', 'Paid in Full'), text: T('Thắng kẻ thù truyền kiếp và lấy lại lá bài bị cướp.', 'Beat your nemesis and take your cards back.'), got: (r) => r.nemesis?.done === 'cards' },
   { id: 'mercy', icon: '🤝', shards: 40, name: T('Bắt Tay', 'Handshake'), text: T('Thắng kẻ thù truyền kiếp rồi làm hòa.', 'Beat your nemesis and make peace.'), got: (r) => r.nemesis?.done === 'peace' },
+  { id: 'arena5', icon: '🏟️', shards: 60, name: T('Khán Giả Đứng Dậy', 'Standing Ovation'), text: T('Hạ 5 trùm trong một lần lên võ đài.', 'Beat 5 bosses in one arena run.'), got: (r) => !!r.rules?.hall && bossesOf(r) >= 5 },
+  { id: 'arena10', icon: '🏆', shards: 150, name: T('Không Ai Gõ Chuông', 'Nobody Rings the Bell'), text: T('Hạ 10 trùm trong một lần lên võ đài.', 'Beat 10 bosses in one arena run.'), got: (r) => !!r.rules?.hall && bossesOf(r) >= 10 },
   { id: 'kindred', icon: '💞', shards: 60, name: T('Tri Kỷ', 'Kindred'), text: T('Thân hết mức với một linh hồn.', 'Reach the highest bond with a soul.'), got: (_, m) => Object.values(m.bond ?? {}).some((n) => n >= BOND_STEPS[3]) },
   { id: 'circle', icon: '⭕', shards: 100, name: T('Vòng Tròn Bạn Bè', 'A Circle of Friends'), text: T('Làm bạn đường với 8 linh hồn.', 'Become companions with 8 souls.'), got: (_, m) => Object.values(m.bond ?? {}).filter((n) => n >= BOND_STEPS[1]).length >= 8 },
   { id: 'grudge3', icon: '🔗', shards: 100, name: T('Dứt Mối Thù', 'The Feud Ends'), text: T('Thắng một kẻ thù truyền kiếp từng hạ bạn 3 lần.', 'Beat a nemesis that had ended 3 of your runs.'), got: (r) => !!r.nemesis?.done && r.nemesis.wins >= 3 },
@@ -260,6 +269,13 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
       gains.best = f > (meta.tower ?? 0);
       meta.tower = Math.max(meta.tower ?? 0, f);
     }
+    if (rules.hall) {
+      const n = run.landBosses?.length ?? 0;
+      gains.best = n > (meta.arena ?? 0);
+      gains.arena = n;
+      meta.arena = Math.max(meta.arena ?? 0, n);
+      meta.hall = hallOf(meta).map((e) => (e.id === rules.hall ? { ...e, best: Math.max(e.best ?? 0, n) } : e));
+    }
     if (rules.daily) {
       gains.best = gains.score > (meta.daily?.[rules.daily] ?? 0);
       const daily = { ...(meta.daily ?? {}), [rules.daily]: Math.max(meta.daily?.[rules.daily] ?? 0, gains.score) };
@@ -267,7 +283,7 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
       meta.daily = Object.fromEntries(Object.entries(daily).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 30));
     }
   }
-  if (rules && !rules.daily) {
+  if (rules && !rules.daily && !rules.hall) {
     let open: Nemesis | undefined;
     if (run.nemesis && !run.nemesis.done) {
       const { done: _, ...rest } = run.nemesis;
@@ -284,6 +300,11 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
     const had = bondPoints(meta, rules.soul);
     meta.bond = { ...(meta.bond ?? {}), [rules.soul]: had + closer };
     gains.bond = { soul: rules.soul, n: closer, from: bondLevelOf(had), to: bondLevelOf(had + closer) };
+  }
+  if (won) {
+    const first = !hallOf(meta).length;
+    meta.hall = keepInHall(hallOf(meta), hallEntry(run));
+    if (first) gains.chapters.push('arena');
   }
   if (won) meta.lastWin = { deck: run.deck, env: run.env, soul: rules?.soul ?? 'yugi', at: run.endedAt ?? run.startedAt };
   for (const f of FEATS) {

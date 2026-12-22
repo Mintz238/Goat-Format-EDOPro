@@ -1540,7 +1540,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 plain,
                 r.seed ?? newSeed(),
                 undefined,
-                r.rules ? { rules: r.rules, scenes: r.scenes, shadow: meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined, nemesis: meta.nemesis } : {},
+                r.rules ? { rules: r.rules, scenes: r.scenes, hall: r.hall, shadow: r.rival ? { deck: r.rival.deck, env: r.rival.env } : meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined, nemesis: meta.nemesis } : {},
               ),
             'pack_open',
           )
@@ -3227,6 +3227,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   } else if (s.type === 'over') {
     const st = run.stats;
     const end = s.won && run.rules && !run.rules.daily ? endingScene(meta, run.rules.chapter) : null;
+    const arena = run.rules?.hall ? (run.landBosses?.length ?? 0) : 0;
+    // where nothing can be won there is only how far one came
+    const endTitle = s.won ? t.wonTitle : run.rules?.hall ? (lang === 'vi' ? `ĐÃ HẠ ${arena} TRÙM` : `${arena} BOSSES BEATEN`) : run.rules?.chapter === 'tower' ? (lang === 'vi' ? `DỪNG Ở TẦNG ${floor}` : `STOPPED ON FLOOR ${floor}`) : t.lostTitle;
     const gains = <RunGainsView run={run} meta={meta} data={data} lang={lang} />;
     body = end ? (
       <StoryScene key={end} scene={sceneDef(end)!} data={data} characters={characters} playerName={profile.name} lang={lang} themed={themed} onDone={() => readScene(end)} />
@@ -3234,7 +3237,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
       <Room
         kind={s.won ? 'won' : 'lost'}
         art={s.won ? SCENES.won : SCENES.lost}
-        title={s.won ? t.wonTitle : t.lostTitle}
+        title={endTitle}
         foot={
           <button className="u-cta big" data-journey="finish" onClick={() => act(() => null, 'click')}>
             {t.finish}
@@ -3260,7 +3263,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         <div style={{ display: 'flex', flexDirection: lands ? 'row' : 'column', alignItems: 'center', gap: 14 }}>
           <div style={{ fontSize: lands ? 30 : 46 }}>{s.won ? '🏆' : '💀'}</div>
           <div className="gold-title" style={{ fontSize: 22, color: s.won ? undefined : '#ff9a9a' }}>
-            {s.won ? t.wonTitle : t.lostTitle}
+            {endTitle}
           </div>
           {lands && (
             <button className="btn-gold" data-journey="finish" style={{ padding: '8px 24px', fontSize: 14, marginLeft: 20 }} onClick={() => act(() => null, 'click')}>

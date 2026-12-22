@@ -144,7 +144,7 @@ export const POWER_OF: Record<string, string> = {
 // ---------------------------------------------------------------- chapters
 
 export interface StageDef {
-  floors: 6 | 8;
+  floors: 2 | 6 | 8;
   /** lands to choose from; the run offers `regionChoices` of those it has not crossed */
   pool: string[];
   /** the last stage: its boss ends the chapter */
@@ -162,11 +162,15 @@ export interface ChapterDef {
   icon: string;
   art: number;
   hue: [string, string];
-  /** strength of floor f: 1 + (f - 1) * scale, on the scale of the classic 24 floors */
+  /** strength of floor f: from + (f - 1) * scale, on the scale of the classic 24 floors */
   scale: number;
   /** `endless`: the last stage repeats for ever */
   stages: StageDef[];
   endless?: boolean;
+  /** strength of floor 1 (1 when absent) */
+  from?: number;
+  /** a deck of the hall against boss after boss: no draft, every land is one round */
+  arena?: boolean;
   /** duels that may be lost before the run ends (star chips): lost ones are fought again */
   lives?: number;
   /** a won fight also offers the beaten enemy's ace card */
@@ -235,6 +239,13 @@ export const CHAPTERS: ChapterDef[] = [
     stages: [{ floors: 6, pool: without('void') }],
   },
   {
+    id: 'arena', icon: '🏟️', art: 40737112, hue: ['#e08a3a', '#1c0f08'], scale: 1.5, from: 12, endless: true, arena: true, needs: [], levels: 0,
+    name: T('Võ Đài Ký Ức', 'The Memory Arena'),
+    text: T('Bộ bài đã thắng chưa chịu nghỉ. Hãy cho nó đấu tới khi gục.', 'A deck that has won does not want to rest. Let it fight until it falls.'),
+    notes: [T('Chọn một bộ bài đã thắng trong sảnh', 'Take a won deck from the hall'), T('Mỗi vòng: một chỗ dừng chân, rồi một trùm', 'Every round: one stop, then a boss'), T('Mỗi 5 vòng, Cái Bóng mang một bộ bài khác của bạn tới', 'Every 5 rounds the Shadow brings another deck of yours')],
+    stages: [{ floors: 2, pool: without('void') }],
+  },
+  {
     id: 'last_page', icon: '📖', art: 18161786, hue: ['#b8b4c8', '#0e0c16'], scale: 1.05, needs: ['kingdom', 'battle_city', 'academy', 'memory'], levels: 15,
     name: T('Trang Cuối Cùng', 'The Last Page'),
     text: T('Người Giữ Sách không muốn bạn đọc trang này.', 'The Keeper does not want you to read this page.'),
@@ -268,7 +279,7 @@ export function stageAt(ch: ChapterDef, i: number): StageDef | undefined {
 export const chapterFloors = (ch: ChapterDef): number | null => (ch.endless ? null : ch.stages.reduce((n, s) => n + s.floors, 0));
 
 /** Strength of floor `floor`, on the scale of the classic journey's floors (1..24, more in the endless tower). */
-export const depthOf = (ch: ChapterDef, floor: number) => Math.round((1 + (floor - 1) * ch.scale) * 10) / 10;
+export const depthOf = (ch: ChapterDef, floor: number) => Math.round(((ch.from ?? 1) + (floor - 1) * ch.scale) * 10) / 10;
 
 /** Tier of laws and powers at a depth. */
 export const realmTier = (depth: number) => (depth <= 8 ? 0 : depth <= 16 ? 1 : depth <= 26 ? 2 : 3);
@@ -279,7 +290,8 @@ export const lawAt = (region: string, depth: number): EnvInst => ({ id: regionDe
 type Types = Partial<Record<NodeKind, number>>;
 const F = (lo: number, hi: number, types: Types) => ({ nodes: [lo, hi] as [number, number], types });
 
-const STAGE_FLOORS: Record<6 | 8, { nodes: [number, number]; types: Types }[]> = {
+const STAGE_FLOORS: Record<2 | 6 | 8, { nodes: [number, number]; types: Types }[]> = {
+  2: [F(3, 3, { rest: 1.4, shop: 1, treasure: 0.7, event: 0.7, fusion_shop: 0.4, game: 0.4 }), F(1, 1, { boss: 1 })],
   6: [
     F(2, 3, { fight: 3, event: 1 }),
     F(2, 4, { fight: 2, event: 1.5, game: 0.8 }),
@@ -301,11 +313,11 @@ const STAGE_FLOORS: Record<6 | 8, { nodes: [number, number]; types: Types }[]> =
 };
 
 /** The floor specs of a stage that starts at floor `from`. `more`: extra weight of node kinds (relics, perks). */
-export function stageFloors(floors: 6 | 8, from: number, first: boolean, more: Types = {}): FloorSpec[] {
+export function stageFloors(floors: 2 | 6 | 8, from: number, first: boolean, more: Types = {}): FloorSpec[] {
   return STAGE_FLOORS[floors].map((f, i) => {
     const types: Types = { ...f.types };
     // the first floor of a run is a plain fight, as it always was
-    if (first && i === 0) return { floor: from, nodes: [1, 2] as [number, number], types: { fight: 1 } };
+    if (first && i === 0 && floors > 2) return { floor: from, nodes: [1, 2] as [number, number], types: { fight: 1 } };
     if (!types.boss) for (const [k, w] of Object.entries(more)) if (i > 0) types[k as NodeKind] = (types[k as NodeKind] ?? 0) + (w ?? 0);
     return { floor: from + i, nodes: f.nodes, types };
   });

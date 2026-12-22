@@ -2,16 +2,18 @@
 // day. Shown by every interface (journey-lands.css takes its colours and fonts from the interface).
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CharacterDef } from '../types';
-import type { JourneyData, JourneyRecords, RunRules } from '../journey/types';
+import type { HallEntry, JourneyData, JourneyRecords, RunRules } from '../journey/types';
 import { instText } from '../journey/env';
 import { CHAPTERS, chapterDef, DARKNESS, REGIONS, type ChapterDef } from '../journey/world';
 import { soulDef, soulName, SOULS } from '../journey/heroes';
 import { RELICS } from '../journey/relics';
 import { BRANCHES, buyPerk, chapterOpen, FEATS, levelOpen, PERKS, perkState, resetPerks, soulAwake, wakeSoul, type JourneyMeta, type PerkDef } from '../journey/meta';
 import { bondLevel, bondPoints, BOND_GIFTS, BOND_NAMES, BOND_STEPS, newTalk, SIGNATURE, talkDef, talksOf } from '../journey/bonds';
+import { acesOf, hallOf, shadowOf } from '../journey/hall';
 import { dailyOf, dayKey } from '../journey/daily';
 import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/story';
 import { audio } from '../utils/audio';
+import { missingPic } from '../utils/missingPic';
 import { Icon, type IconName } from './icons';
 import { Art } from './JourneyRooms';
 import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, useRoom, type Lang } from './JourneyLands';
@@ -23,6 +25,9 @@ export interface StartRequest {
   rules: RunRules | null;
   seed?: number;
   scenes: string[];
+  /** arena: the deck that fights, and the one the Shadow brings */
+  hall?: HallEntry;
+  rival?: HallEntry;
 }
 
 export const JourneyHub: React.FC<{
@@ -37,13 +42,17 @@ export const JourneyHub: React.FC<{
   onStart: (r: StartRequest) => void;
 }> = ({ data, meta, records, characters, playerName, lang, themed, onMeta, onStart }) => {
   const L = say(lang);
-  const room = useRoom<HTMLElement>();
+  const room = useRoom<HTMLElement>(356, 880);
   const [tab, setTab] = useState<Tab>('go');
   const [chapter, setChapter] = useState(() => (meta.pick && chapterOpen(meta, meta.pick.chapter) ? meta.pick.chapter : 'kingdom'));
   const [level, setLevel] = useState(() => Math.min(meta.pick?.chapter === chapter ? meta.pick.level : 0, levelOpen(meta, chapter)));
   const [soul, setSoul] = useState(() => (meta.pick && soulAwake(meta, meta.pick.soul) ? meta.pick.soul : 'yugi'));
   const [scene, setScene] = useState<Scene | null>(null);
   const [look, setLook] = useState(soul);
+  const hall = hallOf(meta);
+  const [deck, setDeck] = useState(() => hall.find((e) => e.id === meta.pick?.hall)?.id ?? hall[0]?.id ?? '');
+  const [picking, setPicking] = useState(false);
+  const mine = hall.find((e) => e.id === deck) ?? hall[0];
   const tabs: { id: Tab; icon: IconName; name: string; dot?: boolean }[] = [
     { id: 'go', icon: 'compass', name: L('Lên đường', 'Set out') },
     { id: 'souls', icon: 'ghost', name: L('Linh hồn', 'Souls'), dot: SOULS.some((s) => soulAwake(meta, s.id) && newTalk(meta, s.id)) },
@@ -57,8 +66,12 @@ export const JourneyHub: React.FC<{
   };
   const start = () => {
     const ch = chapterDef(chapter);
-    const next = { ...meta, pick: { chapter, level, soul } };
+    const next = { ...meta, pick: { chapter, level, soul, ...(mine ? { hall: mine.id } : {}) } };
     onMeta(next);
+    if (ch.arena) {
+      if (mine) onStart({ rules: { chapter, level: 0, soul: mine.soul, perks: { ...meta.perks } }, scenes: openingScenes(meta, chapter), hall: mine, rival: shadowOf(hall, mine, Date.now()) });
+      return;
+    }
     if (ch.classic) onStart({ rules: null, scenes: [] });
     else onStart({ rules: { chapter, level, soul, perks: { ...meta.perks }, ...(bondLevel(meta, soul) ? { bond: bondLevel(meta, soul) } : {}) }, scenes: openingScenes(meta, chapter) });
   };
@@ -69,6 +82,19 @@ export const JourneyHub: React.FC<{
   };
 
   if (scene) return <StoryScene scene={scene} data={data} characters={characters} playerName={playerName} lang={lang} themed={themed} onDone={sceneDone} />;
+  if (picking)
+    return (
+      <HallView
+        {...{ data, hall, lang, themed }}
+        at={mine?.id ?? ''}
+        onBack={() => setPicking(false)}
+        onPick={(id) => {
+          audio.playSfx('confirm');
+          setDeck(id);
+          setPicking(false);
+        }}
+      />
+    );
   return (
     <section ref={room} className="jl jl-hub" data-jl="hub" data-tab={tab}>
       <nav className="jl-tabs">
@@ -92,6 +118,11 @@ export const JourneyHub: React.FC<{
             setLevel(Math.min(meta.best[id] ?? 0, levelOpen(meta, id)));
           }}
           onLevel={setLevel}
+          deck={mine}
+          onDeck={() => {
+            audio.playSfx('click');
+            setPicking(true);
+          }}
           onSouls={() => pickTab('souls')}
           onStart={start}
         />
@@ -123,6 +154,7 @@ export const JourneyHub: React.FC<{
 // ---------------------------------------------------------------- set out
 
 const lockText = (ch: ChapterDef, meta: JourneyMeta, lang: Lang) => {
+  if (ch.arena) return say(lang)('Thắng một lượt bất kỳ để mở', 'Win any run to open');
   const left = ch.needs.filter((id) => !(meta.wins[id] ?? 0)).map((id) => tr(chapterDef(id).name, lang));
   return say(lang)(`Thắng ${left.join(', ')} để mở`, `Win ${left.join(', ')} to open`);
 };
@@ -138,9 +170,11 @@ const GoTab: React.FC<{
   soul: string;
   onChapter: (id: string) => void;
   onLevel: (n: number) => void;
+  deck?: HallEntry;
+  onDeck: () => void;
   onSouls: () => void;
   onStart: () => void;
-}> = ({ data, meta, records, lang, themed, chapter, level, soul, onChapter, onLevel, onSouls, onStart }) => {
+}> = ({ data, meta, records, lang, themed, chapter, level, soul, onChapter, onLevel, deck, onDeck, onSouls, onStart }) => {
   const L = say(lang);
   const cur = chapterDef(chapter);
   const open = chapterOpen(meta, chapter);
@@ -182,6 +216,7 @@ const GoTab: React.FC<{
                   </ul>
                   {!can && <p className="lock">🔒 {lockText(c, meta, lang)}</p>}
                   {can && c.id === 'tower' && meta.tower ? <p className="best">{L(`Tầng cao nhất: ${meta.tower}`, `Highest floor: ${meta.tower}`)}</p> : null}
+                  {can && c.arena && meta.arena ? <p className="best">{L(`Nhiều trùm nhất trong một lần: ${meta.arena}`, `Most bosses in one run: ${meta.arena}`)}</p> : null}
                   {can && c.classic && (
                     <p className="best">
                       {L(`Đã đi ${records.runs} lần, thắng ${records.wins}, tầng cao nhất ${records.bestFloor}`, `${records.runs} runs, ${records.wins} won, highest floor ${records.bestFloor}`)}
@@ -192,16 +227,14 @@ const GoTab: React.FC<{
                       <button aria-label={L('Bớt tối', 'Less dark')} data-journey="dark-less" disabled={level <= 0} onClick={() => onLevel(level - 1)}>
                         −
                       </button>
-                      <span>
-                        <b>
-                          🌑 {L('Bóng Tối', 'Darkness')} {level}
-                          {level === top && top > 0 && (meta.best[c.id] ?? -1) < level ? L(' · mới', ' · new') : ''}
-                        </b>
-                        <small>{level === 0 ? (top > 0 ? L('Không thêm luật nào', 'No extra rules') : L('Thắng để mở mức khó hơn', 'Win to open harder levels')) : level === 1 ? tr(DARKNESS[0], lang) : `${tr(DARKNESS[level - 1], lang)} ${L(`(và ${level - 1} luật trước)`, `(and the ${level - 1} below)`)}`}</small>
-                      </span>
+                      <b>
+                        🌑 {L('Bóng Tối', 'Darkness')} {level}
+                        {level === top && top > 0 && (meta.best[c.id] ?? -1) < level ? L(' · mới', ' · new') : ''}
+                      </b>
                       <button aria-label={L('Tối hơn', 'Darker')} data-journey="dark-more" disabled={level >= top} onClick={() => onLevel(level + 1)}>
                         +
                       </button>
+                      <small>{level === 0 ? (top > 0 ? L('Không thêm luật nào', 'No extra rules') : L('Thắng để mở mức khó hơn', 'Win to open harder levels')) : level === 1 ? tr(DARKNESS[0], lang) : `${tr(DARKNESS[level - 1], lang)} ${L(`(và ${level - 1} luật trước)`, `(and the ${level - 1} below)`)}`}</small>
                     </div>
                   )}
                 </div>
@@ -215,6 +248,19 @@ const GoTab: React.FC<{
           <div className="jl-who plain">
             <p>{L('Bản cũ của Hành Trình: 6 gói bài, một ấn ký, 24 tầng. Không có linh hồn đi cùng, nhưng vẫn kiếm được mảnh ký ức.', 'The Journey as it used to be: 6 packs, one sigil, 24 floors. No soul comes along, but it still earns memory shards.')}</p>
           </div>
+        ) : cur.arena ? (
+          deck ? (
+            <button className="jl-who jl-deck" data-journey="hall-open" onClick={onDeck}>
+              <HallCard data={data} e={deck} lang={lang} />
+              <span className="swap">
+                <Icon name="swap" size={14} width={2.4} /> {L('Đổi bộ bài', 'Change deck')}
+              </span>
+            </button>
+          ) : (
+            <div className="jl-who plain">
+              <p>{L('Sảnh còn trống. Bộ bài của mọi lượt thắng sẽ được giữ ở đây.', 'The hall is empty. The deck of every won run is kept here.')}</p>
+            </div>
+          )
         ) : (
           <button className="jl-who" data-journey="soul-change" onClick={onSouls}>
             <Face data={data} id={s.id} />
@@ -236,7 +282,7 @@ const GoTab: React.FC<{
             </span>
           </button>
         )}
-        {meta.nemesis && !cur.classic && (
+        {meta.nemesis && !cur.classic && !cur.arena && (
           <div className="jl-wanted" data-journey="wanted">
             <Face data={data} id={meta.nemesis.id} />
             <p>
@@ -251,6 +297,58 @@ const GoTab: React.FC<{
         </Btn>
       </aside>
     </div>
+  );
+};
+
+// ---------------------------------------------------------------- the hall of won decks
+
+/** One deck of the hall: its strongest cards, who led it, where it won, how far it came in the arena. */
+const HallCard: React.FC<{ data: JourneyData; e: HallEntry; lang: Lang }> = ({ data, e, lang }) => {
+  const L = say(lang);
+  const ch = CHAPTERS.find((c) => c.id === e.chapter);
+  const count = [L(`${e.deck.length} lá`, `${e.deck.length} cards`), L(`${e.env.length} ấn ký`, `${e.env.length} sigils`), ...(e.relics.length ? [L(`${e.relics.length} cổ vật`, `${e.relics.length} relics`)] : [])];
+  return (
+    <span className="jl-won">
+      <span className="fan">
+        {acesOf(data, e.deck, 3).map((c, i) => (
+          <img key={c.base} src={`goat://pics/${c.base}.jpg`} alt="" style={{ '--i': [0, -1, 1][i] } as React.CSSProperties} onError={missingPic} />
+        ))}
+      </span>
+      <span className="who">
+        <Face data={data} id={e.soul} />
+        <span>
+          <b>{ch ? `${ch.icon} ${tr(ch.name, lang)}` : L('Lần thắng gần nhất', 'The last won run')}</b>
+          <small>
+            {new Date(e.at).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-GB')}
+            {e.level > 0 && ` · 🌑 ${e.level}`}
+          </small>
+        </span>
+      </span>
+      <small className="count">{count.join(' · ')}</small>
+      <em>{e.best ? L(`Võ đài: hạ ${e.best} trùm`, `Arena: ${e.best} bosses beaten`) : L('Chưa lên võ đài', 'New to the arena')}</em>
+    </span>
+  );
+};
+
+const HallView: React.FC<{ data: JourneyData; hall: HallEntry[]; at: string; lang: Lang; themed: boolean; onPick: (id: string) => void; onBack: () => void }> = ({ data, hall, at, lang, themed, onPick, onBack }) => {
+  const L = say(lang);
+  return (
+    <section className="jl jl-hall" data-jl="hall">
+      <header className="jl-head">
+        <h1>{L('Sảnh danh vọng', 'The hall of fame')}</h1>
+        <p>{L('Bộ bài của những lượt đã thắng. Chọn một bộ để lên võ đài.', 'The decks of the runs you won. Pick one for the arena.')}</p>
+        <Btn themed={themed} dj="hall-back" onClick={onBack}>
+          {L('Quay lại', 'Back')}
+        </Btn>
+      </header>
+      <div className="list">
+        {hall.map((e, i) => (
+          <button key={e.id} className={e.id === at ? 'on' : ''} data-journey={`hall-${i}`} style={{ '--i': i } as React.CSSProperties} onClick={() => onPick(e.id)}>
+            <HallCard data={data} e={e} lang={lang} />
+          </button>
+        ))}
+      </div>
+    </section>
   );
 };
 

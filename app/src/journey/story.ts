@@ -79,6 +79,15 @@ export const SCENES: Scene[] = [
     ],
   },
   {
+    id: 'chapter:arena', art: 40737112, hue: ['#e08a3a', '#1c0f08'], title: T('Võ Đài Ký Ức', 'The Memory Arena'),
+    lines: [
+      L('', 'Có tiếng đập cửa từ trong kệ sách. Không phải một, mà rất nhiều.', 'Something is banging on the bookshelf from the inside. Not one thing. Many.'),
+      L(K, 'Bộ bài cũ của ngươi đấy. Ta cất chúng vào hộp, chúng không chịu nằm yên.', 'Your old decks. I put them in boxes and they will not lie still.'),
+      L('you', 'Chúng muốn gì?', 'What do they want?'),
+      L(K, 'Đấu tiếp. Ta đã dọn một góc thư viện cho các ngươi. Làm ơn đánh khẽ thôi, đây vẫn là thư viện.', 'More duels. I cleared a corner of the library for you. Keep it down, please, this is still a library.'),
+    ],
+  },
+  {
     id: 'chapter:last_page', art: 18161786, hue: DARK, title: T('Trang Cuối Cùng', 'The Last Page'),
     lines: [
       L(K, 'Đủ rồi. Bốn chương kia ngươi mang về cả rồi. Sách đọc được rồi. Cảm ơn. Về đi.', 'That will do. You brought four chapters back. The book can be read again. Thank you. Go home.'),

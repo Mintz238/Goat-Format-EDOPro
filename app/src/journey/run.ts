@@ -10,6 +10,7 @@ import type {
   EventEffect,
   EventOutcome,
   FightKind,
+  HallEntry,
   JourneyData,
   JourneyProfile,
   JourneyRecords,
@@ -56,6 +57,7 @@ import {
 import { findNode, generateMap, lastFloor, makeFloors, nextChoices } from './map.ts';
 import { assignFoes, landEnv, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
 import { SIGNATURE } from './bonds.ts';
+import { SHADOW_ROUND } from './hall.ts';
 import { ALLY_PCT, armNemesis, canBeNemesis, cleanCards, prizeCard } from './nemesis.ts';
 import type { LandFoes } from './enemies.ts';
 import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, regionDef, stageAt, stageFloors } from './world.ts';
@@ -232,6 +234,8 @@ export interface NewRunOptions {
   shadow?: JourneyRun['shadow'];
   /** the enemy who ended an earlier run (not in a daily run: that one is the same for everybody) */
   nemesis?: Nemesis;
+  /** arena: the deck that fights */
+  hall?: HallEntry;
   /** scenes to open with */
   scenes?: string[];
 }
@@ -308,6 +312,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
   if (chapter.classic) fail('the classic journey has no rules');
   const data = runData(plain, { rules });
   const rng = makeRng(seed);
+  if (chapter.arena) return newArenaRun(plain, data, seed, now, opts, rng);
   const gift = rules.daily ? null : bondCard(data, rules.soul, rules.bond ?? 0, seed);
   const grudge = opts.nemesis && !rules.daily ? cleanCards(plain, opts.nemesis.cards) : undefined;
   const run: JourneyRun = {
@@ -360,13 +365,65 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
 }
 const POLYMERIZATION = 24094653;
 
+/** The arena: no draft, the deck, sigils and relics of a won run are there from the start. */
+function newArenaRun(plain: JourneyData, data: JourneyData, seed: number, now: string, opts: NewRunOptions & { rules: RunRules }, rng: Rng): JourneyRun {
+  const e = opts.hall ?? fail('the arena needs a won deck');
+  const deck = cleanCards(plain, e.deck);
+  if (mainCount(plain, deck) < 20) fail('this deck cannot fight any more');
+  const lp = e.maxLp || data.economy.player_lp_start + 3000;
+  const run: JourneyRun = {
+    version: RUN_VERSION,
+    seed,
+    rng: 0,
+    startedAt: now,
+    rules: { ...clone(opts.rules), soul: e.soul, hall: e.id },
+    map: [],
+    at: null,
+    path: [],
+    ...(e.packs?.length ? { packPicks: [...e.packs] } : {}),
+    lp,
+    maxLp: lp,
+    lpBought: 0,
+    env: clone(e.env.filter((x) => plain.envDefs.has(x.id))),
+    gold: data.economy.gold.start,
+    deck,
+    // rewards look at the deck, as late in a run
+    picks: 20,
+    usedEnemies: [],
+    usedEvents: [],
+    stages: [],
+    relics: e.relics.flatMap((id) => relicDef(id) ?? []).map((r) => ({ id: r.id, ...(r.charges ? { left: r.charges } : {}) })),
+    queue: [],
+    lives: 0,
+    ...(opts.shadow ? { shadow: clone(opts.shadow) } : {}),
+    screen: { type: 'map' },
+    pendingDuel: false,
+    stats: { fightsWon: 0, elitesWon: 0, bossesWon: 0, turns: 0, damageDealt: 0, damageTaken: 0, goldEarned: 0, cardsAdded: 0, modsAdded: 0 },
+  };
+  run.queue = [...(opts.scenes ?? []).map((scene): RunScreen => ({ type: 'story', scene })), { type: 'crossroads', offers: landOffers(data, run, rng) }];
+  toMap(run);
+  run.rng = rng.state();
+  return run;
+}
+
+/** Arena: the round that comes next (1, 2, ...). */
+const nextRound = (run: JourneyRun) => run.stages!.length + 1;
+/** Who may be the boss of `region` as the next land. */
+export function landBosses(run: JourneyRun, region: string): string[] {
+  const chapter = chapterDef(run.rules!.chapter);
+  if (chapter.arena && nextRound(run) % SHADOW_ROUND === 0) return ['shadow'];
+  const own = stageAt(chapter, run.stages!.length)?.boss;
+  return own ? [own] : regionDef(region).bosses;
+}
+
 /** Lands to choose from for the next stage: ones not crossed yet; a last stage always shows all of its own. */
 function landOffers(data: JourneyData, run: JourneyRun, rng: Rng): string[] {
   const chapter = chapterDef(run.rules!.chapter);
   const stage = stageAt(chapter, run.stages!.length) ?? fail('the chapter has no more lands');
   const crossed = run.stages!.map((s) => s.region);
   const last = crossed[crossed.length - 1];
-  let pool = stage.pool.filter((id) => !crossed.includes(id));
+  if (chapter.arena && nextRound(run) % SHADOW_ROUND === 0) return ['void'];
+  let pool = stage.pool.filter((id) => !(chapter.arena ? crossed.slice(-6) : crossed).includes(id));
   if (pool.length < 2 && !stage.final) pool = stage.pool.filter((id) => id !== last);
   const want = stage.final ? pool.length : knobsOf(data).regionChoices;
   return rng.shuffle(pool).slice(0, Math.max(1, want));
@@ -376,7 +433,8 @@ function landOffers(data: JourneyData, run: JourneyRun, rng: Rng): string[] {
 export function mutationsOf(run: JourneyRun): string[] {
   const own = run.rules?.mutations ?? [];
   if (!run.rules || !chapterDef(run.rules.chapter).endless) return own;
-  const n = Math.max(0, (run.stages?.length ?? 0) - 2);
+  const lands = run.stages?.length ?? 0;
+  const n = Math.max(0, chapterDef(run.rules.chapter).arena ? Math.floor((lands - 1) / 3) : lands - 2);
   // the order differs from run to run
   const order = makeRng(run.seed ^ 0x5eed).shuffle(MUTATIONS);
   return [...new Set([...own, ...order.slice(0, n)])];
@@ -399,7 +457,7 @@ function enterLand(data: JourneyData, run: JourneyRun, region: string, rng: Rng)
   const def = regionDef(region);
   const from = run.map.length + 1;
   const to = from + stage.floors - 1;
-  const boss = stage.boss ?? rng.pick(def.bosses);
+  const boss = rng.pick(landBosses(run, region));
   run.stages!.push({ region, from, to, boss, law: lawAt(region, depthOf(chapter, from)) });
   const k = knobsOf(data);
   const specs = stageFloors(stage.floors, from, from === 1, k.treasure > 0 ? { treasure: k.treasure } : {});
@@ -1785,7 +1843,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     run.stats.lostTo = s.enemy.enemyId;
     // the winner keeps the best card (unless someone else still holds a grudge: one nemesis at a time)
     const held = run.nemesis && !run.nemesis.done ? run.nemesis : null;
-    if (run.rules && !run.rules.daily && canBeNemesis(s.enemy.enemyId) && (!held || held.id === s.enemy.enemyId)) {
+    if (run.rules && !run.rules.daily && !run.rules.hall && canBeNemesis(s.enemy.enemyId) && (!held || held.id === s.enemy.enemyId)) {
       const card = prizeCard(data, run.deck, held?.cards.map((c) => c.base));
       if (card) run.stolen = card;
     }
@@ -1900,7 +1958,7 @@ function landVictory(data: JourneyData, run: JourneyRun, s: Extract<RunScreen, {
     screens.push(cardReward(data, run, s.nodeId, 'fight', at, rng, chapter.ante ? enemy.enemyId : undefined));
   } else {
     // the boss of a land: rest, more max LP, a boss relic, a strong card, then the crossroads
-    raiseMaxLp(run, 1500);
+    raiseMaxLp(run, chapter.arena ? 500 : 1500);
     if (k.bossHeal) heal(run, lpShare(run, k.bossHeal));
     if (hasRelic(run, 'bank')) {
       const more = Math.min(300, Math.floor(run.gold * 0.3));
