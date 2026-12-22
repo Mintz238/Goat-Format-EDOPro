@@ -20,6 +20,7 @@ import type {
   MapNode,
   ModInst,
   ModOffer,
+  Nemesis,
   ComboGift,
   PackCombo,
   PackDef,
@@ -53,7 +54,8 @@ import {
   variantKey,
 } from './cards.ts';
 import { findNode, generateMap, lastFloor, makeFloors, nextChoices } from './map.ts';
-import { assignFoes, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
+import { assignFoes, landEnv, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
+import { ALLY_PCT, armNemesis, canBeNemesis, cleanCards, prizeCard } from './nemesis.ts';
 import type { LandFoes } from './enemies.ts';
 import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, regionDef, stageAt, stageFloors } from './world.ts';
 import { knobsOf, runData } from './tune.ts';
@@ -227,6 +229,8 @@ export interface NewRunOptions {
   rules?: RunRules;
   /** the last won run, for the Shadow */
   shadow?: JourneyRun['shadow'];
+  /** the enemy who ended an earlier run (not in a daily run: that one is the same for everybody) */
+  nemesis?: Nemesis;
   /** scenes to open with */
   scenes?: string[];
 }
@@ -290,6 +294,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
   if (chapter.classic) fail('the classic journey has no rules');
   const data = runData(plain, { rules });
   const rng = makeRng(seed);
+  const grudge = opts.nemesis && !rules.daily ? cleanCards(plain, opts.nemesis.cards) : undefined;
   const run: JourneyRun = {
     version: RUN_VERSION,
     seed,
@@ -313,6 +318,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
     queue: [],
     lives: (chapter.lives ?? 0) + ((rules.perks.will ?? 0) > 0 ? 1 : 0),
     ...(opts.shadow ? { shadow: clone(opts.shadow) } : {}),
+    ...(grudge?.length ? { nemesis: { ...clone(opts.nemesis!), cards: grudge } } : {}),
     screen: { type: 'start_pack', round: 1, offers: packOffers(data, rng), opened: null },
     pendingDuel: false,
     stats: { fightsWon: 0, elitesWon: 0, bossesWon: 0, turns: 0, damageDealt: 0, damageTaken: 0, goldEarned: 0, cardsAdded: 0, modsAdded: 0 },
@@ -398,8 +404,25 @@ function enterLand(data: JourneyData, run: JourneyRun, region: string, rng: Rng)
   }
   run.map.push(...floors);
   assignFoes(data, floors, rng, landFoes(run), run.usedEnemies.slice(-6));
+  placeNemesis(data, run, floors, rng);
   if (hasRelic(run, 'quill')) modRandomCards(data, run, rng, 2, 'B');
   if (hasRelic(run, 'gem_eye')) run.env.push(...rollEnvs(data, giftPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, depthOf(chapter, from)), rng, 1));
+}
+
+/** The enemy with a grudge waits on a fight of every land until the player takes it on: always on a floor with another
+ * way, and not on the very first floors of a run. */
+function placeNemesis(data: JourneyData, run: JourneyRun, floors: MapNode[][], rng: Rng) {
+  const n = run.nemesis;
+  const stage = currentStage(run)!;
+  if (!n || n.done || stage.boss === n.id) return;
+  const from = stage.from + (stage.from === 1 ? 3 : 1);
+  const spots = floors.filter((nodes) => nodes.length > 1 && nodes[0].floor >= from).flatMap((nodes) => nodes.filter((x) => x.kind === 'fight' && !x.special));
+  if (!spots.length) return;
+  const node = rng.pick(spots);
+  node.nemesis = true;
+  node.foe = { enemyId: n.id, env: landEnv(data, n.id, 'elite', strengthOf(node), rng, false, mutationsOf(run)) };
+  // nobody else in the land wears its face
+  refreshFoes(data, floors, 0, [n.id], rng, landFoes(run));
 }
 
 /** The law land `region` would have if it were entered at floor `from`. */
@@ -579,6 +602,22 @@ function loseStar(run: JourneyRun, s: Extract<RunScreen, { type: 'duel' }>): boo
   return true;
 }
 
+/** The nemesis is beaten: take back what it took, or let it keep the cards for its help against the next boss. */
+export function revenge(src: JourneyRun, choice: 'cards' | 'peace'): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'revenge');
+  if (run.nemesis) run.nemesis.done = choice;
+  if (choice === 'cards') addCards(run, s.cards);
+  else {
+    run.ally = s.enemyId;
+    run.bonusShards = (run.bonusShards ?? 0) + PEACE_SHARDS * (run.nemesis?.wins ?? 1);
+  }
+  toMap(run);
+  return run;
+}
+/** Shards for making peace, per run the nemesis had ended. */
+export const PEACE_SHARDS = 15;
+
 /** Sign contract `index` of the duel screen, or none (null). */
 export function signContract(src: JourneyRun, index: number | null): JourneyRun {
   const run = clone(src);
@@ -600,6 +639,12 @@ function landEnemy(data: JourneyData, run: JourneyRun, node: MapNode, kind: Figh
   if (!foes) return planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special);
   const enemy = planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special, { depth: strengthOf(node), ...foes, final: node.final });
   enemy.law = { ...currentStage(run)!.law };
+  if (node.nemesis && run.nemesis) armNemesis(data, enemy, run.nemesis, enemyDef(data, enemy.enemyId).ace_card);
+  if (kind === 'boss' && run.ally) {
+    enemy.ally = run.ally;
+    enemy.lp = Math.round((enemy.lp * (100 - ALLY_PCT)) / 100);
+    delete run.ally;
+  }
   if (enemy.enemyId === 'shadow' && run.shadow && mainCount(data, run.shadow.deck) >= 20) {
     // the player's own last winning deck, with the sigils an enemy can use
     const cards = run.shadow.deck.filter((c) => data.cards.has(c.base)).map((c) => ({ base: c.base, mods: c.mods.filter((m) => data.mods.has(m.id) && !data.mods.get(m.id)!.player_only) }));
@@ -1054,7 +1099,7 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
       case 'elite':
       case 'boss': {
         // a special enemy is fought like an elite (LP, modded cards)
-        const kind = node.special ? 'elite' : node.kind;
+        const kind = node.special || node.nemesis ? 'elite' : node.kind;
         const enemy = landEnemy(data, run, node, kind, rng);
         run.usedEnemies.push(enemy.enemyId);
         refreshFoes(data, run.map, node.floor, run.rules ? run.usedEnemies.slice(-3) : run.usedEnemies, rng, landFoes(run));
@@ -1723,6 +1768,12 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     }
     if (loseStar(run, s)) return run;
     run.stats.lostTo = s.enemy.enemyId;
+    // the winner keeps the best card (unless someone else still holds a grudge: one nemesis at a time)
+    const held = run.nemesis && !run.nemesis.done ? run.nemesis : null;
+    if (run.rules && !run.rules.daily && canBeNemesis(s.enemy.enemyId) && (!held || held.id === s.enemy.enemyId)) {
+      const card = prizeCard(data, run.deck, held?.cards.map((c) => c.base));
+      if (card) run.stolen = card;
+    }
     run.lp = Math.max(0, Math.min(run.lp, result.player_lp));
     endRun(run, false, now);
     return run;
@@ -1816,6 +1867,13 @@ function landVictory(data: JourneyData, run: JourneyRun, s: Extract<RunScreen, {
     if (chapter.lives) run.lives = Math.min(5, (run.lives ?? 0) + 1);
   }
   const screens: RunScreen[] = [];
+  if (enemy.nemesis && run.nemesis) {
+    // it has sharpened the first card it took
+    const cards = run.nemesis.cards.map(cloneCard);
+    const mod = rollNewMod(data, cards[0], 'A', rng);
+    if (mod) cards[0].mods.push(mod);
+    screens.push({ type: 'revenge', nodeId: s.nodeId, enemyId: enemy.enemyId, cards });
+  }
   if (enemy.special) {
     run.stats.specialsWon = (run.stats.specialsWon ?? 0) + 1;
     screens.push({ type: 'core_reward', nodeId: s.nodeId, env: rollLegendary(data, run, rng), rerolled: false });

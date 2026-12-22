@@ -1,8 +1,9 @@
 // What stays between runs: memory shards, the tree they buy, awakened souls, darkness levels opened, feats.
 
-import type { EnvInst, JourneyRecords, JourneyRun, RunCard } from './types.ts';
+import type { EnvInst, JourneyRecords, JourneyRun, Nemesis, RunCard } from './types.ts';
 import { CHAPTERS, chapterDef, MAX_DARKNESS, type Text } from './world.ts';
 import { SOULS } from './heroes.ts';
+import { grudgeAfter } from './nemesis.ts';
 import { fusionPrices, goldGain, raiseTiers, shopPrices, type RelicTune } from './relics.ts';
 
 const T = (vi: string, en: string): Text => ({ vi, en });
@@ -35,6 +36,8 @@ export interface JourneyMeta {
   pick?: { chapter: string; level: number; soul: string };
   /** what the last finished run brought (shown on its end screen) */
   gains?: RunGains;
+  /** who ended a run and waits for the next one (nemesis.ts) */
+  nemesis?: Nemesis;
 }
 
 export interface RunGains {
@@ -46,6 +49,8 @@ export interface RunGains {
   /** darkness level opened */
   level?: { chapter: string; level: number };
   chapters: string[];
+  /** the enemy who now holds a grudge, and the card it took this time */
+  nemesis?: { id: string; wins: number; card?: RunCard };
   score: number;
   best: boolean;
 }
@@ -180,6 +185,9 @@ export const FEATS: FeatDef[] = [
   { id: 'lands', icon: '🌍', shards: 120, name: T('Đi Khắp Thế Gian', 'Around the World'), text: T('Đặt chân lên đủ 16 vùng đất.', 'Set foot in all 16 lands.'), got: (_r, m) => m.regions.length >= 16 },
   { id: 'souls', icon: '👥', shards: 150, name: T('Không Còn Cô Đơn', 'Never Alone'), text: T('Đánh thức 12 linh hồn.', 'Awaken 12 souls.'), got: (_r, m) => m.souls.length + SOULS.filter((s) => s.price === 0).length >= 12 },
   { id: 'last_stand', icon: '💔', shards: 50, name: T('Suýt Nữa Thì', 'By a Thread'), text: T('Thắng một chương khi còn dưới 500 LP.', 'Win a chapter with less than 500 LP left.'), got: (r, _m, _c, w) => w && !!r.rules && r.lp < 500 },
+  { id: 'payback', icon: '⚔️', shards: 40, name: T('Món Nợ Đã Trả', 'Paid in Full'), text: T('Thắng kẻ thù truyền kiếp và lấy lại lá bài bị cướp.', 'Beat your nemesis and take your cards back.'), got: (r) => r.nemesis?.done === 'cards' },
+  { id: 'mercy', icon: '🤝', shards: 40, name: T('Bắt Tay', 'Handshake'), text: T('Thắng kẻ thù truyền kiếp rồi làm hòa.', 'Beat your nemesis and make peace.'), got: (r) => r.nemesis?.done === 'peace' },
+  { id: 'grudge3', icon: '🔗', shards: 100, name: T('Dứt Mối Thù', 'The Feud Ends'), text: T('Thắng một kẻ thù truyền kiếp từng hạ bạn 3 lần.', 'Beat a nemesis that had ended 3 of your runs.'), got: (r) => !!r.nemesis?.done && r.nemesis.wins >= 3 },
   { id: 'veteran', icon: '🎖️', shards: 100, name: T('Lão Làng', 'Old Hand'), text: T('Chơi 25 lượt Hành Trình.', 'Play 25 runs.'), got: (_r, _m, c) => c.runs >= 25 },
 ];
 export const featDef = (id: string) => FEATS.find((f) => f.id === id);
@@ -251,6 +259,18 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
       // the newest 30 days are enough
       meta.daily = Object.fromEntries(Object.entries(daily).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 30));
     }
+  }
+  if (rules && !rules.daily) {
+    let open: Nemesis | undefined;
+    if (run.nemesis && !run.nemesis.done) {
+      const { done: _, ...rest } = run.nemesis;
+      open = rest;
+    }
+    const by = !won && !run.stats.ended ? run.stats.lostTo : undefined;
+    const next = by ? grudgeAfter(open, { id: by, card: run.stolen, chapter: rules.chapter, floor: floorOf(run), at: run.endedAt ?? run.startedAt }) : open;
+    if (next && next !== open) gains.nemesis = { id: next.id, wins: next.wins, ...(run.stolen ? { card: run.stolen } : {}) };
+    if (next) meta.nemesis = next;
+    else delete meta.nemesis;
   }
   if (won) meta.lastWin = { deck: run.deck, env: run.env, soul: rules?.soul ?? 'yugi', at: run.endedAt ?? run.startedAt };
   for (const f of FEATS) {

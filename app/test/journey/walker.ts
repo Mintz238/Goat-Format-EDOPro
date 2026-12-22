@@ -94,6 +94,8 @@ export function step(run: JourneyRun, d: JourneyData, rng: Rng, lose: (run: Jour
       return rng.next() < 0.5 ? R.altarChallenge(run, d) : R.leaveNode(run);
     case 'trial':
       return rng.next() < 0.5 ? R.trialFight(run, d) : R.leaveNode(run);
+    case 'revenge':
+      return R.revenge(run, rng.next() < 0.5 ? 'cards' : 'peace');
     case 'ransom':
       return R.ransomContinue(run);
     case 'shop': {

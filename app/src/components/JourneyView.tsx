@@ -14,11 +14,11 @@ import { missingPic } from '../utils/missingPic';
 import { getCardKindTag } from '../utils/rarity';
 import { isMonsterCard } from '../utils/deckRules';
 import { useUi } from '../ui/context';
-import { Icon } from '../ui/icons';
+import { Icon, Portrait } from '../ui/icons';
 import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } from '../ui/JourneyThemed';
 import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
-import { Bag, Blessing, contractNote, Contracts, Crossroads, floorsOf, LandBackdrop, LandBanner, LandLaw, RelicPick, RunGainsView, SecondChance, ShadowGame, StoryScene, tr } from '../ui/JourneyLands';
+import { Bag, Blessing, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
 import { byeOf, endingScene, helloOf, sceneDef } from '../journey/story';
@@ -167,6 +167,7 @@ const TX = {
     reroll: '⟳ Đổi',
     envPickTitle: 'Chọn 1 ấn ký',
     specialKind: 'Kẻ thù huyền bí',
+    nemesisKind: 'Kẻ thù truyền kiếp',
     coreRewardTitle: 'Chiến lợi phẩm: 1 ấn ký Huyền thoại',
     coreRewardHint: 'Được đổi một lần trước khi nhận.',
     fieldTitle: 'Vùng đất lạ',
@@ -209,6 +210,7 @@ const TX = {
       elite: 'Đối thủ mạnh hơn. Thắng: chọn 1 trong 3 ấn ký.',
       boss: 'Trùm của chặng này, phải thắng mới đi tiếp.',
       special: 'Rất mạnh. Thắng: 1 ấn ký Huyền thoại.',
+      nemesis: 'Từng hạ bạn và giữ bài của bạn. Mạnh như Tinh anh.',
       shop: 'Mua lá, hồi LP, loại bớt lá yếu.',
       event: 'Chuyện bất ngờ: có thể lợi, có thể hại.',
       fusion_shop: 'Mua gói Fusion hoặc Nghi thức.',
@@ -216,7 +218,7 @@ const TX = {
       game: 'Trò Chơi Bóng Tối: thắng lấy vàng, thua mất LP.',
     },
     roadRest: (n: number) => `Hồi ${n} LP, hoặc thêm 1 modify cho một lá.`,
-    winPrize: { fight: 'chọn 1 lá cường hóa.', elite: 'chọn 1 trong 3 ấn ký.', boss: 'đi tiếp chặng sau.', last: 'hoàn thành hành trình!', special: 'nhận 1 ấn ký Huyền thoại.', trial: 'chọn 1 phần thưởng.' },
+    winPrize: { fight: 'chọn 1 lá cường hóa.', elite: 'chọn 1 trong 3 ấn ký.', boss: 'đi tiếp chặng sau.', last: 'hoàn thành hành trình!', special: 'nhận 1 ấn ký Huyền thoại.', nemesis: 'lấy lại bài hoặc làm hòa, rồi chọn 1 ấn ký.', trial: 'chọn 1 phần thưởng.' },
   },
   en: {
     title: 'JOURNEY',
@@ -358,6 +360,7 @@ const TX = {
     reroll: '⟳ Reroll',
     envPickTitle: 'Choose 1 sigil',
     specialKind: 'Mystic Foe',
+    nemesisKind: 'Nemesis',
     coreRewardTitle: 'Spoils: 1 Legendary sigil',
     coreRewardHint: 'You may roll it again once before taking it.',
     fieldTitle: 'Strange Land',
@@ -400,6 +403,7 @@ const TX = {
       elite: 'A stronger enemy. Win: pick 1 of 3 sigils.',
       boss: 'Boss of this act: win to go on.',
       special: 'Very strong. Win: 1 Legendary sigil.',
+      nemesis: 'Beat you before and kept your card. As strong as an Elite.',
       shop: 'Buy cards, heal, remove weak cards.',
       event: 'Anything can happen, good or bad.',
       fusion_shop: 'Buy a Fusion or Ritual bundle.',
@@ -407,7 +411,7 @@ const TX = {
       game: 'A Shadow Game: win gold, or lose LP.',
     },
     roadRest: (n: number) => `Heal ${n} LP, or add 1 mod to a card.`,
-    winPrize: { fight: 'pick 1 enhanced card.', elite: 'pick 1 of 3 sigils.', boss: 'on to the next act.', last: 'the journey is complete!', special: 'get 1 Legendary sigil.', trial: 'pick 1 prize.' },
+    winPrize: { fight: 'pick 1 enhanced card.', elite: 'pick 1 of 3 sigils.', boss: 'on to the next act.', last: 'the journey is complete!', special: 'get 1 Legendary sigil.', nemesis: 'take your cards back or make peace, then pick 1 sigil.', trial: 'pick 1 prize.' },
   },
 };
 
@@ -428,8 +432,11 @@ export const NODE_ICON: Record<NodeKind, string> = {
 /** Map nodes holding a special enemy (MapNode.special). */
 export const SPECIAL_ICON = '🔮';
 const SPECIAL_COLOR = '#c77dff';
-const nodeIcon = (n: { kind: NodeKind; special?: boolean }) => (n.special ? SPECIAL_ICON : NODE_ICON[n.kind]);
-const nodeLabel = (t: Text, n: { kind: NodeKind; special?: boolean }) => (n.special ? t.specialKind : t.kinds[n.kind]);
+const NEMESIS_ICON = '😈';
+const NEMESIS_COLOR = '#ff5a6e';
+type NodeLook = { kind: NodeKind; special?: boolean; nemesis?: unknown };
+const nodeIcon = (n: NodeLook) => (n.special ? SPECIAL_ICON : n.nemesis ? NEMESIS_ICON : NODE_ICON[n.kind]);
+const nodeLabel = (t: Text, n: NodeLook) => (n.special ? t.specialKind : n.nemesis ? t.nemesisKind : t.kinds[n.kind]);
 /** Picture of an enemy: special enemies reuse a character's. */
 const enemyArt = (def: { id: string; art?: string }) => `goat://characters/${def.art ?? def.id}.png`;
 
@@ -1365,7 +1372,7 @@ const MapBoard: React.FC<{
                     cursor: can || n.foe || hop.has(n.id) ? 'pointer' : 'default',
                     outline: hop.has(n.id) ? '3px solid #ffd86b' : undefined,
                     outlineOffset: 2,
-                    border: `2px solid ${isHere ? '#ffffff' : done ? '#ffd86b' : n.special ? SPECIAL_COLOR : can ? '#9ed6ff' : boss ? '#b8433a' : '#5b4628'}`,
+                    border: `2px solid ${isHere ? '#ffffff' : done ? '#ffd86b' : n.special ? SPECIAL_COLOR : n.nemesis ? NEMESIS_COLOR : can ? '#9ed6ff' : boss ? '#b8433a' : '#5b4628'}`,
                     background: done
                       ? 'radial-gradient(circle, #6b4c14 0%, #2a1c07 100%)'
                       : can
@@ -1374,13 +1381,13 @@ const MapBoard: React.FC<{
                           ? 'radial-gradient(circle, #4a1612 0%, #170605 100%)'
                           : 'radial-gradient(circle, #2b2118 0%, #120d08 100%)',
                     boxShadow: can
-                      ? `0 0 14px ${n.special ? 'rgba(199, 125, 255, 0.95)' : 'rgba(120, 200, 255, 0.85)'}`
+                      ? `0 0 14px ${n.special ? 'rgba(199, 125, 255, 0.95)' : n.nemesis ? 'rgba(255, 70, 95, 0.95)' : 'rgba(120, 200, 255, 0.85)'}`
                       : isHere
                         ? '0 0 12px rgba(255,255,255,0.6)'
                         : boss && !done
                           ? '0 0 18px rgba(255, 70, 50, 0.6)'
-                          : n.special && !done && !missed
-                            ? '0 0 10px rgba(199, 125, 255, 0.7)'
+                          : (n.special || n.nemesis) && !done && !missed
+                            ? `0 0 10px ${n.nemesis ? 'rgba(255, 70, 95, 0.8)' : 'rgba(199, 125, 255, 0.7)'}`
                             : undefined,
                     opacity: missed ? 0.28 : !can && !done && !isHere ? 0.72 : 1,
                     filter: missed ? 'grayscale(0.85)' : undefined,
@@ -1389,7 +1396,7 @@ const MapBoard: React.FC<{
                     color: '#ffe9b0',
                   }}
                 >
-                  {nodeIcon(n)}
+                  {n.nemesis && n.foe && !done ? <Portrait id={n.foe.enemyId} className="jl-foeface" /> : nodeIcon(n)}
                 </button>
               );
             })}
@@ -1533,7 +1540,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 plain,
                 r.seed ?? newSeed(),
                 undefined,
-                r.rules ? { rules: r.rules, scenes: r.scenes, shadow: meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined } : {},
+                r.rules ? { rules: r.rules, scenes: r.scenes, shadow: meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined, nemesis: meta.nemesis } : {},
               ),
             'pack_open',
           )
@@ -1643,6 +1650,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   else if (s.type === 'relic_pick') body = <RelicPick {...ui} />;
   else if (s.type === 'game') body = <ShadowGame {...ui} />;
   else if (s.type === 'second_chance') body = <SecondChance {...ui} />;
+  else if (s.type === 'revenge') body = <Revenge {...ui} />;
   else if (s.type === 'blessing') body = <Blessing {...ui} sigil={<EnvCard data={data} env={instView(data, s.env)} owner="player" lang={lang} />} />;
   else if (s.type === 'story') {
     const scene = sceneDef(s.scene);
@@ -2497,7 +2505,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
       return {
         kind: nodeLabel(t, n),
         title: def ? (lang === 'vi' ? def.name_vi : def.name_en) : n.kind === 'rest' ? t.restTitle : nodeLabel(t, n),
-        text: n.special ? t.roads.special : n.kind === 'rest' ? t.roadRest(R.lpShare(run, data.economy.rest.heal_pct)) : t.roads[n.kind],
+        text: n.special ? t.roads.special : n.nemesis ? t.roads.nemesis : n.kind === 'rest' ? t.roadRest(R.lpShare(run, data.economy.rest.heal_pct)) : t.roads[n.kind],
         art: def ? def.art ?? def.id : undefined,
       };
     };
@@ -2530,6 +2538,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               {SPECIAL_ICON} {t.specialKind}
             </span>
           )}
+          {run.map.flat().some((n) => n.nemesis) && (
+            <span style={{ color: NEMESIS_COLOR }}>
+              {NEMESIS_ICON} {t.nemesisKind}
+            </span>
+          )}
         </div>
       </>
     );
@@ -2550,7 +2563,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         </div>
       </div>
     );
-    const hello = lands ? tr(helloOf(s.enemy.enemyId, run.rules!.soul), lang) : '';
+    const hello = s.enemy.nemesis ? tauntOf(run, data, s.enemy, lang) : lands ? tr(helloOf(s.enemy.enemyId, run.rules!.soul), lang) : '';
+    const grudge = <Grudge enemy={s.enemy} data={data} lang={lang} tile={(c) => <RunCardTile data={data} card={c} size={44} count={1} onClick={() => setFocus(c)} />} />;
     const duelWarn = lands && run.lives ? (lang === 'vi' ? 'Thoát giữa trận = thua trận, mất 1 lần đấu lại.' : 'Leaving mid-duel = a lost duel, one star gone.') : t.duelWarn;
     const pacts = lands ? <Contracts run={run} lang={lang} act={act} /> : null;
     const law = s.enemy.law ? <LandLaw data={data} law={s.enemy.law} lang={lang} /> : null;
@@ -2560,13 +2574,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         {t.enterDuel}
       </button>
     );
-    const prize = s.enemy.special ? 'special' : s.trial ? 'trial' : s.challenge ? 'elite' : s.enemy.kind === 'boss' && (lands ? s.enemy.final : s.enemy.floor >= run.map.length) ? 'last' : (s.enemy.kind as 'fight' | 'elite' | 'boss');
+    const prize = s.enemy.special ? 'special' : s.enemy.nemesis ? 'nemesis' : s.trial ? 'trial' : s.challenge ? 'elite' : s.enemy.kind === 'boss' && (lands ? s.enemy.final : s.enemy.floor >= run.map.length) ? 'last' : (s.enemy.kind as 'fight' | 'elite' | 'boss');
     body = themed ? (
       <JourneyDuel
         lang={lang}
         art={def.art ?? def.id}
         icon={s.enemy}
-        kind={`${s.enemy.special ? t.specialKind : s.challenge ? t.challengeTag : s.trial ? t.trialTitle : t.kinds[s.enemy.kind]}, ${t.floor.toLowerCase()} ${s.enemy.floor}`}
+        kind={`${s.enemy.special ? t.specialKind : s.enemy.nemesis ? t.nemesisKind : s.challenge ? t.challengeTag : s.trial ? t.trialTitle : t.kinds[s.enemy.kind]}, ${t.floor.toLowerCase()} ${s.enemy.floor}`}
         name={lang === 'vi' ? def.name_vi : def.name_en}
         title={ch ? (lang === 'vi' ? ch.title_vi : ch.title_en) : undefined}
         hello={hello}
@@ -2579,6 +2593,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         myEnv={<EnvList data={data} list={run.env} owner="player" lang={lang} title={t.yourEnv} empty={t.noEnv} />}
         pacts={pacts}
         law={law}
+        grudge={grudge}
         extra={moddedBox}
         go={t.enterDuel.replace('⚔ ', '')}
         busy={duelBusy}
@@ -2592,7 +2607,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           </span>
         ) : (
           <span className={`pill ${s.enemy.kind === 'fight' ? 'pill-blue' : s.enemy.kind === 'elite' ? 'pill-red' : 'pill-gold'}`}>
-            {NODE_ICON[s.enemy.kind]} {s.challenge ? t.challengeTag : s.trial ? t.trialTitle : t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
+            {nodeIcon(s.enemy)} {s.enemy.nemesis ? t.nemesisKind : s.challenge ? t.challengeTag : s.trial ? t.trialTitle : t.kinds[s.enemy.kind]} — {t.floor} {s.enemy.floor}
           </span>
         )}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 14 }}>
@@ -2619,6 +2634,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, width: '100%', alignItems: 'start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {hello && <div className="jl-say">{hello}</div>}
+              {grudge}
               {law}
             </div>
             {pacts}

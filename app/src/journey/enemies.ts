@@ -155,7 +155,7 @@ export function assignFoes(data: JourneyData, map: MapNode[][], rng: Rng, land?:
  */
 export function refreshFoes(data: JourneyData, map: MapNode[][], fromFloor: number, used: string[], rng: Rng, land?: LandFoes) {
   for (const n of map.slice(fromFloor).flat()) {
-    if (!n.foe || !isFight(n.kind) || !used.includes(n.foe.enemyId)) continue;
+    if (!n.foe || n.nemesis || !isFight(n.kind) || !used.includes(n.foe.enemyId)) continue;
     const fresh = poolFor(data, n, land?.pools ?? data.enemies.pools).filter((id) => !used.includes(id));
     if (!fresh.length) continue;
     const enemyId = rng.pick(fresh);

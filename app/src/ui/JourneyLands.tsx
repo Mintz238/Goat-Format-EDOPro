@@ -3,7 +3,8 @@
 // Colours and fonts come from the interface (journey-lands.css), the scenery from the land's own card art.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CharacterDef } from '../types';
-import type { ContractPay, EnvInst, JourneyData, JourneyRun, RunScreen } from '../journey/types';
+import type { ContractPay, EnemyPlan, EnvInst, JourneyData, JourneyRun, RunCard, RunScreen } from '../journey/types';
+import { ALLY_PCT, nemesisCopies, nemesisLpPct, nemesisTaunt } from '../journey/nemesis';
 import * as R from '../journey/run';
 import { instText } from '../journey/env';
 import { enemyDef } from '../journey/enemies';
@@ -91,7 +92,7 @@ export const nameOf = (data: JourneyData, id: string, lang: Lang) => {
   const e = data.enemies.enemies.find((x) => x.id === id);
   return e ? (lang === 'vi' ? e.name_vi : e.name_en) : id;
 };
-const cardNameOf = (data: JourneyData, id: number, lang: Lang) => {
+export const cardNameOf = (data: JourneyData, id: number, lang: Lang) => {
   const c = data.cards.get(id) as { name_vi?: string; name_en?: string; name?: string } | undefined;
   return (lang === 'vi' ? c?.name_vi : c?.name_en) ?? c?.name_en ?? c?.name ?? String(id);
 };
@@ -577,6 +578,95 @@ export const SecondChance: React.FC<{ run: JourneyRun; data: JourneyData; lang: 
   );
 };
 
+// ---------------------------------------------------------------- the nemesis
+
+/** What it says before the duel, with the name of the card it took first. */
+export const tauntOf = (run: JourneyRun, data: JourneyData, enemy: EnemyPlan, lang: Lang) => tr(nemesisTaunt(enemy.nemesis!.wins, run.seed), lang).replace('{card}', cardNameOf(data, enemy.nemesis!.cards[0].base, lang));
+
+/** Duel screen: the cards the nemesis took, or the friend who weakened this boss. */
+export const Grudge: React.FC<{ enemy: EnemyPlan; data: JourneyData; lang: Lang; tile: (c: RunCard) => React.ReactNode }> = ({ enemy, data, lang, tile }) => {
+  const L = say(lang);
+  if (enemy.ally)
+    return (
+      <div className="jl-grudge friend">
+        <Face data={data} id={enemy.ally} />
+        <p>
+          <b>{L(`${nameOf(data, enemy.ally, lang)} giữ lời`, `${nameOf(data, enemy.ally, lang)} keeps the promise`)}</b>
+          {L(`Đã đấu với trùm trước bạn: trùm mất ${ALLY_PCT}% LP.`, `Dueled the boss before you: it lost ${ALLY_PCT}% LP.`)}
+        </p>
+      </div>
+    );
+  const n = enemy.nemesis;
+  if (!n) return null;
+  const lp = nemesisLpPct(n.wins);
+  return (
+    <div className="jl-grudge">
+      {n.cards.map((c) => (
+        <React.Fragment key={c.base}>{tile(c)}</React.Fragment>
+      ))}
+      <p>
+        <b>{L('Bài của bạn, trong tay kẻ khác', 'Your cards, in other hands')}</b>
+        {L(`Đã hạ bạn ${n.wins} lần. Chơi ${nemesisCopies(n.wins)} bản mỗi lá${lp ? `, thêm ${lp}% LP` : ''}.`, `Beat you ${n.wins} time${n.wins > 1 ? 's' : ''}. Plays ${nemesisCopies(n.wins)} copies of each${lp ? `, +${lp}% LP` : ''}.`)}
+      </p>
+    </div>
+  );
+};
+
+/** The nemesis is beaten: the cards back, or its hand. */
+export const Revenge: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act }> = ({ run, data, lang, themed, act }) => {
+  const s = run.screen as Of<'revenge'>;
+  const L = say(lang);
+  const who = nameOf(data, s.enemyId, lang);
+  return (
+    <Stage
+      kind="revenge"
+      art={44095762}
+      hue={['#e2334a', '#17080d']}
+      title={L('Món nợ cũ', 'An old debt')}
+      text={L(`${who} đặt bài xuống. Bạn quyết định chuyện này kết thúc thế nào.`, `${who} lays down the cards. How this ends is up to you.`)}
+    >
+      <div className="jl-revenge">
+        <article>
+          <div className="cards" data-n={s.cards.length}>
+            {s.cards.map((c) => (
+              <figure key={c.base}>
+                <img src={`goat://pics/${c.base}.jpg`} alt={cardNameOf(data, c.base, lang)} draggable={false} onError={missingPic} />
+              </figure>
+            ))}
+          </div>
+          <div className="txt">
+            <h2>{s.cards.length > 1 ? L('Lấy lại bài', 'Take them back') : L('Lấy lại lá bài', 'Take it back')}</h2>
+            <ul>
+              {s.cards.map((c) => (
+                <li key={c.base}>
+                  <b>{cardNameOf(data, c.base, lang)}</b>
+                  {c.mods.length ? `: ${c.mods.map((m) => (lang === 'vi' ? data.mods.get(m.id)?.name_vi : data.mods.get(m.id)?.name_en) ?? m.id).join(', ')}` : ''}
+                </li>
+              ))}
+            </ul>
+            <Btn themed={themed} main dj="revenge-cards" onClick={() => act(() => R.revenge(run, 'cards'), 'ultra_pull')}>
+              {L('Của tôi, trả đây', 'Mine. Hand it over')}
+            </Btn>
+          </div>
+        </article>
+        <article>
+          <Face data={data} id={s.enemyId} />
+          <div className="txt">
+            <h2>{L('Bắt tay', 'Shake hands')}</h2>
+            <p>{L(`${who} giữ bài, nhưng sẽ đấu với trùm kế tiếp trước bạn: trùm mất ${ALLY_PCT}% LP.`, `${who} keeps the cards, but duels the next boss before you: it loses ${ALLY_PCT}% LP.`)}</p>
+            <p>
+              <b>+{R.PEACE_SHARDS * (run.nemesis?.wins ?? 1)} ✦</b> {L('mảnh ký ức', 'memory shards')}
+            </p>
+            <Btn themed={themed} main dj="revenge-peace" onClick={() => act(() => R.revenge(run, 'peace'), 'confirm')}>
+              {L('Làm hòa', 'Make peace')}
+            </Btn>
+          </div>
+        </article>
+      </div>
+    </Stage>
+  );
+};
+
 export const Blessing: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act; sigil: React.ReactNode }> = ({ run, data, lang, themed, act, sigil }) => {
   const s = run.screen as Of<'blessing'>;
   const L = say(lang);
@@ -789,6 +879,18 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
       ...g.chapters.map((id) => ({ icon: chapterDef(id).icon, title: L('Chương mới mở', 'New chapter'), text: tr(chapterDef(id).name, lang), face: '' })),
       ...g.souls.map((id) => ({ icon: '👥', title: L('Linh hồn thức giấc', 'A soul awakens'), text: soulDef(id).name, face: id })),
       ...(g.level ? [{ icon: '🌑', title: L('Bóng Tối mới', 'New darkness'), text: `${tr(chapterDef(g.level.chapter).name, lang)}: ${g.level.level}`, face: '' }] : []),
+      ...(g.nemesis
+        ? [
+            {
+              icon: '💢',
+              title: g.nemesis.wins > 1 ? L(`Lần thứ ${g.nemesis.wins}`, `${g.nemesis.wins} times now`) : L('Kẻ thù truyền kiếp', 'A nemesis is born'),
+              text: g.nemesis.card
+                ? L(`${nameOf(data, g.nemesis.id, lang)} giữ lá ${cardNameOf(data, g.nemesis.card.base, lang)} của bạn và sẽ chờ ở lượt sau.`, `${nameOf(data, g.nemesis.id, lang)} keeps your ${cardNameOf(data, g.nemesis.card.base, lang)} and waits in the next run.`)
+                : L(`${nameOf(data, g.nemesis.id, lang)} vẫn chờ ở lượt sau.`, `${nameOf(data, g.nemesis.id, lang)} still waits in the next run.`),
+              face: g.nemesis.id,
+            },
+          ]
+        : []),
       ...g.feats.map((id) => ({ icon: featDef(id)!.icon, title: tr(featDef(id)!.name, lang), text: `${tr(featDef(id)!.text, lang)} (+${featDef(id)!.shards} ✦)`, face: '' })),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -805,7 +907,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
           {g.parts.map((p) => (
             <div key={p.label}>
               <dt>{tr(PART[p.label], lang)}</dt>
-              <dd>{p.n}</dd>
+              <dd>+{p.n}</dd>
             </div>
           ))}
         </dl>

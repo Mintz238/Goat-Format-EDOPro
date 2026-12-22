@@ -21,7 +21,10 @@ export const KIND_ICON: Record<NodeKind, IconName> = {
   treasure: 'chest',
   game: 'dice',
 };
-const iconOf = (n: { kind: NodeKind; special?: boolean }): IconName => (n.special ? 'eye' : KIND_ICON[n.kind]);
+type NodeLook = { kind: NodeKind; special?: boolean; nemesis?: unknown };
+const iconOf = (n: NodeLook): IconName => (n.special ? 'eye' : n.nemesis ? 'skull' : KIND_ICON[n.kind]);
+/** style classes: the nemesis looks like an elite, with more of its own */
+const lookOf = (n: NodeLook) => (n.special ? 'k-special' : n.nemesis ? 'k-elite k-nemesis' : `k-${n.kind}`);
 
 export const JourneyHud: React.FC<{
   lang: Lang;
@@ -126,7 +129,7 @@ export const JourneyMap: React.FC<{
     if (el) el.scrollLeft = Math.max(0, ((now + 0.5) / m.floors) * width - el.clientWidth * 0.36);
   }, [run.at, m.floors, width]);
   const act = Math.min(2, Math.max(0, Math.ceil((Math.max(1, now + 1) / m.floors) * 3) - 1));
-  const kinds = [...new Set(m.all.filter((n) => m.reach.has(n.id)).map((n) => (n.special ? 'special' : n.kind)))];
+  const kinds = [...new Set(m.all.filter((n) => m.reach.has(n.id)).map((n) => (n.special ? 'special' : n.nemesis ? 'nemesis' : n.kind)))];
 
   return (
     <div className="uj-map" data-n={Math.min(5, m.nextNodes.length + jumps.length)}>
@@ -149,7 +152,7 @@ export const JourneyMap: React.FC<{
                 <button
                   key={n.id}
                   data-node={n.id}
-                  className={`uj-node ${state} ${hop.has(n.id) ? 'hop' : ''} k-${n.special ? 'special' : n.kind}`}
+                  className={`uj-node ${state} ${hop.has(n.id) ? 'hop' : ''} ${lookOf(n)}`}
                   style={{ left: `${p.x}%`, top: `calc(30px + (100% - 52px) * ${p.y / 100})` }}
                   disabled={!can && !n.foe && !hop.has(n.id)}
                   aria-label={`${label(n)}, ${L('tầng', 'floor')} ${n.floor}`}
@@ -159,9 +162,7 @@ export const JourneyMap: React.FC<{
                     else onEnter(n.id);
                   }}
                 >
-                  <span>
-                    <Icon name={iconOf(n)} size={n.kind === 'boss' ? 28 : 19} width={2.2} />
-                  </span>
+                  <span>{n.nemesis && n.foe && !m.visited.has(n.id) ? <Portrait id={road(n).art ?? n.foe.enemyId} /> : <Icon name={iconOf(n)} size={n.kind === 'boss' ? 28 : 19} width={2.2} />}</span>
                 </button>
               );
             })}
@@ -175,8 +176,8 @@ export const JourneyMap: React.FC<{
         <div className="uj-key">
           {kinds.map((k) => (
             <span key={k}>
-              <Icon name={k === 'special' ? 'eye' : KIND_ICON[k as NodeKind]} size={13} />
-              {label(k === 'special' ? ({ kind: 'fight', special: true } as MapNode) : ({ kind: k } as MapNode))}
+              <Icon name={k === 'special' ? 'eye' : k === 'nemesis' ? 'skull' : KIND_ICON[k as NodeKind]} size={13} />
+              {label(k === 'special' || k === 'nemesis' ? ({ kind: 'fight', [k]: true } as unknown as MapNode) : ({ kind: k } as MapNode))}
             </span>
           ))}
         </div>
@@ -187,7 +188,7 @@ export const JourneyMap: React.FC<{
           {[...m.nextNodes, ...jumps].map((n) => {
             const r = road(n);
             return (
-              <div key={n.id} className={`uj-road k-${n.special ? 'special' : n.kind}`} data-road={n.id}>
+              <div key={n.id} className={`uj-road ${lookOf(n)}`} data-road={n.id}>
                 <div className="top">
                   {r.art ? (
                     <Portrait id={r.art} />
@@ -228,7 +229,7 @@ export const JourneyMap: React.FC<{
 export const JourneyDuel: React.FC<{
   lang: Lang;
   art: string;
-  icon: { kind: NodeKind; special?: boolean };
+  icon: NodeLook;
   kind: string;
   name: string;
   title?: string;
@@ -236,6 +237,8 @@ export const JourneyDuel: React.FC<{
   hello?: string;
   pacts?: React.ReactNode;
   law?: React.ReactNode;
+  /** an old grudge, or a friend's help against this boss */
+  grudge?: React.ReactNode;
   foeLp: number;
   myLp: number;
   myName: string;
@@ -262,6 +265,7 @@ export const JourneyDuel: React.FC<{
         </div>
       </div>
       <div className="env foe">
+        {p.grudge}
         {p.law}
         {p.foeEnv}
         {p.extra}

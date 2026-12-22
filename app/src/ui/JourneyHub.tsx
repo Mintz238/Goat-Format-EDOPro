@@ -13,7 +13,7 @@ import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/
 import { audio } from '../utils/audio';
 import { Icon, type IconName } from './icons';
 import { Art } from './JourneyRooms';
-import { Btn, Face, hueVars, nameOf, say, StoryScene, tr, useRoom, type Lang } from './JourneyLands';
+import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, useRoom, type Lang } from './JourneyLands';
 
 type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily';
 
@@ -223,6 +223,16 @@ const GoTab: React.FC<{
               <Icon name="swap" size={14} width={2.4} /> {L('Đổi linh hồn', 'Change soul')}
             </span>
           </button>
+        )}
+        {meta.nemesis && !cur.classic && (
+          <div className="jl-wanted" data-journey="wanted">
+            <Face data={data} id={meta.nemesis.id} />
+            <p>
+              <b>{L(`${nameOf(data, meta.nemesis.id, lang)} đang chờ`, `${nameOf(data, meta.nemesis.id, lang)} is waiting`)}</b>
+              {L('Giữ của bạn: ', 'Holds your ')}
+              {meta.nemesis.cards.map((c) => cardNameOf(data, c.base, lang)).join(', ')}
+            </p>
+          </div>
         )}
         <Btn themed={themed} main big dj="start" disabled={!open} onClick={onStart}>
           <Icon name="compass" size={21} /> {L('Lên đường', 'Set out')}

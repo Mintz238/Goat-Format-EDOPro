@@ -418,10 +418,10 @@
 .jl-notes { align-self: center; padding: 3px 12px; display: flex; align-items: center; gap: 10px; max-width: 100%; font-family: var(--u-font, inherit); }
 .jl-notes q { font-size: 13.5px; font-style: italic; color: var(--u-ink, #e8dcc6); }
 .uj-hud.lands { gap: 11px; }
-[data-ui='battle'] .uj-hud.lands > span, [data-ui='battle'] .uj-hud.lands button { padding: 0 8px; font-size: 13px; gap: 4px; }
+[data-ui='battle'] .uj-hud.lands > span, [data-ui='battle'] .uj-hud.lands button { padding: 0 6px; font-size: 13px; gap: 4px; }
 [data-ui='battle'] .jl-gains { padding-right: 54px; }
 .uj-cards[data-n='4'] .head small, .uj-cards[data-n='5'] .head small { display: block; line-height: 1.25; }
-[data-ui='battle'] .uj-hud.lands .lp, [data-ui='battle'] .uj-hud.lands .gold { padding: 0 17px; }
+[data-ui='battle'] .uj-hud.lands .lp, [data-ui='battle'] .uj-hud.lands .gold { padding: 0 15px; }
 .uj-hud.lands .lp i { width: 60px; }
 .uj-top { display: flex; align-items: center; gap: 14px; }
 .uj-top h1 { flex: 1; min-width: 0; }
@@ -500,3 +500,45 @@
 .jl-gifts { display: flex; align-items: stretch; gap: 8px; width: 100%; }
 .jl-gifts > b { flex: 0 0 auto; max-width: 92px; align-self: center; font-size: 12px; line-height: 1.25; }
 .jl-gifts > :not(b) { flex: 1 1 0; min-width: 0; max-width: 420px; }
+
+/* ---------------------------------------------------------------- the nemesis */
+.uj-node.k-nemesis > span { position: relative; overflow: visible; border-color: #ff3b54 !important; box-shadow: 0 0 0 3px rgba(255, 59, 84, 0.35), 0 0 16px rgba(255, 40, 70, 0.7) !important; }
+.uj-node.k-nemesis .u-face { position: absolute; inset: 0; width: auto; height: auto; border: 0; border-radius: inherit; overflow: hidden; }
+.uj-node.k-nemesis .u-face img { width: 100%; height: 100%; object-fit: cover; }
+.uj-node.k-nemesis.can > span { animation: jlGrudge 1.5s ease-in-out infinite; }
+[data-ui='pharaoh'] .uj-node.k-nemesis .u-face img { transform: rotate(-45deg) scale(1.42); }
+@keyframes jlGrudge { 50% { box-shadow: 0 0 0 7px rgba(255, 59, 84, 0.12), 0 0 26px rgba(255, 40, 70, 0.95); } }
+.uj-road.k-nemesis .u-face { box-shadow: 0 0 0 3px #ff3b54; }
+
+.jl-grudge { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--u-radius, 8px); border-left: 4px solid #ff3b54; background: rgba(120, 10, 30, 0.34); color: #fff; }
+.jl-grudge p { margin: 0; flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.32; }
+.jl-grudge b { display: block; font-size: 13.5px; }
+.jl-grudge.friend { border-left-color: #4fc38a; background: rgba(14, 92, 58, 0.36); }
+.jl-grudge .u-face { flex: 0 0 44px; height: 44px; border-radius: 50%; }
+[data-ui='map'] .jl-grudge, [data-ui='manga'] .jl-grudge { color: #2a0a10; background: #ffdfe2; }
+[data-ui='map'] .jl-grudge.friend, [data-ui='manga'] .jl-grudge.friend { color: #0b2c1c; background: #d3f0df; }
+
+.jl-revenge { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 900px; margin: auto; }
+.jl-revenge article { display: flex; gap: 12px; align-items: stretch; padding: 12px; min-width: 0; border-radius: var(--rad, 10px); border: var(--edge, 1px solid #6b2a35); background: var(--panel, rgba(20, 6, 10, 0.85)); color: var(--ink, #fff); animation: jlRise 0.45s backwards; }
+.jl-revenge article + article { animation-delay: 0.14s; }
+.jl-revenge .cards { flex: 0 0 128px; position: relative; min-height: 186px; }
+.jl-revenge figure { position: absolute; left: 0; top: 0; margin: 0; width: 116px; }
+.jl-revenge figure img { display: block; width: 100%; border-radius: 5px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6); }
+.jl-revenge figure + figure { left: 9px; top: 12px; }
+.jl-revenge figure + figure + figure { left: 18px; top: 24px; }
+.jl-revenge .cards[data-n='2'] figure { width: 108px; }
+.jl-revenge .cards[data-n='3'] figure { width: 100px; }
+.jl-revenge article > .u-face { flex: 0 0 128px; width: 128px; height: auto; min-height: 150px; border-radius: 6px; }
+.jl-revenge .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.36; }
+.jl-revenge h2 { margin: 0; font-family: var(--titlef, inherit); font-size: 20px; line-height: 1.1; }
+.jl-revenge p, .jl-revenge ul { margin: 0; }
+.jl-revenge ul { padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.jl-revenge .jl-btn { margin-top: auto; align-self: stretch; }
+
+.jl-wanted { flex-shrink: 0; display: flex; align-items: center; gap: 9px; padding: 6px 9px; border-radius: var(--rad, 8px); border: 1.5px solid #ff3b54; background: rgba(110, 10, 28, 0.42); color: #fff; }
+.jl-wanted .u-face { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; }
+.jl-wanted p { margin: 0; min-width: 0; font-size: 12px; line-height: 1.28; }
+.jl-wanted b { display: block; font-size: 13px; }
+[data-ui='map'] .jl-wanted, [data-ui='manga'] .jl-wanted { color: #2a0a10; background: #ffdfe2; }
+.jl-foeface { width: 100%; height: 100%; border: 0; border-radius: 50%; overflow: hidden; }
+.jl-foeface img { width: 100%; height: 100%; object-fit: cover; }

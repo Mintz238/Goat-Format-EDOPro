@@ -564,6 +564,21 @@ export interface MapNode {
   depth?: number;
   /** the boss that ends the chapter */
   final?: boolean;
+  /** the enemy who beat the player in an earlier run waits here (nemesis.ts), fought like an elite */
+  nemesis?: boolean;
+}
+
+/** Who ended an earlier run and what it took (nemesis.ts). */
+export interface Nemesis {
+  id: string;
+  /** runs it ended */
+  wins: number;
+  /** the player's cards it holds, with their mods; the first one is the first it took */
+  cards: RunCard[];
+  /** where it last won */
+  chapter: string;
+  floor: number;
+  at: string;
 }
 
 /** A relic owned; `left` counts down the uses of one with charges. */
@@ -618,6 +633,10 @@ export interface EnemyPlan {
   depth?: number;
   law?: EnvInst;
   final?: boolean;
+  /** the nemesis: how often it won before and the player's cards it plays */
+  nemesis?: { wins: number; cards: RunCard[] };
+  /** who took part of this boss's LP: a nemesis the player spared */
+  ally?: string;
 }
 
 export interface Offer {
@@ -731,6 +750,8 @@ export type RunScreen =
     }
   /** `done`: what was already done here (relics may allow two things) */
   | { type: 'rest'; nodeId: string; offers: ModOffer[]; done?: ('heal' | 'mod' | 'forge' | 'remove')[] }
+  /** the nemesis is beaten: take the cards back, or make peace (help against the next boss) */
+  | { type: 'revenge'; nodeId: string; enemyId: string; cards: RunCard[] }
   /** choose the next land */
   | { type: 'crossroads'; offers: string[] }
   /** choose one of the relics (a chest, a beaten boss, a contract, an event) */
@@ -835,6 +856,12 @@ export interface JourneyRun {
   landBosses?: string[];
   /** the last page: deck and sigils of the player's last won run, for the Shadow */
   shadow?: { deck: RunCard[]; env: EnvInst[] };
+  /** the enemy with a grudge; `done` once it was beaten */
+  nemesis?: Nemesis & { done?: 'cards' | 'peace' };
+  /** a spared nemesis helps against the next boss */
+  ally?: string;
+  /** a lost run: the card the winner keeps */
+  stolen?: RunCard;
 }
 
 /** State of a shadow game, kept in the save so closing the app changes nothing. */

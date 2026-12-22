@@ -21,6 +21,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Shards, tree, achievements | `meta.ts` | progress between runs |
 | Contracts | `contracts.ts` | optional conditions of a duel for more reward |
 | Shadow games | `games.ts` | small games on `game` nodes |
+| Nemesis | `nemesis.ts` | who ended the last run comes back with the player's best card |
 | Story | `story.ts` | scenes, boss lines, epilogues |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
 
@@ -46,3 +47,16 @@ New kinds of env defs in `data/journey/environments.json`, rules in `engine/jour
 ## Darkness levels
 
 Per chapter, 0..15, each adds one rule and keeps the ones below; a win opens the next one. +10 % shards per level.
+
+## Nemesis
+
+A lost duel that ends a run (not a daily run, not given up, not the Shadow) leaves a grudge in `meta.nemesis`: the enemy, how
+often it ended a run, and up to 3 cards it took (best mods, then ATK; Main Deck only). One at a time: the first one waits
+until it is beaten, whoever else wins meanwhile.
+
+- In the next runs it stands on one fight of every land (`MapNode.nemesis`, face on the map), always on a floor with
+  another way, never on the first 3 floors. It duels like an elite, +10 % LP per win after the first (at most 40 %), and
+  plays 2 or 3 copies of every card it took, without mods only the player may have.
+- Beaten: `revenge` screen. Take the cards back (the first one has one more tier A mod) or make peace (+15 shards per
+  win, and the next boss loses 15 % LP: `run.ally`). Then the usual prize of an elite.
+- Tests: `app/test/journey/nemesis.test.ts`.
