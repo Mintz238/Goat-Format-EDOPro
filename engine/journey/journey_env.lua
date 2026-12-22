@@ -2555,6 +2555,19 @@ RULES.FUSIONPOOL=function(c,p,v,data)
 	end,function() return Duel.GetFieldGroupCount(p,LOCATION_EXTRA,0)~=size end)
 end
 
+---------------------------------------------------------------- lands, bosses, souls
+
+--journey_realm.lua holds the rest of the rules; it uses these helpers.
+E.lib={
+	damage=damage,heal=heal,heal_share=heal_share,start_share=start_share,percent=percent,
+	on=on,each_turn=each_turn,every_turn=every_turn,at_start=at_start,aura=aura,stats=stats,
+	on_damage=on_damage,battle=battle,by_effect=by_effect,atk_on=atk_on,def_on=def_on,attack_bonus=attack_bonus,
+	on_summon=on_summon,on_kill=on_kill,summoned=summoned,tribute_summoned=tribute_summoned,
+	monsters=monsters,hand=hand,draw=draw,faceup=faceup,call_from=call_from,copy_of=copy_of,enter=enter,
+	per_turn=per_turn,quota=quota,show=show,activation=activation,level_from=level_from,is_race=is_race,
+}
+Duel.LoadScript("journey_realm.lua")
+
 ---------------------------------------------------------------- rule card
 
 --Sets up the script table s of a rule card. The owner is only known once the duel starts.

@@ -54,7 +54,7 @@ def setup_local():
         js.write(os.path.join(LOCAL_DIR, "cards.tsv"), "".join(js.tsv_line(r) + "\n" for r in js.ROWS.values()))
         js.write(stamp_file, stamp)
     os.makedirs(os.path.join(LOCAL_DIR, "journey"), exist_ok=True)
-    for fn in ("journey_mods.lua", "journey_env.lua"):
+    for fn in ("journey_mods.lua", "journey_env.lua", "journey_realm.lua"):
         shutil.copy(os.path.join(js.JOURNEY, fn), os.path.join(LOCAL_DIR, "journey", fn))
 
 

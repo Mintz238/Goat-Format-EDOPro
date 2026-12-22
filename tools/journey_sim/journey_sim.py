@@ -193,7 +193,7 @@ def setup_device():
             adb("push", os.path.join(tmp, "cards.tsv"), f"{DEVICE}/cards.tsv")
             adb("push", os.path.join(tmp, "stamp"), f"{DEVICE}/stamp")
     adb("shell", f"mkdir -p {DEVICE}/journey")
-    for fn in ("journey_mods.lua", "journey_env.lua"):
+    for fn in ("journey_mods.lua", "journey_env.lua", "journey_realm.lua"):
         adb("push", os.path.join(JOURNEY, fn), f"{DEVICE}/journey/{fn}")
     adb("push", os.path.join(HERE, "prelude.lua"), f"{DEVICE}/prelude.lua")
     adb("push", exe, f"{DEVICE}/journey_sim")
