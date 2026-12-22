@@ -3335,7 +3335,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             <span className="pill pill-blue" style={nowrap}>
               {t.floor} {floor}/{floorsOf(run)}
             </span>
-            {!!run.lives && run.lives > 0 && <span className="jl-hudstars" title={lang === 'vi' ? 'Số lần được đấu lại' : 'Lost duels you may fight again'}>{'⭐'.repeat(run.lives)}</span>}
+            {!!run.lives && run.lives > 0 && <span className="jl-hudstars" title={lang === 'vi' ? 'Số lần được đấu lại' : 'Lost duels you may fight again'}>{run.lives > 5 ? `⭐×${run.lives}` : '⭐'.repeat(run.lives)}</span>}
             <div style={{ flex: 1 }} />
             {lands && (
               <button className="btn-stone" data-journey="bag" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowBag(true)}>

@@ -12,6 +12,7 @@ import { chapterDef, chapterFloors, DARKNESS, regionDef, stageAt, type RegionDef
 import { soulDef, soulName } from '../journey/heroes';
 import { relicDef, type RelicRarity } from '../journey/relics';
 import { contractDef } from '../journey/contracts';
+import { pageCode, twistDef } from '../journey/twists';
 import { featDef, type JourneyMeta } from '../journey/meta';
 import { BOND_GIFTS, BOND_NAMES, SIGNATURE } from '../journey/bonds';
 import { HIGHLOW_STEPS, MEMORY_MISSES, SLOT_BET, SLOT_FACES } from '../journey/games';
@@ -748,6 +749,42 @@ export const contractNote = (run: JourneyRun, lang: Lang): { ok: boolean; text: 
 // ---------------------------------------------------------------- the bag
 
 /** Everything that holds for this run: soul, relics, law of the land, darkness, mutations. */
+/** Name and text of a rule of a written page. */
+export function twistText(data: JourneyData, id: string, lang: Lang): { name: string; text: string } {
+  const t = twistDef(id)!;
+  return t.mutation ? instText(data, { id: t.mutation, tier: 0 }, 'enemy', lang) : { name: tr(t.name!, lang), text: tr(t.text!, lang) };
+}
+
+/** The code of this page, for a friend. */
+export const PageCode: React.FC<{ run: JourneyRun; lang: Lang }> = ({ run, lang }) => {
+  const L = say(lang);
+  const code = pageCode(run.rules, run.seed);
+  const [done, setDone] = useState(false);
+  const box = useRef<HTMLInputElement>(null);
+  if (!code) return null;
+  const copy = async () => {
+    audio.playSfx('click');
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      // an old web view: copy the selected text instead
+      box.current?.select();
+      if (!document.execCommand('copy')) return;
+    }
+    setDone(true);
+    window.setTimeout(() => setDone(false), 1800);
+  };
+  return (
+    <div className="jl-code">
+      <span>{L('Mã trang này', 'Code of this page')}</span>
+      <input ref={box} readOnly value={code} data-journey="page-code" onFocus={(e) => e.currentTarget.select()} />
+      <button data-journey="copy-code" onClick={copy}>
+        {done ? L('Đã chép', 'Copied') : L('Chép', 'Copy')}
+      </button>
+    </div>
+  );
+};
+
 export const Bag: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> = ({ run, data, lang }) => {
   const L = say(lang);
   const rules = run.rules!;
@@ -798,6 +835,24 @@ export const Bag: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> =
           <LandLaw data={data} law={st.law} lang={lang} />
         </>
       )}
+      {!!rules.twists?.length && (
+        <>
+          <h3>✎ {L('Luật viết thêm', 'Written rules')}</h3>
+          <ul>
+            {rules.twists.filter((id) => twistDef(id) && !twistDef(id)!.mutation).map((id) => {
+              const x = twistText(data, id, lang);
+              return (
+                <li key={id}>
+                  <b>
+                    {twistDef(id)!.icon} {x.name}.
+                  </b>{' '}
+                  {x.text}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       {(rules.level > 0 || muts.length > 0) && (
         <>
           <h3>
@@ -819,6 +874,7 @@ export const Bag: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> =
           </ul>
         </>
       )}
+      <PageCode run={run} lang={lang} />
     </div>
   );
 };
@@ -845,6 +901,7 @@ const PART: Record<string, Text> = {
   win: { vi: 'Hoàn thành', en: 'Finished' },
   found: { vi: 'Nhặt được', en: 'Found' },
   bonus: { vi: 'Thưởng thêm', en: 'Bonus' },
+  easier: { vi: 'Luật dễ', en: 'Easier rules' },
 };
 
 /** Counts up to n when it appears. */
@@ -921,7 +978,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
           {g.parts.map((p) => (
             <div key={p.label}>
               <dt>{tr(PART[p.label], lang)}</dt>
-              <dd>+{p.n}</dd>
+              <dd>{p.n > 0 ? `+${p.n}` : `−${-p.n}`}</dd>
             </div>
           ))}
         </dl>
@@ -949,6 +1006,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
           ))}
         </ul>
       )}
+      <PageCode run={run} lang={lang} />
       {!won && (
         <blockquote>
           “{tr(lostLine(run.seed), lang)}”<cite>{nameOf(data, 'phantom_duelist', lang)}</cite>

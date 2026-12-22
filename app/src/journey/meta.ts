@@ -5,6 +5,7 @@ import { CHAPTERS, chapterDef, MAX_DARKNESS, type Text } from './world.ts';
 import { SOULS } from './heroes.ts';
 import { bondLevelOf, bondPoints, BOND_STEPS, runBond } from './bonds.ts';
 import { hallEntry, hallOf, keepInHall } from './hall.ts';
+import { twistPoints } from './twists.ts';
 import { grudgeAfter } from './nemesis.ts';
 import { fusionPrices, goldGain, raiseTiers, shopPrices, type RelicTune } from './relics.ts';
 
@@ -38,6 +39,8 @@ export interface JourneyMeta {
   arena?: number;
   /** best score per date */
   daily?: Record<string, number>;
+  /** rules of the last written page */
+  twists?: string[];
   /** what was chosen last, to start there next time */
   pick?: { chapter: string; level: number; soul: string; hall?: string };
   /** what the last finished run brought (shown on its end screen) */
@@ -230,7 +233,8 @@ export function runShards(run: JourneyRun, won: boolean, shardPct = 100): { labe
   ].filter((p) => p.n > 0);
   const sum = parts.reduce((a, p) => a + p.n, 0);
   const pct = shardPct - 100 + (run.rules?.level ?? 0) * 10;
-  if (pct > 0) parts.push({ label: 'bonus', n: Math.round((sum * pct) / 100) });
+  const n = Math.round((sum * pct) / 100);
+  if (n) parts.push({ label: n > 0 ? 'bonus' : 'easier', n });
   return parts;
 }
 
@@ -240,7 +244,10 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
   const won = run.screen.type === 'over' && run.screen.won;
   const rules = run.rules;
   // the same numbers tune.ts puts into knobs.shardPct
-  const pct = 100 + (rules?.perks.star ?? 0) * 10 + (run.relics?.some((r) => r.id === 'mirror_shard') ? 25 : 0);
+  const written = twistPoints(rules?.twists);
+  // easier pages and those of a friend open nothing and set no records
+  const counts = written >= 0 && !rules?.guest;
+  const pct = 100 + written + (rules?.perks.star ?? 0) * 10 + (run.relics?.some((r) => r.id === 'mirror_shard') ? 25 : 0);
   const parts = runShards(run, won, pct);
   const gains: RunGains = { seed: run.seed, shards: 0, parts, souls: [], feats: [], chapters: [], score: runScore(run, won), best: false };
   meta.relics = [...new Set([...meta.relics, ...(run.relics ?? []).map((r) => r.id)])];
@@ -255,7 +262,7 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
       }
     }
     meta.bosses = bosses;
-    if (won && !rules.daily) {
+    if (won && !rules.daily && counts) {
       const before = CHAPTERS.filter((c) => chapterOpen(meta, c.id)).map((c) => c.id);
       const open = levelOpen(meta, rules.chapter);
       meta.wins = { ...meta.wins, [rules.chapter]: (meta.wins[rules.chapter] ?? 0) + 1 };
@@ -264,7 +271,7 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
       const now = levelOpen(meta, rules.chapter);
       if (now > open) gains.level = { chapter: rules.chapter, level: now };
     }
-    if (rules.chapter === 'tower' && !rules.daily) {
+    if (rules.chapter === 'tower' && !rules.daily && counts) {
       const f = floorOf(run);
       gains.best = f > (meta.tower ?? 0);
       meta.tower = Math.max(meta.tower ?? 0, f);
@@ -283,7 +290,7 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
       meta.daily = Object.fromEntries(Object.entries(daily).sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 30));
     }
   }
-  if (rules && !rules.daily && !rules.hall) {
+  if (rules && !rules.daily && !rules.hall && !rules.guest) {
     let open: Nemesis | undefined;
     if (run.nemesis && !run.nemesis.done) {
       const { done: _, ...rest } = run.nemesis;
@@ -308,7 +315,7 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
   }
   if (won) meta.lastWin = { deck: run.deck, env: run.env, soul: rules?.soul ?? 'yugi', at: run.endedAt ?? run.startedAt };
   for (const f of FEATS) {
-    if (meta.feats.includes(f.id) || !f.got(run, meta, records, won)) continue;
+    if (written < 0 || meta.feats.includes(f.id) || !f.got(run, meta, records, won)) continue;
     meta.feats = [...meta.feats, f.id];
     gains.feats.push(f.id);
   }

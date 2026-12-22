@@ -611,6 +611,10 @@ export interface RunRules {
   bond?: number;
   /** the date (YYYY-MM-DD) of a daily run */
   daily?: string;
+  /** rules the player switched on (twists.ts) */
+  twists?: string[];
+  /** a page from a friend's code: no perks, and it opens nothing */
+  guest?: boolean;
   /** sigils every enemy has on top (daily runs, the endless tower adds more by land) */
   mutations?: string[];
 }

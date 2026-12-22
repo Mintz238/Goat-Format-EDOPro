@@ -4,6 +4,7 @@
 import type { EnemiesFile, Knobs, JourneyData, JourneyRun } from './types.ts';
 import { chapterDef } from './world.ts';
 import { fusionPrices, goldGain, relicDef, shopPrices, type RelicTune } from './relics.ts';
+import { twistDef } from './twists.ts';
 import { perkDef } from './meta.ts';
 
 export const BASE_KNOBS: Readonly<Knobs> = {
@@ -113,7 +114,7 @@ export function runData(data: JourneyData, run: Pick<JourneyRun, 'rules' | 'reli
   const rules = run?.rules;
   if (!rules) return plain;
   const relics = (run?.relics ?? []).map((r) => r.id);
-  const key = JSON.stringify([rules.chapter, rules.level, rules.soul, rules.perks, relics]);
+  const key = JSON.stringify([rules.chapter, rules.level, rules.soul, rules.perks, rules.twists ?? [], relics]);
   let known = cache.get(plain);
   if (!known) cache.set(plain, (known = new Map()));
   const have = known.get(key);
@@ -124,6 +125,7 @@ export function runData(data: JourneyData, run: Pick<JourneyRun, 'rules' | 'reli
   for (const [id, rank] of Object.entries(rules.perks)) if (rank > 0) perkDef(id)?.tune?.(t, rank);
   SOUL_GIFTS[rules.soul]?.(t);
   for (let i = 0; i < Math.min(rules.level, DARK.length); i++) DARK[i](t);
+  for (const id of rules.twists ?? []) twistDef(id)?.tune?.(t);
   for (const id of relics) relicDef(id)?.tune?.(t);
   t.economy.player_lp_start = Math.max(1000, t.economy.player_lp_start);
   const out: JourneyData = { ...plain, economy: t.economy, env: t.env, enemies: t.enemies, knobs: t.knobs };

@@ -10,15 +10,16 @@ import { RELICS } from '../journey/relics';
 import { BRANCHES, buyPerk, chapterOpen, FEATS, levelOpen, PERKS, perkState, resetPerks, soulAwake, wakeSoul, type JourneyMeta, type PerkDef } from '../journey/meta';
 import { bondLevel, bondPoints, BOND_GIFTS, BOND_NAMES, BOND_STEPS, newTalk, SIGNATURE, talkDef, talksOf } from '../journey/bonds';
 import { acesOf, hallOf, shadowOf } from '../journey/hall';
+import { cleanTwists, readCode, twistPoints, TWISTS } from '../journey/twists';
 import { dailyOf, dayKey } from '../journey/daily';
 import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/story';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon, type IconName } from './icons';
 import { Art } from './JourneyRooms';
-import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, useRoom, type Lang } from './JourneyLands';
+import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, twistText, useRoom, type Lang } from './JourneyLands';
 
-type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily';
+type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily' | 'write';
 
 export interface StartRequest {
   /** null: the classic journey */
@@ -58,7 +59,8 @@ export const JourneyHub: React.FC<{
     { id: 'souls', icon: 'ghost', name: L('Linh hồn', 'Souls'), dot: SOULS.some((s) => soulAwake(meta, s.id) && newTalk(meta, s.id)) },
     { id: 'tree', icon: 'star', name: L('Cây ký ức', 'Memory tree'), dot: PERKS.some((p) => perkState(meta, p).can) },
     { id: 'book', icon: 'book', name: L('Cuốn sách', 'The book') },
-    { id: 'daily', icon: 'hourglass', name: L('Trang hôm nay', 'Today'), dot: !meta.daily?.[dayKey()] },
+    { id: 'daily', icon: 'hourglass', name: L('Hôm nay', 'Today'), dot: !meta.daily?.[dayKey()] },
+    { id: 'write', icon: 'pen', name: L('Tự viết', 'Write') },
   ];
   const pickTab = (id: Tab) => {
     audio.playSfx('click');
@@ -146,6 +148,7 @@ export const JourneyHub: React.FC<{
       )}
       {tab === 'tree' && <TreeTab {...{ meta, lang, themed, onMeta }} />}
       {tab === 'book' && <BookTab {...{ data, meta, lang, onScene: setScene }} />}
+      {tab === 'write' && <WriteTab {...{ data, meta, lang, themed, chapter, level, soul, onMeta, onStart }} onChange={() => pickTab('go')} />}
       {tab === 'daily' && <DailyTab {...{ data, meta, lang, themed }} onStart={onStart} />}
     </section>
   );
@@ -722,6 +725,101 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
 };
 
 // ---------------------------------------------------------------- the page of the day
+
+/** A page with the rules the player likes, or the page of a friend's code. */
+const WriteTab: React.FC<{
+  data: JourneyData;
+  meta: JourneyMeta;
+  lang: Lang;
+  themed: boolean;
+  chapter: string;
+  level: number;
+  soul: string;
+  onMeta: (m: JourneyMeta) => void;
+  onStart: (r: StartRequest) => void;
+  onChange: () => void;
+}> = ({ data, meta, lang, themed, chapter, level, soul, onMeta, onStart, onChange }) => {
+  const L = say(lang);
+  const [mine, setMine] = useState(() => cleanTwists(meta.twists));
+  const [text, setText] = useState('');
+  const page = useMemo(() => readCode(text), [text]);
+  const wrong = !page && text.replace(/[^0-9a-z]/gi, '').length >= 16;
+  // the arena and the old road have no rules to write
+  const fits = !chapterDef(chapter).classic && !chapterDef(chapter).arena && chapterOpen(meta, chapter);
+  const now = page ? page.rules : { chapter: fits ? chapter : 'kingdom', level: fits ? level : 0, soul, twists: mine };
+  const ch = chapterDef(now.chapter);
+  const s = soulDef(now.soul);
+  const pts = twistPoints(now.twists);
+  const flip = (id: string) => {
+    if (page) return;
+    audio.playSfx('click');
+    setMine(cleanTwists(mine.includes(id) ? mine.filter((x) => x !== id) : [...mine, id]));
+  };
+  const start = () => {
+    if (page) return onStart({ rules: { ...page.rules, perks: {}, guest: true }, seed: page.seed, scenes: [] });
+    onMeta({ ...meta, twists: mine });
+    const bond = bondLevel(meta, soul);
+    onStart({ rules: { ...now, perks: { ...meta.perks }, ...(bond ? { bond } : {}) }, scenes: openingScenes(meta, now.chapter) });
+  };
+  return (
+    <div className="jl-write">
+      <div className="list" data-guest={page ? 1 : undefined}>
+        {TWISTS.map((t) => {
+          const x = twistText(data, t.id, lang);
+          return (
+            <button key={t.id} className={now.twists.includes(t.id) ? 'on' : ''} aria-pressed={now.twists.includes(t.id)} data-journey={`twist-${t.id.replace(':', '-')}`} disabled={!!page && !now.twists.includes(t.id)} onClick={() => flip(t.id)}>
+              <i>{t.icon}</i>
+              <span>
+                <b>{x.name}</b>
+                {t.mutation ? L('Mọi kẻ địch: ', 'Every enemy: ') : ''}
+                {x.text}
+              </span>
+              <em className={t.pts > 0 ? 'up' : t.pts < 0 ? 'down' : ''}>{t.pts ? `✦ ${t.pts > 0 ? '+' : '−'}${Math.abs(t.pts)}%` : '✦ ='}</em>
+            </button>
+          );
+        })}
+      </div>
+      <aside>
+        <button className="what" data-journey="write-change" disabled={!!page} onClick={onChange}>
+          <Face data={data} id={s.id} />
+          <span>
+            <small>{page ? L('Trang của bạn bè', "A friend's page") : L('Trang của bạn', 'Your page')}</small>
+            <b>
+              {ch.icon} {tr(ch.name, lang)}
+            </b>
+            {soulName(s, lang)}
+            {now.level > 0 && ` · 🌑 ${now.level}`}
+          </span>
+          {!page && <Icon name="swap" size={15} width={2.4} />}
+        </button>
+        <p>
+          <b>{L(`${now.twists.length} luật viết thêm`, `${now.twists.length} written rules`)}</b>
+          {L('Mảnh ký ức: ', 'Memory shards: ')}
+          <strong className={pts > 0 ? 'up' : pts < 0 ? 'down' : ''}>{100 + pts}%</strong>
+        </p>
+        <p className="note">
+          {page
+            ? L('Cùng gói bài, bản đồ và đối thủ như bạn của bạn. Cây ký ức không có tác dụng, thắng không mở chương mới.', "The same packs, map and enemies your friend had. The memory tree does not count, and winning opens nothing.")
+            : pts < 0
+              ? L('Dễ hơn bình thường: thắng không mở chương, Bóng Tối hay thành tích.', 'Easier than usual: winning opens no chapter, darkness or feat.')
+              : L('Thắng trang này vẫn tính như thắng chương.', 'Winning this page counts as winning the chapter.')}
+        </p>
+        <label className={wrong ? 'bad' : page ? 'good' : ''}>
+          <span>{wrong ? L('Mã này không đúng', 'This code is not right') : L('Có mã của bạn bè?', "Got a friend's code?")}</span>
+          <input value={text} placeholder="XXXX-XXXX-XXXX-XXXX" maxLength={30} spellCheck={false} autoCapitalize="characters" autoComplete="off" data-journey="code-input" onChange={(e) => setText(e.target.value)} />
+          {text && (
+            <button aria-label={L('Bỏ mã', 'Clear the code')} data-journey="code-clear" onClick={() => setText('')}>
+              ×
+            </button>
+          )}
+        </label>
+        <Btn themed={themed} main big dj="write-start" onClick={start}>
+          <Icon name="pen" size={20} /> {L('Bước vào trang', 'Enter the page')}
+        </Btn>
+      </aside>
+    </div>
+  );
+};
 
 const DailyTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; themed: boolean; onStart: (r: StartRequest) => void }> = ({ data, meta, lang, themed, onStart }) => {
   const L = say(lang);

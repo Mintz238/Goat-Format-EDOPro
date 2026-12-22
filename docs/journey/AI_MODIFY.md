@@ -23,6 +23,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Shadow games | `games.ts` | small games on `game` nodes |
 | Nemesis | `nemesis.ts` | who ended the last run comes back with the player's best card |
 | Hall and arena | `hall.ts` | decks of won runs are kept; one of them can fight boss after boss |
+| Written pages | `twists.ts` | rules the player switches on for a run, and codes to share a run |
 | Bonds | `bonds.ts` | travelling with a soul opens talks and puts its favourite card into the starting deck |
 | Story | `story.ts` | scenes, boss lines, epilogues |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
@@ -90,3 +91,16 @@ the one that did worst in the arena, the oldest first). A save from before the h
 - It ends with the first lost duel (relics that save a run still work). It leaves no nemesis. `meta.arena` and
   `HallEntry.best` keep the most bosses beaten; feats at 5 and 10.
 - Tests: `app/test/journey/hall.test.ts`.
+
+## Written pages
+
+The tab "Write" switches rules on for one run (`RunRules.twists`, list `TWISTS`): harder ones, easier ones, odd ones, and the ten
+mutations. `pts` is the change of the memory shards in percent (never below -80 in all). A page with a sum below 0 opens no
+chapter, darkness level or feat and sets no tower record.
+
+- Rules in numbers have a `tune` (applied after darkness, before relics); the others are named in `run.ts` (`hasTwist`).
+- `pageCode` packs chapter, darkness, soul, rules and seed into 16 letters with a checksum; the end screen and the bag show it.
+  `readCode` forgives small letters, spaces and 0/O, 1/I/L. The lists it counts in (`CHAPTERS`, `SOULS`, `TWISTS`) may only grow at
+  the end; `MUTATIONS` in `world.ts` must not change its order.
+- A run from a code is a `guest`: no perks, no bond card, no nemesis, so both players get the same start; it opens nothing.
+- Tests: `app/test/journey/twists.test.ts`.

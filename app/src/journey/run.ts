@@ -58,6 +58,7 @@ import { findNode, generateMap, lastFloor, makeFloors, nextChoices } from './map
 import { assignFoes, landEnv, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
 import { SIGNATURE } from './bonds.ts';
 import { SHADOW_ROUND } from './hall.ts';
+import { hasTwist, twistMutations } from './twists.ts';
 import { ALLY_PCT, armNemesis, canBeNemesis, cleanCards, prizeCard } from './nemesis.ts';
 import type { LandFoes } from './enemies.ts';
 import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, regionDef, stageAt, stageFloors } from './world.ts';
@@ -314,7 +315,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
   const rng = makeRng(seed);
   if (chapter.arena) return newArenaRun(plain, data, seed, now, opts, rng);
   const gift = rules.daily ? null : bondCard(data, rules.soul, rules.bond ?? 0, seed);
-  const grudge = opts.nemesis && !rules.daily ? cleanCards(plain, opts.nemesis.cards) : undefined;
+  const grudge = opts.nemesis && !rules.daily && !rules.guest ? cleanCards(plain, opts.nemesis.cards) : undefined;
   const run: JourneyRun = {
     version: RUN_VERSION,
     seed,
@@ -336,7 +337,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
     stages: [],
     relics: [],
     queue: [],
-    lives: (chapter.lives ?? 0) + ((rules.perks.will ?? 0) > 0 ? 1 : 0),
+    lives: (hasTwist(rules, 'nine') ? 9 : (chapter.lives ?? 0)) + ((rules.perks.will ?? 0) > 0 ? 1 : 0),
     ...(opts.shadow ? { shadow: clone(opts.shadow) } : {}),
     ...(grudge?.length ? { nemesis: { ...clone(opts.nemesis!), cards: grudge } } : {}),
     screen: { type: 'start_pack', round: 1, offers: packOffers(data, rng), opened: null },
@@ -350,6 +351,19 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
     curse();
   }
   if (rules.level >= 8) curse();
+  if (hasTwist(rules, 'rich')) run.gold += 800;
+  if (hasTwist(rules, 'packed')) for (const id of relicOffers(run, rng, 3)) gainRelic(plain, run, id, rng);
+  if (hasTwist(rules, 'legend')) run.env.push(rollLegendary(data, run, rng));
+  if (hasTwist(rules, 'gods')) run.deck.push(...GODS.filter((id) => data.cards.has(id)).map((base): RunCard => ({ base, mods: [] })));
+  if (hasTwist(rules, 'spill')) {
+    const pool = [...new Set(data.packs.flatMap((p) => p.cards))].filter((id) => data.cards.has(id) && !isExtraDeck(cardOf(data, id)));
+    for (const base of packDraw(data, pool, 40, rng)) {
+      const card: RunCard = { base, mods: [] };
+      const mod = packMod(data, card, rng);
+      run.deck.push(mod ? { base, mods: [mod] } : card);
+    }
+    run.screen = endDraft(run, data, rng);
+  }
   if (rules.soul === 'phantom_duelist') for (const id of relicOffers(run, rng, 1, 'rare')) gainRelic(plain, run, id, rng);
   const queue: RunScreen[] = [];
   if ((rules.perks.heirloom ?? 0) > 0) queue.push({ type: 'relic_pick', source: 'start', offers: relicOffers(run, rng, 3, 'common'), skip: 0 });
@@ -431,7 +445,7 @@ function landOffers(data: JourneyData, run: JourneyRun, rng: Rng): string[] {
 
 /** What every enemy of the run carries: the mutations of a daily run, and in the tower one more per land from the 3rd on. */
 export function mutationsOf(run: JourneyRun): string[] {
-  const own = run.rules?.mutations ?? [];
+  const own = [...(run.rules?.mutations ?? []), ...twistMutations(run.rules?.twists)];
   if (!run.rules || !chapterDef(run.rules.chapter).endless) return own;
   const lands = run.stages?.length ?? 0;
   const n = Math.max(0, chapterDef(run.rules.chapter).arena ? Math.floor((lands - 1) / 3) : lands - 2);
@@ -465,6 +479,8 @@ function enterLand(data: JourneyData, run: JourneyRun, region: string, rng: Rng)
   let specials = 0;
   for (const nodes of floors) {
     for (const n of nodes) {
+      if (n.kind === 'event' && hasTwist(run.rules, 'casino')) n.kind = 'game';
+      if (n.kind === 'fight' && n.floor > 1 && hasTwist(run.rules, 'champions')) n.kind = 'elite';
       n.depth = depthOf(chapter, n.floor);
       if (n.kind === 'boss' && stage.final) n.final = true;
       const spec = data.enemies.special;
@@ -668,7 +684,7 @@ function loseStar(run: JourneyRun, s: Extract<RunScreen, { type: 'duel' }>): boo
   run.screen = {
     type: 'second_chance',
     nodeId: s.nodeId,
-    by: chapterDef(run.rules.chapter).lives ? 'star' : 'relic',
+    by: chapterDef(run.rules.chapter).lives || hasTwist(run.rules, 'nine') ? 'star' : 'relic',
     left: run.lives,
     duel: { enemy: s.enemy, ...(s.challenge ? { challenge: true } : {}), ...(s.trial ? { trial: true } : {}) },
   };
@@ -1843,7 +1859,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     run.stats.lostTo = s.enemy.enemyId;
     // the winner keeps the best card (unless someone else still holds a grudge: one nemesis at a time)
     const held = run.nemesis && !run.nemesis.done ? run.nemesis : null;
-    if (run.rules && !run.rules.daily && !run.rules.hall && canBeNemesis(s.enemy.enemyId) && (!held || held.id === s.enemy.enemyId)) {
+    if (run.rules && !run.rules.daily && !run.rules.hall && !run.rules.guest && canBeNemesis(s.enemy.enemyId) && (!held || held.id === s.enemy.enemyId)) {
       const card = prizeCard(data, run.deck, held?.cards.map((c) => c.base));
       if (card) run.stolen = card;
     }
@@ -1937,7 +1953,7 @@ function landVictory(data: JourneyData, run: JourneyRun, s: Extract<RunScreen, {
   if (k.victoryHeal) heal(run, lpShare(run, k.victoryHeal));
   if (enemy.kind === 'elite' && !s.trial) {
     if (k.eliteLp) raiseMaxLp(run, k.eliteLp);
-    if (chapter.lives) run.lives = Math.min(5, (run.lives ?? 0) + 1);
+    if (chapter.lives) run.lives = Math.max(run.lives ?? 0, Math.min(5, (run.lives ?? 0) + 1));
   }
   const screens: RunScreen[] = [];
   if (enemy.nemesis && run.nemesis) {
