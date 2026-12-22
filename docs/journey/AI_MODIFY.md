@@ -22,6 +22,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Contracts | `contracts.ts` | optional conditions of a duel for more reward |
 | Shadow games | `games.ts` | small games on `game` nodes |
 | Nemesis | `nemesis.ts` | who ended the last run comes back with the player's best card |
+| Bonds | `bonds.ts` | travelling with a soul opens talks and puts its favourite card into the starting deck |
 | Story | `story.ts` | scenes, boss lines, epilogues |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
 
@@ -60,3 +61,17 @@ until it is beaten, whoever else wins meanwhile.
 - Beaten: `revenge` screen. Take the cards back (the first one has one more tier A mod) or make peace (+15 shards per
   win, and the next boss loses 15 % LP: `run.ally`). Then the usual prize of an elite.
 - Tests: `app/test/journey/nemesis.test.ts`.
+
+## Bonds
+
+Points per soul in `meta.bond`, added by `settleRun` for the soul of a finished run (not a daily one): a floor 1, a land boss 4,
+a won chapter 12. Levels at 12, 36, 80 and 150 points:
+
+1. first talk; 2. the soul's favourite card (`SIGNATURE`) is in the starting deck; 3. second talk, the card has a tier B mod;
+4. third talk, and a tier A mod too.
+
+- The hub writes the level into `RunRules.bond` when a run starts; `bondCard` in `run.ts` makes the card with its own random
+  numbers, so the map of a seed does not change. A daily run has no bond.
+- The 48 talks are scenes like the story's; a read one is remembered in `meta.story` as `bond:<soul>:<n>`. They hint at the torn
+  book but never say who tore it.
+- Tests: `app/test/journey/bonds.test.ts` (also checks that every talk fits the box and every picture is in the pool).

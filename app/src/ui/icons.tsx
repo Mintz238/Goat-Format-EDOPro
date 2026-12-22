@@ -51,6 +51,7 @@ const PATHS = {
   moon: 'M19 15A8 8 0 1 1 10 4a6.500 6.500 0 0 0 9 11z',
   map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
   pen: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+  chat: 'M4 5h16v11h-9l-5 4v-4H4zM8 9.500h8M8 12.500h5',
   update: 'M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5',
 } as const;
 

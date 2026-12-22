@@ -55,6 +55,7 @@ import {
 } from './cards.ts';
 import { findNode, generateMap, lastFloor, makeFloors, nextChoices } from './map.ts';
 import { assignFoes, landEnv, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
+import { SIGNATURE } from './bonds.ts';
 import { ALLY_PCT, armNemesis, canBeNemesis, cleanCards, prizeCard } from './nemesis.ts';
 import type { LandFoes } from './enemies.ts';
 import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, regionDef, stageAt, stageFloors } from './world.ts';
@@ -288,12 +289,26 @@ function useRelic(run: JourneyRun, id: string): boolean {
   return true;
 }
 
+/** The favourite card of the soul, once the player is close to it: level 3 and 4 bring a mod each (bonds.ts). */
+export function bondCard(data: JourneyData, soul: string, level: number, seed: number): RunCard | null {
+  const base = SIGNATURE[soul];
+  if (level < 2 || !base || !data.cards.has(base)) return null;
+  const rng = makeRng(seed ^ 0x50a1);
+  const card: RunCard = { base, mods: [] };
+  for (const tier of (['B', 'A'] as Tier[]).slice(0, level - 2)) {
+    const mod = canAddMod(data, card) ? modAtMost(data, card, tier, rng) : null;
+    if (mod) card.mods = [...card.mods, mod];
+  }
+  return card;
+}
+
 function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunOptions & { rules: RunRules }): JourneyRun {
   const { rules } = opts;
   const chapter = chapterDef(rules.chapter);
   if (chapter.classic) fail('the classic journey has no rules');
   const data = runData(plain, { rules });
   const rng = makeRng(seed);
+  const gift = rules.daily ? null : bondCard(data, rules.soul, rules.bond ?? 0, seed);
   const grudge = opts.nemesis && !rules.daily ? cleanCards(plain, opts.nemesis.cards) : undefined;
   const run: JourneyRun = {
     version: RUN_VERSION,
@@ -309,7 +324,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
     lpBought: 0,
     env: [],
     gold: data.economy.gold.start,
-    deck: chapter.id === 'academy' ? [{ base: POLYMERIZATION, mods: [] }, { base: POLYMERIZATION, mods: [] }] : [],
+    deck: [...(chapter.id === 'academy' ? [POLYMERIZATION, POLYMERIZATION].map((base): RunCard => ({ base, mods: [] })) : []), ...(gift ? [gift] : [])],
     picks: 0,
     usedEnemies: [],
     usedEvents: [],

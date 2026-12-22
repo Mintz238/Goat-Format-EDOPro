@@ -8,6 +8,7 @@ import { CHAPTERS, chapterDef, DARKNESS, REGIONS, type ChapterDef } from '../jou
 import { soulDef, soulName, SOULS } from '../journey/heroes';
 import { RELICS } from '../journey/relics';
 import { BRANCHES, buyPerk, chapterOpen, FEATS, levelOpen, PERKS, perkState, resetPerks, soulAwake, wakeSoul, type JourneyMeta, type PerkDef } from '../journey/meta';
+import { bondLevel, bondPoints, BOND_GIFTS, BOND_NAMES, BOND_STEPS, newTalk, SIGNATURE, talkDef, talksOf } from '../journey/bonds';
 import { dailyOf, dayKey } from '../journey/daily';
 import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/story';
 import { audio } from '../utils/audio';
@@ -42,9 +43,10 @@ export const JourneyHub: React.FC<{
   const [level, setLevel] = useState(() => Math.min(meta.pick?.chapter === chapter ? meta.pick.level : 0, levelOpen(meta, chapter)));
   const [soul, setSoul] = useState(() => (meta.pick && soulAwake(meta, meta.pick.soul) ? meta.pick.soul : 'yugi'));
   const [scene, setScene] = useState<Scene | null>(null);
+  const [look, setLook] = useState(soul);
   const tabs: { id: Tab; icon: IconName; name: string; dot?: boolean }[] = [
     { id: 'go', icon: 'compass', name: L('Lên đường', 'Set out') },
-    { id: 'souls', icon: 'ghost', name: L('Linh hồn', 'Souls') },
+    { id: 'souls', icon: 'ghost', name: L('Linh hồn', 'Souls'), dot: SOULS.some((s) => soulAwake(meta, s.id) && newTalk(meta, s.id)) },
     { id: 'tree', icon: 'star', name: L('Cây ký ức', 'Memory tree'), dot: PERKS.some((p) => perkState(meta, p).can) },
     { id: 'book', icon: 'book', name: L('Cuốn sách', 'The book') },
     { id: 'daily', icon: 'hourglass', name: L('Trang hôm nay', 'Today'), dot: !meta.daily?.[dayKey()] },
@@ -58,10 +60,15 @@ export const JourneyHub: React.FC<{
     const next = { ...meta, pick: { chapter, level, soul } };
     onMeta(next);
     if (ch.classic) onStart({ rules: null, scenes: [] });
-    else onStart({ rules: { chapter, level, soul, perks: { ...meta.perks } }, scenes: openingScenes(meta, chapter) });
+    else onStart({ rules: { chapter, level, soul, perks: { ...meta.perks }, ...(bondLevel(meta, soul) ? { bond: bondLevel(meta, soul) } : {}) }, scenes: openingScenes(meta, chapter) });
   };
 
-  if (scene) return <StoryScene scene={scene} data={data} characters={characters} playerName={playerName} lang={lang} themed={themed} onDone={() => setScene(null)} />;
+  const sceneDone = () => {
+    if (scene && talkDef(scene.id) && !meta.story.includes(scene.id)) onMeta({ ...meta, story: [...meta.story, scene.id] });
+    setScene(null);
+  };
+
+  if (scene) return <StoryScene scene={scene} data={data} characters={characters} playerName={playerName} lang={lang} themed={themed} onDone={sceneDone} />;
   return (
     <section ref={room} className="jl jl-hub" data-jl="hub" data-tab={tab}>
       <nav className="jl-tabs">
@@ -92,6 +99,9 @@ export const JourneyHub: React.FC<{
       {tab === 'souls' && (
         <SoulsTab
           {...{ data, meta, lang, themed, soul }}
+          at={look}
+          onLook={setLook}
+          onTalk={setScene}
           onWake={(id) => {
             audio.playSfx('ultra_pull');
             onMeta(wakeSoul(meta, id));
@@ -209,7 +219,9 @@ const GoTab: React.FC<{
           <button className="jl-who" data-journey="soul-change" onClick={onSouls}>
             <Face data={data} id={s.id} />
             <span className="cap">
-              <b>{soulName(s, lang)}</b>
+              <b>
+                {soulName(s, lang)} <Hearts n={bondLevel(meta, soul)} />
+              </b>
               <small>{tr(s.title, lang)}</small>
             </span>
             <span className="txt">
@@ -244,15 +256,66 @@ const GoTab: React.FC<{
 
 // ---------------------------------------------------------------- souls
 
-const SoulsTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; themed: boolean; soul: string; onWake: (id: string) => void; onPick: (id: string) => void }> = ({ data, meta, lang, themed, soul, onWake, onPick }) => {
+const Hearts: React.FC<{ n: number; all?: boolean }> = ({ n, all }) => (
+  <span className="jl-hearts">
+    {'♥'.repeat(n)}
+    {all && <s>{'♥'.repeat(BOND_STEPS.length - n)}</s>}
+  </span>
+);
+
+/** How close the player is to a soul: the favourite card, the way to the next level, the talks. */
+const Bond: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; soul: string; onTalk: (s: Scene) => void }> = ({ data, meta, lang, soul, onTalk }) => {
   const L = say(lang);
-  const [at, setAt] = useState(soul);
+  const n = bondPoints(meta, soul);
+  const level = bondLevel(meta, soul);
+  const from = level ? BOND_STEPS[level - 1] : 0;
+  const to = BOND_STEPS[level];
+  const card = SIGNATURE[soul];
+  const gift = (i: number) => tr(BOND_GIFTS[i], lang).replace('{card}', cardNameOf(data, card, lang));
+  return (
+    <div className="jl-bond" data-bond={level}>
+      <span className={`sig ${level >= 2 ? 'have' : ''}`} title={gift(2)}>
+        <Art id={card} />
+      </span>
+      <div>
+        <b>
+          <Hearts n={level} all /> {tr(BOND_NAMES[level], lang)}
+        </b>
+        <i className="bar">
+          <u style={{ width: `${to ? Math.min(100, ((n - from) / (to - from)) * 100) : 100}%` }} />
+        </i>
+        <small>{to ? `${n}/${to}: ${gift(level + 1)}` : L(`Luôn có ${cardNameOf(data, card, lang)}`, `Always with ${cardNameOf(data, card, lang)}`)}</small>
+      </div>
+      <nav>
+        {talksOf(meta, soul).map((x) => (
+          <button
+            key={x.talk.id}
+            data-journey={`talk-${x.talk.n}`}
+            className={x.open ? (x.read ? 'read' : 'new') : 'shut'}
+            disabled={!x.open}
+            title={x.open ? tr(x.talk.title, lang) : L(`Mở ở ${x.at} tim`, `Opens at ${x.at} hearts`)}
+            onClick={() => {
+              audio.playSfx('card_flip');
+              onTalk(x.talk);
+            }}
+          >
+            {x.open ? <Icon name="chat" size={15} width={2.2} /> : <em>{x.at}♥</em>}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+};
+
+const SoulsTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; themed: boolean; soul: string; at: string; onLook: (id: string) => void; onTalk: (s: Scene) => void; onWake: (id: string) => void; onPick: (id: string) => void }> = ({ data, meta, lang, themed, soul, at, onLook: setAt, onTalk, onWake, onPick }) => {
+  const L = say(lang);
+  const room = useRoom<HTMLDivElement>(360);
   const s = soulDef(at);
   const awake = soulAwake(meta, at);
   const power = instText(data, { id: s.power, tier: 0 }, 'player', lang);
   const boss = REGIONS.find((r) => r.bosses.includes(at));
   return (
-    <div className="jl-souls">
+    <div className="jl-souls" ref={room}>
       <div className="grid">
         {SOULS.map((x) => {
           const on = soulAwake(meta, x.id);
@@ -268,29 +331,37 @@ const SoulsTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
             >
               <Face data={data} id={x.id} />
               <b>{soulName(x, lang)}</b>
-              {!on && <em>✦ {x.price}</em>}
+              {on ? <Hearts n={bondLevel(meta, x.id)} /> : <em>✦ {x.price}</em>}
+              {on && newTalk(meta, x.id) && <u className="dot" />}
             </button>
           );
         })}
       </div>
       <div className="card">
-        <div className={`pic ${awake ? '' : 'asleep'}`}>
-          <Face data={data} id={s.id} />
-        </div>
-        <h1>{soulName(s, lang)}</h1>
-        <small>{tr(s.title, lang)}</small>
-        <q>{tr(s.quote, lang)}</q>
-        <p>
-          <strong>⚔ {power.name}.</strong> {power.text}
-        </p>
-        <p>
-          <strong>🧭 {L('Ngoài trận.', 'Outside duels.')}</strong> {tr(s.gift, lang)}
-        </p>
-        {s.cost && (
-          <p className="cost">
-            <strong>{L('Cái giá.', 'The price.')}</strong> {tr(s.cost, lang)}
+        <header>
+          <div className={`pic ${awake ? '' : 'asleep'}`}>
+            <Face data={data} id={s.id} />
+          </div>
+          <div>
+            <h1>{soulName(s, lang)}</h1>
+            <small>{tr(s.title, lang)}</small>
+            <q>{tr(s.quote, lang)}</q>
+          </div>
+        </header>
+        {awake && <Bond {...{ data, meta, lang, onTalk }} soul={at} />}
+        <div className="txt">
+          <p>
+            <strong>⚔ {power.name}.</strong> {power.text}
           </p>
-        )}
+          <p>
+            <strong>🧭 {L('Ngoài trận.', 'Outside duels.')}</strong> {tr(s.gift, lang)}
+          </p>
+          {s.cost && (
+            <p className="cost">
+              <strong>{L('Cái giá.', 'The price.')}</strong> {tr(s.cost, lang)}
+            </p>
+          )}
+        </div>
         <div className="do">
           {awake ? (
             <Btn themed={themed} main dj="soul-pick" onClick={() => onPick(at)}>

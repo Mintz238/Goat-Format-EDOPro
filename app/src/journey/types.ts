@@ -605,6 +605,8 @@ export interface RunRules {
   soul: string;
   /** ranks of the perks owned when the run started */
   perks: Record<string, number>;
+  /** level of the bond with the soul (bonds.ts; none in a daily run) */
+  bond?: number;
   /** the date (YYYY-MM-DD) of a daily run */
   daily?: string;
   /** sigils every enemy has on top (daily runs, the endless tower adds more by land) */

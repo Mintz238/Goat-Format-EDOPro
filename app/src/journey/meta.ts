@@ -3,6 +3,7 @@
 import type { EnvInst, JourneyRecords, JourneyRun, Nemesis, RunCard } from './types.ts';
 import { CHAPTERS, chapterDef, MAX_DARKNESS, type Text } from './world.ts';
 import { SOULS } from './heroes.ts';
+import { bondLevelOf, bondPoints, BOND_STEPS, runBond } from './bonds.ts';
 import { grudgeAfter } from './nemesis.ts';
 import { fusionPrices, goldGain, raiseTiers, shopPrices, type RelicTune } from './relics.ts';
 
@@ -38,6 +39,8 @@ export interface JourneyMeta {
   gains?: RunGains;
   /** who ended a run and waits for the next one (nemesis.ts) */
   nemesis?: Nemesis;
+  /** bond points per soul (bonds.ts) */
+  bond?: Record<string, number>;
 }
 
 export interface RunGains {
@@ -51,6 +54,8 @@ export interface RunGains {
   chapters: string[];
   /** the enemy who now holds a grudge, and the card it took this time */
   nemesis?: { id: string; wins: number; card?: RunCard };
+  /** the soul of the run: points gained, bond level before and after */
+  bond?: { soul: string; n: number; from: number; to: number };
   score: number;
   best: boolean;
 }
@@ -187,6 +192,8 @@ export const FEATS: FeatDef[] = [
   { id: 'last_stand', icon: '💔', shards: 50, name: T('Suýt Nữa Thì', 'By a Thread'), text: T('Thắng một chương khi còn dưới 500 LP.', 'Win a chapter with less than 500 LP left.'), got: (r, _m, _c, w) => w && !!r.rules && r.lp < 500 },
   { id: 'payback', icon: '⚔️', shards: 40, name: T('Món Nợ Đã Trả', 'Paid in Full'), text: T('Thắng kẻ thù truyền kiếp và lấy lại lá bài bị cướp.', 'Beat your nemesis and take your cards back.'), got: (r) => r.nemesis?.done === 'cards' },
   { id: 'mercy', icon: '🤝', shards: 40, name: T('Bắt Tay', 'Handshake'), text: T('Thắng kẻ thù truyền kiếp rồi làm hòa.', 'Beat your nemesis and make peace.'), got: (r) => r.nemesis?.done === 'peace' },
+  { id: 'kindred', icon: '💞', shards: 60, name: T('Tri Kỷ', 'Kindred'), text: T('Thân hết mức với một linh hồn.', 'Reach the highest bond with a soul.'), got: (_, m) => Object.values(m.bond ?? {}).some((n) => n >= BOND_STEPS[3]) },
+  { id: 'circle', icon: '⭕', shards: 100, name: T('Vòng Tròn Bạn Bè', 'A Circle of Friends'), text: T('Làm bạn đường với 8 linh hồn.', 'Become companions with 8 souls.'), got: (_, m) => Object.values(m.bond ?? {}).filter((n) => n >= BOND_STEPS[1]).length >= 8 },
   { id: 'grudge3', icon: '🔗', shards: 100, name: T('Dứt Mối Thù', 'The Feud Ends'), text: T('Thắng một kẻ thù truyền kiếp từng hạ bạn 3 lần.', 'Beat a nemesis that had ended 3 of your runs.'), got: (r) => !!r.nemesis?.done && r.nemesis.wins >= 3 },
   { id: 'veteran', icon: '🎖️', shards: 100, name: T('Lão Làng', 'Old Hand'), text: T('Chơi 25 lượt Hành Trình.', 'Play 25 runs.'), got: (_r, _m, c) => c.runs >= 25 },
 ];
@@ -271,6 +278,12 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
     if (next && next !== open) gains.nemesis = { id: next.id, wins: next.wins, ...(run.stolen ? { card: run.stolen } : {}) };
     if (next) meta.nemesis = next;
     else delete meta.nemesis;
+  }
+  const closer = rules && !rules.daily ? runBond(run, won) : 0;
+  if (rules && closer > 0) {
+    const had = bondPoints(meta, rules.soul);
+    meta.bond = { ...(meta.bond ?? {}), [rules.soul]: had + closer };
+    gains.bond = { soul: rules.soul, n: closer, from: bondLevelOf(had), to: bondLevelOf(had + closer) };
   }
   if (won) meta.lastWin = { deck: run.deck, env: run.env, soul: rules?.soul ?? 'yugi', at: run.endedAt ?? run.startedAt };
   for (const f of FEATS) {

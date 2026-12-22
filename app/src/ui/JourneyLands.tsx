@@ -13,6 +13,7 @@ import { soulDef, soulName } from '../journey/heroes';
 import { relicDef, type RelicRarity } from '../journey/relics';
 import { contractDef } from '../journey/contracts';
 import { featDef, type JourneyMeta } from '../journey/meta';
+import { BOND_GIFTS, BOND_NAMES, SIGNATURE } from '../journey/bonds';
 import { HIGHLOW_STEPS, MEMORY_MISSES, SLOT_BET, SLOT_FACES } from '../journey/games';
 import type { GameAction } from '../journey/games';
 import { lostLine, sceneDef, SPEAKER, type Scene } from '../journey/story';
@@ -878,6 +879,19 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
     return [
       ...g.chapters.map((id) => ({ icon: chapterDef(id).icon, title: L('Chương mới mở', 'New chapter'), text: tr(chapterDef(id).name, lang), face: '' })),
       ...g.souls.map((id) => ({ icon: '👥', title: L('Linh hồn thức giấc', 'A soul awakens'), text: soulDef(id).name, face: id })),
+      ...(g.bond
+        ? [
+            {
+              icon: '♥',
+              title: g.bond.to > g.bond.from ? L(`${tr(BOND_NAMES[g.bond.to], lang)}!`, `${tr(BOND_NAMES[g.bond.to], lang)}!`) : L('Gắn bó hơn', 'A little closer'),
+              text:
+                g.bond.to > g.bond.from
+                  ? `${nameOf(data, g.bond.soul, lang)}: ${tr(BOND_GIFTS[g.bond.to], lang).replace('{card}', cardNameOf(data, SIGNATURE[g.bond.soul], lang))}`
+                  : `${nameOf(data, g.bond.soul, lang)} +${g.bond.n} ♥`,
+              face: g.bond.soul,
+            },
+          ]
+        : []),
       ...(g.level ? [{ icon: '🌑', title: L('Bóng Tối mới', 'New darkness'), text: `${tr(chapterDef(g.level.chapter).name, lang)}: ${g.level.level}`, face: '' }] : []),
       ...(g.nemesis
         ? [

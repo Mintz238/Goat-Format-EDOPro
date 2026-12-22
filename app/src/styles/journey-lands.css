@@ -319,13 +319,34 @@
 .jl-souls .asleep .u-face img { filter: grayscale(1) brightness(0.5); }
 .jl-souls .grid .on { border-color: var(--pick); box-shadow: 0 0 0 2px var(--pick); }
 .jl-souls .grid .mine::before { content: '★'; position: absolute; z-index: 1; left: 5px; top: 3px; color: #ffd86b; text-shadow: 0 0 4px #000; }
-.jl-souls .card { flex: 0 0 320px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; background: var(--panel); border: var(--edge); border-radius: var(--rad); font-size: 13.7px; line-height: 1.37; }
-.jl-souls .card .pic { flex: 1 1 0; min-height: 90px; margin: -12px -14px 4px; }
+.jl-souls .card { flex: 0 0 352px; min-height: 0; display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; background: var(--panel); border: var(--edge); border-radius: var(--rad); font-size: 13.7px; line-height: 1.37; }
+.jl-souls .card header { flex: 0 0 auto; display: flex; gap: 12px; align-items: center; }
+.jl-souls .card header > div:last-child { flex: 1; min-width: 0; }
+.jl-souls .card .pic { flex: 0 0 92px; height: 92px; overflow: hidden; border: 2px solid var(--line); border-radius: var(--rad); }
+.jl-souls .card .txt { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .jl-souls .card .pic .u-face { width: 100%; height: 100%; }
 .jl-souls .card h1 { font-size: 24px; }
-.jl-souls .card small { font-size: 13px; color: var(--muted); }
-.jl-souls .card q { font-style: italic; color: var(--muted); }
+.jl-souls .card small { display: block; font-size: 13px; color: var(--muted); }
+.jl-souls .card q { display: block; margin-top: 3px; font-size: 13px; line-height: 1.25; font-style: italic; color: var(--muted); }
 .jl-souls .card .cost { color: var(--u-foe, #ff9a9a); }
+.jl-hearts { color: #ff6f91; font-size: 0.86em; letter-spacing: 0.04em; text-shadow: 0 0 5px rgba(0, 0, 0, 0.55); }
+.jl-hearts s { text-decoration: none; opacity: 0.28; }
+.jl-souls .grid .jl-hearts { position: absolute; right: 5px; top: 3px; font-size: 12px; line-height: 1.3; text-shadow: 0 0 3px #000, 0 0 5px #000; }
+.jl-souls .grid .dot { position: absolute; right: 5px; top: 21px; width: 10px; height: 10px; border-radius: 50%; background: var(--u-alert, #e0483e); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); }
+.jl-bond { display: flex; align-items: center; gap: 9px; padding: 5px 0 6px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.2; }
+.jl-bond .sig { flex: 0 0 38px; height: 38px; position: relative; overflow: hidden; border: 2px solid var(--line); border-radius: 6px; filter: grayscale(1) brightness(0.65); }
+.jl-bond .sig .ur-pic { position: absolute; inset: 0; }
+.jl-bond .sig.have { filter: none; border-color: #ff6f91; }
+.jl-bond > div { flex: 1; min-width: 0; }
+.jl-bond .bar { display: block; height: 5px; margin: 3px 0; overflow: hidden; border-radius: 3px; background: rgba(128, 128, 128, 0.35); }
+.jl-bond .bar u { display: block; height: 100%; background: #ff6f91; border-radius: 3px; }
+.jl-souls .card .jl-bond small { display: block; font-size: 11.8px; line-height: 1.25; }
+.jl-bond nav { flex: 0 0 auto; display: flex; gap: 4px; }
+.jl-bond nav button { width: 32px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer; color: inherit; background: transparent; border: 1.5px solid var(--line); border-radius: 8px; font-size: 11.5px; }
+.jl-bond nav em { font-style: normal; font-weight: 700; opacity: 0.6; }
+.jl-bond nav .shut { cursor: default; }
+.jl-bond nav .new { color: #fff; background: #d8426a; border-color: #ff9db4; animation: jlChat 1.3s ease-in-out infinite; }
+@keyframes jlChat { 50% { transform: translateY(-3px); box-shadow: 0 5px 12px rgba(216, 66, 106, 0.55); } }
 .jl-souls .do { margin-top: auto; padding-top: 5px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
 
 .jl-tree { flex: 1; min-height: 0; display: flex; gap: 14px; }
@@ -494,7 +515,12 @@
 .jl-hub[data-w='slim'] .jl-guide { flex-basis: 212px; }
 .jl-hub[data-w='slim'] .jl-who .txt { padding: 4px 10px 30px; font-size: 12.3px; }
 .jl-hub[data-w='slim'] .jl-souls .grid b { font-size: 11px; }
-.jl-hub[data-w='slim'] .jl-souls .card { flex-basis: 290px; }
+.jl-hub[data-w='slim'] .jl-souls .card { flex-basis: 316px; }
+.jl-souls[data-h='short'] .card { padding: 9px 12px; gap: 4px; }
+.jl-souls[data-h='short'] .card h1 { font-size: 21px; }
+.jl-souls[data-h='short'] .card .txt { gap: 3px; font-size: 12.8px; line-height: 1.28; }
+.jl-souls[data-h='short'] .card .pic { flex-basis: 62px; height: 62px; }
+.jl-souls[data-h='short'] .jl-bond { padding: 2px 0 4px; }
 
 /* sigils won by the draft, side by side above the start choice */
 .jl-gifts { display: flex; align-items: stretch; gap: 8px; width: 100%; }
