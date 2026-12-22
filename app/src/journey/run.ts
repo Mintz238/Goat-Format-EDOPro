@@ -347,7 +347,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
     stats: { fightsWon: 0, elitesWon: 0, bossesWon: 0, turns: 0, damageDealt: 0, damageTaken: 0, goldEarned: 0, cardsAdded: 0, modsAdded: 0 },
   };
   // the bargain with the soul, and the curse of the darkness
-  const curse = () => run.env.push({ id: rng.pick(harmIds(data).filter((id) => !owns(run, id))), tier: 0 });
+  const curse = () => run.env.push(newCurse(data, run, rng));
   if (rules.soul === 'bakura') {
     run.env.push(envAt(data, giftPoolIds(data, []), 2, rng));
     curse();
@@ -380,6 +380,12 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
   return run;
 }
 const POLYMERIZATION = 24094653;
+/** A harmful sigil the player does not carry yet (any one once they carry them all). */
+function newCurse(data: JourneyData, run: JourneyRun, rng: Rng): EnvInst {
+  const all = harmIds(data);
+  const fresh = all.filter((id) => !owns(run, id));
+  return { id: rng.pick(fresh.length ? fresh : all), tier: 0 };
+}
 
 /** The arena: no draft, the deck, sigils and relics of a won run are there from the start. */
 function newArenaRun(plain: JourneyData, data: JourneyData, seed: number, now: string, opts: NewRunOptions & { rules: RunRules }, rng: Rng): JourneyRun {
@@ -1216,7 +1222,8 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
       }
       case 'treasure': {
         const offers = relicOffers(run, rng, knobsOf(data).relicChoices);
-        run.screen = { type: 'relic_pick', source: 'chest', offers, skip: 60 };
+        // every relic is owned (deep in the tower): the chest holds sigils
+        run.screen = offers.length ? { type: 'relic_pick', source: 'chest', offers, skip: 60 } : envPick(data, run, rng, node.id, 'event', 1);
         break;
       }
       case 'game':
@@ -2180,7 +2187,7 @@ function campGain(data: JourneyData, run: JourneyRun, nodeId: string, g: CampGai
   }
   const envs: EnvInst[] = [];
   if (g.sigil !== undefined) envs.push(envAt(data, giftPoolIds(data, ownedForPools(run)), g.sigil, rng));
-  if (g.curse) envs.push({ id: rng.pick(harmIds(data).filter((id) => !owns(run, id))), tier: 0 });
+  if (g.curse) envs.push(newCurse(data, run, rng));
   run.env.push(...envs);
   out.env.push(...envs.map((e) => ({ ...e })));
   const next: RunScreen[] = [];

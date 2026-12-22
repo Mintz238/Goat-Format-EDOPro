@@ -233,7 +233,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 5 }}>
           {CHAPTERS.map((c) => {
             const wins = meta.wins[c.id] ?? 0;
-            const top = c.id === 'tower' ? (meta.tower ? L(lang, `Kỷ lục tầng ${meta.tower}`, `Best floor ${meta.tower}`) : '') : (meta.best[c.id] ?? 0) > 0 ? L(lang, `Bóng Tối ${meta.best[c.id]}/${MAX_DARKNESS}`, `Darkness ${meta.best[c.id]}/${MAX_DARKNESS}`) : '';
+            const top = c.arena ? (meta.arena ? L(lang, `Kỷ lục hạ ${meta.arena} trùm`, `Best: ${meta.arena} bosses`) : '') : c.id === 'tower' ? (meta.tower ? L(lang, `Kỷ lục tầng ${meta.tower}`, `Best floor ${meta.tower}`) : '') : (meta.best[c.id] ?? 0) > 0 ? L(lang, `Bóng Tối ${meta.best[c.id]}/${MAX_DARKNESS}`, `Darkness ${meta.best[c.id]}/${MAX_DARKNESS}`) : '';
             return (
               <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderRadius: 6, background: 'rgba(13,10,8,0.86)', borderLeft: `3px solid ${wins || top ? c.hue[0] : '#3a2e1f'}`, opacity: wins || top ? 1 : 0.6, minWidth: 0 }}>
                 <span style={{ fontSize: 20 }}>{c.icon}</span>
