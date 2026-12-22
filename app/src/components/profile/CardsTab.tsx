@@ -55,7 +55,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
             <div className="stone-panel" style={{ padding: 11, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <div className="gold-title" style={{ fontSize: 12.5 }}>
-                  🃏 {lang === 'vi' ? 'THỐNG KÊ TỪNG LÁ BÀI' : 'CARD PERFORMANCE'}
+                  <span className="emoji">🃏 </span>{lang === 'vi' ? 'THỐNG KÊ TỪNG LÁ BÀI' : 'CARD PERFORMANCE'}
                 </div>
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                   {(
@@ -146,7 +146,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
             {/* Deck Performance */}
             <div className="stone-panel" style={{ padding: 11, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
               <div className="gold-title" style={{ fontSize: 12.5 }}>
-                🏛 {lang === 'vi' ? 'HIỆU SUẤT BỘ BÀI' : 'DECK PERFORMANCE'}
+                <span className="emoji">🏛 </span>{lang === 'vi' ? 'HIỆU SUẤT BỘ BÀI' : 'DECK PERFORMANCE'}
               </div>
 
               {deckRecords.length === 0 ? (
@@ -196,7 +196,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
             <div className="stone-panel" style={{ padding: 11, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                 <div className="gold-title" style={{ fontSize: 12.5 }}>
-                  📖 {lang === 'vi' ? 'PHÂN BỔ BỘ SƯU TẬP & GIÁ TRỊ KHO BÀI' : 'COLLECTION TIERS & TRUNK VALUE'}
+                  <span className="emoji">📖 </span>{lang === 'vi' ? 'PHÂN BỔ BỘ SƯU TẬP & GIÁ TRỊ KHO BÀI' : 'COLLECTION TIERS & TRUNK VALUE'}
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <span className="pill pill-blue" style={{ fontSize: 10.5 }}>

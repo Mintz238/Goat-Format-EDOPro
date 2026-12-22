@@ -48,6 +48,18 @@ bool CampaignMode::InitFromCli(const args_t& args) {
 			g_cfg.language = lang;
 	}
 
+	// the lobby writes its interface before a duel or a replay starts (app/src/utils/duelLaunch.ts writeDuelUi)
+	if(std::ifstream ui("./saves/duel_ui.json"); ui.is_open()) {
+		try {
+			nlohmann::json j;
+			ui >> j;
+			g_cfg.ui_theme = j.value("theme", "classic");
+			g_cfg.fx_level = j.value("fx_level", 2);
+		} catch(const std::exception& e) {
+			ErrorLog("Bad duel_ui.json: {}", e.what());
+		}
+	}
+
 	if(args[LAUNCH_PARAM::REPLAY_FILE].enabled && !args[LAUNCH_PARAM::REPLAY_FILE].argument.empty()) {
 		g_cfg.replay_only = true;
 		g_cfg.replay_path = epro::path_string(args[LAUNCH_PARAM::REPLAY_FILE].argument);

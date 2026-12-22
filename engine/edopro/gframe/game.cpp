@@ -43,6 +43,8 @@
 #include "fmt.h"
 #include "campaign_mode.h"
 #include "goat_debug.h"
+#include "duel_fx.h"
+#include "duel_theme.h"
 
 #if EDOPRO_ANDROID || EDOPRO_IOS
 #include "CGUICustomComboBox/CGUICustomComboBox.h"
@@ -96,6 +98,12 @@ Game::~Game() {
 		adFont->drop();
 	if(lpcFont)
 		lpcFont->drop();
+	if(lpFont)
+		lpFont->drop();
+	if(finishFont)
+		finishFont->drop();
+	if(titleFont)
+		titleFont->drop();
 	if(filesystem)
 		filesystem->drop();
 	if(skinSystem)
@@ -103,11 +111,12 @@ Game::~Game() {
 }
 
 void Game::Initialize() {
-	if(CampaignMode::IsActive()) {
-		if(gGameConfig->skin.empty() || gGameConfig->skin == NoSkinLabel())
-			gGameConfig->skin = EPRO_TEXT("GoatPharaoh");
+	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) {
+		// the skin follows the lobby's interface; the saved setting may be the one of the last duel
+		const auto themed = EPRO_TEXT("Goat_") + Utils::ToPathString(CampaignMode::Config().ui_theme);
+		gGameConfig->skin = Utils::FileExists(EPRO_TEXT("./skin/") + themed + EPRO_TEXT("/duel.json")) ? themed : EPRO_TEXT("GoatPharaoh");
 #if EDOPRO_ANDROID || EDOPRO_WINDOWS // Goat Pro: same limits on the Windows build
-		if(gGameConfig->dpi_scale < 1.0f)
+		if(gGameConfig->dpi_scale < 0.88f)
 			gGameConfig->dpi_scale = 1.3f;
 		else if(gGameConfig->dpi_scale > 3.5f)
 			gGameConfig->dpi_scale = 3.5f;
@@ -164,7 +173,7 @@ void Game::Initialize() {
 		if(ssz.Width > 0 && ssz.Height > 0) {
 			const float longSide = static_cast<float>(std::max(ssz.Width, ssz.Height));
 			const float shortSide = static_cast<float>(std::min(ssz.Width, ssz.Height));
-			const float idealScale = std::clamp(std::min((shortSide / 640.0f) * 1.22f, (longSide / 1024.0f) * 1.04f), 1.25f, 3.20f);
+			const float idealScale = std::clamp(std::min((shortSide / 640.0f) * 1.22f, (longSide / 1024.0f) * 1.04f), 0.90f, 3.20f); // the card panel (301 wide) stays left of the field
 			if(dpi_scale < idealScale * 0.88f || dpi_scale > idealScale * 1.25f) {
 				gGameConfig->dpi_scale = idealScale;
 				dpi_scale = idealScale;
@@ -188,8 +197,15 @@ void Game::Initialize() {
 	auto clampFontSize = [&](int base) -> uint8_t {
 		return static_cast<uint8_t>(std::clamp(Scale(base), 8, 220));
 	};
+	DuelTheme::Load(device.get(), EPRO_TEXT("./skin/") + gGameConfig->skin + EPRO_TEXT("/"));
+	const auto& themeFonts = DuelTheme::FontFiles();
+	auto themeFont = [&](const epro::path_string& file, const GameConfig::TextFont& fallback, int size) {
+		return GameConfig::TextFont{ !file.empty() && Utils::FileExists(file) ? file : fallback.font, clampFontSize(size) };
+	};
 	auto textfont = gGameConfig->textfont;
 	textfont.size = clampFontSize(textfont.size);
+	if(DuelTheme::Active())
+		textfont = themeFont(themeFonts.text, textfont, themeFonts.textSize);
 	auto fallbackFonts = gGameConfig->fallbackFonts;
 	for(auto& font : fallbackFonts)
 		font.size = clampFontSize(font.size);
@@ -208,8 +224,33 @@ void Game::Initialize() {
 	adFont = irr::gui::CGUITTFont::createTTFont(env, numfont, fallbackFonts);
 	numfont.size = clampFontSize(48);
 	lpcFont = irr::gui::CGUITTFont::createTTFont(env, numfont, fallbackFonts);
+	if(DuelTheme::Active()) {
+		auto replace = [&](irr::gui::CGUITTFont*& font, const GameConfig::TextFont& info) {
+			if(auto* loaded = irr::gui::CGUITTFont::createTTFont(env, info, fallbackFonts)) {
+				if(font)
+					font->drop();
+				font = loaded;
+			}
+		};
+		const GameConfig::TextFont number{ gGameConfig->numfont, clampFontSize(16) };
+		const auto numbers = themeFont(themeFonts.number, number, themeFonts.numberSize);
+		replace(numFont, numbers);
+		replace(adFont, themeFont(themeFonts.caption.empty() ? themeFonts.number : themeFonts.caption, number, themeFonts.smallSize));
+		replace(lpcFont, themeFont(themeFonts.title, numbers, themeFonts.bigSize));
+		replace(finishFont, themeFont(themeFonts.title, numbers, themeFonts.bigSize * 3 / 2));
+		replace(lpFont, themeFont(themeFonts.lp.empty() ? themeFonts.title : themeFonts.lp, numbers, themeFonts.lpSize));
+		replace(titleFont, themeFont(themeFonts.title, textfont, themeFonts.titleSize));
+	}
 	if(!numFont || !adFont || !lpcFont)
 		throw std::runtime_error("Failed to load numbers font");
+	if(!lpFont) {
+		lpFont = numFont;
+		lpFont->grab();
+	}
+	if(!titleFont) {
+		titleFont = guiFont;
+		titleFont->grab();
+	}
 	if(!ApplySkin(gGameConfig->skin, false, true)) {
 		gGameConfig->skin = NoSkinLabel();
 		ApplySkin(gGameConfig->skin, false, true);
@@ -524,52 +565,58 @@ void Game::Initialize() {
 	btnDisplayOK = env->addButton(Scale(280, 260, 400, 294), wCardDisplay, BUTTON_CARD_DISP_OK, gDataManager->GetSysString(1211).data());
 	defaultStrings.emplace_back(btnDisplayOK, 1211);
 	//announce number
-	wANNumber = env->addWindow(Scale(550, 200, 780, 295), false, L"");
+	wANNumber = env->addWindow(Scale(535, 200, 795, 320), false, L"");
 	wANNumber->getCloseButton()->setVisible(false);
 	wANNumber->setVisible(false);
-	cbANNumber =  AddComboBox(env, Scale(40, 30, 190, 50), wANNumber, -1);
+	cbANNumber =  AddComboBox(env, Scale(40, 34, 220, 64), wANNumber, -1);
 	cbANNumber->setTextAlignment(irr::gui::EGUIA_CENTER, irr::gui::EGUIA_CENTER);
-	btnANNumberOK = env->addButton(Scale(80, 60, 150, 85), wANNumber, BUTTON_ANNUMBER_OK, gDataManager->GetSysString(1211).data());
+	btnANNumberOK = env->addButton(Scale(70, 74, 190, 108), wANNumber, BUTTON_ANNUMBER_OK, gDataManager->GetSysString(1211).data());
 	defaultStrings.emplace_back(btnANNumberOK, 1211);
 	//announce card
-	wANCard = env->addWindow(Scale(430, 170, 840, 370), false, L"");
+	wANCard = env->addWindow(Scale(430, 150, 840, 390), false, L"");
 	wANCard->getCloseButton()->setVisible(false);
 	wANCard->setVisible(false);
-	ebANCard = env->addEditBox(L"", Scale(20, 25, 390, 45), true, wANCard, EDITBOX_ANCARD);
+	ebANCard = env->addEditBox(L"", Scale(20, 30, 390, 58), true, wANCard, EDITBOX_ANCARD);
 	ebANCard->setTextAlignment(irr::gui::EGUIA_CENTER, irr::gui::EGUIA_CENTER);
-	lstANCard = env->addListBox(Scale(20, 50, 390, 160), wANCard, LISTBOX_ANCARD, true);
-	btnANCardOK = env->addButton(Scale(60, 165, 350, 190), wANCard, BUTTON_ANCARD_OK, gDataManager->GetSysString(1211).data());
+	lstANCard = env->addListBox(Scale(20, 64, 390, 192), wANCard, LISTBOX_ANCARD, true);
+	btnANCardOK = env->addButton(Scale(60, 200, 350, 232), wANCard, BUTTON_ANCARD_OK, gDataManager->GetSysString(1211).data());
 	defaultStrings.emplace_back(btnANCardOK, 1211);
 	//announce attribute
-	wANAttribute = env->addWindow(Scale(500, 200, 830, 285), false, gDataManager->GetSysString(562).data());
+	wANAttribute = env->addWindow(Scale(425, 200, 905, 300), false, gDataManager->GetSysString(562).data());
 	defaultStrings.emplace_back(wANAttribute, 562);
 	wANAttribute->getCloseButton()->setVisible(false);
 	wANAttribute->setVisible(false);
 	for(int i = 0; i < 7; ++i) {
-		chkAttribute[i] = env->addCheckBox(false, Scale(10 + (i % 4) * 80, 25 + (i / 4) * 25, 90 + (i % 4) * 80, 50 + (i / 4) * 25),
+		chkAttribute[i] = env->addCheckBox(false, Scale(12 + (i % 4) * 116, 30 + (i / 4) * 32, 140 + (i % 4) * 116, 60 + (i / 4) * 32),
 										   wANAttribute, CHECK_ATTRIBUTE, gDataManager->GetSysString(1010 + i).data());
 		defaultStrings.emplace_back(chkAttribute[i], 1010 + i);
 	}
 	//announce race
-	wANRace = env->addWindow(Scale(480, 200, 850, 410), false, gDataManager->GetSysString(563).data());
+	wANRace = env->addWindow(Scale(425, 160, 905, 420), false, gDataManager->GetSysString(563).data());
 	defaultStrings.emplace_back(wANRace, 563);
 	wANRace->getCloseButton()->setVisible(false);
 	wANRace->setVisible(false);
 	{
-		auto tmpPanel = irr::gui::Panel::addPanel(env, wANRace, -1, wANRace->getClientRect(), true, false);
+		auto tmpPanel = irr::gui::Panel::addPanel(env, wANRace, -1, Scale(4, 28, 476, 256), true, false);
 		auto crPanel = tmpPanel->getSubpanel();
 		for(int i = 0; i < static_cast<int>(sizeofarr(chkRace)); ++i) {
 			auto string = gDataManager->GetRaceStringIndex(i);
-			chkRace[i] = env->addCheckBox(false, Scale(10 + (i % 3) * 120, (i / 3) * 25, 150 + (i % 3) * 120, 25 + (i / 3) * 25),
+			chkRace[i] = env->addCheckBox(false, Scale(10 + (i % 3) * 148, (i / 3) * 30, 156 + (i % 3) * 148, 30 + (i / 3) * 30),
 										  crPanel, CHECK_RACE, gDataManager->GetSysString(string).data());
 			defaultStrings.emplace_back(chkRace[i], string);
 		}
 	}
 	//selection hint
 	stHintMsg = env->addStaticText(L"", Scale(500, 60, 820, 90), true, false, 0, -1, false);
-	stHintMsg->setBackgroundColor(skin::DUELFIELD_TOOLTIP_TEXT_BACKGROUND_COLOR_VAL);
+	if(DuelTheme::Active()) { // DrawThemedHud draws the plate
+		stHintMsg->setDrawBorder(false);
+		stHintMsg->setDrawBackground(false);
+		stHintMsg->setOverrideColor(DuelTheme::Get(DuelTheme::BODY));
+	}
+	if(!DuelTheme::Active())
+		stHintMsg->setBackgroundColor(skin::DUELFIELD_TOOLTIP_TEXT_BACKGROUND_COLOR_VAL);
 	tmp_color = skin::DUELFIELD_TOOLTIP_TEXT_COLOR_VAL;
-	if(tmp_color != 0)
+	if(tmp_color != 0 && !DuelTheme::Active())
 		stHintMsg->setOverrideColor(tmp_color);
 	stHintMsg->setTextAlignment(irr::gui::EGUIA_CENTER, irr::gui::EGUIA_CENTER);
 	stHintMsg->setVisible(false);
@@ -598,7 +645,7 @@ void Game::Initialize() {
 	defaultStrings.emplace_back(btnOperation, 1161);
 	btnReset = env->addButton(Scale(1, 190, 99, 210), wCmdMenu, BUTTON_CMD_RESET, gDataManager->GetSysString(1162).data());
 	defaultStrings.emplace_back(btnReset, 1162);
-	btnCmdClose = env->addButton(Scale(1, 211, 99, 231), wCmdMenu, BUTTON_CMD_CLOSE, L"Đóng");
+	btnCmdClose = env->addButton(Scale(1, 211, 99, 231), wCmdMenu, BUTTON_CMD_CLOSE, CampaignMode::GetLanguage() == "en" ? L"Close" : L"Đóng");
 	btnCmdClose->setVisible(false);
 	//deck edit
 	wDeckEdit = AlignElementWithParent(env->addStaticText(L"", Scale(309, 8, 605, 130), true, false, 0, -1, true));
@@ -884,7 +931,7 @@ void Game::Initialize() {
 	btnFileSaveNo = env->addButton(Scale(170, 80, 240, 105), wFileSave, BUTTON_FILE_CANCEL, gDataManager->GetSysString(1212).data());
 	defaultStrings.emplace_back(btnFileSaveNo, 1212);
 	//replay control
-	wReplayControl = AlignElementWithParent(env->addStaticText(L"", CampaignMode::IsReplayOnly() ? Scale(924, 56, 1018, 188) : Scale(205, 143, 295, 273), true, false, 0, -1, true));
+	wReplayControl = AlignElementWithParent(env->addStaticText(L"", CampaignMode::IsReplayOnly() ? Scale(8, 582, 292, 632) : Scale(205, 143, 295, 273), !CampaignMode::IsReplayOnly(), false, 0, -1, !CampaignMode::IsReplayOnly()));
 	wReplayControl->setVisible(false);
 	btnReplayStart = AlignElementWithParent(env->addButton(Scale(5, 5, 85, 25), wReplayControl, BUTTON_REPLAY_START, gDataManager->GetSysString(1343).data()));
 	defaultStrings.emplace_back(btnReplayStart, 1343);
@@ -898,6 +945,17 @@ void Game::Initialize() {
 	defaultStrings.emplace_back(btnReplaySwap, 1346);
 	btnReplayExit = AlignElementWithParent(env->addButton(Scale(5, 105, 85, 125), wReplayControl, BUTTON_REPLAY_EXIT, gDataManager->GetSysString(1347).data()));
 	defaultStrings.emplace_back(btnReplayExit, 1347);
+	if(CampaignMode::IsReplayOnly()) { // a row under the card panel, drawn by DrawReplayBar
+		irr::gui::IGUIButton* row[] = { btnReplaySwap, btnReplayUndo, btnReplayPause, btnReplayStep, btnReplayExit };
+		for(int i = 0; i < 5; ++i) {
+			row[i]->setRelativePosition(Scale(i * 57, 0, i * 57 + 54, 50));
+			AlignElementWithParent(row[i]);
+			row[i]->setDrawBorder(false);
+		}
+		btnReplayStart->setRelativePosition(btnReplayPause->getRelativePosition());
+		AlignElementWithParent(btnReplayStart);
+		btnReplayStart->setDrawBorder(false);
+	}
 	//chat
 	wChat = AlignElementWithParent(env->addWindow(Scale(305, 615, 1020, 640), false, L""));
 	wChat->getCloseButton()->setVisible(false);
@@ -936,14 +994,15 @@ void Game::Initialize() {
 	btnLeaveGame = AlignElementWithParent(env->addButton(compactTopStrip ? Scale(2, 2, 98, 42) : Scale(205, 5, 295, 80), 0, BUTTON_LEAVE_GAME, L""));
 	btnLeaveGame->setVisible(false);
 	//pause menu
-	btnPause = AlignElementWithParent(env->addButton(Scale(993, 6, 1022, 42), 0, BUTTON_PAUSE_MENU, L""));
+	const auto pauseRect = DuelTheme::Active() ? DuelTheme::Layout().pause : irr::core::recti(993, 6, 1022, 42);
+	btnPause = AlignElementWithParent(env->addButton(Scale(pauseRect.UpperLeftCorner.X, pauseRect.UpperLeftCorner.Y, pauseRect.LowerRightCorner.X, pauseRect.LowerRightCorner.Y), 0, BUTTON_PAUSE_MENU, L""));
 	btnPause->setVisible(false);
-	wPauseMenu = env->addWindow(Scale(532, 195, 792, 405), false, L"Tạm dừng");
+	wPauseMenu = env->addWindow(Scale(532, 195, 792, 405), false, CampaignMode::GetLanguage() == "en" ? L"Paused" : L"Tạm dừng");
 	wPauseMenu->getCloseButton()->setVisible(false);
 	wPauseMenu->setVisible(false);
-	btnPauseResume = env->addButton(Scale(22, 40, 238, 82), wPauseMenu, BUTTON_PAUSE_RESUME, L"Tiếp tục");
-	btnPauseSettings = env->addButton(Scale(22, 94, 238, 136), wPauseMenu, BUTTON_PAUSE_SETTINGS, L"Cài đặt");
-	btnPauseSurrender = env->addButton(Scale(22, 148, 238, 190), wPauseMenu, BUTTON_LEAVE_GAME, L"Đầu hàng");
+	btnPauseResume = env->addButton(Scale(22, 40, 238, 82), wPauseMenu, BUTTON_PAUSE_RESUME, CampaignMode::GetLanguage() == "en" ? L"Resume" : L"Tiếp tục");
+	btnPauseSettings = env->addButton(Scale(22, 94, 238, 136), wPauseMenu, BUTTON_PAUSE_SETTINGS, CampaignMode::GetLanguage() == "en" ? L"Settings" : L"Cài đặt");
+	btnPauseSurrender = env->addButton(Scale(22, 148, 238, 190), wPauseMenu, BUTTON_LEAVE_GAME, CampaignMode::GetLanguage() == "en" ? L"Surrender" : L"Đầu hàng");
 	//restart single
 	btnRestartSingle = AlignElementWithParent(env->addButton(Scale(205, 50, 295, 90), 0, BUTTON_RESTART_SINGLE, gDataManager->GetSysString(1366).data()));
 	defaultStrings.emplace_back(btnRestartSingle, 1366);
@@ -1562,7 +1621,7 @@ void Game::PopulateTabSettingsWindow() {
 			auto text = irr::gui::CGUICustomText::addCustomText(L"", false, env, tabInfo, -1, Scale(14, 224, 284, 620));
 			text->setDrawBackground(false);
 			text->setDrawBorder(false);
-			text->setOverrideColor(0xfff4ebd8);
+			text->setOverrideColor(DuelTheme::Active() ? DuelTheme::Get(DuelTheme::BODY) : irr::video::SColor(0xfff4ebd8));
 			text->enableScrollBar();
 			stText = text;
 		} else {
@@ -2187,7 +2246,8 @@ bool Game::MainLoop() {
 		gSoundManager->Tick();
 		fps++;
 		auto now = timer->getRealTime();
-		delta_time = now - prev_time;
+		const uint32_t real_time = now - prev_time;
+		delta_time = real_time;
 		prev_time = now;
 		cur_time += delta_time;
 		gJWrapper->ProcessEvents();
@@ -2223,6 +2283,8 @@ bool Game::MainLoop() {
 		atkdy = (float)sin(atkframe);
 		driver->beginScene(true, true, irr::video::SColor(0, 0, 0, 0));
 		gMutex.lock();
+		// hit-stop and slow motion: from here on delta_time is the time of the duel's animations
+		delta_time = DuelFx::BeginFrame(real_time);
 		if(dInfo.isInDuel) {
 			if(dInfo.isReplay)
 				discord.UpdatePresence(DiscordWrapper::REPLAY);
@@ -2250,12 +2312,21 @@ bool Game::MainLoop() {
 			if(current_topdown && imageManager.tBackGround_duel_topdown)
 				bg_texture = imageManager.tBackGround_duel_topdown;
 			DrawBackImage(bg_texture, resized);
+			// the shake moves the picture only: touches keep using the camera, which stays still
+			const auto steadyView = camera->getViewMatrix();
+			irr::core::matrix4 shake;
+			shake.setTranslation(DuelFx::ShakeOffset());
+			driver->setTransform(irr::video::ETS_VIEW, steadyView * shake);
 			DrawBackGround();
 			DrawCards();
+			DuelFx::DrawWorld();
+			driver->setTransform(irr::video::ETS_VIEW, steadyView);
 			DrawMisc();
 			smgr->drawAll();
 			driver->setMaterial(irr::video::IdentityMaterial);
 			ClearZBuffer(driver);//Without this, "animations" are drawn behind everything
+			DuelFx::DrawOverlay(Resize(302, 0, 1024, 640));
+			DrawDamageNumber();
 		} else if(is_building) {
 			if(is_siding)
 				discord.UpdatePresence(DiscordWrapper::DECK_SIDING);
@@ -2301,6 +2372,7 @@ bool Game::MainLoop() {
 		wBtnSettings->setVisible(!(is_building || is_siding || dInfo.isInDuel || open_file));
 		DrawGUI();
 		DrawSpec();
+		DuelFx::DrawRipples(static_cast<int>(window_size.Height));
 		if(cardimagetextureloading) {
 			ShowCardInfo(showingcard);
 		}
@@ -2320,6 +2392,7 @@ bool Game::MainLoop() {
 				stHintMsg->setText(gDataManager->GetSysString(1392).data());
 			}
 		}
+		GoatDebug::Capture(driver);
 		driver->endScene();
 		gMutex.unlock();
 		if(closeDuelWindow)
@@ -3123,12 +3196,15 @@ void Game::RefreshCardInfoTextPositions() {
 		if(wCardImg)
 			wCardImg->setVisible(false);
 		const auto psize = stText->getParent()->getAbsolutePosition().getSize();
-		cardInfoBg->setRelativePosition(irr::core::recti(Scale(4), Scale(4), psize.Width - Scale(4), psize.Height - Scale(4)));
+		int bottom = psize.Height;
+		if(CampaignMode::IsReplayOnly()) // the replay buttons sit under the card
+			bottom = std::min(bottom, Resize(0, 576, 0, 576).UpperLeftCorner.Y - stText->getParent()->getAbsolutePosition().UpperLeftCorner.Y + Scale(4));
+		cardInfoBg->setRelativePosition(irr::core::recti(Scale(4), Scale(4), psize.Width - Scale(4), bottom - Scale(4)));
 		// Unified lobby-style CardDetailPanel layout:
 		// Header (34) + Quick Info (26) + Artwork w/ Side ATK/DEF (130) -> Effect box fills remaining height
 		const int pad = Scale(12);
 		const int effectTop = Scale(216);
-		stText->setRelativePosition(irr::core::recti(pad + Scale(4), effectTop + Scale(4), psize.Width - pad - Scale(4), psize.Height - pad - Scale(2)));
+		stText->setRelativePosition(irr::core::recti(pad + Scale(4), effectTop + Scale(4), psize.Width - pad - Scale(4), bottom - pad - Scale(2)));
 		return;
 	}
 	const int xLeft = Scale(15);
@@ -3465,6 +3541,11 @@ int Game::GetMasterRule(uint64_t param, uint32_t forbidden, int* truerule) {
 		return 2;
 }
 void Game::ResizePhaseButtons() {
+	if(DuelTheme::Active()) {
+		const auto& box = DuelTheme::Layout().phaseBox;
+		wPhase->setRelativePosition(Resize(box.UpperLeftCorner.X, box.UpperLeftCorner.Y, box.LowerRightCorner.X, box.LowerRightCorner.Y));
+		return;
+	}
 	if(gGameConfig->alternative_phase_layout) {
 		wPhase->setRelativePosition(Resize(940, 80, 990, 340));
 		return;
@@ -3508,6 +3589,16 @@ void Game::SetPhaseButtons(bool visibility) {
 		btnEP->setVisible(gGameConfig->alternative_phase_layout || btnEP->isSubElement());
 	}
 
+	if(DuelTheme::Active()) {
+		const auto& hud = DuelTheme::Layout();
+		wPhase->setRelativePosition(hud.phaseBox);
+		irr::gui::IGUIButton* buttons[]{ btnDP, btnSP, btnM1, btnBP, btnM2, btnEP };
+		for(size_t i = 0; i < hud.phase.size(); i++)
+			buttons[i]->setRelativePosition(hud.phase[i] - hud.phaseBox.UpperLeftCorner);
+		btnShuffle->setRelativePosition(hud.phase[0] - hud.phaseBox.UpperLeftCorner);
+		ResizePhaseButtons();
+		return;
+	}
 	// set the phase window to the "default" size so that it's easier to
 	// work with the relative button positions by using non scaled values
 	if(gGameConfig->alternative_phase_layout)
@@ -3955,10 +4046,12 @@ void Game::OnResize() {
 	wPosSelect->setRelativePosition(ResizeWin(340, 200, 935, 410));
 	wCardSelect->setRelativePosition(ResizeWin(320, 100, 1000, 400));
 	wCardDisplay->setRelativePosition(ResizeWin(320, 100, 1000, 400));
-	wANNumber->setRelativePosition(ResizeWin(550, 200, 780, 295));
-	wANCard->setRelativePosition(ResizeWin(430, 170, 840, 370));
-	wANAttribute->setRelativePosition(ResizeWin(500, 200, 830, 285));
-	wANRace->setRelativePosition(ResizeWin(480, 200, 850, 410));
+	if(wPauseMenu)
+		wPauseMenu->setRelativePosition(ResizeWin(532, 195, 792, 405));
+	wANNumber->setRelativePosition(ResizeWin(535, 200, 795, 320));
+	wANCard->setRelativePosition(ResizeWin(430, 150, 840, 390));
+	wANAttribute->setRelativePosition(ResizeWin(425, 200, 905, 300));
+	wANRace->setRelativePosition(ResizeWin(425, 160, 905, 420));
 	wFileSave->setRelativePosition(ResizeWin(510, 200, 820, 320));
 	stHintMsg->setRelativePosition(ResizeWin(500, 60, 820, 90));
 
@@ -4003,7 +4096,7 @@ void Game::OnResize() {
 	repos_with_min_x(btnTabShowSettings);
 
 	SetCentered(gSettings.window);
-	if(wPauseMenu) SetCentered(wPauseMenu, true);
+	if(wPauseMenu && !DuelTheme::Active()) SetCentered(wPauseMenu, true); // the themed screens keep it on the field
 
 	ResizePhaseButtons();
 

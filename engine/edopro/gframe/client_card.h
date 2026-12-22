@@ -29,6 +29,8 @@ public:
 	irr::f32 curAlpha = 255;
 	irr::f32 dAlpha;
 	int32_t aniFrame;
+	int32_t moveLast{ 0 };  // Goat Pro: eased movement (Game::DrawCard): aniFrame of the last frame
+	int32_t moveTotal{ 0 }; // and the length of the running move
 	bool is_moving;
 	bool refresh_on_stop;
 	bool is_fading;

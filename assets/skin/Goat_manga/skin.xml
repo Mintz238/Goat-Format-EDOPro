@@ -1,0 +1,69 @@
+<?xml version="1.0"?>
+<Skin>
+    <Properties><Name data="Goat_manga" /><Author data="GoatPro" /><Version data="1.0" /><Desc data="Made by tools/make_duel_skins.py" /><Fallback skin="EGST_WINDOWS_CLASSIC" /></Properties>
+    <Global guialpha="245">
+        <EGDC_3D_DARK_SHADOW a="255" r="115" g="115" b="115" />
+        <EGDC_3D_SHADOW a="255" r="10" g="10" b="10" />
+        <EGDC_3D_FACE a="255" r="255" g="255" b="255" />
+        <EGDC_3D_HIGH_LIGHT a="255" r="196" g="0" b="38" />
+        <EGDC_3D_LIGHT a="255" r="10" g="10" b="10" />
+        <EGDC_ACTIVE_BORDER a="255" r="10" g="10" b="10" />
+        <EGDC_ACTIVE_CAPTION a="255" r="255" g="255" b="255" />
+        <EGDC_APP_WORKSPACE a="255" r="241" g="241" b="241" />
+        <EGDC_BUTTON_TEXT a="255" r="10" g="10" b="10" />
+        <EGDC_GRAY_TEXT a="255" r="77" g="77" b="77" />
+        <EGDC_HIGH_LIGHT a="255" r="224" g="0" b="43" />
+        <EGDC_HIGH_LIGHT_TEXT a="255" r="255" g="255" b="255" />
+        <EGDC_INACTIVE_BORDER a="255" r="10" g="10" b="10" />
+        <EGDC_INACTIVE_CAPTION a="255" r="255" g="255" b="255" />
+        <EGDC_TOOLTIP a="255" r="10" g="10" b="10" />
+        <EGDC_TOOLTIP_BACKGROUND a="255" r="255" g="255" b="255" />
+        <EGDC_SCROLLBAR a="255" r="222" g="222" b="222" />
+        <EGDC_WINDOW a="255" r="255" g="255" b="255" />
+        <EGDC_WINDOW_SYMBOL a="255" r="196" g="0" b="38" />
+        <EGDC_ICON a="255" r="196" g="0" b="38" />
+        <EGDC_ICON_HIGH_LIGHT a="255" r="224" g="0" b="43" />
+        <Caption tbardistancex="4" tbardistancey="6" />
+        <WindowButton width="22" />
+        <CheckBoxColor a="255" r="196" g="0" b="38" />
+    </Global>
+    <Custom>
+        <CARDINFO_TYPES_COLOR a="255" r="10" g="63" b="143" />
+        <CARDINFO_STATS_COLOR a="255" r="196" g="0" b="38" />
+        <CARDINFO_ARCHETYPE_TEXT_COLOR a="255" r="196" g="0" b="38" />
+        <CARDINFO_PASSCODE_SCOPE_TEXT_COLOR a="255" r="77" g="77" b="77" />
+        <CARDINFO_IMAGE_BACKGROUND a="255" r="241" g="241" b="241" />
+        <DUELFIELD_TURNPLAYER_OUTLINE_COLOR a="255" r="196" g="0" b="38" />
+        <DUELFIELD_SELECTABLE_CARD_OUTLINE a="255" r="224" g="0" b="43" />
+        <DUELFIELD_SELECTABLE_FIELD_OUTLINE a="255" r="224" g="0" b="43" />
+        <DUELFIELD_HIGHLIGHTING_CARD_OUTLINE a="255" r="17" g="17" b="17" />
+        <DUELFIELD_TOOLTIP_TEXT_COLOR a="255" r="10" g="10" b="10" />
+        <DUELFIELD_TOOLTIP_TEXT_BACKGROUND_COLOR a="255" r="255" g="255" b="255" />
+        <DUELFIELD_CARD_SELECT_WINDOW_SET_TEXT a="255" r="196" g="0" b="38" />
+        <DUELFIELD_CARD_SELECT_WINDOW_OVERLAY_TEXT a="255" r="196" g="0" b="38" />
+        <DUELFIELD_CARD_SELF_WINDOW_BACKGROUND a="255" r="42" g="95" b="168" />
+        <DUELFIELD_CARD_OPPONENT_WINDOW_BACKGROUND a="255" r="168" g="48" b="60" />
+        <DUELFIELD_CARD_SELECTED_WINDOW_BACKGROUND a="255" r="224" g="0" b="43" />
+        <DUELFIELD_ANNOUNCE_TEXT_BACKGROUND_COLOR a="255" r="255" g="255" b="255" />
+        <DUELFIELD_ANNOUNCE_TEXT_COLOR a="255" r="10" g="10" b="10" />
+        <DUELFIELD_HOVERED a="95" r="224" g="0" b="43" />
+        <DUELFIELD_DISABLED_FIELD_COLOR a="180" r="77" g="77" b="77" />
+    </Custom>
+    <Button texture="button.png"><SrcBorder tlx="18" tly="18" brx="18" bry="18" /><DstBorder tlx="11" tly="11" brx="11" bry="11" />
+        <Pressed texture="ButtonPressed.png"><SrcBorder tlx="18" tly="18" brx="18" bry="18" /><DstBorder tlx="11" tly="11" brx="11" bry="11" /><Color a="255" r="255" g="255" b="255" /></Pressed>
+        <ButtonDisabled texture="ButtonDisabled.png"><SrcBorder tlx="18" tly="18" brx="18" bry="18" /><DstBorder tlx="11" tly="11" brx="11" bry="11" /><Color a="255" r="255" g="255" b="255" /></ButtonDisabled>
+    </Button>
+    <MenuBar texture="MenuBar.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" />
+        <MenuPane texture="MenuPane.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /><Color a="255" r="255" g="255" b="255" /></MenuPane>
+        <MenuPressed texture="MenuPressed.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /><Color a="255" r="255" g="255" b="255" /></MenuPressed>
+    </MenuBar>
+    <CheckBox texture="CheckBox.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /><CheckBoxDisabled texture="CheckBoxDisabled.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /></CheckBoxDisabled></CheckBox>
+    <ComboBox texture="sunkenpane.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /><ComboBoxDisabled texture="ButtonDisabled.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /></ComboBoxDisabled></ComboBox>
+    <SunkenPane texture="sunkenpane.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /><Color a="235" r="255" g="255" b="255" /></SunkenPane>
+    <TabControl texture="TabControl.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" />
+        <TabButton texture="TabButton.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /></TabButton>
+        <TabButtonPressed texture="TabButtonPressed.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /></TabButtonPressed>
+    </TabControl>
+    <Window texture="windowbg.png"><Color a="255" r="255" g="255" b="255" /><SrcBorder tlx="22" tly="22" brx="22" bry="22" /><DstBorder tlx="13" tly="13" brx="13" bry="13" /></Window>
+    <ProgressBar texture="gauge1.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /><Color a="255" r="255" g="255" b="255" /><Filled texture="gauge2.png"><SrcBorder tlx="8" tly="8" brx="8" bry="8" /><DstBorder tlx="5" tly="5" brx="5" bry="5" /><Color a="255" r="255" g="255" b="255" /></Filled></ProgressBar>
+</Skin>

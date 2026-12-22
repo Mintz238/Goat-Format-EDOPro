@@ -4,6 +4,9 @@ import { UI_TEXT } from '../i18n';
 import { ASPECT_PRESETS, useViewportScale } from '../utils/viewportScale';
 import { audio } from '../utils/audio';
 import { GiftcodeBar } from './GiftcodeBar';
+import { UI_THEMES } from '../ui/themes';
+import { useUi } from '../ui/context';
+import { SettingPage, SettingsThemed } from '../ui/LobbyThemed';
 
 interface Props {
   profile: ProfileData;
@@ -16,16 +19,197 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
   const s = profile.settings;
   const lang: Language = s.language;
   const t = UI_TEXT[lang];
+  const ui = useUi();
   const vp = useViewportScale(s.aspectRatio, s.safeArea);
   const currentRatio: AspectRatioPreset = s.aspectRatio || 'auto';
   const [logText, setLogText] = React.useState<string | null>(null);
   const [logNote, setLogNote] = React.useState('');
   const canLog = typeof window.goatAPI.getDebugLog === 'function';
 
+  const picker = (
+          <div className="ui-pick">
+            {UI_THEMES.map((x) => (
+              <button
+                key={x.id}
+                className={x.id === ui ? 'on' : ''}
+                data-ui-pick={x.id}
+                aria-pressed={x.id === ui}
+                onClick={() => {
+                  audio.playSfx('confirm');
+                  onUpdateSettings({ uiTheme: x.id });
+                }}
+              >
+                <img src={`./ui/${x.id}.jpg`} alt="" draggable={false} />
+                <b>{x[lang]}</b>
+                <small>{lang === 'vi' ? x.desc_vi : x.desc_en}</small>
+              </button>
+            ))}
+          </div>
+  );
+  const logTools = (
+    <>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                className="btn-stone"
+                onClick={async () => {
+                  audio.playSfx('click');
+                  if (logText !== null) { setLogText(null); return; }
+                  setLogText((await window.goatAPI.getDebugLog?.()) || t.logEmpty);
+                }}
+              >
+                {logText !== null ? t.logHide : t.logShow}
+              </button>
+              <button
+                className="btn-gold"
+                onClick={async () => {
+                  audio.playSfx('confirm');
+                  const name = await window.goatAPI.exportDebugLog?.();
+                  setLogNote(name ? t.logExported + name : t.logExportFailed);
+                }}
+              >
+                {t.logExport}
+              </button>
+              {logNote && <span style={{ fontSize: 12, color: 'var(--gold-bright)' }}>{logNote}</span>}
+            </div>
+            {logText !== null && (
+              <pre style={{ margin: 0, maxHeight: 220, overflow: 'auto', fontSize: 10, lineHeight: 1.35, background: '#0d0a06', border: '1px solid #352918', padding: 8, whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'text' }}>
+                {logText.split('\n').slice(-250).join('\n')}
+              </pre>
+            )}
+    </>
+  );
+
+  if (ui !== 'classic') {
+    const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
+    const onOff = (value: boolean, key: 'gyroFoil' | 'autoStandby' | 'autoPlace' | 'autoCheckUpdate' | 'safeArea') => [
+      { on: value, label: L('Bật', 'On'), set: () => onUpdateSettings({ [key]: true }) },
+      { on: !value, label: L('Tắt', 'Off'), set: () => onUpdateSettings({ [key]: false }) },
+    ];
+    const pages: SettingPage[] = [
+      {
+        id: 'look',
+        icon: 'brush',
+        name: L('Giao diện', 'Interface'),
+        rows: [{ name: L('Chọn giao diện', 'Choose an interface'), note: L('Đổi ngay khi chạm. Mỗi hồ sơ nhớ giao diện riêng.', 'Changes at once. Each profile keeps its own.'), wide: true, body: picker }],
+      },
+      {
+        id: 'duel',
+        icon: 'sword',
+        name: L('Trận đấu', 'Duels'),
+        rows: [
+          {
+            name: L('Hiệu ứng trận đấu', 'Duel effects'),
+            note: L('Đầy đủ có rung màn hình, tia lửa và khựng hình. Nhẹ cho máy yếu.', 'Full has screen shake, sparks and hit pauses. Light suits weak devices.'),
+            options: ([[2, 'Đầy đủ', 'Full'], [1, 'Nhẹ', 'Light'], [0, 'Tắt', 'Off']] as const).map(([v, vi, en]) => ({ on: (s.fxLevel ?? 2) === v, label: L(vi, en), set: () => onUpdateSettings({ fxLevel: v }) })),
+          },
+          { name: t.autoStandbyLabel, note: t.autoStandbyDesc, options: onOff(s.autoStandby ?? true, 'autoStandby') },
+          { name: t.autoPlaceLabel, note: t.autoPlaceDesc, options: onOff(s.autoPlace ?? false, 'autoPlace') },
+          {
+            name: t.allowForbiddenLabel,
+            note: t.allowForbiddenDesc,
+            options: [
+              { on: !s.allowForbidden, label: L('Tắt', 'Off'), set: () => onUpdateSettings({ allowForbidden: false }) },
+              { on: s.allowForbidden, label: L('Bật, 1 lá', 'On, 1 copy'), set: () => onUpdateSettings({ allowForbidden: true }) },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'sound',
+        icon: 'sound',
+        name: L('Âm thanh', 'Sound'),
+        rows: [
+          { name: t.sfxVolumeLabel, slider: { value: s.sfxVolume, set: (v) => onUpdateSettings({ sfxVolume: v }) } },
+          { name: t.bgmVolumeLabel, slider: { value: s.bgmVolume, set: (v) => onUpdateSettings({ bgmVolume: v }) } },
+          {
+            name: L('Nhạc của bạn', 'Your own music'),
+            note: t.customBgmHint,
+            body: (
+              <button className="u-btn" onClick={() => void window.goatAPI.openFolder('bgm')}>
+                {t.openBgmFolder}
+              </button>
+            ),
+          },
+        ],
+      },
+      {
+        id: 'screen',
+        icon: 'screen',
+        name: L('Màn hình', 'Screen'),
+        rows: [
+          {
+            name: L('Tỉ lệ màn hình', 'Screen shape'),
+            note: L(`Đang dùng ${vp.resolvedLabel}, phóng ${Math.round(vp.scale * 100)}%. Màn thật ${vp.winW}×${vp.winH}.`, `Using ${vp.resolvedLabel}, scaled ${Math.round(vp.scale * 100)}%. Real screen ${vp.winW}×${vp.winH}.`),
+            wide: true,
+            options: [
+              { on: currentRatio === 'auto', label: L('Tự động', 'Automatic'), set: () => onUpdateSettings({ aspectRatio: 'auto' }) },
+              ...ASPECT_PRESETS.map((p) => ({ on: currentRatio === p.id, label: p.label, set: () => onUpdateSettings({ aspectRatio: p.id }) })),
+            ],
+          },
+          { name: L('Tránh tai thỏ và camera', 'Avoid the notch and camera'), options: onOff(s.safeArea ?? true, 'safeArea') },
+          { name: t.gyroFoilLabel, note: t.gyroFoilDesc, options: onOff(s.gyroFoil ?? false, 'gyroFoil') },
+        ],
+      },
+      {
+        id: 'more',
+        icon: 'globe',
+        name: L('Khác', 'More'),
+        rows: [
+          {
+            name: t.langLabel,
+            note: t.langDesc,
+            options: [
+              { on: s.language === 'vi', label: 'Tiếng Việt', set: () => onUpdateSettings({ language: 'vi' }) },
+              { on: s.language === 'en', label: 'English', set: () => onUpdateSettings({ language: 'en' }) },
+            ],
+          },
+          { name: t.autoCheckUpdateLabel, note: t.autoCheckUpdateDesc, options: onOff(s.autoCheckUpdate ?? true, 'autoCheckUpdate') },
+          { name: 'Giftcode', wide: true, body: <GiftcodeBar profile={profile} catalog={catalog} onUpdateProfile={onUpdateProfile} /> },
+          ...(canLog ? [{ name: t.logTitle, note: t.logHint, wide: true, body: <div className="uo-log">{logTools}</div> }] : []),
+        ],
+      },
+    ];
+    return <SettingsThemed pages={pages} />;
+  }
+
   return (
     <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', height: '100%' }}>
       <div className="stone-panel" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
         <div className="gold-title" style={{ fontSize: 20 }}>{t.settingsTitle}</div>
+
+        {/* Interface */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 9, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
+          <div>
+            <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{lang === 'vi' ? 'Giao diện' : 'Interface'}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
+              {lang === 'vi' ? 'Chạm để đổi ngay. Mỗi hồ sơ nhớ giao diện riêng.' : 'Tap to switch at once. Each profile keeps its own.'}
+            </div>
+          </div>
+          {picker}
+        </div>
+
+        {/* Duel effects */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
+          <div>
+            <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{lang === 'vi' ? 'Hiệu ứng trận đấu' : 'Duel effects'}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
+              {lang === 'vi'
+                ? 'Đầy đủ: rung màn hình, tia lửa, khựng hình khi trúng đòn. Nhẹ: bớt hạt, không rung (máy yếu).'
+                : 'Full: screen shake, sparks and hit pauses. Light: fewer particles, no shake (weak devices).'}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+            {([[2, 'Đầy đủ', 'Full'], [1, 'Nhẹ', 'Light'], [0, 'Tắt', 'Off']] as const).map(([v, vi, en]) => (
+              <button
+                key={v}
+                className={(s.fxLevel ?? 2) === v ? 'btn-gold' : 'btn-stone'}
+                onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ fxLevel: v }); }}
+              >
+                {lang === 'vi' ? vi : en}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* Language Toggle */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
@@ -248,34 +432,7 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #352918', paddingTop: 12 }}>
             <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{t.logTitle}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t.logHint}</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                className="btn-stone"
-                onClick={async () => {
-                  audio.playSfx('click');
-                  if (logText !== null) { setLogText(null); return; }
-                  setLogText((await window.goatAPI.getDebugLog?.()) || t.logEmpty);
-                }}
-              >
-                {logText !== null ? t.logHide : t.logShow}
-              </button>
-              <button
-                className="btn-gold"
-                onClick={async () => {
-                  audio.playSfx('confirm');
-                  const name = await window.goatAPI.exportDebugLog?.();
-                  setLogNote(name ? t.logExported + name : t.logExportFailed);
-                }}
-              >
-                {t.logExport}
-              </button>
-              {logNote && <span style={{ fontSize: 12, color: 'var(--gold-bright)' }}>{logNote}</span>}
-            </div>
-            {logText !== null && (
-              <pre style={{ margin: 0, maxHeight: 220, overflow: 'auto', fontSize: 10, lineHeight: 1.35, background: '#0d0a06', border: '1px solid #352918', padding: 8, whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'text' }}>
-                {logText.split('\n').slice(-250).join('\n')}
-              </pre>
-            )}
+            {logTools}
           </div>
         )}
       </div>

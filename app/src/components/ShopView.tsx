@@ -11,6 +11,8 @@ import { foilPointerProps } from '../utils/foilPointer';
 import { CardDetailPanel } from './CardDetailPanel';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
+import { useUi } from '../ui/context';
+import { ShopThemed } from '../ui/DuelShopThemed';
 
 interface PackRipState {
   pack: PackDef;
@@ -38,6 +40,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
   const allowForbidden = profile.settings.allowForbidden;
+  const themed = useUi() !== 'classic';
 
   const [inspectPack, setInspectPack] = useState<PackDef | null>(null);
   const [tierFilter, setTierFilter] = useState<'ALL' | Rarity>('ALL');
@@ -180,8 +183,36 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
     setFlipped(revealCards.map(() => true));
   };
 
+  const chaseCards = (pk: PackDef) =>
+    [...pk.cards]
+      .sort((x, y) => RARITY_DESC.indexOf(normalizeRarity(x.rarity)) - RARITY_DESC.indexOf(normalizeRarity(y.rarity)))
+      .slice(0, 5)
+      .map((ref, i) => {
+        const card = idx.byId.get(ref.id);
+        return card ? <CardTile card={card} rarityOverride={normalizeRarity(ref.rarity)} allowForbidden language={lang} hideTierBadge jitterIndex={i} /> : null;
+      });
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%' }}>
+      {themed ? (
+        <ShopThemed
+          lang={lang}
+          dp={profile.dp}
+          packs={packs.map((pk) => ({
+            pack: pk,
+            open: pk.unlock_rank <= profile.rank,
+            owned: pk.cards.filter((ref) => {
+              const card = idx.byId.get(ref.id);
+              return card && getOwnedCountForCard(card, profile.inventory) > 0;
+            }).length,
+          }))}
+          chase={chaseCards}
+          lockText={t.packLocked}
+          onOpen={openInspector}
+          onBuy={handleBuy}
+        />
+      ) : (
+        <>
       <div className="stone-panel" style={{ padding: '7px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
         <div className="gold-title" style={{ fontSize: 14 }}>{t.shopTitle}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -206,7 +237,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
             return (
               <div
                 key={pk.code}
-                className="stone-panel gold-frame"
+                className={`stone-panel gold-frame${unlocked ? '' : ' pack-locked'}`}
                 style={{
                   padding: 10,
                   display: 'flex',
@@ -275,6 +306,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                   />
                   {!unlocked && (
                     <div
+                      className="pack-lock"
                       style={{
                         position: 'absolute',
                         inset: 0,
@@ -373,11 +405,14 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
         </div>
       </div>
 
+        </>
+      )}
+
       {/* Booster Pack Inspector Modal (Full-Height Card Detail + Tier Drop Rates + Pack Card Grid) */}
       {inspectPack && inspectDropSummary && (
         <div className="modal-backdrop" onClick={() => setInspectPack(null)}>
           <div
-            className="stone-panel gold-frame"
+            className="stone-panel gold-frame u-modal us-inside"
             onClick={(e) => e.stopPropagation()}
             style={{
               width: '96%',
@@ -561,9 +596,9 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
       )}
 
       {packRip && (
-        <div className="modal-backdrop">
+        <div className="modal-backdrop us-open-bg">
           <div
-            className="stone-panel gold-frame"
+            className="stone-panel gold-frame us-rip"
             style={{
               padding: '20px 28px',
               textAlign: 'center',
@@ -665,8 +700,8 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
         const allRevealed = revealedPulls.length >= revealCards.length;
 
         return (
-          <div className="modal-backdrop">
-            <div className="stone-panel gold-frame" style={{ width: '94%', maxWidth: 980, maxHeight: '90%', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="modal-backdrop us-open-bg">
+            <div className="stone-panel gold-frame us-pulls" data-n={revealCards.length} style={{ width: '94%', maxWidth: 980, maxHeight: '90%', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -715,7 +750,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     const meta = RARITY_META[r];
                     const isChase = pull.isAltArt || r === 'SSS' || r === 'SS' || r === 'S';
                     return (
-                      <div key={idxPos} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                      <div key={idxPos} className={`us-pull ${isFaceUp ? 'up' : ''}`} data-r={isFaceUp ? r : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 3, ['--i' as string]: Math.min(idxPos, 24) }}>
                         <div
                           className="card-flip-scene"
                           onClick={() => !isFaceUp && revealSingle(idxPos)}
@@ -784,7 +819,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                           </>
                         ) : (
                           <div style={{ fontSize: 9.5, color: 'var(--text-muted)', textAlign: 'center' }}>
-                            Tap to flip
+                            {lang === 'vi' ? 'Chạm để lật' : 'Tap to flip'}
                           </div>
                         )}
                       </div>

@@ -4,6 +4,11 @@ import { UI_TEXT } from '../i18n';
 import { CatalogIndex } from '../utils/deckRules';
 import { COLOR_TIERS, getNextRankDef, getProfileRp, MAX_RANK, MilestoneRewardGrant } from '../utils/rankSystem';
 import { audio } from '../utils/audio';
+import { computeSignatureCard } from '../utils/playerStats';
+import { useUi } from '../ui/context';
+import { ResultThemed } from '../ui/DuelFlowThemed';
+import { STARTER_ART } from '../ui/LobbyThemed';
+import { CardTile } from './CardTile';
 import { missingPic } from '../utils/missingPic';
 
 export interface DpBreakdownLine {
@@ -108,6 +113,7 @@ export const PostDuelModal: React.FC<Props> = ({
 }) => {
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
+  const themed = useUi() !== 'classic';
   const {
     result,
     dpBreakdown,
@@ -164,10 +170,101 @@ export const PostDuelModal: React.FC<Props> = ({
     },
   ];
 
+  if (themed) {
+    const name = lang === 'vi' ? character.name_vi : character.name_en;
+    const news: React.ComponentProps<typeof ResultThemed>['news'] = [];
+    if (rankedUpTo)
+      news.push({ key: 'up', tone: 'good', text: `${t.rankUpBanner} ${t.rank} ${rankedUpTo}${unlockedPacks.length ? `. ${t.unlockedPacksBanner} ${unlockedPacks.join(', ')}` : ''}` });
+    if (demotedTo)
+      news.push({
+        key: 'down',
+        tone: 'bad',
+        text: lang === 'vi' ? `Xuống hạng ${demotedTo}. Khu vực và pack hạng cao tạm khoá tới khi bạn đủ RP.` : `Down to rank ${demotedTo}. Higher areas and packs stay locked until you climb back.`,
+      });
+    if (evolvedToTier) {
+      const tier = COLOR_TIERS[evolvedToTier];
+      news.push({
+        key: 'tier',
+        tone: 'good',
+        text: lang === 'vi' ? `${name} mạnh lên bậc ${tier.short_vi}. Bậc trước đã mở trong Đấu tự do.` : `${name} grew to ${tier.short_en}. The previous level is open in Free Duel.`,
+      });
+    }
+    if (milestoneGrants.length) {
+      const dp = milestoneGrants.reduce((s, g) => s + g.dp + g.refundDp, 0).toLocaleString();
+      const cards = milestoneGrants.flatMap((g) => g.cards).map((c) => idx.byId.get(c.baseId)?.name_en ?? c.baseId);
+      news.push({ key: 'gift', tone: 'gift', text: `${lang === 'vi' ? 'Quà lên hạng' : 'Rank gift'}: +${dp} DP${cards.length ? `, ${cards.join(', ')}` : ''}` });
+    }
+    return (
+      <div className="modal-backdrop ux-bg">
+        <ResultThemed
+          lang={lang}
+          result={result.winner === 'player' ? 'win' : result.winner === 'bot' ? 'loss' : result.winner === 'draw' ? 'draw' : 'closed'}
+          title={result.winner === 'player' ? (lang === 'vi' ? 'Chiến thắng' : 'Victory') : result.winner === 'bot' ? (lang === 'vi' ? 'Thất bại' : 'Defeat') : result.winner === 'draw' ? (lang === 'vi' ? 'Hoà' : 'Draw') : lang === 'vi' ? 'Trận đã dừng' : 'Duel ended'}
+          grade={titleBadge.label.replace(/^[^\p{L}]+/u, '')}
+          foe={{ id: character.id, name: mysteryDeckUsed ? `${name} (${lang === 'vi' ? mysteryDeckUsed.name_vi : mysteryDeckUsed.name_en})` : name }}
+          art={computeSignatureCard(profile, idx)?.card.id ?? STARTER_ART(profile.starterId)}
+          dp={dpEarned}
+          dpLines={dpBreakdown.map((l) => ({ label: lang === 'vi' ? l.label_vi : l.label_en, amount: l.amount }))}
+          rp={
+            source === 'campaign'
+              ? {
+                  delta: rpDelta,
+                  name: `${t.rank} ${profile.rank}/${MAX_RANK}`,
+                  pct: rankPct,
+                  text: profile.rank < MAX_RANK && nextRankDef ? `${rp}/${nextMinRp} RP` : `${rp} RP`,
+                }
+              : null
+          }
+          news={news}
+          prizes={prizeCards.map((pc, i) => {
+            const card = idx.byId.get(pc.baseId);
+            return {
+              key: `${pc.id}_${i}`,
+              name: card?.name_en ?? '',
+              note: `${pc.rarity}${pc.isAltArt ? ' Alt' : ''}, ${pc.fromOpponent ? `${lang === 'vi' ? 'từ' : 'from'} ${name}` : lang === 'vi' ? 'ngẫu nhiên' : 'random'}`,
+              high: pc.rarity === 'SSS' || pc.rarity === 'SS' || pc.rarity === 'S',
+              tile: card ? <CardTile card={card} artId={pc.id} rarityOverride={pc.rarity} allowForbidden language={lang} jitterIndex={i} /> : null,
+            };
+          })}
+          onReroll={
+            canReroll && prizeCards.length > 0
+              ? () => {
+                  audio.playSfx('pack_open');
+                  onReroll();
+                }
+              : null
+          }
+          stats={statItems}
+          rematch={
+            canRematchBtn
+              ? () => {
+                  audio.playSfx('click');
+                  onRematch();
+                }
+              : null
+          }
+          replay={
+            hasReplay
+              ? () => {
+                  audio.playSfx('click');
+                  onWatchReplay();
+                }
+              : null
+          }
+          onClose={() => {
+            audio.playSfx('click');
+            onClose();
+          }}
+          texts={{ rematch: t.rematchBtn, replay: t.watchReplayShort, next: t.continueBtn }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="modal-backdrop">
       <div
-        className="stone-panel gold-frame"
+        className="stone-panel gold-frame u-modal ui-end"
         style={{
           width: 'min(760px, 95%)',
           maxHeight: '92%',

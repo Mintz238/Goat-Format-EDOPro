@@ -166,6 +166,9 @@ export interface DeckData {
   side: DeckCardRef[];
 }
 
+/** the lobby's interfaces (src/ui/themes.ts) */
+export type UiThemeId = 'classic' | 'pharaoh' | 'battle' | 'map' | 'table' | 'manga';
+
 export interface SettingsData {
   language: Language;
   allowForbidden: boolean;
@@ -183,6 +186,18 @@ export interface SettingsData {
   gyroFoil?: boolean;
   aspectRatio?: AspectRatioPreset;
   safeArea?: boolean;
+  /** interface of the lobby and the duel; missing = classic */
+  uiTheme?: UiThemeId;
+  /** Free Duel arena while a new interface is on; missing or 'theme' = the interface's own background */
+  duelArena?: 'theme' | SettingsData['duelMat'];
+  /** duel effects: 2 full, 1 light, 0 off; missing = 2 */
+  fxLevel?: 0 | 1 | 2;
+}
+
+/** What the duel window needs to know about the interface (saves/duel_ui.json). */
+export interface DuelUi {
+  theme: UiThemeId;
+  fxLevel: 0 | 1 | 2;
 }
 
 export interface TraderOfferItem {
@@ -448,6 +463,8 @@ export interface UpdateProgressEvent {
 }
 
 export type AppScreen =
+  /** start page; the classic interface has none */
+  | 'home'
   | 'info'
   | 'campaign'
   | 'journey'
@@ -485,11 +502,12 @@ declare global {
         autoSaveReplay?: boolean;
         autoStandby?: boolean;
         autoPlace?: boolean;
-      } | (JourneyDuelPayload & { duelId?: string })) => Promise<DuelResult>;
+        ui?: DuelUi;
+      } | (JourneyDuelPayload & { duelId?: string; ui?: DuelUi })) => Promise<DuelResult>;
       /** The stored result of a Journey duel that ended while the lobby was not running. */
       journeyDuelResult?: (slot: number, duelId: string) => Promise<DuelResult | null>;
       listReplays: () => Promise<ReplayEntry[]>;
-      playReplay: (payload: { file: string; language: Language }) => Promise<boolean>;
+      playReplay: (payload: { file: string; language: Language; ui?: DuelUi }) => Promise<boolean>;
       deleteReplay: (file: string) => Promise<boolean>;
       deleteAllReplays: () => Promise<boolean>;
       openFolder: (kind: 'bgm' | 'replays') => Promise<boolean>;

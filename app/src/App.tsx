@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AppScreen,
   CharacterDef,
@@ -11,6 +11,8 @@ import {
   SettingsData,
   StarterDef,
   StaticGameData,
+  UiThemeId,
+  DuelUi,
   UpdateCheckResult,
   UpdateProgressEvent,
 } from './types';
@@ -22,7 +24,7 @@ import { applyGyroFoilSetting } from './utils/gyro';
 import { useViewportScale } from './utils/viewportScale';
 import { buildCatalogIndex, invKey, validateDeck } from './utils/deckRules';
 import { commitPrizeCardsToInventory, previewDuelRewardCards } from './utils/gacha';
-import { computeAchievements, createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
+import { computeAchievements, computeSignatureCard, createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
 import {
   computeEloRpDelta,
   getCampaignCharacterTier,
@@ -48,6 +50,13 @@ import { SettingsView } from './components/SettingsView';
 import { UpdateView } from './components/UpdateView';
 import { DpBreakdownLine, PostDuelModal, PostDuelSummaryData } from './components/PostDuelModal';
 import { JourneyView } from './components/JourneyView';
+import { VersusThemed } from './ui/DuelFlowThemed';
+import { STARTER_ART } from './ui/LobbyThemed';
+import { UiContext } from './ui/context';
+import { applyUiTheme, isUiTheme } from './ui/themes';
+import { ThemedShell } from './ui/ThemedShell';
+import { HomeThemed } from './ui/HomeThemed';
+import { CampaignThemed } from './ui/CampaignThemed';
 import { getJourneyData } from './journey/data';
 import type { JourneyRun } from './journey/types';
 import { RUN_VERSION as JOURNEY_RUN_VERSION } from './journey/types';
@@ -63,12 +72,15 @@ import {
   sanitizeRun as sanitizeJourneyRun,
 } from './journey/run';
 
+const duelUiOf = (p: ProfileData): DuelUi => ({ theme: uiOf(p), fxLevel: p.settings.fxLevel ?? 2 });
+const uiOf = (p: ProfileData | null | undefined): UiThemeId => (isUiTheme(p?.settings.uiTheme) ? p!.settings.uiTheme! : 'classic');
+
 export const App: React.FC = () => {
   const [staticData, setStaticData] = useState<StaticGameData | null>(null);
   const [profiles, setProfiles] = useState<(ProfileData | null)[]>([null, null, null]);
   const [activeProfile, setActiveProfile] = useState<ProfileData | null>(null);
   const [selectLang, setSelectLang] = useState<Language>('vi');
-  const [screen, setScreen] = useState<AppScreen>('campaign');
+  const [screen, setScreen] = useState<AppScreen>('home');
   const [duelBusy, setDuelBusy] = useState<boolean>(false);
   // duelBusy only changes at the next render; this blocks a second tap in the same one
   const duelLock = useRef(false);
@@ -88,6 +100,11 @@ export const App: React.FC = () => {
   const [runLossWarning, setRunLossWarning] = useState<UpdateCheckResult | null>(null);
   const [hasCheckedStartup, setHasCheckedStartup] = useState<boolean>(false);
   const vp = useViewportScale(activeProfile?.settings.aspectRatio, activeProfile?.settings.safeArea);
+  // the profile list wears the interface of the profile used last
+  const ui = uiOf(activeProfile ?? profiles.reduce((a, b) => (b && (!a || b.updatedAt > a.updatedAt) ? b : a), null));
+  useLayoutEffect(() => applyUiTheme(ui), [ui]);
+  // media queries cannot see the scaled canvas: the stylesheets use this instead
+  const canvas = vp.virtualH >= 600 ? 'xtall' : vp.virtualH > 440 ? 'tall' : 'low';
 
   useEffect(() => {
     (async () => {
@@ -253,7 +270,7 @@ export const App: React.FC = () => {
       return;
     }
     setActiveProfile(prof);
-    setScreen('campaign');
+    setScreen('home');
   };
 
   const handleJourneyDuel = async () => {
@@ -268,7 +285,8 @@ export const App: React.FC = () => {
         slot: activeProfile.slot,
         language: lang,
         playerName: activeProfile.name,
-        duelMat: activeProfile.settings.duelMat,
+        // a new interface brings its own background
+        duelMat: uiOf(activeProfile) === 'classic' ? activeProfile.settings.duelMat : '',
       });
       const duelId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       const started = markJourneyDuelStarted(run, duelId);
@@ -281,6 +299,7 @@ export const App: React.FC = () => {
       const result = await window.goatAPI.launchDuel({
         ...payload,
         duelId,
+        ui: duelUiOf(activeProfile),
         autoStandby: activeProfile.settings.autoStandby ?? true,
         autoPlace: activeProfile.settings.autoPlace ?? false,
       });
@@ -363,7 +382,7 @@ export const App: React.FC = () => {
     await window.goatAPI.saveProfile(slot, prof);
     setProfiles((prev) => prev.map((it, i) => (i === slot - 1 ? prof : it)));
     setActiveProfile(prof);
-    setScreen('campaign');
+    setScreen('home');
   };
 
   const handleDeleteProfile = async (slot: 1 | 2 | 3) => {
@@ -425,9 +444,12 @@ export const App: React.FC = () => {
         source === 'campaign' ? 'random' : mysteryDeckId
       );
 
-      const resolvedMat = source === 'free_duel'
-        ? (activeProfile.settings.duelMat || 'classic_stone')
-        : campaignMatForChar(character);
+      const arena = activeProfile.settings.duelArena ?? 'theme';
+      const resolvedMat = uiOf(activeProfile) !== 'classic'
+        ? (source === 'free_duel' && arena !== 'theme' ? arena : '') // '' = the interface's own background
+        : source === 'free_duel'
+          ? (activeProfile.settings.duelMat || 'classic_stone')
+          : campaignMatForChar(character);
 
       const result = await window.goatAPI.launchDuel({
         slot: activeProfile.slot,
@@ -443,6 +465,7 @@ export const App: React.FC = () => {
         matchMode,
         allowForbidden: activeProfile.settings.allowForbidden,
         duelMat: resolvedMat,
+        ui: duelUiOf(activeProfile),
         autoSaveReplay: activeProfile.settings.autoSaveReplay ?? true,
         autoStandby: activeProfile.settings.autoStandby ?? true,
         autoPlace: activeProfile.settings.autoPlace ?? false,
@@ -651,6 +674,7 @@ export const App: React.FC = () => {
       await window.goatAPI.playReplay({
         file: postDuel.result.replay_file,
         language: activeProfile.settings.language,
+        ui: duelUiOf(activeProfile),
       });
     } finally {
       setLoadingMsg(null);
@@ -678,12 +702,14 @@ export const App: React.FC = () => {
       <div className="viewport-outer">
         <div
           className="viewport-stage"
+          data-canvas={canvas}
           style={{
             width: vp.virtualW,
             height: vp.virtualH,
             transform: `scale(${vp.scale})`,
           }}
         >
+          <UiContext.Provider value={ui}>
           <ProfileSelect
             profiles={profiles}
             starters={staticData.campaign.starters}
@@ -693,6 +719,7 @@ export const App: React.FC = () => {
             onCreateProfile={handleCreateProfile}
             onDeleteProfile={handleDeleteProfile}
           />
+          </UiContext.Provider>
         </div>
       </div>
     );
@@ -701,38 +728,13 @@ export const App: React.FC = () => {
   const lang = activeProfile.settings.language;
   const t = UI_TEXT[lang];
 
-  return (
-    <div className="viewport-outer">
-      <div
-        className="viewport-stage"
-        style={{
-          width: vp.virtualW,
-          height: vp.virtualH,
-          transform: `scale(${vp.scale})`,
-        }}
-      >
-        <div className="hub-shell">
-      <TopStatusBar
-        profile={activeProfile}
-        catalog={staticData.catalog}
-        screen={screen}
-        activeDeckValidation={activeDeckValidation}
-        onNavigate={setScreen}
-        onSwitchProfile={() => setActiveProfile(null)}
-        onToggleLanguage={(nextLang) => handleUpdateSettings({ language: nextLang })}
-      />
-
-      <div className="hub-workspace">
-        <LeftNavRail
-          language={lang}
-          screen={screen}
-          hasUpdate={Boolean(updateCheck?.ok && updateCheck.updateAvailable)}
-          unclaimedAchievementsCount={unclaimedAchCount}
-          onNavigate={setScreen}
-          onSwitchProfile={() => setActiveProfile(null)}
-        />
-        <div className="hub-body">
-        {screen === 'info' && (
+  const hasUpdate = Boolean(updateCheck?.ok && updateCheck.updateAvailable);
+  // the classic interface has no start page
+  const page: AppScreen = ui === 'classic' && screen === 'home' ? 'campaign' : screen;
+  const Campaign = ui === 'classic' ? CampaignView : CampaignThemed;
+  const pages = (
+    <>
+        {page === 'info' && (
           <PlayerInfoView
             profile={activeProfile}
             catalog={staticData.catalog}
@@ -742,8 +744,20 @@ export const App: React.FC = () => {
             onUpdateProfile={updateActiveProfile}
           />
         )}
-        {screen === 'campaign' && (
-          <CampaignView
+        {page === 'home' && (
+          <HomeThemed
+            ui={ui}
+            profile={activeProfile}
+            catalog={staticData.catalog}
+            campaign={staticData.campaign}
+            journeyData={journeyData}
+            deckValid={activeDeckValidation.valid}
+            gifts={unclaimedAchCount}
+            onNavigate={setScreen}
+          />
+        )}
+        {page === 'campaign' && (
+          <Campaign
             profile={activeProfile}
             campaign={staticData.campaign}
             idx={idx}
@@ -752,7 +766,7 @@ export const App: React.FC = () => {
             onChallenge={(ch, mm) => void handleChallenge(ch, mm, 'campaign')}
           />
         )}
-        {screen === 'journey' && journeyData && (
+        {page === 'journey' && journeyData && (
           <JourneyView
             profile={activeProfile}
             data={journeyData}
@@ -763,18 +777,18 @@ export const App: React.FC = () => {
             onStartDuel={() => void handleJourneyDuel()}
           />
         )}
-        {screen === 'free_duel' && (
+        {page === 'free_duel' && (
           <FreeDuelView
             profile={activeProfile}
             campaign={staticData.campaign}
             idx={idx}
             deckValid={activeDeckValidation.valid}
             onSelectDeckId={(deckId) => updateActiveProfile((p) => ({ ...p, activeDeckId: deckId }))}
-            onSelectMat={(mat) => handleUpdateSettings({ duelMat: mat })}
+            onSelectArena={(patch) => handleUpdateSettings(patch)}
             onChallenge={(ch, mm, tier, mysteryId) => void handleChallenge(ch, mm, 'free_duel', tier, mysteryId)}
           />
         )}
-        {screen === 'shop' && (
+        {page === 'shop' && (
           <ShopView
             profile={activeProfile}
             packs={staticData.packs}
@@ -782,7 +796,7 @@ export const App: React.FC = () => {
             onUpdateProfile={updateActiveProfile}
           />
         )}
-        {screen === 'trader' && (
+        {page === 'trader' && (
           <CardTraderView
             profile={activeProfile}
             packs={staticData.packs}
@@ -791,14 +805,14 @@ export const App: React.FC = () => {
             onUpdateProfile={updateActiveProfile}
           />
         )}
-        {screen === 'deck_builder' && (
+        {page === 'deck_builder' && (
           <DeckBuilderView
             profile={activeProfile}
             idx={idx}
             onUpdateProfile={updateActiveProfile}
           />
         )}
-        {screen === 'album' && (
+        {page === 'album' && (
           <AlbumView
             profile={activeProfile}
             cards={staticData.catalog.cards}
@@ -806,15 +820,17 @@ export const App: React.FC = () => {
             totalArtworks={staticData.catalog.total_artworks}
           />
         )}
-        {screen === 'replays' && (
+        {page === 'replays' && (
           <ReplayView
+            characters={staticData.campaign.characters}
+            duelUi={duelUiOf(activeProfile)}
             language={lang}
             autoSaveReplay={activeProfile.settings.autoSaveReplay ?? true}
             onToggleAutoSave={(nextVal) => handleUpdateSettings({ autoSaveReplay: nextVal })}
             onBusyChange={setLoadingMsg}
           />
         )}
-        {screen === 'settings' && (
+        {page === 'settings' && (
           <SettingsView
             profile={activeProfile}
             catalog={staticData.catalog}
@@ -822,7 +838,7 @@ export const App: React.FC = () => {
             onUpdateSettings={handleUpdateSettings}
           />
         )}
-        {screen === 'update' && (
+        {page === 'update' && (
           <UpdateView
             language={lang}
             versionInfo={versionInfo}
@@ -842,12 +858,62 @@ export const App: React.FC = () => {
             }}
           />
         )}
-        </div>
-      </div>
+    </>
+  );
+
+  return (
+    <UiContext.Provider value={ui}>
+    <div className="viewport-outer">
+      <div
+        className="viewport-stage"
+        data-canvas={canvas}
+        style={{
+          width: vp.virtualW,
+          height: vp.virtualH,
+          transform: `scale(${vp.scale})`,
+        }}
+      >
+        <div className="hub-shell">
+      {ui === 'classic' ? (
+        <>
+          <TopStatusBar
+            profile={activeProfile}
+            catalog={staticData.catalog}
+            screen={page}
+            activeDeckValidation={activeDeckValidation}
+            onNavigate={setScreen}
+            onSwitchProfile={() => setActiveProfile(null)}
+            onToggleLanguage={(nextLang) => handleUpdateSettings({ language: nextLang })}
+          />
+          <div className="hub-workspace">
+            <LeftNavRail
+              language={lang}
+              screen={page}
+              hasUpdate={hasUpdate}
+              unclaimedAchievementsCount={unclaimedAchCount}
+              onNavigate={setScreen}
+              onSwitchProfile={() => setActiveProfile(null)}
+            />
+            <div className="hub-body">{pages}</div>
+          </div>
+        </>
+      ) : (
+        <ThemedShell
+          profile={activeProfile}
+          screen={page}
+          hasUpdate={hasUpdate}
+          gifts={unclaimedAchCount}
+          hud={page === 'journey' && Boolean(activeProfile.journey?.run)}
+          onNavigate={setScreen}
+          onSwitchProfile={() => setActiveProfile(null)}
+        >
+          {pages}
+        </ThemedShell>
+      )}
 
       {runLossWarning && (
         <div className="modal-backdrop">
-          <div className="stone-panel gold-frame" style={{ padding: '22px 26px', maxWidth: 480, width: '92%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="stone-panel gold-frame u-modal u-ask" style={{ padding: '22px 26px', maxWidth: 480, width: '92%', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="gold-title" style={{ fontSize: 18 }}>
               ⚠ {lang === 'vi' ? 'Run Hành Trình sẽ bị hủy' : 'Your Journey run will be lost'}
             </div>
@@ -884,7 +950,7 @@ export const App: React.FC = () => {
 
       {showUpdateModal && updateCheck?.ok && updateCheck.updateAvailable && (
         <div className="modal-backdrop">
-          <div className="stone-panel gold-frame" style={{ padding: '22px 26px', maxWidth: 480, width: '92%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="stone-panel gold-frame u-modal u-ask" style={{ padding: '22px 26px', maxWidth: 480, width: '92%', display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
               <div className="gold-title" style={{ fontSize: 18 }}>⟳ {t.updateAvailableTitle}</div>
               <span className="pill pill-gold">
@@ -952,8 +1018,20 @@ export const App: React.FC = () => {
       )}
 
       {(duelBusy || loadingMsg) && (
-        <div className="modal-backdrop" style={{ background: 'rgba(6, 4, 3, 0.90)' }}>
-          {launchingDuel && !loadingMsg ? (
+        <div className={`modal-backdrop ${ui !== 'classic' && launchingDuel && !loadingMsg ? 'uv-bg' : ''}`} style={ui === 'classic' ? { background: 'rgba(6, 4, 3, 0.90)' } : undefined}>
+          {ui !== 'classic' && launchingDuel && !loadingMsg ? (
+            <VersusThemed
+              lang={lang}
+              match={launchingDuel.matchMode}
+              me={{ name: activeProfile.name, deck: launchingDuel.deckName, art: computeSignatureCard(activeProfile, idx)?.card.id ?? STARTER_ART(activeProfile.starterId) }}
+              foe={{
+                id: launchingDuel.character.id,
+                rank: launchingDuel.character.rank,
+                name: lang === 'vi' ? launchingDuel.character.name_vi : launchingDuel.character.name_en,
+                title: lang === 'vi' ? launchingDuel.character.title_vi : launchingDuel.character.title_en,
+              }}
+            />
+          ) : launchingDuel && !loadingMsg ? (
             <div
               className="stone-panel gold-frame"
               style={{
@@ -1100,6 +1178,7 @@ export const App: React.FC = () => {
               void window.goatAPI.playReplay({
                 file: replayFile,
                 language: activeProfile.settings.language,
+                ui: duelUiOf(activeProfile),
               }).finally(() => setLoadingMsg(null));
             }
           }}
@@ -1109,5 +1188,6 @@ export const App: React.FC = () => {
         </div>
       </div>
     </div>
+    </UiContext.Provider>
   );
 };

@@ -75,7 +75,7 @@ export const GiftcodeBar: React.FC<Props> = ({ profile, catalog, onUpdateProfile
 
   return (
     <div
-      className="stone-panel"
+      className="stone-panel up-gift"
       style={{
         padding: '9px 11px',
         display: 'flex',
@@ -86,7 +86,7 @@ export const GiftcodeBar: React.FC<Props> = ({ profile, catalog, onUpdateProfile
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div className="gold-title" style={{ fontSize: 12, whiteSpace: 'nowrap', flexShrink: 0 }}>
-          🎁 GIFTCODE
+          <span className="emoji">🎁 </span>GIFTCODE
         </div>
         <input
           className="input-stone"

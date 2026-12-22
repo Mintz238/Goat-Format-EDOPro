@@ -8,6 +8,8 @@ import { normalizeRarity, RARITY_META } from '../utils/rarity';
 import { CardTile } from './CardTile';
 import { CardDetailPanel } from './CardDetailPanel';
 import { audio } from '../utils/audio';
+import { useUi } from '../ui/context';
+import { TraderThemed } from '../ui/DuelShopThemed';
 
 interface Props {
   profile: ProfileData;
@@ -39,6 +41,7 @@ function formatCountdown(msRemaining: number): string {
 export const CardTraderView: React.FC<Props> = ({ profile, packs, idx, cards, onUpdateProfile }) => {
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
+  const themed = useUi() !== 'classic';
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
@@ -152,6 +155,50 @@ export const CardTraderView: React.FC<Props> = ({ profile, packs, idx, cards, on
   const selectedPrice = TRADER_PRICES[selectedTier] || 220;
   const selectedOwned = selectedCard ? getOwnedCountForArtId(selectedCard.id, profile.inventory) : 0;
   const countdownText = currentOffer ? formatCountdown(currentOffer.expiresAt - nowMs) : '30:00';
+
+  if (themed) {
+    const maxed = selectedOwned >= 3;
+    return (
+      <TraderThemed
+        lang={lang}
+        title={lang === 'vi' ? 'Phiên đấu giá' : 'Card auction'}
+        left={currentOffer ? currentOffer.expiresAt - nowMs : REFRESH_INTERVAL_MS}
+        span={REFRESH_INTERVAL_MS}
+        clock={countdownText}
+        rollLabel={lang === 'vi' ? `Đổi lô (${ROLL_COST_DP} DP)` : `Re-roll (${ROLL_COST_DP} DP)`}
+        canRoll={profile.dp >= ROLL_COST_DP && eligiblePool.length > 0}
+        onRoll={handleRollNow}
+        empty={eligiblePool.length === 0 ? t.traderAllOwned : null}
+        soldLabel={t.traderPurchased}
+        sel={selectedCard?.id ?? null}
+        onSel={setSelectedId}
+        offers={offerEntries.map(({ item, card }, i) => {
+          const tier = normalizeRarity(card.rarity);
+          const owned = getOwnedCountForArtId(card.id, profile.inventory);
+          return {
+            id: card.id,
+            tier,
+            color: RARITY_META[tier].color,
+            price: TRADER_PRICES[tier] || 220,
+            sold: item.purchased,
+            tile: <CardTile card={card} allowForbidden={profile.settings.allowForbidden} language={lang} count={owned > 0 ? owned : undefined} jitterIndex={i} />,
+          };
+        })}
+        detail={<CardDetailPanel card={selectedCard} language={lang} allowForbidden={profile.settings.allowForbidden} />}
+        buy={
+          selectedCard && {
+            name: selectedCard.name_en,
+            owned: selectedOwned,
+            price: selectedPrice,
+            sold: selectedPurchased,
+            can: !selectedPurchased && !maxed && profile.dp >= selectedPrice,
+            label: selectedPurchased ? t.traderPurchased : maxed ? (lang === 'vi' ? 'Đã đủ 3 lá' : 'You have 3') : `${t.buySingle}: ${selectedPrice.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')} DP`,
+            onBuy: () => handleBuyOffer(selectedCard),
+          }
+        }
+      />
+    );
+  }
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'clamp(225px, 28%, 260px) minmax(0, 1fr)', gap: 8, height: '100%', overflow: 'hidden', minHeight: 0 }}>

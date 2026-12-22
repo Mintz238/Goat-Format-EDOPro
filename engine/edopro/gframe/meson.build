@@ -37,6 +37,8 @@ ygopro_sources = [
 	'dllinterface.cpp',
 	'drawing.cpp',
 	'duelclient.cpp',
+	'duel_fx.cpp',
+	'duel_theme.cpp',
 	'edopro_main.cpp',
 	'event_handler.cpp',
 	'game_config.cpp',

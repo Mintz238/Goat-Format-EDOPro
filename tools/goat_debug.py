@@ -406,7 +406,17 @@ def cmd_testduel(a):
         payload["extraCdb"] = a.extra_cdb
     if a.extra_script_dir:
         payload["extraScriptDir"] = a.extra_script_dir
+    set_ui(a, payload)
     launch_and_wait(payload)
+
+
+def set_ui(a, payload):
+    """--ui battle [--fx 0-2]: the duel opens with that interface (its own background unless --mat)."""
+    if not a.ui:
+        return
+    payload["ui"] = {"theme": a.ui, "fxLevel": a.fx}
+    if a.mat or a.ui != "classic":
+        payload["duelMat"] = a.mat or ""
 
 
 def cmd_journeyduel(a):
@@ -418,6 +428,7 @@ def cmd_journeyduel(a):
     payload.setdefault("botAi", "GoatControl")
     payload.setdefault("language", a.lang)
     payload["mode"] = "journey"
+    set_ui(a, payload)
     launch_and_wait(payload)
 
 
@@ -698,8 +709,79 @@ def cmd_lclick(a):
     print(f"clicked {r!r}" if r else f"nothing matches {a.text!r}")
 
 
+def engine_shot(out, burst=1, step=1, scale=1.0):
+    """Frames grabbed inside the duel engine; burst > 1: <name>_00.png, <name>_01.png, ... Needs Pillow."""
+    from PIL import Image
+    d = duel(f"shot {burst} {step}")["dir"]
+    if WINDOWS:  # pictures are written when the burst is over: drop the last run's
+        for name in os.listdir(d):
+            if name.startswith("shot_"):
+                os.remove(os.path.join(d, name))
+    misses = 0
+    while misses < 8:  # no answer: busy writing the pictures, or the duel is over
+        time.sleep(0.1)
+        try:
+            if not duel("shot")["left"]:
+                break
+            misses = 0
+        except SystemExit:
+            misses += 1
+    base, ext = os.path.splitext(out)
+    for i in range(burst):
+        name = f"shot_{i:02d}.png"
+        if WINDOWS:
+            im = Image.open(os.path.join(d, name))
+        else:
+            tmp = f"{base}_raw.png"
+            adb("pull", f"{d}/{name}", tmp)
+            im = Image.open(tmp)
+        im = im.convert("RGB")
+        if scale != 1.0:
+            im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+        im.save(out if burst == 1 else f"{base}_{i:02d}{ext or '.png'}")
+
+
+def cmd_winsize(a):
+    """Windows: client size of the lobby window; the next duel opens at that size."""
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    u.SetProcessDPIAware()
+    u.FindWindowW.restype = ctypes.c_void_p
+    hwnd, found = None, []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def each(h, _):
+        t = ctypes.create_unicode_buffer(200)
+        u.GetWindowTextW(ctypes.c_void_p(h), t, 200)
+        if "Goat Pro" in t.value and u.IsWindowVisible(ctypes.c_void_p(h)):
+            c = ctypes.create_unicode_buffer(200)
+            u.GetClassNameW(ctypes.c_void_p(h), c, 200)
+            found.append((h, c.value))
+        return True
+
+    u.EnumWindows(each, None)
+    for h, cls in found:
+        if cls not in ("CabinetWClass", "Chrome_WidgetWin_1"):
+            hwnd = h
+    if not hwnd:
+        raise SystemExit(f"no lobby window {found}")
+    H = ctypes.c_void_p(hwnd)
+    u.ShowWindow(H, 9)
+    w, c = wintypes.RECT(), wintypes.RECT()
+    u.GetWindowRect(H, ctypes.byref(w))
+    u.GetClientRect(H, ctypes.byref(c))
+    u.SetWindowPos(H, None, 0, 0, a.w + (w.right - w.left - c.right), a.h + (w.bottom - w.top - c.bottom), 0x16)
+    u.GetClientRect(H, ctypes.byref(c))
+    print("client area now", c.right, c.bottom)
+
+
 def cmd_shot(a):
     out = a.file or os.path.join(os.environ.get("TEMP", "."), "goat_shot.png")
+    if WINDOWS or a.burst > 1:
+        engine_shot(out, a.burst, a.step, a.scale)
+        print(out)
+        return
     with open(out, "wb") as f:
         f.write(subprocess.run([ADB, "-s", SERIAL, "exec-out", "screencap", "-p"], capture_output=True).stdout)
     print(out)
@@ -708,6 +790,12 @@ def cmd_shot(a):
 def cmd_logcat(a):
     subprocess.run([ADB, "-s", SERIAL, "logcat", "-d" if not a.follow else "-T", *([] if not a.follow else ["1"]),
                     "-s", "GoatDebug:*", "GoatLobby:*", "Edopro:*", "WindBot:*", "GoatWindBot:*"])
+
+
+def ui_args(p):
+    p.add_argument("--ui", choices=["classic", "pharaoh", "battle", "map", "table", "manga"], help="interface of the duel")
+    p.add_argument("--fx", type=int, default=2, help="duel effects 0-2")
+    p.add_argument("--mat", help="arena picture name (assets/mats)")
 
 
 def main():
@@ -735,9 +823,11 @@ def main():
     p.add_argument("--auto", action="store_true", help="auto-activate mandatory effects")
     p.add_argument("--auto-place", action="store_true", help="first free zone from the left")
     p.add_argument("--lang", default="en")
+    ui_args(p)
     p = add("journeyduel", cmd_journeyduel, "start a Journey duel from a launchDuel payload JSON file")
     p.add_argument("payload", help="JSON: mainIds, variants, botDeckIds, playerLp, botLp, playerLpCap...")
     p.add_argument("--lang", default="en")
+    ui_args(p)
     add("ping", cmd_ping, "duel status")
     p = add("state", cmd_state, "whole board"); p.add_argument("--json", action="store_true")
     p = add("ui", cmd_ui, "visible GUI, dialogs, selectable cards/zones")
@@ -782,6 +872,10 @@ def main():
     p = add("lobby", cmd_lobby, "list clickable lobby elements"); p.add_argument("--text", action="store_true")
     p = add("lclick", cmd_lclick, "click a lobby element by text"); p.add_argument("text")
     p = add("shot", cmd_shot, "screenshot (fallback)"); p.add_argument("file", nargs="?")
+    p.add_argument("--burst", type=int, default=1, help="that many frames in a row, grabbed inside the duel")
+    p.add_argument("--step", type=int, default=2, help="grab every n-th frame"); p.add_argument("--scale", type=float, default=1.0)
+    p = add("winsize", cmd_winsize, "Windows: size of the lobby window and of the next duel")
+    p.add_argument("w", type=int); p.add_argument("h", type=int)
     p = add("logcat", cmd_logcat, "game logcat lines"); p.add_argument("-f", "--follow", action="store_true")
 
     a = ap.parse_args()

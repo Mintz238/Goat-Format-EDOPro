@@ -8,6 +8,8 @@ import { CardTile } from './CardTile';
 import { CardDetailPanel } from './CardDetailPanel';
 import { EffectFilterModal } from './EffectFilterModal';
 import { audio } from '../utils/audio';
+import { useUi } from '../ui/context';
+import { AlbumThemed } from '../ui/LobbyThemed';
 
 interface Props {
   profile: ProfileData;
@@ -19,6 +21,7 @@ interface Props {
 export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalArtworks }) => {
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
+  const themed = useUi() !== 'classic';
   const [tab, setTab] = useState<'all' | 'alt'>('all');
   const [tierFilter, setTierFilter] = useState<'ALL' | Rarity>('ALL');
   const [search, setSearch] = useState('');
@@ -55,6 +58,98 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
   }, [filteredCards, selected]);
 
   const effectCount = countSelectedEffects(effectMask);
+  const tierCounts = useMemo(
+    () =>
+      RARITY_DESC.map((id) => {
+        const list = cards.filter((c) => normalizeRarity(c.rarity) === id);
+        return { id, total: list.length, owned: list.filter((c) => getOwnedCountForCard(c, profile.inventory) > 0).length };
+      }).filter((x) => x.total > 0),
+    [cards, profile.inventory]
+  );
+
+  const tiles =
+    tab === 'all'
+              ? filteredCards.slice(0, 320).map((c, idx) => {
+                  const owned = getOwnedCountForCard(c, profile.inventory);
+                  const r = normalizeRarity(c.rarity);
+                  return (
+                    <CardTile
+                      key={c.id}
+                      card={c}
+                      rarityOverride={r}
+                      allowForbidden={profile.settings.allowForbidden}
+                      language={lang}
+                      count={owned}
+                      jitterIndex={idx}
+                      dimmed={owned === 0}
+                      selected={selected?.card.id === c.id}
+                      onClick={() => {
+                        audio.playSfx('click');
+                        setSelected({ card: c, artId: c.id, rarity: r });
+                      }}
+                    />
+                  );
+                })
+              : filteredCards.flatMap((c, cIdx) =>
+                  (c.alt_ids || [])
+                    .filter((altId) => showMissing || getOwnedCountForArtId(altId, profile.inventory) > 0)
+                    .map((altId, aIdx) => {
+                      const ownedAlt = getOwnedCountForArtId(altId, profile.inventory);
+                      const altRarity = getArtRarity(c, altId);
+                      return (
+                        <CardTile
+                          key={altId}
+                          card={c}
+                          artId={altId}
+                          rarityOverride={altRarity}
+                          allowForbidden={profile.settings.allowForbidden}
+                          language={lang}
+                          count={ownedAlt}
+                          jitterIndex={cIdx * 7 + aIdx}
+                          dimmed={ownedAlt === 0}
+                          selected={selected?.artId === altId}
+                          onClick={() => {
+                            audio.playSfx('click');
+                            setSelected({ card: c, artId: altId, rarity: altRarity });
+                          }}
+                        />
+                      );
+                    })
+                );
+
+  if (themed) {
+    return (
+      <>
+        <AlbumThemed
+          lang={lang}
+          title={lang === 'vi' ? 'Bộ sưu tập' : 'Collection'}
+          owned={stats.unlockedUnique}
+          total={stats.totalUnique}
+          pct={stats.pct}
+          alt={`${stats.unlockedAltArts}/${stats.totalAltArts}`}
+          tiers={tierCounts}
+          tier={tierFilter}
+          onTier={setTierFilter}
+          onAlt={tab === 'alt'}
+          setAlt={(v) => setTab(v ? 'alt' : 'all')}
+          missing={showMissing}
+          setMissing={setShowMissing}
+          missingLabel={t.showMissing}
+          search={search}
+          setSearch={setSearch}
+          hint={t.searchPlaceholder}
+          effects={effectCount}
+          effectLabel={t.effectFilterBtn}
+          onEffects={() => setShowEffectModal(true)}
+          pageKey={`${tab}${tierFilter}${showMissing}${effectMask}`}
+          detail={<CardDetailPanel card={selected?.card || null} artId={selected?.artId} rarityOverride={selected?.rarity} language={lang} allowForbidden={profile.settings.allowForbidden} />}
+        >
+          {tiles}
+        </AlbumThemed>
+        {showEffectModal && <EffectFilterModal language={lang} valueMask={effectMask} onApply={setEffectMask} onClose={() => setShowEffectModal(false)} />}
+      </>
+    );
+  }
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'clamp(235px, 31%, 285px) 1fr', gap: 8, height: '100%', overflow: 'hidden', minHeight: 0 }}>
@@ -162,54 +257,7 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
         {/* Card Grid */}
         <div className="stone-panel scroll-pane" style={{ padding: 9, flex: 1, minHeight: 0 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 7 }}>
-            {tab === 'all'
-              ? filteredCards.slice(0, 320).map((c, idx) => {
-                  const owned = getOwnedCountForCard(c, profile.inventory);
-                  const r = normalizeRarity(c.rarity);
-                  return (
-                    <CardTile
-                      key={c.id}
-                      card={c}
-                      rarityOverride={r}
-                      allowForbidden={profile.settings.allowForbidden}
-                      language={lang}
-                      count={owned}
-                      jitterIndex={idx}
-                      dimmed={owned === 0}
-                      selected={selected?.card.id === c.id}
-                      onClick={() => {
-                        audio.playSfx('click');
-                        setSelected({ card: c, artId: c.id, rarity: r });
-                      }}
-                    />
-                  );
-                })
-              : filteredCards.flatMap((c, cIdx) =>
-                  (c.alt_ids || [])
-                    .filter((altId) => showMissing || getOwnedCountForArtId(altId, profile.inventory) > 0)
-                    .map((altId, aIdx) => {
-                      const ownedAlt = getOwnedCountForArtId(altId, profile.inventory);
-                      const altRarity = getArtRarity(c, altId);
-                      return (
-                        <CardTile
-                          key={altId}
-                          card={c}
-                          artId={altId}
-                          rarityOverride={altRarity}
-                          allowForbidden={profile.settings.allowForbidden}
-                          language={lang}
-                          count={ownedAlt}
-                          jitterIndex={cIdx * 7 + aIdx}
-                          dimmed={ownedAlt === 0}
-                          selected={selected?.artId === altId}
-                          onClick={() => {
-                            audio.playSfx('click');
-                            setSelected({ card: c, artId: altId, rarity: altRarity });
-                          }}
-                        />
-                      );
-                    })
-                )}
+            {tiles}
           </div>
         </div>
       </div>

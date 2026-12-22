@@ -176,7 +176,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <Ring w={rec.wins} l={rec.losses} size={84} label={L(lang, 'chinh phục', 'cleared')} />
           <div style={{ flex: 1, minWidth: 230, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontSize: 16, fontWeight: 900, color: '#8ff0cf', fontFamily: 'var(--font-display)' }}>🧭 {L(lang, 'Hành Trình', 'Journey')}</div>
+            <div style={{ fontSize: 16, fontWeight: 900, color: '#8ff0cf', fontFamily: 'var(--font-display)' }}><span className="emoji">🧭 </span>{L(lang, 'Hành Trình', 'Journey')}</div>
             <div style={{ fontSize: 10.5, color: '#cfe6dc' }}>
               {rec.wins > 0
                 ? L(lang, `Đã chinh phục ${rec.wins} trên ${rec.runs} hành trình.`, `Conquered ${rec.wins} of ${rec.runs} journeys.`)
@@ -199,7 +199,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
               <span>🏁 {floors}</span>
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(84px, 1fr))', gap: 5 }}>
+          <div className="up-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(84px, 1fr))', gap: 5 }}>
             <Stat label={L(lang, 'Số lần đi', 'Journeys')} value={rec.runs} />
             <Stat label={L(lang, 'Chinh phục', 'Cleared')} value={`🏆 ${rec.wins}`} color="#ffe07d" />
             <Stat label={L(lang, 'Tầng cao nhất', 'Best floor')} value={`${rec.bestFloor}/${floors}`} color={MODE_COLOR.journey} />
@@ -262,7 +262,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
                 empty="—"
               />
             </div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>👑 {L(lang, 'Các Trùm (hạ / bị chặn)', 'Bosses (beaten / ended you)')}</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}><span className="emoji">👑 </span>{L(lang, 'Các Trùm (hạ / bị chặn)', 'Bosses (beaten / ended you)')}</div>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(4, bossIds.length)}, 1fr)`, gap: 5 }}>
               {bossIds.map((id) => {
                 const e = rec.enemies?.[id];

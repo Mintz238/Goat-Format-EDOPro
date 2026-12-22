@@ -1,3 +1,4 @@
+import { withAlpha } from '../ui/alpha';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { CardEntry, Finish, Language, Rarity } from '../types';
 import { UI_TEXT } from '../i18n';
@@ -152,7 +153,7 @@ function getCardFramePalette(card: CardEntry): CardFramePalette {
 }
 
 /** A box that scrolls its text and shows a "more below" hint while the end is out of sight. */
-export const ScrollText: React.FC<{ style: React.CSSProperties; hintColor: string; children: React.ReactNode }> = ({ style, hintColor, children }) => {
+export const ScrollText: React.FC<{ className?: string; style: React.CSSProperties; hintColor: string; children: React.ReactNode }> = ({ className, style, hintColor, children }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   const check = () => {
@@ -170,7 +171,7 @@ export const ScrollText: React.FC<{ style: React.CSSProperties; hintColor: strin
   });
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 34, display: 'flex' }}>
-      <div ref={ref} onScroll={check} style={{ ...style, flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+      <div ref={ref} className={className} onScroll={check} style={{ ...style, flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
         <div>{children}</div>
       </div>
       {more && (
@@ -271,7 +272,7 @@ export const CardDetailPanel: React.FC<Props> = ({
 
   return (
     <div
-      className={frameClass}
+      className={`keep-dark ${frameClass}`}
       {...(hideRarity || rarity === 'C' ? undefined : foilPointerProps(5))}
       style={{
         ...foilVars,
@@ -400,7 +401,7 @@ export const CardDetailPanel: React.FC<Props> = ({
           borderRadius: 7,
           background: 'radial-gradient(ellipse at 50% 40%, rgba(255,255,255,0.07), rgba(10, 8, 6, 0.6) 70%)',
           border: `2px solid ${palette.innerBorder}`,
-          boxShadow: hideRarity || rarity === 'C' ? 'inset 0 0 10px rgba(0,0,0,0.5)' : `inset 0 0 12px rgba(0,0,0,0.5), inset 0 0 0 1px ${rarityColor}33`,
+          boxShadow: hideRarity || rarity === 'C' ? 'inset 0 0 10px rgba(0,0,0,0.5)' : `inset 0 0 12px rgba(0,0,0,0.5), inset 0 0 0 1px ${withAlpha(rarityColor, '33')}`,
           flexShrink: 0,
         }}
       >
@@ -492,6 +493,7 @@ export const CardDetailPanel: React.FC<Props> = ({
       {/* 4. Effect text and, under it, the Journey MODIFY lines: one scrolling box, so neither squeezes the other */}
       <ScrollText
         key={card.id}
+        className={compactVertical ? undefined : 'cd-text'}
         style={{
           background: palette.effectBg,
           border: `1.5px solid ${palette.innerBorder}`,

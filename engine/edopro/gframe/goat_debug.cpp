@@ -14,6 +14,7 @@
 #include <nlohmann/json.hpp>
 #include <irrlicht.h>
 #include "game.h"
+#include "utils.h"
 #include "client_card.h"
 #include "client_field.h"
 #include "data_manager.h"
@@ -56,6 +57,10 @@ std::mutex g_log_mutex;
 std::deque<std::string> g_log;
 uint64_t g_log_seq = 0; // number of lines ever logged
 constexpr size_t LOG_MAX = 4000;
+
+// shot command: frames still to grab, one every g_shot_step frames, written out together at the end
+int g_shot_left = 0, g_shot_step = 1, g_shot_wait = 0;
+std::vector<irr::video::IImage*> g_shots;
 
 struct Request {
 	std::string cmd;
@@ -750,6 +755,17 @@ std::string Handle(const std::string& line) {
 			j["ok"] = true;
 		} else if(cmd == "lua") {
 			j = RunLua(arg);
+		} else if(cmd == "shot") {
+			if(!arg.empty()) {
+				std::string a, b;
+				split2(a, b);
+				g_shot_left = std::max(1, std::min(60, std::stoi(a)));
+				g_shot_step = std::max(1, std::stoi(b));
+				g_shot_wait = 0;
+			}
+			j["left"] = g_shot_left;
+			j["dir"] = g_dir;
+			j["ok"] = true;
 		} else {
 			j["error"] = "unknown command; see goat_debug.h";
 		}
@@ -855,6 +871,27 @@ void Start(uint16_t port, const std::string& dir) {
 
 bool Enabled() {
 	return g_enabled.load();
+}
+
+void Capture(irr::video::IVideoDriver* driver) {
+	if(!g_enabled || g_shot_left <= 0 || g_shot_wait-- > 0)
+		return;
+	g_shot_wait = g_shot_step - 1;
+	if(auto* img = driver->createScreenShot())
+		g_shots.push_back(img);
+	if(g_shot_left > 1) {
+		--g_shot_left;
+		return;
+	}
+	for(size_t i = 0; i < g_shots.size(); ++i) {
+		char name[32];
+		snprintf(name, sizeof(name), "/shot_%02d.png", static_cast<int>(i));
+		const auto path = Utils::ToPathString(g_dir + name);
+		driver->writeImageToFile(g_shots[i], { path.data(), static_cast<irr::u32>(path.size()) });
+		g_shots[i]->drop();
+	}
+	g_shots.clear();
+	g_shot_left = 0;
 }
 
 void Tick() {

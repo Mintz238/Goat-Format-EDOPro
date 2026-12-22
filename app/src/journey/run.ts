@@ -1012,7 +1012,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     botName: opts.language === 'en' ? def.name_en : def.name_vi,
     botAi: def.bot_ai,
     botDifficulty: opts.botDifficulty ?? autoDifficulty,
-    ...(opts.duelMat ? { duelMat: opts.duelMat } : {}),
+    ...(opts.duelMat !== undefined ? { duelMat: opts.duelMat } : {}),
     matchMode: false,
     mainIds: player.main,
     extraIds: player.extra,

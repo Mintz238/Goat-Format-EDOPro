@@ -21,6 +21,8 @@
 #include "CGUITTFont/CGUITTFont.h"
 #include "custom_skin_enum.h"
 #include "Base64.h"
+#include "duel_fx.h"
+#include "duel_theme.h"
 #include <IrrlichtDevice.h>
 #include <ISceneManager.h>
 #include <ICameraSceneNode.h>
@@ -189,8 +191,10 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				if(mainGame->wPauseMenu) {
 					const bool show = !mainGame->wPauseMenu->isVisible();
 					mainGame->wPauseMenu->setVisible(show);
-					if(show)
+					if(show) {
+						mainGame->wCmdMenu->setVisible(false); // two boxes on top of each other
 						mainGame->env->getRootGUIElement()->bringToFront(mainGame->wPauseMenu);
+					}
 				}
 				break;
 			}
@@ -1600,12 +1604,11 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				} else if(hovered_location == LOCATION_SKILL) {
 					mcard = skills[hovered_controler];
 				} else {
-					const auto& self = mainGame->dInfo.isTeam1 ? mainGame->dInfo.selfnames : mainGame->dInfo.opponames;
-					const auto& oppo = mainGame->dInfo.isTeam1 ? mainGame->dInfo.opponames : mainGame->dInfo.selfnames;
-					if(mainGame->Resize(327, 8, 630, 51 + static_cast<irr::s32>(23 * (self.size() - 1))).isPointInside(mousepos))
-						mplayer = 0;
-					else if(mainGame->Resize(689, 8, 991, 51 + static_cast<irr::s32>(23 * (oppo.size() - 1))).isPointInside(mousepos))
-						mplayer = 1;
+					for(uint8_t p = 0; p < 2; p++) {
+						const auto& box = DuelTheme::LpBox(p);
+						if(mainGame->Resize(box.UpperLeftCorner.X, box.UpperLeftCorner.Y, box.LowerRightCorner.X, box.LowerRightCorner.Y).isPointInside(mousepos))
+							mplayer = p;
+					}
 				}
 			}
 			if(hovered_location == LOCATION_HAND && (mainGame->dInfo.is_shuffling || mainGame->dInfo.curMsg == MSG_SHUFFLE_HAND))
@@ -2429,6 +2432,8 @@ bool ClientField::OnCommonEvent(const irr::SEvent& event, bool& stopPropagation)
 				default: break;
 			}
 		}
+		if(event.MouseInput.Event == irr::EMIE_LMOUSE_PRESSED_DOWN && mainGame->dInfo.isInDuel)
+			DuelFx::Tap(event.MouseInput.X, event.MouseInput.Y);
 		if(event.MouseInput.Event == irr::EMIE_LMOUSE_PRESSED_DOWN && mainGame->showingcard) {
 			irr::gui::IGUIElement* root = mainGame->env->getRootGUIElement();
 			irr::gui::IGUIElement* elem = root->getElementFromPoint({ event.MouseInput.X, event.MouseInput.Y });
@@ -2838,6 +2843,20 @@ void ClientField::ShowMenu(int flag, int x, int y) {
 		for(auto* b : btns) {
 			if(b && b->isVisible())
 				visBtns.push_back(b);
+		}
+		if(DuelTheme::Active() && DuelTheme::Layout().menuColumn) {
+			// one command under the other, below the card's name (Game::DrawGUI)
+			const int rowH = mainGame->Scale(40), space = mainGame->Scale(6), side = mainGame->Scale(12), head = mainGame->Scale(48);
+			const int width = mainGame->Scale(250), height = head + static_cast<int>(visBtns.size()) * (rowH + space) + side;
+			const auto middle = mainGame->Resize(663, 318);
+			mainGame->wCmdMenu->setRelativePosition(irr::core::recti(middle.X - width / 2, middle.Y - height / 2, middle.X + width / 2, middle.Y + height / 2));
+			int top = head;
+			for(auto* b : visBtns) {
+				b->setRelativePosition(irr::core::recti(side, top, width - side, top + rowH));
+				top += rowH + space;
+			}
+			mainGame->env->getRootGUIElement()->bringToFront(mainGame->wCmdMenu);
+			return;
 		}
 		const int popW = popRect.getWidth();
 		const int popH = popRect.getHeight();

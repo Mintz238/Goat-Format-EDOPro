@@ -5,6 +5,11 @@ import { installDesktopBridgeIfNeeded } from './utils/desktopBridge';
 import { App } from './App';
 import './styles/theme.css';
 import './styles/foil.css';
+import './styles/themes.css';
+import './styles/themes-rooms.css';
+import './styles/themes-screens.css';
+import './styles/themes-pages.css';
+import './styles/themes-duel.css';
 
 installAndroidBridgeIfNeeded();
 installDesktopBridgeIfNeeded();

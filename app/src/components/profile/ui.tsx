@@ -1,6 +1,8 @@
 // Small building blocks shared by the profile tabs.
+import { withAlpha } from '../../ui/alpha';
 import React from 'react';
 import { Language } from '../../types';
+import { useUi } from '../../ui/context';
 
 export const WIN = '#5ce096';
 export const DRAW = '#7aa7e0';
@@ -17,6 +19,9 @@ export const fmt = (n: number) => Math.round(n).toLocaleString();
 
 export const L = (lang: Language, vi: string, en: string) => (lang === 'vi' ? vi : en);
 
+/** The themed interfaces draw their own icons: the emoji in front of a title goes. */
+export const plain = (x: React.ReactNode): React.ReactNode => (typeof x === 'string' ? x.replace(/^[\p{Extended_Pictographic}\u2600-\u27bf\ufe0f\s]+/u, '') : x);
+
 /** A stone panel with a title row. */
 export const Panel: React.FC<{
   title?: React.ReactNode;
@@ -25,9 +30,11 @@ export const Panel: React.FC<{
   children: React.ReactNode;
   style?: React.CSSProperties;
   gold?: boolean;
-}> = ({ title, right, accent, children, style, gold }) => (
+}> = ({ title, right, accent, children, style, gold }) => {
+  const themed = useUi() !== 'classic';
+  return (
   <div
-    className={gold ? 'stone-panel gold-frame' : 'stone-panel'}
+    className={`stone-panel ${gold ? 'gold-frame' : ''} up-panel`}
     style={{
       padding: '9px 11px',
       display: 'flex',
@@ -44,14 +51,15 @@ export const Panel: React.FC<{
           className="gold-title"
           style={{ fontSize: 12, letterSpacing: 0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}
         >
-          {title}
+          {themed ? plain(title) : title}
         </div>
         {right && <div style={{ flexShrink: 0, display: 'flex', gap: 5, alignItems: 'center' }}>{right}</div>}
       </div>
     )}
     {children}
   </div>
-);
+  );
+};
 
 /** One number with a label. */
 export const Stat: React.FC<{
@@ -62,8 +70,12 @@ export const Stat: React.FC<{
   icon?: string;
   title?: string;
   big?: boolean;
-}> = ({ label, value, sub, color = '#f3e7cf', icon, title, big }) => (
+}> = ({ label, value, sub, color = '#f3e7cf', icon: emoji, title, big }) => {
+  const classic = useUi() === 'classic';
+  const icon = classic ? emoji : undefined;
+  return (
   <div
+    className="up-stat"
     title={title}
     style={{
       background: 'rgba(13, 10, 8, 0.82)',
@@ -92,17 +104,18 @@ export const Stat: React.FC<{
         lineHeight: 1.2,
       }}
     >
-      {value}
+      {classic ? value : plain(value)}
     </div>
     {sub !== undefined && sub !== null && sub !== '' && (
       <div style={{ fontSize: 9.5, color: '#cdbfa6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
     )}
   </div>
-);
+  );
+};
 
 /** A grid of Stat tiles. */
 export const StatGrid: React.FC<{ min?: number; children: React.ReactNode }> = ({ min = 108, children }) => (
-  <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: 6 }}>{children}</div>
+  <div className="up-stats" style={{ display: 'grid', gridTemplateColumns: `repeat(${useUi() !== 'classic' ? 'auto-fit' : 'auto-fill'}, minmax(${min}px, 1fr))`, gap: 6 }}>{children}</div>
 );
 
 /** Win rate ring: wins, draws and losses as arcs, the rate in the middle. */
@@ -126,7 +139,7 @@ export const Ring: React.FC<{ w: number; d?: number; l: number; size?: number; l
   let offset = 0;
   const rate = pct(w, total);
   return (
-    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }} title={`${w}W / ${d}D / ${l}L`}>
+    <div className="up-ring" style={{ position: 'relative', width: size, height: size, flexShrink: 0 }} title={`${w}W / ${d}D / ${l}L`}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#241c13" strokeWidth={stroke} />
         {segs.map((sg, i) => {
@@ -203,6 +216,7 @@ export const Portrait: React.FC<{ id: string; size?: number; border?: string; di
   title,
 }) => (
   <div
+    className="up-face"
     title={title}
     style={{
       width: size,
@@ -298,18 +312,18 @@ export const MiniBars: React.FC<{
 
 /** One label / value line. */
 export const Row: React.FC<{ k: React.ReactNode; v: React.ReactNode; color?: string }> = ({ k, v, color }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11, color: '#dcd0b8', minWidth: 0 }}>
-    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{k}</span>
+  <div className="up-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11, color: '#dcd0b8', minWidth: 0 }}>
+    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{useUi() === 'classic' ? k : plain(k)}</span>
     <strong style={{ fontFamily: 'var(--font-mono)', color: color ?? '#f3e7cf', flexShrink: 0 }}>{v}</strong>
   </div>
 );
 
 /** "Did you know" lines. */
 export const Facts: React.FC<{ items: { icon: string; text: React.ReactNode }[] }> = ({ items }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+  <div className="up-facts" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
     {items.map((it, i) => (
       <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', fontSize: 11, color: '#e2d6bf', lineHeight: 1.4 }}>
-        <span style={{ width: 16, textAlign: 'center', flexShrink: 0 }}>{it.icon}</span>
+        <span className="emoji" style={{ width: 16, textAlign: 'center', flexShrink: 0 }}>{it.icon}</span>
         <span style={{ minWidth: 0 }}>{it.text}</span>
       </div>
     ))}
@@ -344,7 +358,7 @@ export const Spotlight: React.FC<{
   <div
     style={{
       background: 'rgba(13,10,8,0.82)',
-      border: `1px solid ${color}55`,
+      border: `1px solid ${withAlpha(color, '55')}`,
       borderRadius: 6,
       padding: 7,
       display: 'flex',

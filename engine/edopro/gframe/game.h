@@ -548,6 +548,10 @@ public:
 	void DrawCards();
 	void DrawCard(ClientCard* pcard);
 	void DrawMisc();
+	void DrawThemedHud();
+	void DrawThemedPhases();
+	void DrawReplayBar();
+	void DrawDamageNumber();
 	void DrawStatus(ClientCard* pcard);
 	void DrawPendScale(ClientCard* pcard);
 	void DrawStackIndicator(epro::wstringview text, const Materials::QuadVertex v, bool opponent);
@@ -776,6 +780,9 @@ public:
 	irr::gui::CGUITTFont* numFont;
 	irr::gui::CGUITTFont* adFont;
 	irr::gui::CGUITTFont* lpcFont;
+	irr::gui::CGUITTFont* lpFont{ nullptr };    // LP of the themed duel screens (duel_theme.h)
+	irr::gui::CGUITTFont* finishFont{ nullptr }; // "You win!" of the themed ones
+	irr::gui::CGUITTFont* titleFont{ nullptr }; // their titles; the text font in the classic one
 	std::map<irr::gui::CGUIImageButton*, uint32_t> imageLoading;
 	//hint text
 	irr::gui::IGUIStaticText* stHintMsg;

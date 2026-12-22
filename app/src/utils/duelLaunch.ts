@@ -314,6 +314,18 @@ function ruleCodes(rules: any[] | null): number[] {
   return (rules ?? []).map((r) => getInt(r, 'code'));
 }
 
+/** The interface the duel window opens with (gframe/campaign_mode.cpp reads it for duels and replays). */
+export async function writeDuelUi(host: DuelHost, ui: unknown): Promise<void> {
+  const u = ui && typeof ui === 'object' ? (ui as Json) : null;
+  if (!u) return;
+  const { savesDir } = dirs((await host.info()).goatDir);
+  const theme = optString(u, 'theme', 'classic');
+  await host.writeText(
+    `${savesDir}/duel_ui.json`,
+    JSON.stringify({ theme: /^[a-z]{1,16}$/.test(theme) ? theme : 'classic', fx_level: Math.min(2, Math.max(0, optInt(u, 'fxLevel', 2))) }),
+  );
+}
+
 /** Prepares and plays one duel; resolves with its result ({winner: 'surrender'} when it could not start). */
 export async function launchDuel(host: DuelHost, payload: Json): Promise<DuelResult> {
   let started = false;
@@ -327,6 +339,8 @@ export async function launchDuel(host: DuelHost, payload: Json): Promise<DuelRes
       playerYdk,
       ydkText(`#created by Goat Pro ${info.platform === 'android' ? 'Android' : 'Windows'}`, optArray(p, 'mainIds'), optArray(p, 'extraIds'), optArray(p, 'sideIds')),
     );
+
+    await writeDuelUi(host, p.ui);
 
     const journey = optString(p, 'mode', '') === 'journey';
     const resultOut = journey ? journeyResultFile(savesDir, slot) : `${savesDir}/duel_result.json`;

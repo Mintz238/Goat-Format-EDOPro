@@ -86,7 +86,7 @@ export const OpponentInspectModal: React.FC<Props> = ({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="stone-panel gold-frame"
+        className="stone-panel gold-frame u-modal ui-foe"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: '92%',

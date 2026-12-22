@@ -5,6 +5,8 @@ import { CatalogIndex } from '../utils/deckRules';
 import { clampColorTier, COLOR_TIERS, getMaxClearedTier } from '../utils/rankSystem';
 import { OpponentInspectModal } from './OpponentInspectModal';
 import { audio } from '../utils/audio';
+import { useUi } from '../ui/context';
+import { FreeDuelThemed } from '../ui/DuelShopThemed';
 
 const FREE_DUEL_MATS: { id: SettingsData['duelMat']; label_vi: string; label_en: string }[] = [
   { id: 'classic_stone', label_vi: 'Sàn 8: Huyền Thoại Đá Cổ', label_en: 'Arena 8: Classic Stone' },
@@ -21,7 +23,7 @@ interface Props {
   idx: CatalogIndex;
   deckValid: boolean;
   onSelectDeckId: (deckId: string) => void;
-  onSelectMat: (mat: SettingsData['duelMat']) => void;
+  onSelectArena: (patch: Pick<Partial<SettingsData>, 'duelMat' | 'duelArena'>) => void;
   onChallenge: (character: CharacterDef, matchMode: boolean, colorTier?: ColorTier, mysteryDeckId?: string | 'random') => void;
 }
 
@@ -31,7 +33,7 @@ export const FreeDuelView: React.FC<Props> = ({
   idx,
   deckValid,
   onSelectDeckId,
-  onSelectMat,
+  onSelectArena,
   onChallenge,
 }) => {
   const lang = profile.settings.language;
@@ -46,7 +48,9 @@ export const FreeDuelView: React.FC<Props> = ({
     hideMystery: boolean;
   } | null>(null);
 
-  const selectedMat = profile.settings.duelMat || 'classic_stone';
+  const themed = useUi() !== 'classic';
+  // the new interfaces have their own background; an arena picked here still wins
+  const selectedMat = themed ? (profile.settings.duelArena ?? 'theme') : profile.settings.duelMat || 'classic_stone';
 
   const getSelectedTier = (charId: string, maxCleared: number): ColorTier => {
     if (tierSelection[charId]) return tierSelection[charId];
@@ -61,6 +65,46 @@ export const FreeDuelView: React.FC<Props> = ({
     if (next > 5) next = 1;
     setTierSelection((prev) => ({ ...prev, [charId]: next as ColorTier }));
   };
+
+  if (themed) {
+    return (
+      <>
+        <FreeDuelThemed
+          lang={lang}
+          foes={campaign.characters.map((ch) => ({ ch, cleared: getMaxClearedTier(profile, ch.id), wins: profile.characterWins[ch.id] || 0 }))}
+          decks={profile.decks}
+          deckId={profile.activeDeckId}
+          deckValid={deckValid}
+          badDeck={t.deckInvalid}
+          arenas={[
+            { id: 'theme', name: lang === 'vi' ? 'Sàn theo giao diện' : 'Interface arena' },
+            ...FREE_DUEL_MATS.map((m) => ({ id: m.id, name: lang === 'vi' ? m.label_vi : m.label_en })),
+          ]}
+          arena={selectedMat}
+          match={matchMode}
+          phantom={phantomDeckIdx}
+          onPhantom={setPhantomDeckIdx}
+          onDeck={onSelectDeckId}
+          onArena={(id) => onSelectArena({ duelArena: id as SettingsData['duelArena'] })}
+          onMatch={setMatchMode}
+          onInspect={(ch, tier, deck) => setInspectState({ ch, tier, mysteryDeck: deck, hideMystery: Boolean(ch.is_mystery_boss) && !deck })}
+          onDuel={(ch, tier, deck) => onChallenge(ch, matchMode, tier, ch.is_mystery_boss ? (deck ? deck.id : 'random') : undefined)}
+        />
+        {inspectState && (
+          <OpponentInspectModal
+            character={inspectState.ch}
+            allowForbidden={profile.settings.allowForbidden}
+            language={lang}
+            idx={idx}
+            colorTier={inspectState.tier}
+            mysteryDeck={inspectState.mysteryDeck}
+            hideMysteryDeck={inspectState.hideMystery}
+            onClose={() => setInspectState(null)}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%' }}>
@@ -82,10 +126,12 @@ export const FreeDuelView: React.FC<Props> = ({
             value={selectedMat}
             onChange={(e) => {
               audio.playSfx('click');
-              onSelectMat(e.target.value as SettingsData['duelMat']);
+              const v = e.target.value as SettingsData['duelMat'];
+              onSelectArena(themed ? { duelArena: v } : { duelMat: v });
             }}
             title={lang === 'vi' ? 'Chọn Sàn Đấu Tự Do' : 'Select Free Duel Mat'}
           >
+            {themed && <option value="theme">{lang === 'vi' ? 'Sàn theo giao diện' : 'Interface arena'}</option>}
             {FREE_DUEL_MATS.map((m) => (
               <option key={m.id} value={m.id}>{lang === 'vi' ? m.label_vi : m.label_en}</option>
             ))}

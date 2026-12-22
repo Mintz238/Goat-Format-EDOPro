@@ -1,0 +1,302 @@
+// Journey screens of the themed interfaces: status bar, map with the roads ahead spelled out, pre-duel, card reward.
+// They only lay out what JourneyView hands them; the rules stay in src/journey.
+import React, { useEffect, useRef } from 'react';
+import type { JourneyRun, MapNode, NodeKind } from '../journey/types';
+import { currentFloor } from '../journey/run';
+import { audio } from '../utils/audio';
+import { missingPic } from '../utils/missingPic';
+import { Icon, IconName, Portrait } from './icons';
+import { mapModel } from './mapModel';
+
+type Lang = 'vi' | 'en';
+
+export const KIND_ICON: Record<NodeKind, IconName> = {
+  fight: 'sword',
+  elite: 'skull',
+  boss: 'crown',
+  rest: 'fire',
+  shop: 'coin',
+  event: 'ask',
+  fusion_shop: 'swirl',
+};
+const iconOf = (n: { kind: NodeKind; special?: boolean }): IconName => (n.special ? 'eye' : KIND_ICON[n.kind]);
+
+export const JourneyHud: React.FC<{
+  lang: Lang;
+  run: JourneyRun;
+  floor: number;
+  onEnv: () => void;
+  onDeck: () => void;
+  onGiveUp?: () => void;
+}> = ({ lang, run, floor, onEnv, onDeck, onGiveUp }) => {
+  const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
+  return (
+    <div className="uj-hud">
+      <span className="lp" data-journey-lp={run.lp}>
+        <Icon name="heart" size={17} width={2.4} />
+        <i>
+          <u style={{ width: `${Math.max(0, Math.min(100, (run.lp / run.maxLp) * 100))}%` }} />
+        </i>
+        <span>
+          <b>{run.lp}</b>/{run.maxLp}
+        </span>
+      </span>
+      <span className="gold" data-journey-gold={run.gold}>
+        <Icon name="coin" size={18} width={2.2} />
+        <span>
+          <b>{run.gold}</b> {L('vàng', 'gold')}
+        </span>
+      </span>
+      <span className="floor">
+        <span>
+          {L('Tầng', 'Floor')} <b>{floor}</b>/{run.map.length}
+        </span>
+      </span>
+      <div className="u-gap" />
+      <button data-journey="env" onClick={onEnv}>
+        <Icon name="sigil" size={16} />
+        <span>
+          {L('Ấn ký', 'Sigils')} <b>{run.env.length}</b>
+        </span>
+      </button>
+      <button data-journey="deck" onClick={onDeck}>
+        <Icon name="cards" size={16} />
+        <span>
+          {L('Bộ bài', 'Deck')} <b>{run.deck.length}</b>
+        </span>
+      </button>
+      {onGiveUp && (
+        <button data-journey="giveup" onClick={onGiveUp}>
+          <Icon name="flag" size={16} />
+          <span>{L('Bỏ cuộc', 'Give up')}</span>
+        </button>
+      )}
+    </div>
+  );
+};
+
+export interface RoadInfo {
+  kind: string;
+  title: string;
+  text: string;
+  /** picture of the enemy waiting there */
+  art?: string;
+}
+
+export const JourneyMap: React.FC<{
+  lang: Lang;
+  run: JourneyRun;
+  actNames: string[];
+  label: (n: MapNode) => string;
+  road: (n: MapNode) => RoadInfo;
+  onEnter: (id: string) => void;
+  onPreview: (n: MapNode) => void;
+}> = ({ lang, run, actNames, label, road, onEnter, onPreview }) => {
+  const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
+  const m = mapModel(run);
+  const scroll = useRef<HTMLDivElement>(null);
+  const width = Math.max(560, m.floors * 76);
+  const now = currentFloor(run);
+  useEffect(() => {
+    const el = scroll.current;
+    if (el) el.scrollLeft = Math.max(0, ((now + 0.5) / m.floors) * width - el.clientWidth * 0.36);
+  }, [run.at, m.floors, width]);
+  const act = Math.min(2, Math.max(0, Math.ceil((Math.max(1, now + 1) / m.floors) * 3) - 1));
+  const kinds = [...new Set(m.all.filter((n) => m.reach.has(n.id)).map((n) => (n.special ? 'special' : n.kind)))];
+
+  return (
+    <div className="uj-map" data-n={m.nextNodes.length}>
+      <div className="uj-board">
+        <div className="uj-act">{actNames[act]}</div>
+        <div className="uj-scroll" ref={scroll}>
+          <div className="uj-land" style={{ width }}>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              {m.links.map(({ a, b, on, open }) => {
+                const next = run.at === a.id && m.avail.has(b.id);
+                return <path key={a.id + b.id} className={on ? 'on' : next ? 'next' : open ? 'open' : 'off'} d={m.curve(a, b)} vectorEffect="non-scaling-stroke" />;
+              })}
+            </svg>
+            {m.all.map((n) => {
+              const p = m.pos(n);
+              const can = m.avail.has(n.id);
+              const state = run.at === n.id ? 'here' : m.visited.has(n.id) ? 'done' : can ? 'can' : m.reach.has(n.id) ? 'open' : 'off';
+              return (
+                <button
+                  key={n.id}
+                  data-node={n.id}
+                  className={`uj-node ${state} k-${n.special ? 'special' : n.kind}`}
+                  style={{ left: `${p.x}%`, top: `calc(30px + (100% - 52px) * ${p.y / 100})` }}
+                  disabled={!can && !n.foe}
+                  aria-label={`${label(n)}, ${L('tầng', 'floor')} ${n.floor}`}
+                  onClick={() => {
+                    audio.playSfx('click');
+                    if (n.foe) onPreview(n);
+                    else onEnter(n.id);
+                  }}
+                >
+                  <span>
+                    <Icon name={iconOf(n)} size={n.kind === 'boss' ? 28 : 19} width={2.2} />
+                  </span>
+                </button>
+              );
+            })}
+            {run.map.map((_, i) => (
+              <span key={i} className={`uj-floor ${i + 1 === now ? 'now' : ''}`} style={{ left: `${((i + 0.5) / m.floors) * 100}%` }}>
+                {i + 1}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="uj-key">
+          {kinds.map((k) => (
+            <span key={k}>
+              <Icon name={k === 'special' ? 'eye' : KIND_ICON[k as NodeKind]} size={13} />
+              {label(k === 'special' ? ({ kind: 'fight', special: true } as MapNode) : ({ kind: k } as MapNode))}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="uj-roads">
+        <h2>{m.nextNodes.length > 1 ? L('Chọn đường đi', 'Choose a road') : L('Đường phía trước', 'The road ahead')}</h2>
+        <div className="uj-list">
+          {m.nextNodes.map((n) => {
+            const r = road(n);
+            return (
+              <div key={n.id} className={`uj-road k-${n.special ? 'special' : n.kind}`} data-road={n.id}>
+                <div className="top">
+                  {r.art ? (
+                    <Portrait id={r.art} />
+                  ) : (
+                    <div className="u-face glyph">
+                      <Icon name={iconOf(n)} size={34} width={1.8} />
+                    </div>
+                  )}
+                  <div className="txt">
+                    {r.kind !== r.title && (
+                      <span className="kind">
+                        <Icon name={iconOf(n)} size={14} width={2.4} /> {r.kind}
+                      </span>
+                    )}
+                    <b>{r.title}</b>
+                    <p>{r.text}</p>
+                  </div>
+                </div>
+                <div className="act">
+                  {n.foe && (
+                    <button className="u-btn" data-journey="road-info" aria-label={L('Xem đối thủ', 'See the enemy')} onClick={() => onPreview(n)}>
+                      <Icon name="eye" size={18} />
+                    </button>
+                  )}
+                  <button className="u-cta" data-journey="road-go" onClick={() => onEnter(n.id)}>
+                    {L('Đi tới', 'Go')} <Icon name="next" size={16} width={3} />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const JourneyDuel: React.FC<{
+  lang: Lang;
+  art: string;
+  icon: { kind: NodeKind; special?: boolean };
+  kind: string;
+  name: string;
+  title?: string;
+  foeLp: number;
+  myLp: number;
+  myName: string;
+  win: string;
+  warn: string;
+  foeEnv: React.ReactNode;
+  myEnv: React.ReactNode;
+  extra: React.ReactNode;
+  go: string;
+  busy: boolean;
+  onStart: () => void;
+}> = (p) => {
+  const L = (vi: string, en: string) => (p.lang === 'vi' ? vi : en);
+  return (
+    <div className="uj-duel">
+      <div className="who">
+        <Portrait id={p.art} />
+        <div className="cap">
+          <span className="kind">
+            <Icon name={iconOf(p.icon)} size={15} width={2.4} /> {p.kind}
+          </span>
+          <h1>{p.name}</h1>
+          {p.title && <small>{p.title}</small>}
+        </div>
+      </div>
+      <div className="env foe">{p.foeEnv}{p.extra}</div>
+      <div className="env me">{p.myEnv}</div>
+      <div className="foot">
+        <div className="lps">
+          <span>
+            {p.myName} <b>{p.myLp}</b>
+          </span>
+          <em>LP</em>
+          <span className="foe">
+            <b>{p.foeLp}</b> {p.name}
+          </span>
+        </div>
+        <button className="u-cta big" data-journey="duel" disabled={p.busy} onClick={p.onStart}>
+          <Icon name="sword" size={24} width={2.5} /> {p.go}
+        </button>
+        <p>
+          <b>{L('Thắng', 'Win')}:</b> {p.win} <span>{p.warn}</span>
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export interface RewardCard {
+  id: number;
+  frame: 'monster' | 'spell' | 'trap';
+  tier: string;
+  tierName: string;
+  name: string;
+  line: string;
+  text: string;
+  mods: { name: string; text: string }[];
+  take: string;
+  onTake: () => void;
+  onInspect: () => void;
+}
+
+export const JourneyReward: React.FC<{ title: string; note?: React.ReactNode; cards: RewardCard[] }> = ({ title, note, cards }) => (
+  <div className="uj-reward">
+    <h1>{title}</h1>
+    {note}
+    <div className="uj-cards">
+      {cards.map((c, i) => (
+        <article key={i} className={`f-${c.frame}`} data-tier={c.tier} data-journey={`reward-${i}`}>
+          <button className="pic" onClick={c.onInspect} aria-label={c.name}>
+            <img src={`goat://pics/${c.id}.jpg`} alt="" draggable={false} onError={missingPic} />
+          </button>
+          <div className="head">
+            <span className="tier">{c.tierName}</span>
+            <b>{c.name}</b>
+            <small>{c.line}</small>
+          </div>
+          <div className="mods">
+            {c.mods.map((m, k) => (
+              <p key={k}>
+                <b>+ {m.name}</b> {m.text}
+              </p>
+            ))}
+          </div>
+          <p className="text">{c.text}</p>
+          <button className="u-cta" data-journey="reward-take" onClick={c.onTake}>
+            {c.take}
+          </button>
+        </article>
+      ))}
+    </div>
+  </div>
+);

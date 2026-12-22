@@ -83,7 +83,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
                 </span>
                 {next.milestone_reward && (
                   <span className="pill pill-gold" style={{ fontSize: 9.5 }}>
-                    🎁 {fmt(next.milestone_reward.dp)} DP
+                    <span className="emoji">🎁 </span>{fmt(next.milestone_reward.dp)} DP
                     {next.milestone_reward.cards.map((c) => ` + ${c.count}×${c.rarity}`).join('')}
                   </span>
                 )}
@@ -94,7 +94,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <Ring w={mv.w} d={mv.d} l={mv.l} label={L(lang, 'thắng', 'wins')} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(84px, 1fr))', gap: 5 }}>
+            <div className="up-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(84px, 1fr))', gap: 5 }}>
               <Stat label={L(lang, 'Trận', 'Duels')} value={mv.duels} sub={`${mv.w}W · ${mv.l}L`} />
               <Stat label={L(lang, 'Đã hạ', 'Defeated')} value={`${clearedCount}/${roster.length}`} color="#7ef2a6" />
               <Stat label={L(lang, 'Chuỗi thắng', 'Streak')} value={`🔥 ${mv.m?.currentStreak ?? 0}`} sub={`${L(lang, 'kỷ lục', 'best')} ${mv.m?.bestStreak ?? 0}`} color="#ffb570" />

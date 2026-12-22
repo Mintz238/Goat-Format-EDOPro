@@ -23,18 +23,23 @@
 //   lua <code>                run Lua inside the duel (helpers in goat_debug.lua);
 //                             applied at once during your Main Phase, otherwise at
 //                             the engine's next adjust
+//   shot [n step]             screenshots of the next n frames, every step frames: <debug_dir>/shot_NN.png;
+//                             "left" is 0 once they are written
 // Duel events and core/Lua messages go to the event log.
 
 #include <cstdint>
 #include <string>
 
 class Duel;
+namespace irr { namespace video { class IVideoDriver; } }
 
 namespace ygo {
 namespace GoatDebug {
 
 void Start(uint16_t port, const std::string& dir);
 bool Enabled();
+// Main thread, before the frame is presented: the shot command.
+void Capture(irr::video::IVideoDriver* driver);
 // Main thread, once per frame: answers pending requests, plays queued input.
 void Tick();
 // Client network thread: one duel message as received (type byte stripped).

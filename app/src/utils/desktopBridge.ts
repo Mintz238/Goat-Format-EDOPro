@@ -5,7 +5,7 @@
  * only the transport differs (WebView2 messages instead of Android's JavascriptInterface).
  */
 import type { DuelResult, InstalledVersionInfo, ProfileData, ReplayEntry, StaticGameData, UpdateCheckResult, UpdateProgressEvent } from '../types';
-import { CdbSpec, DuelHost, DuelHostInfo, journeyDuelResult, launchDuel } from './duelLaunch';
+import { CdbSpec, DuelHost, DuelHostInfo, journeyDuelResult, launchDuel, writeDuelUi } from './duelLaunch';
 
 interface WebView2Channel {
   postMessage(message: unknown): void;
@@ -78,7 +78,10 @@ export function installDesktopBridgeIfNeeded() {
     exportDebugLog: () => call<string>('exportDebugLog'),
     launchDuel: (payload): Promise<DuelResult> => launchDuel(host, payload as Record<string, unknown>),
     journeyDuelResult: (slot, duelId) => journeyDuelResult(host, slot, duelId),
-    playReplay: (payload) => call<boolean>('playReplay', JSON.stringify(payload)).catch(() => false),
+    playReplay: async (payload) => {
+      await writeDuelUi(host, payload.ui).catch((e) => console.warn('duel_ui.json', e));
+      return call<boolean>('playReplay', JSON.stringify(payload)).catch(() => false);
+    },
     getVersionInfo: () => call<InstalledVersionInfo>('getVersionInfo'),
     checkForUpdate: () => call<UpdateCheckResult>('checkForUpdate'),
     startUpdate: (payload, onProgress) =>

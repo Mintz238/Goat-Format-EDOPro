@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Language, ProfileData, StarterDef } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
+import { useUi } from '../ui/context';
+import { LoginThemed } from '../ui/LobbyThemed';
 
 interface Props {
   profiles: (ProfileData | null)[];
@@ -23,6 +25,7 @@ export const ProfileSelect: React.FC<Props> = ({
   onDeleteProfile,
 }) => {
   const t = UI_TEXT[language];
+  const themed = useUi() !== 'classic';
   const [creatingSlot, setCreatingSlot] = useState<1 | 2 | 3 | null>(null);
   const [isFirstTimePrompt, setIsFirstTimePrompt] = useState(false);
   const [nameInput, setNameInput] = useState('');
@@ -51,7 +54,31 @@ export const ProfileSelect: React.FC<Props> = ({
   };
 
   return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '18px 28px', gap: 16 }}>
+    <div className={themed ? 'u-shell-lite' : undefined} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: themed ? 0 : '18px 28px', gap: 16 }}>
+      {themed ? (
+        <LoginThemed
+          lang={language}
+          title="Classic Goat Pro"
+          subtitle={language === 'vi' ? 'Đấu trường thể thức Goat 2005' : 'The Goat Format arena, 2005'}
+          ask={language === 'vi' ? 'Bạn là ai?' : 'Who are you?'}
+          profiles={profiles}
+          texts={{ load: t.loadProfile, create: t.createNewDuelist, empty: t.emptySlot, rank: t.rank, wins: language === 'vi' ? 'Thắng' : 'Wins' }}
+          onLang={onChangeLanguage}
+          onLoad={onSelectProfile}
+          onDelete={(slot) => {
+            if (window.confirm(t.confirmDeleteProfile)) {
+              audio.playSfx('click');
+              onDeleteProfile(slot);
+            }
+          }}
+          onCreate={(slot) => {
+            setCreatingSlot(slot);
+            setIsFirstTimePrompt(false);
+            setNameInput('');
+          }}
+        />
+      ) : (
+        <>
       <div style={{ position: 'absolute', top: 14, right: 20, display: 'flex', gap: 6 }}>
         <button
           className={language === 'vi' ? 'btn-gold' : 'btn-stone'}
@@ -136,9 +163,12 @@ export const ProfileSelect: React.FC<Props> = ({
         })}
       </div>
 
+        </>
+      )}
+
       {creatingSlot && (
         <div className="modal-backdrop">
-          <div className="stone-panel gold-frame" style={{ width: 620, maxWidth: '94%', maxHeight: '92%', padding: 18, display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
+          <div className="stone-panel gold-frame u-modal ul-new" style={{ width: 620, maxWidth: '94%', maxHeight: '92%', padding: 18, display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
               <div style={{ minWidth: 0 }}>
                 <div className="gold-title" style={{ fontSize: 16.5 }}>
@@ -196,7 +226,7 @@ export const ProfileSelect: React.FC<Props> = ({
                     <div
                       key={st.id}
                       onClick={() => { audio.playSfx('click'); setSelectedStarterId(st.id); }}
-                      className="stone-panel"
+                      className={`stone-panel ul-starter ${active ? 'on' : ''}`}
                       style={{
                         padding: 8,
                         cursor: 'pointer',

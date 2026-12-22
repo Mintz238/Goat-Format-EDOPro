@@ -78,9 +78,9 @@ export const UpdateView: React.FC<Props> = ({
       : updateCheck?.changelogEn || updateCheck?.changelogVi || '';
 
   return (
-    <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 920 }}>
+    <div className="scroll-pane uu" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 920 }}>
       {/* Installed Version Summary */}
-      <div className="stone-panel" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="stone-panel uu-now" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <div>
             <div className="gold-title" style={{ fontSize: 20 }}>{t.updateTitle}</div>
@@ -150,7 +150,7 @@ export const UpdateView: React.FC<Props> = ({
       </div>
 
       {/* Remote Status / Update Action Card */}
-      <div className="stone-panel gold-frame" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="stone-panel gold-frame uu-next" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {checking && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0' }}>
             <div className="goat-spinner" style={{ width: 26, height: 26, margin: 0 }} />

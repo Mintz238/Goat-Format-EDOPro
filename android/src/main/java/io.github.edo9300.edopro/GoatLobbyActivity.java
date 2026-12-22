@@ -440,7 +440,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             float wRatio = px[0] / 1024.0f;
             float hRatio = px[1] / 640.0f;
             float idealScale = Math.min(hRatio * 1.22f, wRatio * 1.04f);
-            idealScale = Math.max(1.25f, Math.min(3.20f, idealScale));
+            idealScale = Math.max(0.90f, Math.min(3.20f, idealScale));
             String dpiLine = String.format(Locale.US, "dpi_scale = %.6f", idealScale);
             String fontLine = "textfont = fonts/text_vi.ttf 16";
 

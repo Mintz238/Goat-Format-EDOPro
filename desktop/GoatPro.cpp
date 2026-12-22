@@ -343,7 +343,7 @@ static void SyncDisplayScaleConfig() {
 	int longSide = std::max(w, h), shortSide = std::min(w, h);
 	float wRatio = longSide / 1024.0f, hRatio = shortSide / 640.0f;
 	float idealScale = std::min(hRatio * 1.22f, wRatio * 1.04f);
-	idealScale = std::max(1.25f, std::min(3.20f, idealScale));
+	idealScale = std::max(0.90f, std::min(3.20f, idealScale));
 	char dpi[32];
 	snprintf(dpi, sizeof(dpi), "%.6f", idealScale);
 	WINDOWPLACEMENT wp{ sizeof(wp) };

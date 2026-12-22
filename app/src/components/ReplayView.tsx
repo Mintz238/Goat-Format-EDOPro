@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Language, ReplayEntry } from '../types';
+import { CharacterDef, DuelUi, Language, ReplayEntry } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
+import { useUi } from '../ui/context';
+import { ReplaysThemed } from '../ui/LobbyThemed';
 
 interface Props {
+  characters: CharacterDef[];
   language: Language;
+  duelUi: DuelUi;
   autoSaveReplay: boolean;
   onToggleAutoSave: (nextVal: boolean) => void;
   onBusyChange: (msg: string | null) => void;
@@ -17,12 +21,15 @@ function formatSize(bytes: number): string {
 }
 
 export const ReplayView: React.FC<Props> = ({
+  characters,
   language,
+  duelUi,
   autoSaveReplay,
   onToggleAutoSave,
   onBusyChange,
 }) => {
   const t = UI_TEXT[language];
+  const themed = useUi() !== 'classic';
   const [replays, setReplays] = useState<ReplayEntry[]>([]);
 
   const load = async () => {
@@ -38,7 +45,7 @@ export const ReplayView: React.FC<Props> = ({
     audio.playSfx('confirm');
     onBusyChange(language === 'vi' ? 'Đang mở Replay trong Đấu Trường...' : 'Loading Replay in Duel Arena...');
     try {
-      const ok = await window.goatAPI.playReplay({ file: fileName, language });
+      const ok = await window.goatAPI.playReplay({ file: fileName, language, ui: duelUi });
       if (!ok) {
         alert(language === 'vi' ? 'Không thể phát file replay này.' : 'Unable to play this replay file.');
       }
@@ -60,6 +67,40 @@ export const ReplayView: React.FC<Props> = ({
     await window.goatAPI.deleteAllReplays();
     await load();
   };
+
+  if (themed) {
+    const vi = language === 'vi';
+    return (
+      <ReplaysThemed
+        lang={language}
+        empty={t.noReplays}
+        auto={autoSaveReplay}
+        texts={{ auto: t.autoSaveReplay, clear: t.deleteAllReplays, folder: t.openReplayFolder, watch: t.watchReplay, remove: t.deleteReplay }}
+        onAuto={() => {
+          audio.playSfx('confirm');
+          onToggleAutoSave(!autoSaveReplay);
+        }}
+        onClear={() => void handleDeleteAll()}
+        onFolder={() => void window.goatAPI.openFolder('replays')}
+        onReload={() => void load()}
+        onWatch={(f) => void handleWatch(f)}
+        onRemove={(f) => void handleDeleteOne(f)}
+        rows={replays.map((rp) => {
+          const foe = characters.find((c) => c.name_en === rp.opponent || c.name_vi === rp.opponent);
+          return {
+            file: rp.name,
+            foe: foe?.id ?? null,
+            name: rp.opponent || rp.name.replace(/\.yrpX?$/i, ''),
+            result: rp.winner === 'player' ? 'win' : rp.winner === 'bot' ? 'loss' : rp.winner === 'draw' ? 'draw' : null,
+            word: rp.winner === 'player' ? (vi ? 'Thắng' : 'Win') : rp.winner === 'bot' ? (vi ? 'Thua' : 'Loss') : vi ? 'Hoà' : 'Draw',
+            lp: rp.playerLp !== undefined && rp.botLp !== undefined ? `${rp.playerLp} – ${rp.botLp} LP` : null,
+            turns: rp.turns ? `${rp.turns} ${vi ? 'lượt' : 'turns'}` : null,
+            when: `${new Date(rp.mtimeMs).toLocaleString(vi ? 'vi-VN' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}, ${formatSize(rp.size)}`,
+          };
+        })}
+      />
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, height: '100%' }}>

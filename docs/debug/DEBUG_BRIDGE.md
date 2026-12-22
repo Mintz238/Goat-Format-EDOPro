@@ -126,3 +126,8 @@ js "<biểu thức>"      # chạy JS, trả kết quả JSON
 ```
 
 **Dự phòng:** `shot [file]` (chụp màn hình), `logcat [-f]`.
+
+**Xem giao diện và hiệu ứng trận đấu:**
+- `testduel`/`journeyduel ... --ui classic|pharaoh|battle|map|table|manga --fx 0|1|2 --mat <tên ảnh>` chọn giao diện, mức hiệu ứng, sàn đấu.
+- `shot file.png --burst 12 --step 2 --scale 0.5` chụp nhiều khung hình liên tiếp ngay trong trận để soi hoạt ảnh.
+- `winsize <rộng> <cao>` đổi cỡ cửa sổ bản Windows; trên Android dùng `adb shell wm size` rồi `wm size reset`.

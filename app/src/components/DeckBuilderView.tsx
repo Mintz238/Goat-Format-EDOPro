@@ -30,6 +30,8 @@ import { CardTile } from './CardTile';
 import { CardDetailPanel } from './CardDetailPanel';
 import { EffectFilterModal } from './EffectFilterModal';
 import { audio } from '../utils/audio';
+import { useUi } from '../ui/context';
+import { DeckMeter } from '../ui/DeckMeter';
 import { missingPic } from '../utils/missingPic';
 
 interface Props {
@@ -91,6 +93,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
   const allowForbidden = profile.settings.allowForbidden;
+  const themed = useUi() !== 'classic';
 
   const [editingDeckId, setEditingDeckId] = useState<string>(profile.activeDeckId);
   const deck = profile.decks.find((d) => d.id === editingDeckId) || profile.decks[0];
@@ -463,7 +466,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
         artId={selectedRef?.id}
         language={lang}
         allowForbidden={allowForbidden}
-        compactVertical={true}
+        compactVertical={!themed}
         actions={
           selectedCard && selectedRef && (
             <>
@@ -502,7 +505,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
       {/* Right Column: Top Toolbar + 2-Column (Deck | Trunk) */}
       <div className="deck-builder-right-col">
         {/* Top Toolbar (Shifted right so CardDetailPanel extends to the top) */}
-        <div className="stone-panel" style={{ padding: '4px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'nowrap', gap: 4, flexShrink: 0, minWidth: 0 }}>
+        <div className="stone-panel db-bar" style={{ padding: '4px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'nowrap', gap: 4, flexShrink: 0, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'nowrap', minWidth: 0, flex: 1, overflow: 'hidden' }}>
             <div className="gold-title" style={{ fontSize: 11, whiteSpace: 'nowrap', flexShrink: 0 }}>{t.deckBuilderTitle}</div>
             <select className="input-stone" style={{ fontSize: 10, padding: '3px 4px', flex: '1 1 65px', minWidth: 52, maxWidth: 122 }} value={deck.id} onChange={(e) => setEditingDeckId(e.target.value)}>
@@ -544,7 +547,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
         {/* Center: 3-Tab Deck Workspace (Main / Fusion / Side) */}
         <div
           data-drop-zone={activeDeckTab}
-          className="stone-panel"
+          className="stone-panel db-deck"
           style={{
             padding: 6,
             display: 'flex',
@@ -556,7 +559,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
           }}
         >
           {/* 3 Top Tabs: Main / Fusion / Side */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4, flexShrink: 0 }}>
+          <div className="db-tabs" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4, flexShrink: 0 }}>
             <button
               data-drop-zone="main"
               className={activeDeckTab === 'main' ? 'btn-gold' : 'btn-stone'}
@@ -628,6 +631,8 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
             </button>
           </div>
 
+          {themed && activeDeckTab === 'main' && <DeckMeter lang={lang} cards={groupedMain} />}
+
           {/* Active Zone Full-Height Grid */}
           <div className="scroll-pane" data-drop-zone={activeDeckTab} style={{ flex: 1, minHeight: 0, paddingRight: 2 }}>
             {activeDeckTab === 'main' && renderDeckZoneGrid('main', groupedMain)}
@@ -645,7 +650,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
         {/* Right: Owned Card Trunk */}
         <div
           data-drop-zone="trunk"
-          className="stone-panel"
+          className="stone-panel db-trunk"
           style={{
             padding: 6,
             display: 'flex',
@@ -660,7 +665,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
           }}
         >
           {/* Compact Row 1: Search (with count) + Effect Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <div className="db-find" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <input
               className="input-stone"
               style={{ flex: 1, fontSize: 11, padding: '4px 7px', minWidth: 0 }}
@@ -677,12 +682,12 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                 setShowEffectModal(true);
               }}
             >
-              ⚙ {lang === 'vi' ? 'Lọc' : 'Fx'}{effectCount > 0 ? ` (${effectCount})` : ''}
+              {themed ? '' : '⚙ '}{lang === 'vi' ? 'Lọc' : 'Fx'}{effectCount > 0 ? ` (${effectCount})` : ''}
             </button>
           </div>
 
           {/* Compact Row 2: Single 4-column filter bar */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 3 }}>
+          <div className="db-filters" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 3 }}>
             <select className="input-stone" style={{ fontSize: 10, padding: '3px 2px', minWidth: 0 }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all')}>
               <option value="all">{t.allTypes}</option>
               <option value="monster">{t.monsters}</option>

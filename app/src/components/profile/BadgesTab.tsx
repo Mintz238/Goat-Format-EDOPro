@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { AchievementCategory, AchievementItem, AchievementTier } from '../../utils/playerStats';
 import { audio } from '../../utils/audio';
 import { TabProps } from './common';
+import { useUi } from '../../ui/context';
+import { plain } from './ui';
 
 export const BadgesTab: React.FC<
   TabProps & { achievements: AchievementItem[]; claimableAchs: AchievementItem[]; claimAchievements: (items: AchievementItem[]) => void }
@@ -33,7 +35,7 @@ export const BadgesTab: React.FC<
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <div className="gold-title" style={{ fontSize: 12.5 }}>
-                    🏅 {lang === 'vi' ? 'HUY HIỆU & THÀNH TỰU' : 'ACHIEVEMENTS & MEDALS'}
+                    <span className="emoji">🏅 </span>{lang === 'vi' ? 'HUY HIỆU & THÀNH TỰU' : 'ACHIEVEMENTS & MEDALS'}
                   </div>
                   <span className="pill pill-gold" style={{ fontSize: 10.5 }}>
                     {unlockedAchCount} / {achievements.length}
@@ -46,7 +48,7 @@ export const BadgesTab: React.FC<
                     style={{ fontSize: 11, padding: '5px 12px' }}
                     onClick={() => claimAchievements(claimableAchs)}
                   >
-                    🎁 {lang === 'vi'
+                    <span className="emoji">🎁 </span>{lang === 'vi'
                       ? `Nhận Tất Cả (${claimableAchs.length}) +${totalClaimableDp.toLocaleString()} DP`
                       : `Claim All (${claimableAchs.length}) +${totalClaimableDp.toLocaleString()} DP`}
                   </button>
@@ -80,7 +82,7 @@ export const BadgesTab: React.FC<
                           setAchCategory(cat.id);
                         }}
                       >
-                        {lang === 'vi' ? cat.vi : cat.en} ({cnt})
+                        {(useUi() === 'classic' ? (x: string) => x : plain)(lang === 'vi' ? cat.vi : cat.en)} ({cnt})
                       </button>
                     );
                   })}

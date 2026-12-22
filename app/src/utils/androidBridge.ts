@@ -7,7 +7,7 @@ import {
   UpdateCheckResult,
   UpdateProgressEvent,
 } from '../types';
-import { CdbSpec, DuelHost, DuelHostInfo, journeyDuelResult, launchDuel } from './duelLaunch';
+import { CdbSpec, DuelHost, DuelHostInfo, journeyDuelResult, launchDuel, writeDuelUi } from './duelLaunch';
 
 interface NativeBridge {
   loadStaticData(): string;
@@ -152,7 +152,8 @@ export function installAndroidBridgeIfNeeded() {
         return null;
       }
     },
-    playReplay: (payload): Promise<boolean> => {
+    playReplay: async (payload): Promise<boolean> => {
+      if (host) await writeDuelUi(host, payload.ui).catch((e) => console.warn('duel_ui.json', e));
       return new Promise((resolve) => {
         window.__onGoatReplayComplete = (ok: boolean) => {
           window.__onGoatReplayComplete = undefined;

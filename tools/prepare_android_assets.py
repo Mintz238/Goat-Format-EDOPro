@@ -91,6 +91,11 @@ def pack_goat_data_zip():
             (os.path.join(RUNTIME, "sound"), "sound"),
             (os.path.join(MOBILE_PICS, "."), "pics"),
             (os.path.join(ASSETS, "skin", "GoatPharaoh"), "skin/GoatPharaoh"),
+            # interfaces other than the classic one (tools/make_duel_skins.py, tools/make_duel_fonts.py)
+            *[(os.path.join(ASSETS, "skin", d), f"skin/{d}")
+              for d in sorted(os.listdir(os.path.join(ASSETS, "skin"))) if d.startswith("Goat_")],
+            (os.path.join(ASSETS, "fonts", "duel"), "fonts/duel"),
+            (os.path.join(ASSETS, "fx"), "textures/fx"),
             (os.path.join(ASSETS, "characters"), "assets/characters"),
             (os.path.join(ASSETS, "mats"), "assets/mats"),
             (os.path.join(ASSETS, "packs"), "assets/packs"),

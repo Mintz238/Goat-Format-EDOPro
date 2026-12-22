@@ -12,7 +12,13 @@ import { FreeDuelTab } from './profile/FreeDuelTab';
 import { JourneyTab } from './profile/JourneyTab';
 import { CardsTab } from './profile/CardsTab';
 import { BadgesTab } from './profile/BadgesTab';
-import { MODE_COLOR } from './profile/ui';
+import { daysSince, MODE_COLOR } from './profile/ui';
+import { computePlaystyleProfile, computeSignatureCard, formatShortDate } from '../utils/playerStats';
+import { getNextRankDef, getProfileRp, MAX_RANK } from '../utils/rankSystem';
+import { useUi } from '../ui/context';
+import { ProfileSide } from '../ui/LobbyThemed';
+import { STARTER_ART } from '../ui/LobbyThemed';
+import type { IconName } from '../ui/icons';
 
 interface Props {
   profile: ProfileData;
@@ -32,8 +38,11 @@ const TABS: { id: ProfileTab; icon: string; vi: string; en: string; color?: stri
   { id: 'badges', icon: '🏅', vi: 'Thành Tựu', en: 'Badges' },
 ];
 
+const TAB_ICON: Record<ProfileTab, IconName> = { overview: 'user', campaign: 'crown', free: 'sword', journey: 'compass', cards: 'cards', badges: 'medal' };
+
 export const PlayerInfoView: React.FC<Props> = ({ profile, catalog, campaign, idx, journeyData, onUpdateProfile }) => {
   const lang = profile.settings.language;
+  const themed = useUi() !== 'classic';
   const [tab, setTab] = useState<ProfileTab>('overview');
   const [inspectCard, setInspectCard] = useState<CardEntry | null>(null);
 
@@ -78,9 +87,40 @@ export const PlayerInfoView: React.FC<Props> = ({ profile, catalog, campaign, id
     onUpdateProfile,
   };
 
+  const side = () => {
+    const vi = lang === 'vi';
+    const style = computePlaystyleProfile(profile, idx, catalog.total_unique);
+    const rank = campaign.ranks.find((r) => r.rank === profile.rank);
+    const next = getNextRankDef(profile.rank, campaign.ranks);
+    const rp = getProfileRp(profile);
+    const from = rank?.min_rp ?? 0;
+    const to = next?.min_rp ?? from;
+    return (
+      <ProfileSide
+        lang={lang}
+        name={profile.name}
+        title={vi ? style.title_vi : style.title_en}
+        art={computeSignatureCard(profile, idx)?.card.id ?? STARTER_ART(profile.starterId)}
+        rank={profile.rank}
+        rankName={(rank ? (vi ? rank.name_vi : rank.name_en) : '').replace(/^.*?[—–-]\s*/, '')}
+        rp={profile.rank < MAX_RANK && next ? `${rp}/${to} RP` : `${rp} RP`}
+        rpPct={to > from ? ((rp - from) / (to - from)) * 100 : 100}
+        since={`${vi ? 'Từ' : 'Since'} ${formatShortDate(profile.createdAt, lang)}, ${daysSince(profile.createdAt)} ${vi ? 'ngày' : 'days'}`}
+        tabs={TABS.map((x) => ({ id: x.id, icon: TAB_ICON[x.id], name: vi ? x.vi : x.en, badge: x.id === 'badges' ? claimable.length : 0 }))}
+        tab={tab}
+        onTab={(id) => {
+          audio.playSfx('click');
+          go(id as ProfileTab);
+        }}
+        onRename={(name) => onUpdateProfile((p) => ({ ...p, name }))}
+      />
+    );
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 7, height: '100%', minWidth: 0 }}>
-      <div
+    <div className={themed ? 'up' : undefined} style={{ display: 'flex', flexDirection: themed ? undefined : 'column', gap: 7, height: '100%', minWidth: 0 }}>
+      {themed && side()}
+      {!themed && <div
         className="stone-panel"
         style={{ padding: '5px 7px', display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, overflowX: 'auto', scrollbarWidth: 'none' }}
       >
@@ -112,9 +152,9 @@ export const PlayerInfoView: React.FC<Props> = ({ profile, catalog, campaign, id
             </button>
           );
         })}
-      </div>
+      </div>}
 
-      <div className="scroll-pane profile-scroll" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+      <div key={themed ? tab : 'all'} className="scroll-pane profile-scroll" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         {tab === 'overview' && <OverviewTab {...tabProps} claimable={claimable} onClaimAll={() => claimAchievements(claimable)} />}
         {tab === 'campaign' && <CampaignTab {...tabProps} />}
         {tab === 'free' && <FreeDuelTab {...tabProps} />}
@@ -128,7 +168,7 @@ export const PlayerInfoView: React.FC<Props> = ({ profile, catalog, campaign, id
       {inspectCard && (
         <div className="modal-backdrop" onClick={() => setInspectCard(null)}>
           <div
-            className="stone-panel gold-frame"
+            className="stone-panel gold-frame u-modal"
             onClick={(e) => e.stopPropagation()}
             style={{ width: 'min(420px, 92%)', height: 'min(540px, 88%)', padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}
           >

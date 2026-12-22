@@ -2,6 +2,8 @@
 #include <cmath>
 #include <irrlicht.h>
 #include "campaign_mode.h"
+#include "duel_fx.h"
+#include "duel_theme.h"
 #include "game.h"
 #include "materials.h"
 #include "client_card.h"
@@ -13,6 +15,7 @@
 #include "image_manager.h"
 #include "fmt.h"
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -288,25 +291,31 @@ void Game::DrawBackGround() {
 	//select field
 	if((dInfo.curMsg == MSG_SELECT_PLACE || dInfo.curMsg == MSG_SELECT_DISFIELD || dInfo.curMsg == MSG_HINT) && dField.selectable_field) {
 		irr::video::SColor outline_color = skin::DUELFIELD_SELECTABLE_FIELD_OUTLINE_VAL;
+		auto markZone = [&](const auto& v, bool chosen) {
+			if(DuelFx::GetLevel() == DuelFx::OFF)
+				return DrawSelectionLine(v, !chosen, 2, outline_color);
+			DrawSelectionLine(v, false, 2, outline_color);
+			DuelFx::MarkPick((v[0].Pos.X + v[1].Pos.X) / 2, (v[0].Pos.Y + v[2].Pos.Y) / 2, std::abs(v[1].Pos.X - v[0].Pos.X), std::abs(v[2].Pos.Y - v[0].Pos.Y), outline_color.color, chosen);
+		};
 		uint32_t filter = 0x1;
 		for (int i = 0; i < 7; ++i, filter <<= 1) {
 			if (dField.selectable_field & filter)
-				DrawSelectionLine(matManager.vFieldMzone[0][i], !(dField.selected_field & filter), 2, outline_color);
+				markZone(matManager.vFieldMzone[0][i], dField.selected_field & filter);
 		}
 		filter = 0x100;
 		for (int i = 0; i < 8; ++i, filter <<= 1) {
 			if (dField.selectable_field & filter)
-				DrawSelectionLine(matManager.getSzone()[0][i], !(dField.selected_field & filter), 2, outline_color);
+				markZone(matManager.getSzone()[0][i], dField.selected_field & filter);
 		}
 		filter = 0x10000;
 		for (int i = 0; i < 7; ++i, filter <<= 1) {
 			if (dField.selectable_field & filter)
-				DrawSelectionLine(matManager.vFieldMzone[1][i], !(dField.selected_field & filter), 2, outline_color);
+				markZone(matManager.vFieldMzone[1][i], dField.selected_field & filter);
 		}
 		filter = 0x1000000;
 		for (int i = 0; i < 8; ++i, filter <<= 1) {
 			if (dField.selectable_field & filter)
-				DrawSelectionLine(matManager.getSzone()[1][i], !(dField.selected_field & filter), 2, outline_color);
+				markZone(matManager.getSzone()[1][i], dField.selected_field & filter);
 		}
 	}
 	//disabled field
@@ -543,6 +552,9 @@ void Game::DrawCards() {
 	}
 }
 void Game::DrawCard(ClientCard* pcard) {
+	const bool effects = DuelFx::GetLevel() != DuelFx::OFF;
+	if(pcard->aniFrame > pcard->moveLast)
+		pcard->moveTotal = pcard->aniFrame; // a new move started
 	if(pcard->aniFrame > 0) {
 		uint32_t movetime = std::min<uint32_t>(delta_time, pcard->aniFrame);
 		if(pcard->is_moving) {
@@ -562,9 +574,33 @@ void Game::DrawCard(ClientCard* pcard) {
 				pcard->UpdateDrawCoordinates(true);
 		}
 	}
+	pcard->moveLast = pcard->aniFrame;
 	matManager.mCard.AmbientColor = 0xffffffff;
 	matManager.mCard.DiffuseColor = ((int)std::round(pcard->curAlpha) << 24) | 0xffffff;
-	driver->setTransform(irr::video::ETS_WORLD, pcard->mTransform);
+	irr::core::vector3df offset;
+	float scale = 1.0f, roll = 0.0f;
+	bool posed = effects && DuelFx::Pose(pcard, offset, scale, roll);
+	if(effects && pcard->is_moving && pcard->aniFrame > 0 && pcard->moveTotal > 0) {
+		// the move itself is linear in time: show it slowing down, and lift the card on longer ways
+		const float total = static_cast<float>(pcard->moveTotal);
+		const float t = 1.0f - pcard->aniFrame / total;
+		const auto way = pcard->dPos * total;
+		const float length = std::sqrt(way.X * way.X + way.Y * way.Y);
+		const float arc = std::sin(t * irr::core::PI) * std::min(1.0f, length / 3.0f);
+		offset += way * (DuelFx::OutCubic(t) - t);
+		offset.Z += 0.7f * arc;
+		scale *= 1.0f + 0.08f * arc;
+		posed = true;
+	}
+	if(posed) {
+		irr::core::matrix4 local, size;
+		local.setRotationRadians({ 0, 0, roll });
+		size.setScale(scale);
+		auto world = pcard->mTransform * (local * size);
+		world.setTranslation(pcard->mTransform.getTranslation() + offset);
+		driver->setTransform(irr::video::ETS_WORLD, world);
+	} else
+		driver->setTransform(irr::video::ETS_WORLD, pcard->mTransform);
 	auto m22 = pcard->mTransform(2, 2);
 	if(m22 > -0.99 || pcard->is_moving) {
 		matManager.mCard.setTexture(0, imageManager.GetTextureCard(pcard->code, imgType::ART));
@@ -611,6 +647,10 @@ void Game::DrawCard(ClientCard* pcard) {
 			DrawSelectionLine(matManager.vCardOutline, !pcard->is_selected, 2, outline_color);
 		else
 			DrawSelectionLine(matManager.vCardOutliner, !pcard->is_selected, 2, outline_color);
+		if(pcard->location != LOCATION_HAND) {
+			const bool side = pcard->location == LOCATION_MZONE && (pcard->position & POS_DEFENSE);
+			DuelFx::MarkPick(pcard->curPos.X, pcard->curPos.Y, side ? 1.0f : 0.72f, side ? 0.72f : 1.0f, outline_color.color, pcard->is_selected);
+		}
 	}
 	// Goat Pro: blinking frame on the cards that can be picked right now; red = mandatory.
 	if(pcard->chain_pick != CHAIN_PICK_NONE && !pcard->is_moving) {
@@ -747,7 +787,7 @@ void Game::DrawMisc() {
 		driver->setMaterial(matManager.mTRTexture);
 		driver->setTransform(irr::video::ETS_WORLD, ic);
 		driver->drawVertexPrimitiveList(matManager.vSymbol, 4, matManager.iRectangle, 2);
-		it.setScale(0.6f);
+		it.setScale(0.6f * DuelFx::ChainPop(static_cast<int>(i) + 1));
 		it.setTranslation(chain.chain_pos);
 		matManager.mTRTexture.setTexture(0, imageManager.tNumber);
 		setCoords(i);
@@ -755,10 +795,23 @@ void Game::DrawMisc() {
 		driver->setTransform(irr::video::ETS_WORLD, it);
 		driver->drawVertexPrimitiveList(matManager.vChainNum, 4, matManager.iRectangle, 2);
 	}
+	if(lpframe > 0 && delta_frames) {
+		dInfo.lp[lpplayer] -= lpd * std::min<int>(delta_frames, lpframe); // a slow frame must not count past the new LP
+		dInfo.strLP[lpplayer] = epro::to_wstring(std::max(0, dInfo.lp[lpplayer]));
+		lpcalpha -= 0x19 * delta_frames;
+		lpframe -= delta_frames;
+	}
+	if(DuelTheme::Active())
+		DrawThemedHud();
+	else {
 	//lp bar
 	const auto& self = dInfo.isTeam1 ? dInfo.selfnames : dInfo.opponames;
 	const auto& oppo = dInfo.isTeam1 ? dInfo.opponames : dInfo.selfnames;
 	const bool p1Turn = ((dInfo.turn % 2 && dInfo.isFirst) || (!(dInfo.turn % 2) && !dInfo.isFirst));
+	// where a bar's pale part ends: the LP that were just lost
+	auto trail = [&](int player, int base) {
+		return std::clamp(DuelFx::LpTrail(player, dInfo.lp[player]) / static_cast<float>(std::max(1, base)), 0.0f, 1.0f);
+	};
 	const auto p1Rect = Resize(327, 8, 630, 51 + static_cast<irr::s32>(23 * (self.size() - 1)));
 	const auto p2Rect = Resize(689, 8, 991, 51 + static_cast<irr::s32>(23 * (oppo.size() - 1)));
 	auto drawLpFrameBox = [&](const irr::core::recti& rc, bool active) {
@@ -787,6 +840,13 @@ void Game::DrawMisc() {
 	const auto journeyLpCap = CampaignMode::IsJourneyMode() ? static_cast<int>(CampaignMode::Config().player_lp_cap) : 0;
 	const int lpBase0 = journeyLpCap > 0 ? journeyLpCap : (dInfo.startlp_p[0] > 0 ? dInfo.startlp_p[0] : dInfo.startlp);
 	const int lpBase1 = dInfo.startlp_p[1] > 0 ? dInfo.startlp_p[1] : dInfo.startlp;
+	{
+		const irr::video::SColor pale(0xc8fff0d0);
+		if(const float t = trail(0, lpBase0); dInfo.lp[0] < t * lpBase0)
+			driver->draw2DRectangle(pale, Resize(335, 12, 335 + static_cast<irr::s32>(290 * t), 28));
+		if(const float t = trail(1, lpBase1); dInfo.lp[1] < t * lpBase1)
+			driver->draw2DRectangle(pale, Resize(986 - static_cast<irr::s32>(290 * t), 12, 986, 28));
+	}
 	if(dInfo.lp[0]) {
 		const auto lpbar_pos = Resize(335, 12, 625, 28);
 		if(dInfo.lp[0] < lpBase0) {
@@ -804,19 +864,6 @@ void Game::DrawMisc() {
 		} else {
 			DRAWRECT(lpbar_pos, 2, nullptr);
 		}
-	}
-
-	if(lpframe > 0 && delta_frames) {
-		dInfo.lp[lpplayer] -= lpd * delta_frames;
-		dInfo.strLP[lpplayer] = epro::to_wstring(std::max(0, dInfo.lp[lpplayer]));
-		lpcalpha -= 0x19 * delta_frames;
-		lpframe -= delta_frames;
-	}
-	if(lpcstring.size()) {
-		if(lpplayer == 0)
-			DrawShadowText(lpcFont, lpcstring, Resize(400, 470, 920, 520), Resize(0, 2, 2, 0), (lpcalpha << 24) | lpccolor, (lpcalpha << 24) | 0x00ffffff, true);
-		else
-			DrawShadowText(lpcFont, lpcstring, Resize(400, 160, 920, 210), Resize(0, 2, 2, 0), (lpcalpha << 24) | lpccolor, (lpcalpha << 24) | 0x00ffffff, true);
 	}
 
 #undef SKCOLOR
@@ -884,6 +931,7 @@ void Game::DrawMisc() {
 #undef DRAWRECT
 #undef LPCOLOR
 #undef SKCOLOR
+	}
 
 	ClientCard* pcard;
 	const size_t pzones[]{ dInfo.GetPzoneIndex(0), dInfo.GetPzoneIndex(1) };
@@ -910,6 +958,152 @@ void Game::DrawMisc() {
 		if (dField.remove[p].size())
 			DrawStackIndicator(gDataManager->GetNumString(dField.remove[p].size()), matManager.getRemove()[p], (p == 1));
 	}
+}
+// The damage, healing or cost over the field: pops in, then fades.
+void Game::DrawDamageNumber() {
+	if(lpcstring.empty())
+		return;
+	const bool effects = DuelFx::GetLevel() != DuelFx::OFF;
+	const float alpha = effects ? DuelFx::LpFade() : std::clamp(static_cast<int>(lpcalpha), 0, 255) / 255.0f;
+	irr::video::SColor color(0xff000000 | lpccolor), edge(0xffffffff);
+	if(DuelTheme::Active()) {
+		color = DuelTheme::Get((lpccolor & 0xff0000) ? DuelTheme::DAMAGE : (lpccolor & 0xff00) ? DuelTheme::RECOVER : DuelTheme::COST);
+		edge = DuelTheme::Get(DuelTheme::DAMAGE_EDGE);
+	}
+	color.setAlpha(static_cast<irr::u32>(255 * alpha));
+	edge.setAlpha(static_cast<irr::u32>(255 * alpha));
+	auto rect = lpplayer == 0 ? Resize(400, 470, 920, 520) : Resize(400, 160, 920, 210);
+	const float pop = effects ? DuelFx::LpPop() - 1.0f : 0.0f; // the font has one size: it drops in and spreads instead of scaling
+	rect -= irr::core::vector2di(0, static_cast<int>(pop * Scale(46)));
+	rect += DuelFx::ShakePixels(static_cast<int>(window_size.Height));
+	const int o = std::max(1, Scale(2)) + static_cast<int>(pop * Scale(6));
+	const irr::core::vector2di around[]{ { -o, -o }, { o, -o }, { -o, o }, { o, o }, { 0, o + o / 2 } };
+	for(const auto& d : around)
+		lpcFont->drawustring(lpcstring, rect + d, edge, true, true);
+	lpcFont->drawustring(lpcstring, rect, color, true, true);
+}
+// LP plates, names and turn counter of a themed duel screen.
+void Game::DrawThemedHud() {
+	namespace T = DuelTheme;
+	const auto& hud = T::Layout();
+	auto fit = [this](const irr::core::recti& r) { return Resize(r.UpperLeftCorner.X, r.UpperLeftCorner.Y, r.LowerRightCorner.X, r.LowerRightCorner.Y); };
+	const bool myTurn = (dInfo.turn <= 0) ? dInfo.isFirst : (dInfo.isFirst == ((dInfo.turn % 2) == 1));
+	const bool isVi = CampaignMode::GetLanguage() == "vi";
+	const int cap = CampaignMode::IsJourneyMode() ? static_cast<int>(CampaignMode::Config().player_lp_cap) : 0;
+	for(int p = 0; p < 2; p++) {
+		const auto& plate = hud.lp[p];
+		const int base = std::max(1, p == 0 && cap > 0 ? cap : (dInfo.startlp_p[p] > 0 ? dInfo.startlp_p[p] : dInfo.startlp));
+		const int lp = std::max(0, dInfo.lp[p]);
+		// a hit shakes the plate
+		const float kick = DuelFx::LpKick(p);
+		const irr::core::vector2di shake(static_cast<int>(Scale(7) * kick * kick * std::sin(kick * 34.0f)), static_cast<int>(Scale(3) * kick * kick * std::cos(kick * 27.0f)));
+		const bool active = (p == 0) == myTurn;
+		const auto idle = p == 0 ? T::LP_MINE : T::LP_FOE, lit = p == 0 ? T::LP_MINE_ON : T::LP_FOE_ON;
+		T::Draw(active && T::Has(lit) ? lit : idle, fit(plate.box) + shake);
+		const auto bar = fit(plate.bar) + shake;
+		T::Draw(T::TRACK, bar);
+		auto part = [&](float share) {
+			auto r = bar;
+			share = std::clamp(share, 0.0f, 1.0f);
+			const int w = static_cast<int>(std::lround(bar.getWidth() * share)), h = static_cast<int>(std::lround(bar.getHeight() * share));
+			switch(plate.fill) {
+			case T::FILL_RIGHT: r.LowerRightCorner.X = r.UpperLeftCorner.X + w; break;
+			case T::FILL_LEFT: r.UpperLeftCorner.X = r.LowerRightCorner.X - w; break;
+			case T::FILL_UP: r.UpperLeftCorner.Y = r.LowerRightCorner.Y - h; break;
+			case T::FILL_DOWN: r.LowerRightCorner.Y = r.UpperLeftCorner.Y + h; break;
+			}
+			return r;
+		};
+		const float now = static_cast<float>(lp) / base, before = DuelFx::LpTrail(p, dInfo.lp[p]) / base;
+		const auto fill = p == 0 ? T::BAR_MINE : T::BAR_FOE;
+		if(before > now) {
+			const auto clip = part(before);
+			T::Draw(fill, bar, &clip, T::Get(T::TRAIL));
+		}
+		if(lp > 0) {
+			const auto clip = part(std::max(now, 0.02f));
+			const bool low = now <= 0.25f;
+			const float blink = low ? 0.5f + 0.5f * std::sin(static_cast<float>(device->getTimer()->getTime() % 900) / 900.0f * 6.28318f) : 0.0f;
+			T::Draw(fill, bar, &clip, low ? T::Get(T::LOW).getInterpolated(irr::video::SColor(0xffffffff), blink) : irr::video::SColor(0xffffffff));
+		}
+		const auto textColor = T::Get(p == 0 ? T::LP_MINE_TEXT : T::LP_FOE_TEXT);
+		T::DrawFit({ lpFont, numFont, adFont }, dInfo.strLP[p], fit(plate.value) + shake, kick > 0.5f ? T::Get(T::LOW) : textColor, T::Get(T::SHADOW));
+		if(plate.sub.getWidth() > 0) {
+			int percent = static_cast<int>(lp * 100LL / base);
+			if(lp > 0 && percent == 0)
+				percent = 1;
+			T::DrawFit({ adFont }, epro::format(L"{}%", percent), fit(plate.sub) + shake, T::Get(p == 0 ? T::SUB_MINE : T::SUB_FOE), T::Get(T::SHADOW));
+		}
+		const auto& names = (p == 0) == dInfo.isTeam1 ? dInfo.selfnames : dInfo.opponames;
+		if(!names.empty()) {
+			const auto index = std::min<size_t>(dInfo.current_player[p], names.size() - 1);
+			T::DrawFit({ textFont, adFont }, names[index], fit(plate.name) + shake, T::Get(p == 0 ? T::NAME_MINE : T::NAME_FOE), T::Get(T::SHADOW));
+		}
+	}
+	T::Draw(T::TURN, fit(hud.turn));
+	if(stHintMsg->isVisible() && *stHintMsg->getText()) {
+		// the widget only writes the text; its plate follows the length
+		const auto r = stHintMsg->getAbsolutePosition();
+		const auto dim = textFont->getDimensionustring(stHintMsg->getText());
+		const int w = static_cast<int>(dim.Width) / 2 + Scale(18), x = (r.UpperLeftCorner.X + r.LowerRightCorner.X) / 2;
+		T::Draw(T::TOAST, { x - w, r.UpperLeftCorner.Y, x + w, r.LowerRightCorner.Y });
+	}
+	T::DrawFit({ adFont }, isVi ? L"LƯỢT" : L"TURN", fit(hud.turnLabel), T::Get(T::TURN_LABEL));
+	T::DrawFit({ titleFont, numFont }, epro::to_wstring(std::max(0, dInfo.turn)), fit(hud.turnValue), T::Get(T::TURN_TEXT));
+}
+void Game::DrawThemedPhases() {
+	namespace T = DuelTheme;
+	const auto& hud = T::Layout();
+	if(hud.phaseBg.getWidth() > 0)
+		T::Draw(T::PHASE_BG, Resize(hud.phaseBg.UpperLeftCorner.X, hud.phaseBg.UpperLeftCorner.Y, hud.phaseBg.LowerRightCorner.X, hud.phaseBg.LowerRightCorner.Y));
+	const bool isVi = CampaignMode::GetLanguage() == "vi";
+	const bool myTurn = (dInfo.turn <= 0) ? dInfo.isFirst : (dInfo.isFirst == ((dInfo.turn % 2) == 1));
+	const bool canShuffle = btnShuffle->isVisible();
+	irr::gui::IGUIButton* buttons[6]{ canShuffle ? btnShuffle : btnDP, btnSP, btnM1, btnBP, btnM2, btnEP };
+	static constexpr const wchar_t* codes[6]{ L"DP", L"SP", L"M1", L"BP", L"M2", L"EP" };
+	static constexpr const wchar_t* captions[2][6]{
+		{ L"Draw", L"Standby", L"Main 1", L"Battle", L"Main 2", L"End" },
+		{ L"Rút", L"Chờ", L"Chính 1", L"Chiến đấu", L"Chính 2", L"Kết thúc" },
+	};
+	const bool lowSlots = buttons[0]->getAbsolutePosition().getHeight() < Scale(34);
+	for(int i = 0; i < 6; i++) {
+		auto* b = buttons[i];
+		const bool shuffle = i == 0 && canShuffle;
+		const bool visible = b->isVisible();
+		const bool current = visible && !shuffle && !b->isEnabled();
+		const bool usable = visible && (shuffle || b->isEnabled());
+		T::Frame frame;
+		T::Color color;
+		if(current) {
+			frame = myTurn ? T::PHASE_ON : T::PHASE_FOE_ON;
+			color = myTurn ? T::PHASE_ON_TEXT : T::PHASE_FOE_ON_TEXT;
+		} else if(usable) {
+			frame = myTurn ? T::PHASE : T::PHASE_FOE;
+			color = myTurn ? T::PHASE_TEXT : T::PHASE_FOE_TEXT;
+		} else {
+			frame = T::PHASE_OFF;
+			color = T::PHASE_OFF_TEXT;
+		}
+		const auto r = T::DrawButton(frame, b->getAbsolutePosition(), b, usable && b->isPressed());
+		if(shuffle)
+			T::DrawFit({ textFont, adFont }, isVi ? L"Trộn bài" : L"Shuffle", r, T::Get(color));
+		else if(hud.phaseCaption && !lowSlots) {
+			const int split = r.UpperLeftCorner.Y + r.getHeight() * 58 / 100;
+			T::DrawFit({ titleFont }, codes[i], { r.UpperLeftCorner.X, r.UpperLeftCorner.Y, r.LowerRightCorner.X, split }, T::Get(color));
+			T::DrawFit({ adFont }, captions[isVi][i], { r.UpperLeftCorner.X, split - Scale(3), r.LowerRightCorner.X, r.LowerRightCorner.Y - Scale(2) }, T::Get(color));
+		} else
+			T::DrawFit({ titleFont, textFont }, codes[i], r, T::Get(color));
+	}
+}
+// C, B, A, S: the colour of a modifier's or sigil's tier
+static irr::video::SColor TierColor(int tier) {
+	static constexpr DuelTheme::Color ids[4]{ DuelTheme::TIER_C, DuelTheme::TIER_B, DuelTheme::TIER_A, DuelTheme::TIER_S };
+	return DuelTheme::Get(ids[std::clamp(tier, 0, 3)]);
+}
+// a button of the classic screen sinks under the finger
+static irr::core::recti Pressed(const irr::core::recti& r, irr::gui::IGUIButton* button, int depth) {
+	const int in = static_cast<int>(std::lround(DuelFx::Press(button, button->isEnabled() && button->isPressed()) * depth));
+	return { r.UpperLeftCorner.X + in, r.UpperLeftCorner.Y + in, r.LowerRightCorner.X - in, r.LowerRightCorner.Y - in };
 }
 /*
 Draws the stats of a card based on its relative position
@@ -961,6 +1155,22 @@ void Game::DrawStatus(ClientCard* pcard) {
 
 	const auto slash = adFont->getDimensionustring(L"/");
 	const auto half_slash_width = static_cast<int>(std::floor(slash.Width / 2));
+
+	if(DuelTheme::Active()) {
+		// a dark plate under the numbers: readable on any mat and any picture
+		const auto plate = [&](int left, int top, int right, int height) {
+			const irr::core::recti r(left - Scale(3), top - Scale(1), right + Scale(4), top + height + Scale(2));
+			driver->draw2DRectangle(irr::video::SColor(0xd80c0d14), r);
+			driver->draw2DRectangleOutline(r, DuelTheme::Get(DuelTheme::LINE, 0.75f));
+		};
+		const int h = static_cast<int>(atk.Height);
+		if(pcard->type & TYPE_LINK)
+			plate(x1 - atk.Width / 2, y1, x1 + atk.Width / 2, h);
+		else
+			plate(x1 - half_slash_width - atk.Width - slash.Width, y1, x1 + half_slash_width + slash.Width + adFont->getDimensionustring(pcard->defstring).Width, h);
+		if(pcard->level != 0 && pcard->rank == 0)
+			plate(x2, y2, x2 + adFont->getDimensionustring(pcard->lvstring).Width, h);
+	}
 
 	const auto padding_1111 = Resize(1, 1, 1, 1);
 	const auto padding_1011 = Resize(1, 0, 1, 1);
@@ -1024,7 +1234,82 @@ void Game::DrawStackIndicator(epro::wstringview text, const Materials::QuadVerte
 	float y0 = (opponent) ? v[0].Pos.Y : v[2].Pos.Y;
 	auto coords = device->getSceneManager()->getSceneCollisionManager()->getScreenCoordinatesFrom3DPosition({ x0, y0, 0 });
 	DrawShadowText(numFont, utext, irr::core::recti(coords.X - dim.Width, coords.Y - dim.Height, coords.X + dim.Width, coords.Y + dim.Height),
-				   Resize(0, 1, 0, 1), skin::DUELFIELD_STACK_VAL, 0xff000000);
+				   Resize(0, 1, 0, 1), DuelTheme::Active() ? DuelTheme::Get(DuelTheme::COUNT) : irr::video::SColor(skin::DUELFIELD_STACK_VAL),
+				   DuelTheme::Active() ? DuelTheme::Get(DuelTheme::COUNT_EDGE) : irr::video::SColor(0xff000000));
+}
+// the replay controls under the card panel: turn the field, one step back, play or pause, one step on, leave
+void Game::DrawReplayBar() {
+	const bool isVi = CampaignMode::GetLanguage() == "vi";
+	const bool themed = DuelTheme::Active();
+	const bool paused = btnReplayStart->isVisible();
+	env->getRootGUIElement()->bringToFront(wReplayControl); // a tap on the card panel raises its window
+	const struct {
+		irr::gui::IGUIButton* button;
+		const wchar_t* text;
+		DuelTheme::Frame frame;
+		DuelTheme::Color color;
+	} items[5]{
+		{ btnReplaySwap, isVi ? L"Đổi bên" : L"Swap", DuelTheme::BTN, DuelTheme::BTN_TEXT },
+		{ btnReplayUndo, isVi ? L"Lùi" : L"Back", DuelTheme::BTN, DuelTheme::BTN_TEXT },
+		{ paused ? btnReplayStart : btnReplayPause, paused ? (isVi ? L"Phát" : L"Play") : (isVi ? L"Dừng" : L"Pause"), DuelTheme::BTN_PRIMARY, DuelTheme::PRIMARY_TEXT },
+		{ btnReplayStep, isVi ? L"Tiến" : L"Step", DuelTheme::BTN, DuelTheme::BTN_TEXT },
+		{ btnReplayExit, isVi ? L"Thoát" : L"Exit", DuelTheme::BTN_DANGER, DuelTheme::DANGER_TEXT },
+	};
+	for(int i = 0; i < 5; ++i) {
+		const auto& item = items[i];
+		const bool usable = item.button->isVisible(); // the steps only work while paused
+		auto r = item.button->getAbsolutePosition();
+		auto color = DuelTheme::Get(item.color);
+		if(themed)
+			r = DuelTheme::DrawButton(usable ? item.frame : DuelTheme::BTN_OFF, r, item.button, usable && item.button->isPressed());
+		else {
+			r = Pressed(r, item.button, Scale(2));
+			const bool gold = i == 2, red = i == 4;
+			const irr::video::SColor top(gold ? 0xffe8bc4e : red ? 0xff7a1c26 : 0xff302418), low(gold ? 0xff9c6e18 : red ? 0xff3c0c12 : 0xff16110b);
+			driver->draw2DRectangle(r, top, top, low, low);
+			driver->draw2DRectangleOutline(r, irr::video::SColor(gold ? 0xfffff2a8 : red ? 0xffde5c64 : 0xffa67e30));
+		}
+		if(!usable)
+			color = DuelTheme::Get(DuelTheme::MUTED, 0.45f);
+		const int cx = r.getCenter().X, cy = r.UpperLeftCorner.Y + r.getHeight() * 36 / 100;
+		const int s = std::max(4, Scale(8)), t = std::max(2, Scale(3)); // half a glyph, a stroke
+		auto box = [&](int x1, int y1, int x2, int y2) { driver->draw2DRectangle(color, irr::core::recti(cx + x1, cy + y1, cx + x2, cy + y2)); };
+		auto arrow = [&](int x, int dir) { // a triangle from x, 2s long less a stroke, pointing along dir
+			const int len = 2 * s - t;
+			for(int k = 0; k < len; ++k) {
+				const int half = std::max(1, s * (len - k) / len);
+				box(x + (dir > 0 ? k : -k - 1), -half, x + (dir > 0 ? k + 1 : -k), half);
+			}
+		};
+		if(i == 0) { // up on the left, down on the right
+			for(int k = 0; k < s; ++k) {
+				const int half = 1 + k * (s - 1) / (2 * s);
+				box(-s / 2 - 1 - half, -s + k, -s / 2 - 1 + half, -s + k + 1);
+				box(s / 2 + 1 - half, s - k - 1, s / 2 + 1 + half, s - k);
+			}
+			box(-s / 2 - 1 - t / 2, 0, -s / 2 - 1 - t / 2 + t, s);
+			box(s / 2 + 1 - t / 2, -s, s / 2 + 1 - t / 2 + t, 0);
+		} else if(i == 1) {
+			box(-s, -s, -s + t, s);
+			arrow(s, -1);
+		} else if(i == 2) {
+			if(paused)
+				arrow(-s + t, 1);
+			else {
+				box(-s + t, -s, -t / 2, s);
+				box(t / 2 + 1, -s, s - t + 1, s);
+			}
+		} else if(i == 3) {
+			arrow(-s, 1);
+			box(s - t, -s, s, s);
+		} else {
+			for(int k = -s; k < s; ++k) {
+				box(k - t / 2, k, k - t / 2 + t, k + 1);
+				box(-k - t / 2, k, -k - t / 2 + t, k + 1);
+			}
+		}
+		DuelTheme::DrawFit({ adFont }, item.text, { r.UpperLeftCorner.X, r.UpperLeftCorner.Y + r.getHeight() * 62 / 100, r.LowerRightCorner.X, r.LowerRightCorner.Y - Scale(3) }, color);
+	}
 }
 void Game::DrawGUI() {
 	if(imageLoading.size()) {
@@ -1134,6 +1419,7 @@ void Game::DrawGUI() {
 	}
 	env->drawAll();
 	journeyEnvVisible = false;
+	const bool themed = DuelTheme::Active();
 	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel && wInfos && wInfos->isVisible() && wInfos->getActiveTab() == 0 && cardInfoBg) {
 		const auto cardRect = cardInfoBg->getAbsolutePosition();
 		const bool isVi = CampaignMode::GetLanguage() == "vi";
@@ -1141,8 +1427,12 @@ void Game::DrawGUI() {
 		if(showingcard == 0 && CampaignMode::IsJourneyMode() && textFont
 			&& (!ruleCfg.player_rule_cards.empty() || !ruleCfg.bot_rule_cards.empty())) {
 			// Goat Pro Journey: while no card is selected the panel lists both sides' sigils.
-			driver->draw2DRectangle(cardRect, irr::video::SColor(0xf41d1711), irr::video::SColor(0xf41d1711), irr::video::SColor(0xf80c0907), irr::video::SColor(0xf80c0907));
-			driver->draw2DRectangleOutline(cardRect, irr::video::SColor(0xffa67e30));
+			if(themed)
+				DuelTheme::Draw(DuelTheme::PANEL, cardRect);
+			else {
+				driver->draw2DRectangle(cardRect, irr::video::SColor(0xf41d1711), irr::video::SColor(0xf41d1711), irr::video::SColor(0xf80c0907), irr::video::SColor(0xf80c0907));
+				driver->draw2DRectangleOutline(cardRect, irr::video::SColor(0xffa67e30));
+			}
 			const int left = cardRect.UpperLeftCorner.X + Scale(10);
 			const int right = cardRect.LowerRightCorner.X - Scale(10) - Scale(8); // the scroll bar sits right of the text
 			const irr::core::recti view(cardRect.UpperLeftCorner.X, cardRect.UpperLeftCorner.Y + Scale(6),
@@ -1185,20 +1475,19 @@ void Game::DrawGUI() {
 					std::wstring name{ gDataManager->GetName(code) };
 					std::wstring desc{ gDataManager->GetText(code) };
 					// the text starts with U+E000 + rarity tier (0..3), like modifier lines
-					irr::video::SColor color(0xffd2e0f0);
+					auto color = TierColor(0);
 					if(!desc.empty() && desc[0] >= 0xE000 && desc[0] <= 0xE003) {
-						static const irr::u32 tiers[4] = { 0xffd2e0f0, 0xff5cb8ff, 0xffd082ff, 0xffffe066 };
-						color = irr::video::SColor(tiers[desc[0] - 0xE000]);
+						color = TierColor(desc[0] - 0xE000);
 						desc.erase(0, 1);
 					}
 					wrap(name, color, Scale(4));
-					wrap(desc, irr::video::SColor(0xffd4c4a8), Scale(14));
+					wrap(desc, DuelTheme::Get(DuelTheme::MUTED), Scale(14));
 				}
 				y += Scale(6);
 			};
 			auto layout = [&] {
-				section(isVi ? L"ẤN KÝ CỦA BẠN" : L"YOUR SIGILS", irr::video::SColor(0xff7ee08a), ruleCfg.player_rule_cards);
-				section(isVi ? L"ẤN KÝ CỦA ĐỊCH" : L"ENEMY SIGILS", irr::video::SColor(0xffff8a8a), ruleCfg.bot_rule_cards);
+				section(isVi ? L"ẤN KÝ CỦA BẠN" : L"YOUR SIGILS", DuelTheme::Get(DuelTheme::MINE), ruleCfg.player_rule_cards);
+				section(isVi ? L"ẤN KÝ CỦA ĐỊCH" : L"ENEMY SIGILS", DuelTheme::Get(DuelTheme::FOE), ruleCfg.bot_rule_cards);
 			};
 			const int top = cardRect.UpperLeftCorner.Y + Scale(8);
 			y = top;
@@ -1223,10 +1512,18 @@ void Game::DrawGUI() {
 				const int thumbH = std::clamp(trackH * view.getHeight() / std::max(1, contentH), std::min(trackH, Scale(24)), trackH);
 				const int thumbY = journeyEnvTrack.UpperLeftCorner.Y + (trackH - thumbH) * journeyEnvScroll / journeyEnvMax;
 				journeyEnvThumb = irr::core::recti(journeyEnvTrack.UpperLeftCorner.X, thumbY, journeyEnvTrack.LowerRightCorner.X, thumbY + thumbH);
-				driver->draw2DRectangle(irr::video::SColor(0x90000000), journeyEnvTrack);
-				driver->draw2DRectangleOutline(journeyEnvTrack, irr::video::SColor(0x66a67e30));
-				driver->draw2DRectangle(irr::video::SColor(journeyEnvDrag == 2 ? 0xfff2c870 : 0xffa67e30), journeyEnvThumb);
+				const auto line = DuelTheme::Get(DuelTheme::LINE);
+				driver->draw2DRectangle(irr::video::SColor(themed ? 0x30000000 : 0x90000000), journeyEnvTrack);
+				driver->draw2DRectangleOutline(journeyEnvTrack, DuelTheme::Get(DuelTheme::LINE, 0.4f));
+				driver->draw2DRectangle(journeyEnvDrag == 2 ? line.getInterpolated(irr::video::SColor(0xffffffff), 0.6f) : line, journeyEnvThumb);
 			}
+		} else if(showingcard == 0 && themed) {
+			DuelTheme::Draw(DuelTheme::PANEL, cardRect);
+			const int cx = (cardRect.UpperLeftCorner.X + cardRect.LowerRightCorner.X) / 2, cy = (cardRect.UpperLeftCorner.Y + cardRect.LowerRightCorner.Y) / 2;
+			const int logo = Scale(84);
+			DuelTheme::Draw(DuelTheme::LOGO, { cx - logo, cy - Scale(40) - logo * 2, cx + logo, cy - Scale(40) });
+			DuelTheme::DrawFit({ titleFont, guiFont }, L"Classic Goat Pro", { cardRect.UpperLeftCorner.X + Scale(12), cy - Scale(28), cardRect.LowerRightCorner.X - Scale(12), cy }, DuelTheme::Get(DuelTheme::BODY));
+			DuelTheme::DrawFit({ textFont, adFont }, isVi ? L"Chạm một lá bài để xem chi tiết" : L"Tap a card to see its details", { cardRect.UpperLeftCorner.X + Scale(10), cy + Scale(4), cardRect.LowerRightCorner.X - Scale(10), cy + Scale(34) }, DuelTheme::Get(DuelTheme::MUTED));
 		} else if(showingcard == 0) {
 			// Idle Stone Tablet when no card is selected (replaces plain black void)
 			driver->draw2DRectangle(cardRect, irr::video::SColor(0xec1d1711), irr::video::SColor(0xec1d1711), irr::video::SColor(0xf40c0907), irr::video::SColor(0xf40c0907));
@@ -1265,8 +1562,26 @@ void Game::DrawGUI() {
 				}
 			}
 
-			// Outer gradient card frame
-			driver->draw2DRectangle(cardRect, bgTop, bgTop, bgBot, bgBot);
+			if(themed) {
+				borderCol = innerBorder = DuelTheme::Get(DuelTheme::LINE);
+				titleCol = DuelTheme::Get(DuelTheme::TITLE_TEXT);
+				DuelTheme::Draw(DuelTheme::CARD, cardRect);
+			} else // Outer gradient card frame
+				driver->draw2DRectangle(cardRect, bgTop, bgTop, bgBot, bgBot);
+			auto kindTint = DuelTheme::Get(DuelTheme::TINT_NORMAL);
+			if(cd) {
+				kindTint = DuelTheme::Get((cd->type & TYPE_SPELL) ? DuelTheme::TINT_SPELL : (cd->type & TYPE_TRAP) ? DuelTheme::TINT_TRAP : (cd->type & TYPE_FUSION) ? DuelTheme::TINT_FUSION
+					: (cd->type & TYPE_RITUAL) ? DuelTheme::TINT_RITUAL : (cd->type & TYPE_EFFECT) ? DuelTheme::TINT_EFFECT : DuelTheme::TINT_NORMAL);
+			}
+			// a framed area of the panel: the theme's picture or the classic flat box
+			auto area = [&](DuelTheme::Frame frame, const irr::core::recti& rc, irr::video::SColor fill) {
+				if(themed)
+					DuelTheme::Draw(frame, rc);
+				else {
+					driver->draw2DRectangle(fill, rc);
+					driver->draw2DRectangleOutline(rc, innerBorder);
+				}
+			};
 
 			// Journey mode disables gacha rarity shimmer/badges and instead glows modified cards by modifier tier.
 			const bool isJourney = CampaignMode::IsJourneyMode();
@@ -1334,8 +1649,11 @@ void Game::DrawGUI() {
 
 			// 2px Outer Card Border (rainbow/tier pulse for S/SS/SSS, or modifier glow in Journey)
 			const irr::video::SColor frameOutCol = (isJourney && journeyModTier >= 0) ? journeyGlowCol : ((tier >= 4) ? tierCol : borderCol);
-			driver->draw2DRectangleOutline(cardRect, frameOutCol);
-			driver->draw2DRectangleOutline(irr::core::recti(cardRect.UpperLeftCorner.X + 1, cardRect.UpperLeftCorner.Y + 1, cardRect.LowerRightCorner.X - 1, cardRect.LowerRightCorner.Y - 1), frameOutCol);
+			const bool special = tier >= 4 || (isJourney && journeyModTier >= 0);
+			if(!themed || special)
+				driver->draw2DRectangleOutline(cardRect, frameOutCol);
+			if(!themed || special)
+				driver->draw2DRectangleOutline(irr::core::recti(cardRect.UpperLeftCorner.X + 1, cardRect.UpperLeftCorner.Y + 1, cardRect.LowerRightCorner.X - 1, cardRect.LowerRightCorner.Y - 1), frameOutCol);
 
 			const int pad = Scale(8);
 			const int innerL = cardRect.UpperLeftCorner.X + pad;
@@ -1345,8 +1663,12 @@ void Game::DrawGUI() {
 			// 1. Framed Card Name Header
 			const int hdrH = Scale(32);
 			const irr::core::recti hdrRect(innerL, curY, innerR, curY + hdrH);
-			driver->draw2DRectangle(headerBg, hdrRect);
-			driver->draw2DRectangleOutline(hdrRect, innerBorder);
+			if(themed)
+				DuelTheme::Draw(DuelTheme::TITLE, hdrRect, nullptr, kindTint);
+			else {
+				driver->draw2DRectangle(headerBg, hdrRect);
+				driver->draw2DRectangleOutline(hdrRect, innerBorder);
+			}
 
 			const int attrSz = Scale(22);
 			const irr::core::recti attrRect(hdrRect.LowerRightCorner.X - attrSz - Scale(5), curY + (hdrH - attrSz) / 2, hdrRect.LowerRightCorner.X - Scale(5), curY + (hdrH + attrSz) / 2);
@@ -1379,7 +1701,10 @@ void Game::DrawGUI() {
 						titleCol.getGreen() + static_cast<irr::u32>((255 - titleCol.getGreen()) * nameK * 0.8f),
 						titleCol.getBlue() + static_cast<irr::u32>((255 - titleCol.getBlue()) * nameK * 0.8f));
 				}
-				guiFont->drawustring(stName->getText(), nameRc, nameCol, false, true, &nameRc);
+				if(themed)
+					DuelTheme::DrawFit({ titleFont, guiFont, adFont }, stName->getText(), nameRc, nameCol, 0, false);
+				else
+					guiFont->drawustring(stName->getText(), nameRc, nameCol, false, true, &nameRc);
 				if(nameFoil) {
 					// a glint that travels along the name together with the frame sweep
 					const irr::u32 nPeriod = tier >= 5 ? 2400u : (tier == 4 ? 2800u : 3300u);
@@ -1395,8 +1720,8 @@ void Game::DrawGUI() {
 			// 2. Quick Info Strip (Kind Tag on left | Level Star + Tier Badge on right)
 			const int stripH = Scale(24);
 			const irr::core::recti stripRect(innerL, curY, innerR, curY + stripH);
-			driver->draw2DRectangle(irr::video::SColor(0x78080706), stripRect);
-			driver->draw2DRectangleOutline(stripRect, innerBorder);
+			if(!themed)
+				area(DuelTheme::INSET, stripRect, irr::video::SColor(0x78080706));
 
 			int rightEdge = stripRect.LowerRightCorner.X - Scale(4);
 			if(!isJourney) {
@@ -1416,7 +1741,7 @@ void Game::DrawGUI() {
 				const int starSz = Scale(14);
 				const irr::core::recti lvTxtRc(rightEdge - lvTextW, curY, rightEdge, curY + stripH);
 				if(adFont)
-					adFont->drawustring(lvStr.c_str(), lvTxtRc, irr::video::SColor(0xffffe47a), false, true, &lvTxtRc);
+					adFont->drawustring(lvStr.c_str(), lvTxtRc, DuelTheme::Get(DuelTheme::STAR), false, true, &lvTxtRc);
 				const irr::core::recti starRc(lvTxtRc.UpperLeftCorner.X - starSz - Scale(2), curY + (stripH - starSz) / 2, lvTxtRc.UpperLeftCorner.X - Scale(2), curY + (stripH + starSz) / 2);
 				if(tIconStar) {
 					const auto ssz = tIconStar->getOriginalSize();
@@ -1436,26 +1761,34 @@ void Game::DrawGUI() {
 					kindStr = gDataManager->FormatType(cd->type);
 				}
 				const irr::core::recti kindRc(stripRect.UpperLeftCorner.X + Scale(6), curY, rightEdge, curY + stripH);
-				textFont->drawustring(kindStr.c_str(), kindRc, irr::video::SColor(0xfff5ecd8), false, true, &kindRc);
+				textFont->drawustring(kindStr.c_str(), kindRc, DuelTheme::Get(DuelTheme::BODY), false, true, &kindRc);
 			}
 			curY += stripH + Scale(6);
 
 			// 3. Framed Artwork Box with Side ATK (Left) and Side DEF (Right) for Monsters
 			const int artBoxH = Scale(126);
 			const irr::core::recti artBoxRc(innerL, curY, innerR, curY + artBoxH);
-			driver->draw2DRectangle(irr::video::SColor(0x960a0806), artBoxRc);
-			driver->draw2DRectangleOutline(artBoxRc, innerBorder);
+			area(DuelTheme::INSET, artBoxRc, irr::video::SColor(0x960a0806));
 
+			const int layout = themed ? DuelTheme::Layout().cardLayout : 0;
 			const int artSize = Scale(112);
-			const int artCX = (artBoxRc.UpperLeftCorner.X + artBoxRc.LowerRightCorner.X) / 2;
 			const int artCY = (artBoxRc.UpperLeftCorner.Y + artBoxRc.LowerRightCorner.Y) / 2;
-			const irr::core::recti artRect(artCX - artSize / 2, artCY - artSize / 2, artCX + artSize / 2, artCY + artSize / 2);
+			const int artEdge = (artBoxH - artSize) / 2;
+			const int artCX = layout == 2 ? artBoxRc.UpperLeftCorner.X + artEdge + artSize / 2 : (artBoxRc.UpperLeftCorner.X + artBoxRc.LowerRightCorner.X) / 2;
+			irr::core::recti artRect(artCX - artSize / 2, artCY - artSize / 2, artCX + artSize / 2, artCY + artSize / 2);
+			// the part of the square picture that is shown: all of it, or a wide band of its upper half
+			float artTop = 0.0f, artShare = 1.0f;
+			if(layout == 1) {
+				artRect = irr::core::recti(artBoxRc.UpperLeftCorner.X + artEdge, artRect.UpperLeftCorner.Y, artBoxRc.LowerRightCorner.X - artEdge, artRect.LowerRightCorner.Y);
+				artShare = std::min(1.0f, static_cast<float>(artRect.getHeight()) / std::max(1, artRect.getWidth()));
+				artTop = (1.0f - artShare) * 0.3f;
+			}
 
 			auto* artTex = imageManager.GetTextureCard(showingcard, imgType::ART);
 			if(artTex) {
 				const auto tsz = artTex->getOriginalSize();
-				const irr::core::recti srcCrop(static_cast<irr::s32>(tsz.Width * 0.125f), static_cast<irr::s32>(tsz.Height * 0.185f),
-											   static_cast<irr::s32>(tsz.Width * 0.875f), static_cast<irr::s32>(tsz.Height * 0.695f));
+				const irr::core::recti srcCrop(static_cast<irr::s32>(tsz.Width * 0.125f), static_cast<irr::s32>(tsz.Height * (0.185f + 0.51f * artTop)),
+											   static_cast<irr::s32>(tsz.Width * 0.875f), static_cast<irr::s32>(tsz.Height * (0.185f + 0.51f * (artTop + artShare))));
 				driver->draw2DImage(artTex, artRect, srcCrop, 0, 0, true);
 			}
 			if(!isJourney && tier >= 3 && artTex) {
@@ -1480,8 +1813,8 @@ void Game::DrawGUI() {
 								irr::video::SColor base = tier >= 5 ? FoilHue(uu[k] * 5.0f + tms / 800.0f, 255) : (tier == 4 ? irr::video::SColor(255, 255, 200, 222) : irr::video::SColor(255, 255, 238, 170));
 								c[k] = irr::video::SColor(static_cast<irr::u32>(aMax * a[k]), base.getRed(), base.getGreen(), base.getBlue());
 							}
-							const irr::core::recti src(static_cast<irr::s32>(fx0 * tsz.Width), static_cast<irr::s32>(fy0 * tsz.Height),
-								static_cast<irr::s32>(fx1 * tsz.Width), static_cast<irr::s32>(fy1 * tsz.Height));
+							const irr::core::recti src(static_cast<irr::s32>(fx0 * tsz.Width), static_cast<irr::s32>((artTop + fy0 * artShare) * tsz.Height),
+								static_cast<irr::s32>(fx1 * tsz.Width), static_cast<irr::s32>((artTop + fy1 * artShare) * tsz.Height));
 							driver->draw2DImage(fd.tex, cell, src, 0, c, true);
 						});
 				}
@@ -1489,23 +1822,52 @@ void Game::DrawGUI() {
 				const size_t nGl = tier >= 5 ? 6 : (tier == 4 ? 5 : 4);
 				for(size_t i = 0; i < fd.glints.size() && i < nGl; i++) {
 					const auto& g = fd.glints[i];
+					const float gy = (g.y - artTop) / artShare;
+					if(gy < 0.0f || gy > 1.0f)
+						continue;
 					const float tw = FoilTwinkle(nowMs, 2300u + static_cast<irr::u32>(i % 3) * 550u, static_cast<irr::u32>(i) * 640u);
 					const int r = Scale(5) + static_cast<int>(Scale(9) * g.s);
 					const irr::video::SColor gc = tier >= 5 ? FoilHue(static_cast<float>(i) * 1.3f + tms / 900.0f, 255) : (tier == 4 ? irr::video::SColor(255, 255, 190, 215) : irr::video::SColor(255, 255, 235, 150));
-					DrawGlint(driver, artRect.UpperLeftCorner.X + static_cast<int>(g.x * aw), artRect.UpperLeftCorner.Y + static_cast<int>(g.y * ah), r, tw, gc);
+					DrawGlint(driver, artRect.UpperLeftCorner.X + static_cast<int>(g.x * aw), artRect.UpperLeftCorner.Y + static_cast<int>(gy * ah), r, tw, gc);
 				}
 			}
 			const irr::video::SColor artOutCol = (isJourney && journeyModTier >= 0) ? journeyGlowCol : (isJourney ? innerBorder : tierCol);
-			driver->draw2DRectangleOutline(artRect, artOutCol);
-			driver->draw2DRectangleOutline(irr::core::recti(artRect.UpperLeftCorner.X + 1, artRect.UpperLeftCorner.Y + 1, artRect.LowerRightCorner.X - 1, artRect.LowerRightCorner.Y - 1), artOutCol);
+			if(!themed || artOutCol != innerBorder)
+				driver->draw2DRectangleOutline(artRect, artOutCol);
+			if(!themed || artOutCol != innerBorder)
+				driver->draw2DRectangleOutline(irr::core::recti(artRect.UpperLeftCorner.X + 1, artRect.UpperLeftCorner.Y + 1, artRect.LowerRightCorner.X - 1, artRect.LowerRightCorner.Y - 1), artOutCol);
 
 			if(isMonster) {
 				const int statPad = Scale(5);
 				const int statH = Scale(54);
 				const int statTop = artCY - statH / 2;
-				const irr::core::recti atkBox(artBoxRc.UpperLeftCorner.X + statPad, statTop, artRect.UpperLeftCorner.X - statPad, statTop + statH);
-				const irr::core::recti defBox(artRect.LowerRightCorner.X + statPad, statTop, artBoxRc.LowerRightCorner.X - statPad, statTop + statH);
-
+				irr::core::recti atkBox(artBoxRc.UpperLeftCorner.X + statPad, statTop, artRect.UpperLeftCorner.X - statPad, statTop + statH);
+				irr::core::recti defBox(artRect.LowerRightCorner.X + statPad, statTop, artBoxRc.LowerRightCorner.X - statPad, statTop + statH);
+				if(layout == 1) { // two plates over the lower corners of the picture
+					const int w = Scale(96), h = Scale(30);
+					atkBox = irr::core::recti(artRect.UpperLeftCorner.X, artRect.LowerRightCorner.Y - h, artRect.UpperLeftCorner.X + w, artRect.LowerRightCorner.Y);
+					defBox = irr::core::recti(artRect.LowerRightCorner.X - w, artRect.LowerRightCorner.Y - h, artRect.LowerRightCorner.X, artRect.LowerRightCorner.Y);
+				} else if(layout == 2) { // stacked right of the picture
+					const int x = artRect.LowerRightCorner.X + artEdge + Scale(2), right = artBoxRc.LowerRightCorner.X - artEdge;
+					atkBox = irr::core::recti(x, artRect.UpperLeftCorner.Y, right, artCY - Scale(3));
+					defBox = irr::core::recti(x, artCY + Scale(3), right, artRect.LowerRightCorner.Y);
+				}
+				auto stat = [&](const irr::core::recti& rc, const wchar_t* label, int value, irr::video::SColor color) {
+					DuelTheme::Draw(DuelTheme::STAT, rc);
+					const auto text = value < 0 ? std::wstring(L"?") : epro::to_wstring(value);
+					const int split = rc.UpperLeftCorner.X + rc.getWidth() * 42 / 100;
+					if(layout == 0) {
+						DuelTheme::DrawFit({ adFont }, label, { rc.UpperLeftCorner.X, rc.UpperLeftCorner.Y + Scale(5), rc.LowerRightCorner.X, rc.UpperLeftCorner.Y + Scale(21) }, DuelTheme::Get(DuelTheme::MUTED));
+						DuelTheme::DrawFit({ titleFont, numFont }, text, { rc.UpperLeftCorner.X, rc.UpperLeftCorner.Y + Scale(20), rc.LowerRightCorner.X, rc.LowerRightCorner.Y - Scale(3) }, color);
+					} else {
+						DuelTheme::DrawFit({ adFont }, label, { rc.UpperLeftCorner.X + Scale(4), rc.UpperLeftCorner.Y, split, rc.LowerRightCorner.Y }, DuelTheme::Get(DuelTheme::MUTED));
+						DuelTheme::DrawFit({ layout == 2 ? lpFont : titleFont, titleFont, numFont }, text, { split, rc.UpperLeftCorner.Y, rc.LowerRightCorner.X - Scale(4), rc.LowerRightCorner.Y }, color);
+					}
+				};
+				if(themed) {
+					stat(atkBox, L"ATK", cd->attack, DuelTheme::Get(DuelTheme::ATK));
+					stat(defBox, L"DEF", cd->defense, DuelTheme::Get(DuelTheme::DEF));
+				} else {
 				// Left: ATK Box
 				driver->draw2DRectangle(irr::video::SColor(0x28ffd25f), atkBox);
 				driver->draw2DRectangleOutline(atkBox, irr::video::SColor(0x66ffd76e));
@@ -1530,6 +1892,7 @@ void Game::DrawGUI() {
 					const std::wstring defStr = (cd->defense < 0) ? L"?" : epro::format(L"{}", cd->defense);
 					const irr::core::recti dVal(defBox.UpperLeftCorner.X, defBox.UpperLeftCorner.Y + Scale(22), defBox.LowerRightCorner.X, defBox.LowerRightCorner.Y - Scale(4));
 					guiFont->drawustring(defStr.c_str(), dVal, irr::video::SColor(0xffbde4ff), true, true, &dVal);
+				}
 				}
 			}
 			curY += artBoxH + Scale(6);
@@ -1568,8 +1931,7 @@ void Game::DrawGUI() {
 
 			// 4. Effect Description Box (Maximum vertical room)
 			const irr::core::recti effBox(innerL, curY, innerR, modH > 0 ? effBottom - modH - Scale(5) : effBottom);
-			driver->draw2DRectangle(effectBg, effBox);
-			driver->draw2DRectangleOutline(effBox, innerBorder);
+			area(DuelTheme::INSET, effBox, effectBg);
 			if(stText->getParent()) {
 				auto textRect = stText->getRelativePosition();
 				const int textBottom = effBox.LowerRightCorner.Y - Scale(2) - stText->getParent()->getAbsolutePosition().UpperLeftCorner.Y;
@@ -1583,14 +1945,10 @@ void Game::DrawGUI() {
 			// 5. Modifier box at the bottom
 			if(modH > 0) {
 				const irr::core::recti modBox(innerL, effBottom - modH, innerR, effBottom);
-				driver->draw2DRectangle(effectBg, modBox);
-				driver->draw2DRectangleOutline(modBox, innerBorder);
+				area(DuelTheme::INSET, modBox, effectBg);
 				int rowY = modBox.UpperLeftCorner.Y + Scale(4);
 				for(const auto& row : modRows) {
-					irr::video::SColor col(255, 190, 184, 172);
-					if(row.first == 1) col.set(255, 92, 184, 255);
-					else if(row.first == 2) col.set(255, 208, 130, 255);
-					else if(row.first == 3) col.set(255, 255, 224, 102);
+					const auto col = row.first == 0 && !themed ? irr::video::SColor(255, 190, 184, 172) : TierColor(row.first);
 					const irr::core::recti rowRc(modBox.UpperLeftCorner.X + Scale(6), rowY, modBox.LowerRightCorner.X - Scale(6), rowY + rowH);
 					textFont->drawustring(row.second.c_str(), rowRc, col, false, true, &modBox);
 					rowY += rowH;
@@ -1599,20 +1957,27 @@ void Game::DrawGUI() {
 		}
 	}
 	if(CampaignMode::IsActive() && dInfo.isInDuel && btnPause && btnPause->isVisible()) {
-		const auto pr = btnPause->getAbsolutePosition();
+		auto pr = btnPause->getAbsolutePosition();
+		if(themed)
+			pr = DuelTheme::DrawButton(DuelTheme::PAUSE, pr, btnPause, btnPause->isPressed());
+		else {
 		driver->draw2DRectangle(pr, irr::video::SColor(0xee2e2214), irr::video::SColor(0xee2e2214), irr::video::SColor(0xf4130e09), irr::video::SColor(0xf4130e09));
 		driver->draw2DRectangleOutline(pr, irr::video::SColor(0xffe0b858));
 		driver->draw2DRectangleOutline(irr::core::recti(pr.UpperLeftCorner.X + 1, pr.UpperLeftCorner.Y + 1, pr.LowerRightCorner.X - 1, pr.LowerRightCorner.Y - 1), irr::video::SColor(0x66ffe89a));
+		}
+		const auto pauseColor = DuelTheme::Get(DuelTheme::PAUSE_TEXT);
 		const int cx = (pr.UpperLeftCorner.X + pr.LowerRightCorner.X) / 2;
 		const int cy = (pr.UpperLeftCorner.Y + pr.LowerRightCorner.Y) / 2;
 		const int bw = std::max(2, Scale(4));
 		const int bh = std::max(6, Scale(9));
 		const int gap = std::max(2, Scale(3));
-		driver->draw2DRectangle(irr::video::SColor(0xffffe278), irr::core::recti(cx - gap - bw, cy - bh, cx - gap, cy + bh));
-		driver->draw2DRectangle(irr::video::SColor(0xffffe278), irr::core::recti(cx + gap, cy - bh, cx + gap + bw, cy + bh));
+		driver->draw2DRectangle(pauseColor, irr::core::recti(cx - gap - bw, cy - bh, cx - gap, cy + bh));
+		driver->draw2DRectangle(pauseColor, irr::core::recti(cx + gap, cy - bh, cx + gap + bw, cy + bh));
 	}
 	const bool inCustomDuel = (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel;
-	if(inCustomDuel && wPhase && wPhase->isVisible()) {
+	if(inCustomDuel && wPhase && wPhase->isVisible() && themed)
+		DrawThemedPhases();
+	else if(inCustomDuel && wPhase && wPhase->isVisible()) {
 		const bool isMyTurn = (dInfo.turn <= 0) ? dInfo.isFirst : (dInfo.isFirst == ((dInfo.turn % 2) == 1));
 		irr::gui::IGUIButton* slot0Btn = (btnShuffle && btnShuffle->isVisible()) ? btnShuffle : btnDP;
 		irr::gui::IGUIButton* slotBtns[6] = { slot0Btn, btnSP, btnM1, btnBP, btnM2, btnEP };
@@ -1621,7 +1986,7 @@ void Game::DrawGUI() {
 			auto* pb = slotBtns[si];
 			if(!pb)
 				continue;
-			const auto brc = pb->getAbsolutePosition();
+			const auto brc = Pressed(pb->getAbsolutePosition(), pb, Scale(2));
 			const bool isShuffle = (pb == btnShuffle && pb->isVisible());
 			const bool isVis = pb->isVisible();
 			const bool isActivePhase = isVis && !isShuffle && !pb->isEnabled();
@@ -1679,11 +2044,12 @@ void Game::DrawGUI() {
 			driver->draw2DRectangleOutline(brc, outerBorder);
 			driver->draw2DRectangleOutline(irr::core::recti(brc.UpperLeftCorner.X + 1, brc.UpperLeftCorner.Y + 1, brc.LowerRightCorner.X - 1, brc.LowerRightCorner.Y - 1), innerBorder);
 			const wchar_t* lbl = (pb->getText() && wcscmp(pb->getText(), L"")) ? pb->getText() : slotFallback[si];
-			if(guiFont && lbl && wcscmp(lbl, L"")) {
-				guiFont->drawustring(lbl, brc, textCol, true, true, &brc);
-			}
+			if(guiFont && lbl && wcscmp(lbl, L"")) // a long word ("Shuffle") gets the smaller font
+				DuelTheme::DrawFit({ guiFont, adFont }, lbl, brc, textCol);
 		}
 	}
+	if(CampaignMode::IsReplayOnly() && dInfo.isInDuel && wReplayControl && wReplayControl->isVisible())
+		DrawReplayBar();
 	irr::gui::IGUIElement* modalWins[] = {
 		wHand, wFTSelect, wQuery, wOptions, wPosSelect,
 		wCardSelect, wCardDisplay, wANNumber, wANCard,
@@ -1709,19 +2075,27 @@ void Game::DrawGUI() {
 		const int bx = (w - boxW) / 2;
 		const int by = h - boxH - Scale(34);
 		const irr::core::recti loadBox(bx, by, bx + boxW, by + boxH);
-		driver->draw2DRectangle(loadBox, irr::video::SColor(0xe61c150e), irr::video::SColor(0xe61c150e), irr::video::SColor(0xf20e0a07), irr::video::SColor(0xf20e0a07));
-		driver->draw2DRectangleOutline(loadBox, irr::video::SColor(0xffe0b858));
-		driver->draw2DRectangleOutline(irr::core::recti(bx + 1, by + 1, bx + boxW - 1, by + boxH - 1), irr::video::SColor(0x66ffe89a));
+		if(themed)
+			DuelTheme::Draw(DuelTheme::PANEL, loadBox);
+		else {
+			driver->draw2DRectangle(loadBox, irr::video::SColor(0xe61c150e), irr::video::SColor(0xe61c150e), irr::video::SColor(0xf20e0a07), irr::video::SColor(0xf20e0a07));
+			driver->draw2DRectangleOutline(loadBox, irr::video::SColor(0xffe0b858));
+			driver->draw2DRectangleOutline(irr::core::recti(bx + 1, by + 1, bx + boxW - 1, by + boxH - 1), irr::video::SColor(0x66ffe89a));
+		}
 		const irr::core::recti titleRc(bx + Scale(12), by + Scale(10), bx + boxW - Scale(12), by + Scale(38));
-		guiFont->drawustring(isVi ? L"ĐANG TRIỆU HỒI ĐẤU TRƯỜNG..." : L"SUMMONING DUEL ARENA...", titleRc, irr::video::SColor(0xffffe47a), true, true, &titleRc);
+		titleFont->drawustring(isVi ? L"ĐANG TRIỆU HỒI ĐẤU TRƯỜNG..." : L"SUMMONING DUEL ARENA...", titleRc, themed ? DuelTheme::Get(DuelTheme::BODY) : irr::video::SColor(0xffffe47a), true, true, &titleRc);
 
 		// Animated sliding gold progress bar
 		const int barPad = Scale(24);
 		const int barH = Scale(10);
 		const int barY = by + Scale(48);
 		const irr::core::recti trackRc(bx + barPad, barY, bx + boxW - barPad, barY + barH);
-		driver->draw2DRectangle(irr::video::SColor(0xff0b0806), trackRc);
-		driver->draw2DRectangleOutline(trackRc, irr::video::SColor(0xff9c7830));
+		if(themed)
+			DuelTheme::Draw(DuelTheme::TRACK, trackRc);
+		else {
+			driver->draw2DRectangle(irr::video::SColor(0xff0b0806), trackRc);
+			driver->draw2DRectangleOutline(trackRc, irr::video::SColor(0xff9c7830));
+		}
 		const int trackW = trackRc.getWidth() - 4;
 		const int segW = std::max(Scale(44), trackW / 3);
 		const float t = static_cast<float>(device->getTimer()->getTime() % 1400) / 1400.0f;
@@ -1732,18 +2106,30 @@ void Game::DrawGUI() {
 			std::min(trackRc.LowerRightCorner.X - 2, segX + segW),
 			trackRc.LowerRightCorner.Y - 2
 		);
-		if(fillRc.LowerRightCorner.X > fillRc.UpperLeftCorner.X) {
+		if(themed)
+			driver->draw2DRectangle(DuelTheme::Get(DuelTheme::LINE), fillRc);
+		else if(fillRc.LowerRightCorner.X > fillRc.UpperLeftCorner.X) {
 			driver->draw2DRectangle(fillRc, irr::video::SColor(0xffffe680), irr::video::SColor(0xfff0b838), irr::video::SColor(0xffb87e1c), irr::video::SColor(0xff9c6812));
 		}
 	}
 	if(inCustomDuel && (anyModalVisible || cmdVisible)) {
-		driver->draw2DRectangle(irr::video::SColor(0x66000000), Resize(302, 0, 1024, 640));
+		driver->draw2DRectangle(DuelTheme::Get(DuelTheme::SCRIM), Resize(302, 0, 1024, 640));
 	}
+	auto* actionFont = titleFont;
 	auto drawStyledActionBtn = [&](irr::gui::IGUIButton* b, int styleKind) {
 		// styleKind: 0 = stone, 1 = primary gold, 2 = danger red
 		if(!b || !b->isVisible())
 			return;
-		const auto brc = b->getAbsolutePosition();
+		if(themed) {
+			if(b->getParent() && b->getAbsolutePosition().LowerRightCorner.Y > b->getParent()->getAbsolutePosition().LowerRightCorner.Y + Scale(2))
+				return; // the box is still opening
+			const auto frame = !b->isEnabled() ? DuelTheme::BTN_OFF : styleKind == 1 ? DuelTheme::BTN_PRIMARY : styleKind == 2 ? DuelTheme::BTN_DANGER : DuelTheme::BTN;
+			const auto color = styleKind == 1 ? DuelTheme::PRIMARY_TEXT : styleKind == 2 ? DuelTheme::DANGER_TEXT : DuelTheme::BTN_TEXT;
+			const auto r = DuelTheme::DrawButton(frame, b->getAbsolutePosition(), b, b->isPressed());
+			DuelTheme::DrawFit({ actionFont, textFont, adFont }, b->getText(), { r.UpperLeftCorner.X + Scale(4), r.UpperLeftCorner.Y, r.LowerRightCorner.X - Scale(4), r.LowerRightCorner.Y }, DuelTheme::Get(color));
+			return;
+		}
+		const auto brc = Pressed(b->getAbsolutePosition(), b, Scale(2));
 		irr::video::SColor topC(0xf234281b), botC(0xf518120c), outB(0xffc99e44), inB(0x66ffe28a), txtC(0xfff5e8cc);
 		if(styleKind == 1) {
 			topC = 0xfae6b94c; botC = 0xfa966916; outB = 0xfffff0a6; inB = 0x99ffffff; txtC = 0xff160f04;
@@ -1762,29 +2148,78 @@ void Game::DrawGUI() {
 			if(!mw || !mw->isVisible())
 				continue;
 			const auto mrc = mw->getAbsolutePosition();
-			driver->draw2DRectangle(mrc, irr::video::SColor(0xf41e1710), irr::video::SColor(0xf41e1710), irr::video::SColor(0xf80e0b08), irr::video::SColor(0xf80e0b08));
-			const int hdrH = std::min(mrc.getHeight(), Scale(mw == wHand || mw == wPauseMenu ? 34 : 26));
+			const int hdrH = std::min(mrc.getHeight(), Scale(mw == wHand || mw == wPauseMenu ? 34 : themed && mw == gSettings.window ? 19 : 26));
 			const irr::core::recti hdrRect(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH);
+			if(themed) {
+				DuelTheme::Draw(DuelTheme::PANEL, mrc);
+				DuelTheme::Draw(DuelTheme::HEADER, hdrRect);
+			} else {
+			driver->draw2DRectangle(mrc, irr::video::SColor(0xf41e1710), irr::video::SColor(0xf41e1710), irr::video::SColor(0xf80e0b08), irr::video::SColor(0xf80e0b08));
 			driver->draw2DRectangle(hdrRect, irr::video::SColor(0xf5422e14), irr::video::SColor(0xf5422e14), irr::video::SColor(0xf5261a0c), irr::video::SColor(0xf5261a0c));
 			driver->draw2DRectangle(irr::video::SColor(0xffd6ad54), irr::core::recti(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y + hdrH - 1, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH));
 			driver->draw2DRectangleOutline(mrc, irr::video::SColor(0xffe6bd64));
 			driver->draw2DRectangleOutline(irr::core::recti(mrc.UpperLeftCorner.X + 1, mrc.UpperLeftCorner.Y + 1, mrc.LowerRightCorner.X - 1, mrc.LowerRightCorner.Y - 1), irr::video::SColor(0xff7a5c24));
+			}
 			if(mw == wPauseMenu) {
 				if(guiFont) {
 					const bool isVi = CampaignMode::GetLanguage() == "vi";
-					guiFont->drawustring(isVi ? L"TẠM DỪNG TRẬN ĐẤU" : L"DUEL PAUSED", hdrRect, irr::video::SColor(0xffffe68a), true, true, &hdrRect);
+					titleFont->drawustring(isVi ? L"TẠM DỪNG TRẬN ĐẤU" : L"DUEL PAUSED", hdrRect, DuelTheme::Get(DuelTheme::HEADER_TEXT), true, true, &hdrRect);
 				}
 				drawStyledActionBtn(btnPauseResume, 1);
 				drawStyledActionBtn(btnPauseSettings, 0);
 				drawStyledActionBtn(btnPauseSurrender, 2);
 				continue;
 			}
-			mw->draw();
+			if(!themed)
+				mw->draw();
+			else if(mw != wHand) {
+				// frame, title and buttons in the interface's style; the other widgets draw themselves
+				DuelTheme::Draw(DuelTheme::PANEL, mrc);
+				for(auto* child : mw->getChildren()) {
+					if(child->isVisible())
+						child->draw();
+				}
+				const std::function<void(irr::gui::IGUIElement*)> restyle = [&](irr::gui::IGUIElement* parent) {
+					for(auto* child : parent->getChildren()) {
+						if(!child->isVisible())
+							continue;
+						if(child->getType() == irr::gui::EGUIET_BUTTON && child->getText() && *child->getText()) {
+							// a button cut by a scrolled panel keeps the widget's own, clipped picture
+							const auto full = child->getAbsolutePosition(), seen = child->getAbsoluteClippingRect();
+							if(full.getHeight() == seen.getHeight())
+								drawStyledActionBtn(static_cast<irr::gui::IGUIButton*>(child), child == btnFirst ? 1 : 0);
+						} else
+							restyle(child);
+					}
+				};
+				restyle(mw);
+				DuelTheme::Draw(DuelTheme::HEADER, hdrRect);
+				const wchar_t* caption = mw->getText();
+				if(mw == wFTSelect)
+					caption = CampaignMode::GetLanguage() == "vi" ? L"BẠN ĐI TRƯỚC HAY ĐI SAU?" : L"GO FIRST OR SECOND?";
+				if(caption)
+					DuelTheme::DrawFit({ guiFont, adFont }, caption, { hdrRect.UpperLeftCorner.X + Scale(8), hdrRect.UpperLeftCorner.Y, hdrRect.LowerRightCorner.X - Scale(8), hdrRect.LowerRightCorner.Y }, DuelTheme::Get(DuelTheme::HEADER_TEXT));
+			}
+			if(themed && mw == wCardSelect) {
+				// the cards already picked: a thick frame and a ribbon, not only another shade of the label
+				const auto first = static_cast<size_t>(scrCardList->getPos() / 10);
+				for(size_t i = 0; i < 5 && first + i < dField.selectable_cards.size(); ++i) {
+					if(!btnCardSelect[i]->isVisible() || !dField.selectable_cards[first + i]->is_selected)
+						continue;
+					const auto rc = btnCardSelect[i]->getAbsolutePosition();
+					for(int t = 0; t < Scale(4); ++t)
+						driver->draw2DRectangleOutline(irr::core::recti(rc.UpperLeftCorner.X - t, rc.UpperLeftCorner.Y - t, rc.LowerRightCorner.X + t, rc.LowerRightCorner.Y + t), DuelTheme::Get(DuelTheme::SELECTED));
+					const irr::core::recti ribbon(rc.UpperLeftCorner.X, rc.LowerRightCorner.Y - Scale(24), rc.LowerRightCorner.X, rc.LowerRightCorner.Y);
+					driver->draw2DRectangle(DuelTheme::Get(DuelTheme::SELECTED), ribbon);
+					DuelTheme::DrawFit({ textFont, adFont }, CampaignMode::GetLanguage() == "vi" ? L"ĐÃ CHỌN" : L"PICKED", ribbon, irr::video::SColor(0xffffffff));
+				}
+			}
 			// Goat Pro: mark the mandatory cards of a chain selection inside the card list.
 			if(mw == wCardSelect && dInfo.curMsg == MSG_SELECT_CHAIN) {
 				// the window clips accents above capital height off its title: draw it again, centred
-				driver->draw2DRectangle(hdrRect, irr::video::SColor(0xff3a2812), irr::video::SColor(0xff3a2812), irr::video::SColor(0xff261a0c), irr::video::SColor(0xff261a0c));
-				if(guiFont)
+				if(!themed)
+					driver->draw2DRectangle(hdrRect, irr::video::SColor(0xff3a2812), irr::video::SColor(0xff3a2812), irr::video::SColor(0xff261a0c), irr::video::SColor(0xff261a0c));
+				if(guiFont && !themed)
 					guiFont->drawustring(wCardSelect->getText(), hdrRect, irr::video::SColor(0xffffe68a), true, true);
 				const auto first = static_cast<size_t>(scrCardList->getPos() / 10);
 				const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(device->getTimer()->getTime() % 700) / 700.0f * 6.28318f);
@@ -1807,8 +2242,12 @@ void Game::DrawGUI() {
 			}
 			if(mw == wHand && guiFont) {
 				const bool isVi = CampaignMode::GetLanguage() == "vi";
+				if(themed) {
+					DuelTheme::Draw(DuelTheme::PANEL, mrc);
+					DuelTheme::Draw(DuelTheme::HEADER, hdrRect);
+				}
 				const irr::core::recti handHdr(mrc.UpperLeftCorner.X + Scale(8), mrc.UpperLeftCorner.Y + Scale(2), mrc.LowerRightCorner.X - Scale(8), mrc.UpperLeftCorner.Y + hdrH - Scale(2));
-				guiFont->drawustring(isVi ? L"OẲN TÙ TÌ — CHỌN NƯỚC ĐI" : L"ROCK PAPER SCISSORS", handHdr, irr::video::SColor(0xffffe07a), true, true, &handHdr);
+				guiFont->drawustring(isVi ? L"OẲN TÙ TÌ — CHỌN NƯỚC ĐI" : L"ROCK PAPER SCISSORS", handHdr, themed ? DuelTheme::Get(DuelTheme::HEADER_TEXT) : irr::video::SColor(0xffffe07a), true, true, &handHdr);
 				const wchar_t* rpsLabels[3] = {
 					isVi ? L"Kéo" : L"Scissors",
 					isVi ? L"Búa" : L"Rock",
@@ -1827,7 +2266,15 @@ void Game::DrawGUI() {
 				for(int hi = 0; hi < 3; ++hi) {
 					if(!btnHand[hi])
 						continue;
-					const auto brc = btnHand[hi]->getAbsolutePosition();
+					const auto brc = Pressed(btnHand[hi]->getAbsolutePosition(), btnHand[hi], Scale(4));
+					if(themed) {
+						const auto& pic = imageManager.tHand[hi];
+						const irr::core::recti card(brc.UpperLeftCorner.X, brc.UpperLeftCorner.Y, brc.LowerRightCorner.X, brc.LowerRightCorner.Y);
+						if(pic)
+							driver->draw2DImage(pic, card, { 0, 0, static_cast<irr::s32>(pic->getOriginalSize().Width), static_cast<irr::s32>(pic->getOriginalSize().Height) }, nullptr, nullptr, true);
+						DuelTheme::DrawFit({ titleFont, guiFont }, rpsLabels[hi], { brc.UpperLeftCorner.X - Scale(6), brc.LowerRightCorner.Y + Scale(4), brc.LowerRightCorner.X + Scale(6), mrc.LowerRightCorner.Y - Scale(4) }, DuelTheme::Get(DuelTheme::BODY));
+						continue;
+					}
 					driver->draw2DRectangleOutline(irr::core::recti(brc.UpperLeftCorner.X - 2, brc.UpperLeftCorner.Y - 2, brc.LowerRightCorner.X + 2, brc.LowerRightCorner.Y + 2), rpsOuter[hi]);
 					driver->draw2DRectangleOutline(irr::core::recti(brc.UpperLeftCorner.X - 1, brc.UpperLeftCorner.Y - 1, brc.LowerRightCorner.X + 1, brc.LowerRightCorner.Y + 1), rpsInner[hi]);
 					driver->draw2DRectangleOutline(brc, rpsOuter[hi]);
@@ -1849,20 +2296,32 @@ void Game::DrawGUI() {
 			else if(cd->type & TYPE_RITUAL) { hdrTint = 0xf516355c; cardBorderCol = 0xff6cb4ff; }
 			else if(cd->type & TYPE_EFFECT) { hdrTint = 0xf5542710; cardBorderCol = 0xfff0924a; }
 		}
-		driver->draw2DRectangle(popRect, irr::video::SColor(0xf41e1710), irr::video::SColor(0xf41e1710), irr::video::SColor(0xf80e0b08), irr::video::SColor(0xf80e0b08));
-		const int hdrH = std::max(Scale(32), popRect.getHeight() - Scale(68));
+		const bool column = themed && DuelTheme::Layout().menuColumn; // laid out by ClientField::ShowMenu
+		const int hdrH = column ? Scale(40) : std::max(Scale(32), popRect.getHeight() - Scale(68));
 		const irr::core::recti hdrRect(popRect.UpperLeftCorner.X, popRect.UpperLeftCorner.Y, popRect.LowerRightCorner.X, popRect.UpperLeftCorner.Y + hdrH);
+		if(themed) {
+			const auto tint = DuelTheme::Get(!cd ? DuelTheme::TINT_NORMAL : (cd->type & TYPE_SPELL) ? DuelTheme::TINT_SPELL : (cd->type & TYPE_TRAP) ? DuelTheme::TINT_TRAP : (cd->type & TYPE_FUSION) ? DuelTheme::TINT_FUSION
+				: (cd->type & TYPE_RITUAL) ? DuelTheme::TINT_RITUAL : (cd->type & TYPE_EFFECT) ? DuelTheme::TINT_EFFECT : DuelTheme::TINT_NORMAL);
+			DuelTheme::Draw(DuelTheme::PANEL, popRect);
+			DuelTheme::Draw(DuelTheme::TITLE, hdrRect, nullptr, tint);
+		} else {
+		driver->draw2DRectangle(popRect, irr::video::SColor(0xf41e1710), irr::video::SColor(0xf41e1710), irr::video::SColor(0xf80e0b08), irr::video::SColor(0xf80e0b08));
 		driver->draw2DRectangle(hdrTint, hdrRect);
 		driver->draw2DRectangle(irr::video::SColor(0xffd6ad54), irr::core::recti(popRect.UpperLeftCorner.X, hdrRect.LowerRightCorner.Y - 1, popRect.LowerRightCorner.X, hdrRect.LowerRightCorner.Y));
 		driver->draw2DRectangleOutline(popRect, cardBorderCol);
 		driver->draw2DRectangleOutline(irr::core::recti(popRect.UpperLeftCorner.X + 1, popRect.UpperLeftCorner.Y + 1, popRect.LowerRightCorner.X - 1, popRect.LowerRightCorner.Y - 1), irr::video::SColor(0xffd6ad54));
+		}
 
 		// Goat Pro: the menu of a card that has to be activated says so under its name.
 		const bool must = dInfo.curMsg == MSG_SELECT_CHAIN && dField.clicked_card
 			&& dField.clicked_card->chain_pick == CHAIN_PICK_MANDATORY;
 		const int nameBottom = must ? hdrRect.LowerRightCorner.Y - Scale(20) : hdrRect.LowerRightCorner.Y - Scale(2);
 		if(guiFont && stName && wcscmp(stName->getText(), L"")) {
-			guiFont->drawustring(stName->getText(), irr::core::recti(popRect.UpperLeftCorner.X + Scale(12), popRect.UpperLeftCorner.Y + Scale(must ? 0 : 4), popRect.LowerRightCorner.X - Scale(12), nameBottom), irr::video::SColor(0xffffe68a), true, true, &hdrRect);
+			const irr::core::recti nameRc(popRect.UpperLeftCorner.X + Scale(12), popRect.UpperLeftCorner.Y + Scale(must || themed ? 0 : 4), popRect.LowerRightCorner.X - Scale(12), nameBottom);
+			if(themed)
+				DuelTheme::DrawFit({ titleFont, guiFont, adFont }, stName->getText(), nameRc, DuelTheme::Get(DuelTheme::TITLE_TEXT));
+			else
+				guiFont->drawustring(stName->getText(), nameRc, irr::video::SColor(0xffffe68a), true, true, &hdrRect);
 		}
 		if(must && guiFont) {
 			const irr::core::recti ribbon(popRect.UpperLeftCorner.X + 2, nameBottom, popRect.LowerRightCorner.X - 2, hdrRect.LowerRightCorner.Y - 1);
@@ -1876,6 +2335,12 @@ void Game::DrawGUI() {
 			btnAttack, btnShowList, btnOperation,
 			btnReset, btnCmdClose
 		};
+		if(themed) { // one long label must not leave the menu with two fonts
+			for(auto* b : btns) {
+				if(b && b->isVisible() && static_cast<int>(titleFont->getDimensionustring(b->getText()).Width) > b->getAbsolutePosition().getWidth() - Scale(8))
+					actionFont = textFont;
+			}
+		}
 		for(auto* b : btns) {
 			if(!b || !b->isVisible())
 				continue;
@@ -1912,8 +2377,7 @@ static std::vector<std::wstring> JourneyWrap(irr::gui::CGUITTFont* font, const s
 	}
 	return lines;
 }
-static irr::video::SColor JourneyFade(irr::u32 argb, float a) {
-	irr::video::SColor c(argb);
+static irr::video::SColor JourneyFade(irr::video::SColor c, float a) {
 	c.setAlpha(static_cast<irr::u32>(static_cast<float>(c.getAlpha()) * std::clamp(a, 0.0f, 1.0f)));
 	return c;
 }
@@ -1955,30 +2419,43 @@ void Game::DrawJourneyBig() {
 		const int cy = ResizeY(318);
 		const irr::core::recti card(cx - cardW / 2, cy - cardH / 2, cx + cardW / 2, cy + cardH / 2);
 		driver->draw2DRectangle(JourneyFade(0x90000000, a), irr::core::recti(card.UpperLeftCorner.X - 4, card.UpperLeftCorner.Y - 4, card.LowerRightCorner.X + 4, card.LowerRightCorner.Y + 4));
-		driver->draw2DRectangle(card, JourneyFade(bgTops[tier], a), JourneyFade(bgTops[tier], a), JourneyFade(bgBots[tier], a), JourneyFade(bgBots[tier], a));
+		const bool themed = DuelTheme::Active();
+		const auto white = JourneyFade(0xffffffff, a);
+		const auto bodyText = JourneyFade(DuelTheme::Get(DuelTheme::MUTED), a);
+		DuelFx::DrawRays(cx, cy, cardH / 2, std::min(t / 14.0f, 1.0f) * a);
+		if(themed)
+			DuelTheme::Draw(DuelTheme::CARD, card, nullptr, white);
+		else
+			driver->draw2DRectangle(card, JourneyFade(bgTops[tier], a), JourneyFade(bgTops[tier], a), JourneyFade(bgBots[tier], a), JourneyFade(bgBots[tier], a));
 		driver->draw2DRectangleOutline(card, JourneyFade(tiers[tier], a));
 		driver->draw2DRectangleOutline(irr::core::recti(card.UpperLeftCorner.X + 2, card.UpperLeftCorner.Y + 2, card.LowerRightCorner.X - 2, card.LowerRightCorner.Y - 2), JourneyFade((tiers[tier] & 0xffffff) | 0x99000000, a));
 		const irr::core::recti nameRc(card.UpperLeftCorner.X + pad, card.UpperLeftCorner.Y + pad, card.LowerRightCorner.X - pad, card.UpperLeftCorner.Y + pad + nameH);
-		driver->draw2DRectangle(JourneyFade(headers[tier], a), nameRc);
+		if(!themed)
+			driver->draw2DRectangle(JourneyFade(headers[tier], a), nameRc);
 		driver->draw2DRectangleOutline(nameRc, JourneyFade((tiers[tier] & 0xffffff) | 0x99000000, a));
-		guiFont->drawustring(s.name.c_str(), nameRc, JourneyFade(0xfffff2cc, a), true, true, &nameRc);
+		DuelTheme::DrawFit({ titleFont, guiFont }, s.name, nameRc, JourneyFade(themed ? TierColor(tier) : irr::video::SColor(0xfffff2cc), a));
 		const irr::core::recti stripRc(nameRc.UpperLeftCorner.X, nameRc.LowerRightCorner.Y + pad, nameRc.LowerRightCorner.X, nameRc.LowerRightCorner.Y + pad + stripH);
-		driver->draw2DRectangle(JourneyFade(0xc4000000, a), stripRc);
+		if(!themed)
+			driver->draw2DRectangle(JourneyFade(0xc4000000, a), stripRc);
 		const wchar_t* kind = s.modify ? (isVi ? L"MODIFY" : L"MODIFIER") : (s.mine ? (isVi ? L"ẤN KÝ CỦA BẠN" : L"YOUR SIGIL") : (isVi ? L"ẤN KÝ CỦA ĐỊCH" : L"ENEMY SIGIL"));
-		const irr::u32 kindCol = s.mine ? 0xff7ee08a : 0xffff8a8a;
+		const auto kindCol = DuelTheme::Get(s.mine ? DuelTheme::MINE : DuelTheme::FOE);
 		const std::wstring tierText = std::wstring(isVi ? L"BẬC " : L"TIER ") + tierNames[tier];
 		const int tierW = static_cast<int>(textFont->getDimensionustring(tierText.c_str()).Width) + Scale(10);
 		const irr::core::recti kindRc(stripRc.UpperLeftCorner.X + Scale(6), stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - tierW - Scale(4), stripRc.LowerRightCorner.Y);
 		textFont->drawustring(kind, kindRc, JourneyFade(kindCol, a), false, true, &stripRc);
 		const irr::core::recti tierRc(stripRc.LowerRightCorner.X - tierW, stripRc.UpperLeftCorner.Y, stripRc.LowerRightCorner.X - Scale(4), stripRc.LowerRightCorner.Y);
-		textFont->drawustring(tierText.c_str(), tierRc, JourneyFade(tiers[tier], a), true, true, &stripRc);
+		textFont->drawustring(tierText.c_str(), tierRc, JourneyFade(TierColor(tier), a), true, true, &stripRc);
 		const irr::core::recti effRc(stripRc.UpperLeftCorner.X, stripRc.LowerRightCorner.Y + pad, stripRc.LowerRightCorner.X, stripRc.LowerRightCorner.Y + pad + effH);
-		driver->draw2DRectangle(JourneyFade(effects[tier], a), effRc);
-		driver->draw2DRectangleOutline(effRc, JourneyFade((tiers[tier] & 0xffffff) | 0x66000000, a));
+		if(themed)
+			DuelTheme::Draw(DuelTheme::INSET, effRc, nullptr, white);
+		else {
+			driver->draw2DRectangle(JourneyFade(effects[tier], a), effRc);
+			driver->draw2DRectangleOutline(effRc, JourneyFade((tiers[tier] & 0xffffff) | 0x66000000, a));
+		}
 		int y = effRc.UpperLeftCorner.Y + pad;
 		for(const auto& line : lines) {
 			const irr::core::recti rc(effRc.UpperLeftCorner.X + pad, y, effRc.LowerRightCorner.X - pad, y + lineH);
-			textFont->drawustring(line.c_str(), rc, JourneyFade(0xffd4c4a8, a), false, true, &effRc);
+			textFont->drawustring(line.c_str(), rc, bodyText, false, true, &effRc);
 			y += lineH;
 		}
 	}
@@ -1992,8 +2469,9 @@ void Game::DrawJourneyToasts() {
 		return;
 	constexpr float life = 1200.0f;
 	const int lineH = static_cast<int>(textFont->getDimensionustring(L"Ag").Height) + Scale(8);
-	const int x = ResizeX(312);
-	int y = ResizeY(286);
+	const auto corner = DuelTheme::Active() ? DuelTheme::Layout().toast : irr::core::vector2di(312, 286);
+	const int left = ResizeX(corner.X);
+	int y = ResizeY(corner.Y);
 	for(auto it = journeyToasts.begin(); it != journeyToasts.end();) {
 		it->age += static_cast<float>(delta_time);
 		if(it->age >= life) {
@@ -2005,13 +2483,17 @@ void Game::DrawJourneyToasts() {
 			a = it->age / 150.0f;
 		else if(it->age > life - 400.0f)
 			a = (life - it->age) / 400.0f;
-		static const irr::u32 tiers[4] = { 0xffd2e0f0, 0xff5cb8ff, 0xffd082ff, 0xffffe066 };
+		const int x = left - static_cast<int>((1.0f - DuelFx::OutCubic(it->age / 220.0f)) * Scale(40)); // slides in
 		const std::wstring label = (it->mine ? L"+ " : L"- ") + it->name;
 		const int w = static_cast<int>(textFont->getDimensionustring(label.c_str()).Width) + Scale(16);
 		const irr::core::recti rc(x, y, x + w, y + lineH);
-		driver->draw2DRectangle(JourneyFade(0xc0140e08, a), rc);
-		driver->draw2DRectangleOutline(rc, JourneyFade(tiers[std::clamp(it->tier, 0, 3)], a));
-		textFont->drawustring(label.c_str(), rc, JourneyFade(it->mine ? 0xffbdf0c4 : 0xffffc2c2, a), true, true, &rc);
+		if(DuelTheme::Active())
+			DuelTheme::Draw(DuelTheme::TOAST, rc, nullptr, JourneyFade(0xffffffff, a));
+		else
+			driver->draw2DRectangle(JourneyFade(0xc0140e08, a), rc);
+		driver->draw2DRectangleOutline(rc, JourneyFade(TierColor(std::clamp(it->tier, 0, 3)), a));
+		const auto color = DuelTheme::Active() ? DuelTheme::Get(it->mine ? DuelTheme::MINE : DuelTheme::FOE) : irr::video::SColor(it->mine ? 0xffbdf0c4 : 0xffffc2c2);
+		textFont->drawustring(label.c_str(), rc, JourneyFade(color, a), true, true, &rc);
 		y += lineH + Scale(3);
 		++it;
 	}
@@ -2019,6 +2501,11 @@ void Game::DrawJourneyToasts() {
 void Game::DrawSpec() {
 	DrawJourneyToasts();
 	const auto drawrect2 = ResizeWin(574, 150, 574 + CARD_IMG_WIDTH, 150 + CARD_IMG_HEIGHT);
+	if(showcard == 1 || showcard == 2 || showcard == 5 || showcard == 7) {
+		const auto middle = drawrect2.getCenter();
+		const float t = showcard == 1 ? showcarddif / 90.0f : showcard == 5 ? showcarddif / 127.0f : showcard == 7 ? showcarddif / 90.0f : 1.0f - showcarddif / CARD_IMG_WIDTH_F;
+		DuelFx::DrawRays(middle.X, middle.Y, drawrect2.getHeight() * 11 / 20, std::clamp(t, 0.0f, 1.0f));
+	}
 	if(showcard) {
 		switch(showcard) {
 		case 1: {
@@ -2147,7 +2634,7 @@ void Game::DrawSpec() {
 			int slideX = 0;
 			if(showcardp < 10.0f) {
 				aNorm = std::clamp(showcardp / 10.0f, 0.0f, 1.0f);
-				slideX = static_cast<int>(-(1.0f - aNorm) * Scale(60));
+				slideX = static_cast<int>(-(1.0f - DuelFx::OutCubic(aNorm)) * Scale(60));
 			} else if(showcardp < showcarddif) {
 				aNorm = 1.0f;
 				slideX = 0;
@@ -2158,7 +2645,32 @@ void Game::DrawSpec() {
 				aNorm = 0.0f;
 			}
 
-			if(aNorm > 0.01f) {
+			if(aNorm > 0.01f && DuelTheme::Active()) {
+				namespace T = DuelTheme;
+				// the opponent's turn and a loss use their own ribbon
+				const bool mine = showcardcode == 1 || (showcardcode != 2 && ((dInfo.turn <= 0) ? dInfo.isFirst : (dInfo.isFirst == ((dInfo.turn % 2) == 1))));
+				const bool in = showcardp < 10.0f;
+				const float k = in ? DuelFx::OutBack(aNorm) : aNorm;
+				const bool finish = showcardcode <= 3; // won, lost, draw: a larger ribbon over a dimmed field
+				auto* bigFont = finish && finishFont ? finishFont : lpcFont;
+				const int half = std::max(Scale(120), static_cast<int>(bigFont->getDimensionustring(lstr).Width) / 2 + Scale(60));
+				if(finish) {
+					driver->draw2DRectangle(irr::video::SColor(static_cast<irr::u32>((showcardcode == 1 ? 120 : 165) * aNorm), 0, 0, 0), { fieldL, 0, ResizeX(1024) + Scale(400), ResizeY(640) + Scale(400) });
+					if(showcardcode == 1)
+						DuelFx::DrawRays((fieldL + fieldR) / 2, centerY, ResizeY(250), aNorm);
+				}
+				const int cx = (fieldL + fieldR) / 2 + (in ? 0 : static_cast<int>((1.0f - aNorm) * Scale(80)));
+				const int hh = std::max(1, static_cast<int>(ribH * (finish ? 0.8f : 0.58f) * k)), hw = std::min((fieldR - fieldL) / 2, static_cast<int>(half * (in ? 0.7f + 0.3f * k : 1.0f)));
+				const irr::video::SColor tint(static_cast<irr::u32>(255 * aNorm), 255, 255, 255);
+				T::Draw(mine ? T::RIBBON : T::RIBBON_FOE, { cx - hw, centerY - hh, cx + hw, centerY + hh }, nullptr, tint);
+				const irr::core::recti text(cx - hw, centerY - ribH, cx + hw, centerY + ribH);
+				T::DrawFit({ bigFont, lpcFont, titleFont }, std::wstring(gDataManager->GetSysString(1700 + showcardcode)), text, T::Get(mine ? T::RIBBON_INK : T::RIBBON_FOE_INK, aNorm), T::Get(T::SHADOW, aNorm));
+				if(showcardp >= 10.0f && showcardp < showcarddif && dInfo.vic_string.size() && (showcardcode == 1 || showcardcode == 2)) {
+					const irr::core::recti reason(fieldL + Scale(60), centerY + hh + Scale(8), fieldR - Scale(60), centerY + hh + Scale(44));
+					T::Draw(T::PANEL, reason);
+					T::DrawFit({ guiFont, adFont }, dInfo.vic_string, { reason.UpperLeftCorner.X + Scale(10), reason.UpperLeftCorner.Y, reason.LowerRightCorner.X - Scale(10), reason.LowerRightCorner.Y }, T::Get(T::BODY));
+				}
+			} else if(aNorm > 0.01f) {
 				const irr::u32 bgA = static_cast<irr::u32>(aNorm * 215.0f);
 				const irr::u32 bdA = static_cast<irr::u32>(aNorm * 235.0f);
 				const irr::u32 txtA = static_cast<irr::u32>(aNorm * 255.0f);
@@ -2201,7 +2713,11 @@ void Game::DrawSpec() {
 		}
 		}
 	}
-	if(is_attacking) {
+	if(is_attacking && DuelFx::GetLevel() != DuelFx::OFF && dField.attacker) {
+		const auto& from = dField.attacker->curPos;
+		const float x = 2 * atk_t.X - from.X, y = 2 * atk_t.Y - from.Y;
+		DuelFx::MarkStrike(from.X, from.Y, x, y, dField.attacker->controler);
+	} else if(is_attacking) {
 		irr::core::matrix4 matk;
 		matk.setTranslation(atk_t);
 		matk.setRotationRadians(atk_r);
@@ -2263,8 +2779,10 @@ void Game::DrawBackImage(irr::video::ITexture* texture, bool resized) {
 		return;
 	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel) {
 		// Left sidebar dark Obsidian base behind Card Info, right field gets aspect-preserving centered Duel Mat
-		driver->draw2DRectangle(irr::video::SColor(0xff0c0907), Resize(0, 0, 300, 640));
-		driver->draw2DRectangle(irr::video::SColor(0xff6b5224), Resize(300, 0, 302, 640));
+		driver->draw2DRectangle(DuelTheme::Get(DuelTheme::SIDE_BASE), Resize(0, 0, 300, 640));
+		if(DuelTheme::Active())
+			DuelTheme::Draw(DuelTheme::SIDE, Resize(0, 0, 300, 640));
+		driver->draw2DRectangle(DuelTheme::Get(DuelTheme::SIDE_LINE), Resize(300, 0, 302, 640));
 		const auto fieldRect = Resize(302, 0, 1024, 640);
 		const int tw = static_cast<int>(texture->getOriginalSize().Width);
 		const int th = static_cast<int>(texture->getOriginalSize().Height);

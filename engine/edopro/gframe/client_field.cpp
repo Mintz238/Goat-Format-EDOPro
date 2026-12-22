@@ -1166,7 +1166,7 @@ void ClientField::ShowSelectRace(uint64_t race) {
 		auto checked = (filter & race) != 0;
 		checkBox->setVisible(checked);
 		if(checked) {
-			checkBox->setRelativePosition(mainGame->Scale<irr::s32>(10 + (selected % 3) * 120, (selected / 3) * 25, 150 + (selected % 3) * 120, 25 + (selected / 3) * 25));
+			checkBox->setRelativePosition(mainGame->Scale<irr::s32>(10 + (selected % 3) * 148, (selected / 3) * 30, 156 + (selected % 3) * 148, 30 + (selected / 3) * 30));
 			++selected;
 		}
 	}

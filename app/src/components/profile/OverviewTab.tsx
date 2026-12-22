@@ -15,6 +15,7 @@ import {
 } from '../../utils/playerStats';
 import { getNextRankDef, getProfileRp, MAX_RANK } from '../../utils/rankSystem';
 import { audio } from '../../utils/audio';
+import { useUi } from '../../ui/context';
 import { CardArtwork } from '../CardArtwork';
 import { CardTile } from '../CardTile';
 import { GiftcodeBar } from '../GiftcodeBar';
@@ -24,6 +25,7 @@ import { Bar, Cols, daysSince, Facts, fmt, L, MiniBars, MODE_COLOR, pct, Panel, 
 export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; onClaimAll: () => void }> = (props) => {
   const { profile, catalog, campaign, idx, stats, lang, onInspect, onGo, onUpdateProfile, claimable, onClaimAll } = props;
   const t = UI_TEXT[lang];
+  const themed = useUi() !== 'classic';
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(profile.name);
 
@@ -168,8 +170,16 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
 
   return (
     <>
-      {/* identity */}
-      <div className="stone-panel gold-frame" style={{ padding: 11, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
+      {/* identity: the themed interfaces keep it beside the tabs (src/ui/LobbyThemed.tsx) */}
+      {themed && (
+        <div className="up-top">
+          <Stat big label={L(lang, 'Tổng trận', 'Duels')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', 'wins')}`} />
+          <Stat big label={L(lang, 'Chuỗi thắng', 'Win streak')} value={stats.currentWinStreak} sub={`${L(lang, 'kỷ lục', 'best')} ${stats.bestWinStreak}`} color="#ff9e66" />
+          <Stat big label={L(lang, 'Sưu tập', 'Collection')} value={`${collection.pct}%`} sub={`${collection.unlockedUnique}/${collection.totalUnique}`} color="#9ee0ff" />
+          <Stat big label={L(lang, 'Bộ bài đang dùng', 'Active deck')} value={activeDeck?.name ?? ''} sub={starterDef ? (lang === 'vi' ? starterDef.name_vi : starterDef.name_en) : ''} color="var(--gold-bright)" />
+        </div>
+      )}
+      <div className="stone-panel gold-frame up-old" style={{ padding: 11, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
         <div
           style={{ cursor: signature ? 'pointer' : 'default', flexShrink: 0 }}
           onClick={() => {
@@ -272,11 +282,11 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       <GiftcodeBar profile={profile} catalog={catalog} onUpdateProfile={onUpdateProfile} />
 
       {/* the three modes */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 9 }}>
+      <div className="up-modes" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 9 }}>
         {modeCards.map((mc) => (
           <div
             key={mc.tab}
-            className="stone-panel"
+            className="stone-panel up-mode"
             onClick={() => {
               audio.playSfx('click');
               onGo(mc.tab);
@@ -296,7 +306,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <span style={{ fontSize: 13.5, fontWeight: 900, color: mc.color, fontFamily: 'var(--font-display)' }}>
-                  {mc.icon} {mc.title}
+                  {themed ? '' : mc.icon} {mc.title}
                 </span>
                 <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>›</span>
               </div>
@@ -353,7 +363,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
           <Facts items={facts} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 'auto' }}>
             <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-              ⏰ {L(lang, 'Giờ vàng thi đấu', 'Golden hours')}
+              <span className="emoji">⏰ </span>{L(lang, 'Giờ vàng thi đấu', 'Golden hours')}
               {peak >= 0 ? (
                 <b style={{ color: '#ffe07d' }}> · {L(lang, `bạn hay đấu nhất lúc ${peak}h`, `you duel most at ${peak}h`)}</b>
               ) : (
@@ -413,7 +423,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
           right={
             claimable.length > 0 ? (
               <button className="btn-gold" style={{ fontSize: 10, padding: '3px 9px' }} onClick={onClaimAll}>
-                🎁 {L(lang, 'Nhận', 'Claim')} {claimable.length}
+                <span className="emoji">🎁 </span>{L(lang, 'Nhận', 'Claim')} {claimable.length}
               </button>
             ) : (
               <span className="pill pill-gold" style={{ fontSize: 10 }}>
@@ -429,7 +439,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
               return (
                 <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, minWidth: 0 }}>
                   <span style={{ width: 82, color: '#dcd0b8', flexShrink: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {c.icon} {L(lang, c.vi, c.en)}
+                    {themed ? '' : c.icon} {L(lang, c.vi, c.en)}
                   </span>
                   <Bar value={pct(got, list.length)} color="#c79838" h={5} />
                   <span style={{ width: 30, textAlign: 'right', fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>

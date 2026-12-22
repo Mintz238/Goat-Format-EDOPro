@@ -33,6 +33,7 @@
 #include "fmt.h"
 #include "localtime.h"
 #include "campaign_mode.h"
+#include "duel_fx.h"
 #include "goat_debug.h"
 #include "netserver.h"
 
@@ -1415,6 +1416,43 @@ inline std::unique_lock<epro::mutex> LockIf() {
 		return std::unique_lock<epro::mutex>(mainGame->gMutex);
 	return std::unique_lock<epro::mutex>();
 }
+// Goat Pro duel effects (duel_fx.h); called with gMutex held.
+static int SummonPower(uint32_t code, bool special) {
+	const auto* cd = gDataManager->GetCardData(code);
+	if(!cd)
+		return 0;
+	if((cd->type & (TYPE_FUSION | TYPE_RITUAL)) || cd->level >= 7 || cd->attack >= 2400)
+		return 2;
+	return special || cd->level >= 5 ? 1 : 0;
+}
+static void LandCard(CoreUtils::loc_info info, int power) {
+	info.controler = mainGame->LocalPlayer(info.controler);
+	if(!(info.location & LOCATION_ONFIELD) || (info.location & LOCATION_OVERLAY))
+		return;
+	const auto* card = mainGame->dField.GetCard(info.controler, info.location, info.sequence);
+	if(!card)
+		return;
+	const float x = card->curPos.X + (card->is_moving ? card->dPos.X * card->aniFrame : 0.0f);
+	const float y = card->curPos.Y + (card->is_moving ? card->dPos.Y * card->aniFrame : 0.0f);
+	DuelFx::Land(card, x, y, info.controler, power);
+}
+// The number over the field and the LP running to their new value. With effects the LP fall together with the hit.
+static void ShowLpChange(int player, int final, uint32_t color, std::wstring text, std::unique_lock<epro::mutex>& lock) {
+	mainGame->lpd = (mainGame->dInfo.lp[player] - final) / 10;
+	mainGame->lpccolor = color;
+	mainGame->lpcalpha = 0xff;
+	mainGame->lpplayer = player;
+	mainGame->lpcstring = std::move(text);
+	if(DuelFx::GetLevel() == DuelFx::OFF) {
+		mainGame->WaitFrameSignal(30, lock);
+		mainGame->lpframe = 10;
+		mainGame->WaitFrameSignal(11, lock);
+	} else {
+		mainGame->lpframe = 10;
+		mainGame->WaitFrameSignal(41, lock);
+	}
+	mainGame->lpcstring = L"";
+}
 int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	auto& curMsg = mainGame->dInfo.curMsg;
 	auto PerformQueuedPanelConfirm = [&] {
@@ -1816,6 +1854,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			} else
 				mainGame->dInfo.vic_string = gDataManager->GetVictoryString(type).data();
 		}
+		DuelFx::Finish(mainGame->showcardcode - 1);
 		mainGame->showcard = 101;
 		mainGame->WaitFrameSignal(120, lock);
 		CampaignMode::RecordGameWin(player, mainGame->dInfo.lp[0], mainGame->dInfo.lp[1], mainGame->dInfo.turn);
@@ -1832,6 +1871,10 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	}
 	case MSG_START: {
 		CampaignMode::RecordDuelStart();
+		{
+			std::lock_guard<epro::mutex> fxlock(mainGame->gMutex);
+			DuelFx::Clear();
+		}
 		const auto playertype = BufferIO::Read<uint8_t>(pbuf);
 		if(mainGame->dInfo.compat_mode)
 			/*duel_rule = */BufferIO::Read<uint8_t>(pbuf);
@@ -3185,7 +3228,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	}
 	case MSG_NEW_TURN: {
 		Play(SoundManager::SFX::NEXT_TURN);
-		/*const auto player = */mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));
+		const auto player = mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));
 		auto lock = LockIf();
 		mainGame->dInfo.turn++;
 		mainGame->journeySeen.clear();
@@ -3212,6 +3255,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			}
 		}
 		if(!mainGame->dInfo.isCatchingUp) {
+			DuelFx::Turn(player);
 			mainGame->showcardcode = 10;
 			mainGame->showcarddif = 30;
 			mainGame->showcardp = 0;
@@ -3327,6 +3371,14 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 				Play(SoundManager::SFX::BANISHED);
 		}
 		auto lock = LockIf();
+		if(!mainGame->dInfo.isCatchingUp && previous.location && previous.location != current.location && !(previous.location & LOCATION_OVERLAY)) {
+			if(const auto* leaving = mainGame->dField.GetCard(previous.controler, previous.location, previous.sequence)) {
+				if((reason & REASON_DESTROY) && (previous.location & LOCATION_ONFIELD))
+					DuelFx::Break(leaving->curPos.X, leaving->curPos.Y, previous.controler);
+				else if(current.location & LOCATION_REMOVED)
+					DuelFx::Vanish(leaving->curPos.X, leaving->curPos.Y);
+			}
+		}
 		if (previous.location == 0) {
 			ClientCard* pcard = new ClientCard{};
 			pcard->position = current.position;
@@ -3513,7 +3565,11 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	case MSG_SET: {
 		Play(SoundManager::SFX::SET);
 		/*const auto code = BufferIO::Read<uint32_t>(pbuf);*/
-		/*CoreUtils::loc_info info = CoreUtils::ReadLocInfo(pbuf, mainGame->dInfo.compat_mode);*/
+		BufferIO::Read<uint32_t>(pbuf);
+		const auto info = CoreUtils::ReadLocInfo(pbuf, mainGame->dInfo.compat_mode);
+		auto lock = LockIf();
+		if(!mainGame->dInfo.isCatchingUp)
+			LandCard(info, -1);
 		event_string = gDataManager->GetSysString(1601).data();
 		return true;
 	}
@@ -3552,7 +3608,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	}
 	case MSG_SUMMONING: {
 		const auto code = BufferIO::Read<uint32_t>(pbuf);
-		/*CoreUtils::loc_info info = CoreUtils::ReadLocInfo(pbuf, mainGame->dInfo.compat_mode);*/
+		const auto info = CoreUtils::ReadLocInfo(pbuf, mainGame->dInfo.compat_mode);
 		if(!PlayChant(SoundManager::CHANT::SUMMON, code))
 			Play(SoundManager::SFX::SUMMON);
 		if(!mainGame->dInfo.isCatchingUp) {
@@ -3564,6 +3620,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->showcard = 7;
 			mainGame->WaitFrameSignal(30, lock);
 			mainGame->showcard = 0;
+			LandCard(info, SummonPower(code, false));
 			mainGame->WaitFrameSignal(11, lock);
 		}
 		return true;
@@ -3574,7 +3631,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	}
 	case MSG_SPSUMMONING: {
 		const auto code = BufferIO::Read<uint32_t>(pbuf);
-		/*CoreUtils::loc_info info = CoreUtils::ReadLocInfo(pbuf, mainGame->dInfo.compat_mode);*/
+		const auto info = CoreUtils::ReadLocInfo(pbuf, mainGame->dInfo.compat_mode);
 		if(!code || !PlayChant(SoundManager::CHANT::SUMMON, code))
 			Play(SoundManager::SFX::SPECIAL_SUMMON);
 		if(!mainGame->dInfo.isCatchingUp) {
@@ -3586,6 +3643,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 				mainGame->showcard = 5;
 				mainGame->WaitFrameSignal(30, lock);
 				mainGame->showcard = 0;
+				LandCard(info, SummonPower(code, true));
 				mainGame->WaitFrameSignal(11, lock);
 			}
 		}
@@ -3609,6 +3667,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			std::unique_lock<epro::mutex> lock(mainGame->gMutex);
 			event_string = epro::sprintf(gDataManager->GetSysString(1607), gDataManager->GetName(code));
 			mainGame->dField.MoveCard(pcard, 10);
+			DuelFx::Flip(pcard->curPos.X, pcard->curPos.Y, info.controler);
 			mainGame->WaitFrameSignal(11, lock);
 			mainGame->showcardcode = code;
 			mainGame->showcarddif = 0;
@@ -3616,6 +3675,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->showcard = 7;
 			mainGame->WaitFrameSignal(30, lock);
 			mainGame->showcard = 0;
+			DuelFx::Land(pcard, pcard->curPos.X, pcard->curPos.Y, info.controler, SummonPower(code, false));
 			mainGame->WaitFrameSignal(11, lock);
 		}
 		return true;
@@ -3650,6 +3710,9 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->showcardcode = code;
 			mainGame->showcarddif = 0;
 			mainGame->showcard = 1;
+			irr::core::vector3df at; // the card may still be flying to its pile
+			mainGame->dField.GetChainDrawCoordinates(cc, cl, cs, &at);
+			DuelFx::Chain(at.X, at.Y, cc, static_cast<int>(mainGame->dField.chains.size()) + 1);
 			pcard->is_highlighting = true;
 			if(pcard->location & 0x30) {
 				constexpr float milliseconds = 5.0f * 1000.0f / 60.0f;
@@ -3740,6 +3803,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->showcardcode = mainGame->dField.chains[ct - 1].code;
 			mainGame->showcarddif = 0;
 			mainGame->showcard = 3;
+			DuelFx::Negate(mainGame->dField.chains[ct - 1].chain_pos.X, mainGame->dField.chains[ct - 1].chain_pos.Y);
 			mainGame->WaitFrameSignal(30, lock);
 			mainGame->showcard = 0;
 		}
@@ -3846,16 +3910,9 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			final = 0;
 		auto lock = LockIf();
 		if(!mainGame->dInfo.isCatchingUp) {
-			mainGame->lpd = (mainGame->dInfo.lp[player] - final) / 10;
 			event_string = epro::sprintf(gDataManager->GetSysString(1613 + player), val);
-			mainGame->lpccolor = 0xff0000;
-			mainGame->lpcalpha = 0xff;
-			mainGame->lpplayer = player;
-			mainGame->lpcstring = epro::format(L"-{}", val);
-			mainGame->WaitFrameSignal(30, lock);
-			mainGame->lpframe = 10;
-			mainGame->WaitFrameSignal(11, lock);
-			mainGame->lpcstring = L"";
+			DuelFx::Damage(player, static_cast<int>(val), mainGame->dInfo.startlp_p[player], final == 0);
+			ShowLpChange(player, final, 0xff0000, epro::format(L"-{}", val), lock);
 		}
 		mainGame->dInfo.lp[player] = final;
 		mainGame->dInfo.strLP[player] = epro::to_wstring(mainGame->dInfo.lp[player]);
@@ -3868,16 +3925,9 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		const int final = mainGame->dInfo.lp[player] + val;
 		auto lock = LockIf();
 		if(!mainGame->dInfo.isCatchingUp) {
-			mainGame->lpd = (mainGame->dInfo.lp[player] - final) / 10;
 			event_string = epro::sprintf(gDataManager->GetSysString(1615 + player), val);
-			mainGame->lpccolor = 0x00ff00;
-			mainGame->lpcalpha = 0xff;
-			mainGame->lpplayer = player;
-			mainGame->lpcstring = epro::format(L"+{}", val);
-			mainGame->WaitFrameSignal(30, lock);
-			mainGame->lpframe = 10;
-			mainGame->WaitFrameSignal(11, lock);
-			mainGame->lpcstring = L"";
+			DuelFx::Recover(player);
+			ShowLpChange(player, final, 0x00ff00, epro::format(L"+{}", val), lock);
 		}
 		mainGame->dInfo.lp[player] = final;
 		mainGame->dInfo.strLP[player] = epro::to_wstring(mainGame->dInfo.lp[player]);
@@ -3975,15 +4025,8 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			final = 0;
 		auto lock = LockIf();
 		if(!mainGame->dInfo.isCatchingUp) {
-			mainGame->lpd = (mainGame->dInfo.lp[player] - final) / 10;
-			mainGame->lpccolor = 0x0000ff;
-			mainGame->lpcalpha = 0xff;
-			mainGame->lpplayer = player;
-			mainGame->lpcstring = epro::format(L"-{}", cost);
-			mainGame->WaitFrameSignal(30, lock);
-			mainGame->lpframe = 10;
-			mainGame->WaitFrameSignal(11, lock);
-			mainGame->lpcstring = L"";
+			DuelFx::PayCost(player);
+			ShowLpChange(player, final, 0x0000ff, epro::format(L"-{}", cost), lock);
 		}
 		mainGame->dInfo.lp[player] = final;
 		mainGame->dInfo.strLP[player] = epro::to_wstring(mainGame->dInfo.lp[player]);
@@ -4066,7 +4109,8 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		matManager.GenArrow(sy);
 		mainGame->attack_sv = 0.0f;
 		mainGame->is_attacking = true;
-		mainGame->WaitFrameSignal(40, lock);
+		DuelFx::Declare(mainGame->dField.attacker);
+		mainGame->WaitFrameSignal(DuelFx::GetLevel() == DuelFx::OFF ? 40 : 26, lock);
 		mainGame->is_attacking = false;
 		return true;
 	}
@@ -4083,8 +4127,9 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		const auto datk = static_cast<int32_t>(BufferIO::Read<uint32_t>(pbuf));
 		const auto ddef = static_cast<int32_t>(BufferIO::Read<uint32_t>(pbuf));
 		/*const auto dd = */BufferIO::Read<uint8_t>(pbuf);
-		std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
 		ClientCard* pcard = mainGame->dField.GetCard(info1.controler, info1.location, info1.sequence);
+		const ClientCard* attacker = pcard;
 		if(aatk != pcard->attack) {
 			pcard->attack = aatk;
 			pcard->atkstring = epro::to_wstring(aatk);
@@ -4103,6 +4148,17 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 				pcard->defense = ddef;
 				pcard->defstring = epro::to_wstring(ddef);
 			}
+		}
+		if(DuelFx::GetLevel() != DuelFx::OFF) {
+			float x = 3.95f, y = info1.controler == 0 ? -2.9f : 2.9f; // a direct attack hits the opponent's side
+			if(info2.location) {
+				x = pcard->curPos.X;
+				y = pcard->curPos.Y;
+			}
+			const int frames = DuelFx::Lunge(attacker, x - attacker->curPos.X, y - attacker->curPos.Y);
+			mainGame->WaitFrameSignal(frames, lock);
+			DuelFx::Impact(x, y, aatk >= 2400 ? 2 : (aatk >= 1500 ? 1 : 0));
+			mainGame->WaitFrameSignal(5, lock);
 		}
 		return true;
 	}

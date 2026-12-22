@@ -23,7 +23,7 @@ export const EffectFilterModal: React.FC<Props> = ({ language, valueMask, onAppl
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="stone-panel gold-frame"
+        className="stone-panel gold-frame u-modal ui-fx"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: 'min(760px, 94%)',

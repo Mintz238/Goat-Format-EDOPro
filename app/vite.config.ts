@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
+import { themeColors } from './themeColors';
 
 export default defineConfig({
   base: './',
+  plugins: [themeColors()],
   esbuild: {
     jsx: 'automatic',
   },
