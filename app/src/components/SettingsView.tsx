@@ -13,9 +13,11 @@ interface Props {
   catalog: CatalogData;
   onUpdateProfile: (updater: (p: ProfileData) => ProfileData) => void;
   onUpdateSettings: (patch: Partial<SettingsData>) => void;
+  /** opens the what's-new window */
+  onGuide: () => void;
 }
 
-export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfile, onUpdateSettings }) => {
+export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfile, onUpdateSettings, onGuide }) => {
   const s = profile.settings;
   const lang: Language = s.language;
   const t = UI_TEXT[lang];
@@ -169,6 +171,11 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
             ],
           },
           { name: t.autoCheckUpdateLabel, note: t.autoCheckUpdateDesc, options: onOff(s.autoCheckUpdate ?? true, 'autoCheckUpdate') },
+          {
+            name: L('Có gì mới', 'What is new'),
+            note: L('Mười hai thứ chỉ nhánh này có, kèm lối đi thẳng tới từng thứ.', 'Twelve things only this branch has, with a way straight to each.'),
+            body: <button className="u-btn" data-guide="open" onClick={onGuide}>{L('Mở', 'Open')}</button>,
+          },
           { name: 'Giftcode', wide: true, body: <GiftcodeBar profile={profile} catalog={catalog} onUpdateProfile={onUpdateProfile} /> },
           ...(canLog ? [{ name: t.logTitle, note: t.logHint, wide: true, body: <div className="uo-log">{logTools}</div> }] : []),
         ],
@@ -286,6 +293,16 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
               onChange={(e) => onUpdateSettings({ bgmVolume: Number(e.target.value) })}
             />
           </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
+          <div>
+            <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{lang === 'vi' ? 'Có gì mới' : 'What is new'}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
+              {lang === 'vi' ? 'Mười hai thứ chỉ nhánh này có, kèm lối đi thẳng tới từng thứ.' : 'Twelve things only this branch has, with a way straight to each.'}
+            </div>
+          </div>
+          <button className="btn-stone" data-guide="open" onClick={onGuide}>{lang === 'vi' ? 'Mở' : 'Open'}</button>
         </div>
 
         {/* The game's own tunes */}

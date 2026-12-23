@@ -371,6 +371,8 @@ export interface ProfileData {
   draft?: DraftProfile;
   /** the odd duel of the day (src/odd/odd.ts) */
   odd?: OddState;
+  /** the what's-new window was shown; ids of the doors that were used (ui/Guide.tsx) */
+  guide?: string[];
   createdAt: string;
   updatedAt: string;
 }

@@ -19,6 +19,7 @@ import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon, type IconName } from './icons';
+import { hubLink, type HubTab } from './hubLink';
 import { MusicBox, tuneOpen } from './MusicBox';
 import { THEMES } from '../music/themes';
 import { PuzzleTab, type PuzzleOutcome } from './JourneyPuzzles';
@@ -27,7 +28,7 @@ import { Art } from './JourneyRooms';
 import { TaleShelf } from './JourneyTales';
 import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, twistText, useRoom, type Lang } from './JourneyLands';
 
-type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily' | 'raid' | 'write' | 'puzzles';
+type Tab = HubTab;
 
 export interface StartRequest {
   /** null: the classic journey */
@@ -55,7 +56,8 @@ export const JourneyHub: React.FC<{
 }> = ({ data, meta, records, characters, playerName, lang, themed, onMeta, onStart, busy, onPuzzle, onRaid }) => {
   const L = say(lang);
   const room = useRoom<HTMLElement>(356, 880);
-  const [tab, setTab] = useState<Tab>('go');
+  const [tab, setTab] = useState<Tab>(() => hubLink.tab ?? 'go');
+  useEffect(() => { hubLink.tab = undefined; }, []);
   const [chapter, setChapter] = useState(() => (meta.pick && chapterOpen(meta, meta.pick.chapter) ? meta.pick.chapter : 'kingdom'));
   const [level, setLevel] = useState(() => Math.min(meta.pick?.chapter === chapter ? meta.pick.level : 0, levelOpen(meta, chapter)));
   const [soul, setSoul] = useState(() => (meta.pick && soulAwake(meta, meta.pick.soul) ? meta.pick.soul : 'yugi'));
@@ -608,7 +610,8 @@ const TreeTab: React.FC<{ meta: JourneyMeta; lang: Lang; themed: boolean; onMeta
 type Shelf = 'tales' | 'diary' | 'scenes' | 'relics' | 'feats' | 'lands' | 'music';
 const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onScene: (s: Scene) => void }> = ({ data, meta, lang, onScene }) => {
   const L = say(lang);
-  const [shelf, setShelf] = useState<Shelf>(meta.tales?.length ? 'tales' : 'diary');
+  const [shelf, setShelf] = useState<Shelf>(() => hubLink.shelf ?? (meta.tales?.length ? 'tales' : 'diary'));
+  useEffect(() => { hubLink.shelf = undefined; }, []);
   const pages = useMemo(() => PAGES.map((p) => ({ ...p, found: pageFound(meta, p.region) })), [meta]);
   const [open, setOpen] = useState<number | null>(() => pages.find((p) => p.found)?.no ?? null);
   const page = pages.find((p) => p.no === open && p.found);

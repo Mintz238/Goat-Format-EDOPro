@@ -65,6 +65,7 @@ import { landChoice, landDuelRules, landOf } from './journey/landDuel';
 import { getCube } from './draft/data';
 import { closeCup, deckOf, emptyStats, LEVELS, loadCup, myMatch, newCup, prizeOf, settleMatch, type CupLevel, type DraftCup } from './draft/cup';
 import { newSeed } from './journey/rng';
+import { Guide } from './ui/Guide';
 import { cueFor } from './music/cue';
 import { music } from './music/player';
 import { DraftTable } from './ui/DraftTable';
@@ -99,6 +100,7 @@ export const App: React.FC = () => {
   const [selectLang, setSelectLang] = useState<Language>('vi');
   const [screen, setScreen] = useState<AppScreen>('home');
   const [duelBusy, setDuelBusy] = useState<boolean>(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   // duelBusy only changes at the next render; this blocks a second tap in the same one
   const duelLock = useRef(false);
   const [launchingDuel, setLaunchingDuel] = useState<{
@@ -168,6 +170,13 @@ export const App: React.FC = () => {
       music.setUp(activeProfile.settings.gameMusic ?? true, activeProfile.settings.bgmVolume, activeProfile.settings.fxLevel === 0);
     }
   }, [activeProfile?.settings.sfxVolume, activeProfile?.settings.bgmVolume, activeProfile?.settings.gameMusic, activeProfile?.settings.fxLevel]);
+
+  // once for every save: what this branch has (ui/Guide.tsx)
+  useEffect(() => {
+    if (!activeProfile || activeProfile.guide) return;
+    setGuideOpen(true);
+    updateActiveProfile((p) => ({ ...p, guide: [] }));
+  }, [activeProfile?.slot, activeProfile?.guide]);
 
   // the tune of the page (music/cue.ts); it sleeps while a duel is open
   const cue = cueFor(screen, activeProfile?.journey?.run);
@@ -1187,6 +1196,7 @@ export const App: React.FC = () => {
             catalog={staticData.catalog}
             onUpdateProfile={updateActiveProfile}
             onUpdateSettings={handleUpdateSettings}
+            onGuide={() => setGuideOpen(true)}
           />
         )}
         {page === 'update' && (
@@ -1260,6 +1270,20 @@ export const App: React.FC = () => {
         >
           {pages}
         </ThemedShell>
+      )}
+
+      {guideOpen && !duelBusy && (
+        <Guide
+          lang={lang}
+          seen={activeProfile.guide ?? []}
+          running={Boolean(activeProfile.journey?.run)}
+          onGo={(id, to) => {
+            setGuideOpen(false);
+            updateActiveProfile((p) => ({ ...p, guide: [...new Set([...(p.guide ?? []), id])] }));
+            setScreen(to);
+          }}
+          onClose={() => setGuideOpen(false)}
+        />
       )}
 
       {runLossWarning && (

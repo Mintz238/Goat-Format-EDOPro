@@ -177,6 +177,11 @@ everybody has 48 cards, builds a deck of at least 40, and the eight fight a knoc
 - Prizes: DP and cards of the draft for the collection (`LEVELS`), up to rarity A / SS / any by table.
 - Checked with real bots: 40 quarter-finals, no Lua errors, 15.5 turns on average, the stronger deck won 24.
 
+## What is new
+
+`ui/Guide.tsx`: a window with twelve doors to the things only this branch has. It opens by itself once for every save (`profile.guide`) and
+later from the settings. `ui/hubLink.ts` carries the wish for a tab of the hub (and a shelf of its book) to the page that is about to open.
+
 ## Music
 
 The lobby had no sound of its own. `src/music` writes one with Web Audio while the game runs; there is no sound file, so it costs no space.
