@@ -110,6 +110,7 @@ export const LeftNavRail: React.FC<{
     { key: 'journey', icon: '🧭', label: t.navJourney },
     { key: 'free_duel', icon: '⚡', label: t.navFreeDuel },
     { key: 'draft', icon: '🏆', label: t.navDraft },
+    { key: 'odd', icon: '🎲', label: t.navOdd },
     { key: 'shop', icon: '🎴', label: t.navShop },
     { key: 'trader', icon: '⚖', label: t.navTrader },
     { key: 'deck_builder', icon: '🃏', label: t.navDeckBuilder },

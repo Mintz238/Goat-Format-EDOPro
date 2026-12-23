@@ -177,6 +177,22 @@ everybody has 48 cards, builds a deck of at least 40, and the eight fight a knoc
 - Prizes: DP and cards of the draft for the collection (`LEVELS`), up to rarity A / SS / any by table.
 - Checked with real bots: 40 quarter-finals, no Lua errors, 15.5 turns on average, the stronger deck won 24.
 
+## The odd duel ("Trò Lạ")
+
+One strange game a day, the same for everybody: `odd/odd.ts` holds twelve (`ODDS`) and the calendar (`oddOf`: twelve days, each game once).
+`oddDay` picks the opponent, the three offers and the lands from the date; `oddDuel` builds both decks, LP, hands and rule cards. The first win
+of a day pays 400 DP; the first win of a kind also gives its stamp (200 DP). A kind with a stamp can be played again on any day from the
+album. All twelve stamps: 3000 DP. The state is `profile.odd` (`day, plays, wins, stamps`).
+
+- Four kinds use the player's own deck (`own: true`) and need it to be legal; the others deal decks from the pool of the draft cube, so a new
+  player can play them too.
+- `roles` puts a duelist's power (`powerOf`, the same as in a Free Duel) on the player's side; `lands` puts two land laws on the enemy's
+  side; `mines` and `giants` add one rule. Nothing new is needed in the engine.
+- LP and extra opening cards travel in the payload (`playerLp`, `botLp`, `playerHandBonus`, `botHandBonus`), now also outside the Journey.
+
+English rule texts: one template serves both sides, so `envText` ends with `smooth`, which makes "{Me} gain(s)" read "You gain" or "The enemy
+gains" and "of you" read "of yours". A test keeps "(s)" out of every text.
+
 ## Lands in a Free Duel
 
 - `journey/landDuel.ts`: the settings `duelLand` ('' | 'random' | land id) and `duelPower` become rule cards (`landDuelRules`): the law of

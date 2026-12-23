@@ -15,8 +15,8 @@ export interface LaunchLand {
 }
 export const LandCard: React.FC<{ land: LaunchLand }> = ({ land }) => (
   <div className="uv-land" style={land.hue ? ({ '--c1': land.hue[0] } as React.CSSProperties) : undefined}>
-    {land.lines.map((l) => (
-      <React.Fragment key={l.name}>
+    {land.lines.map((l, i) => (
+      <React.Fragment key={i}>
         <b>{l.name}</b>
         <p>{l.text}</p>
       </React.Fragment>

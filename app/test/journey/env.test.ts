@@ -279,3 +279,11 @@ test('altar: the curse gives both buffs; the challenge is an elite with one more
   assert.equal(won.maxLp, 4000);
   assert.deepEqual(R.applyDuelResult(fight, d, { winner: 'bot', player_lp: 0 }, NOW).screen, { type: 'over', won: false });
 });
+
+test('English rule texts read well for either side', () => {
+  for (const def of d.envDefs.values())
+    for (const owner of ['player', 'enemy'] as const) {
+      const { text } = E.envText(d, { id: def.id, value: 3 }, owner, 'en');
+      assert.doesNotMatch(text, /\(s\)|\bof you\b|(?<!(?:of|to|by) )\byou (?:gains|loses|draws|controls|takes|has|summons)\b|(?<!(?:of|to|by|let) )\bthe enemy (?:gain|lose|draw|control|have)\b/i, `${def.id} ${owner}: ${text}`);
+    }
+});

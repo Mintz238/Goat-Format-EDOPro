@@ -257,6 +257,29 @@ const cardName = (data: JourneyData, id: number | undefined, lang: Lang) => {
   return c ? (lang === 'en' ? c.name_en : c.name_vi || c.name_en) : '?';
 };
 
+const VERBS = 'activate add attack become call come control copy deal destroy discard draw drop flip forbid gain have hold lay leave lose pay recover return rise send solve summon take use'.split(' ');
+const third = (v: string) => (v === 'have' ? 'has' : v.endsWith('y') && v !== 'lay' && v !== 'pay' && v !== 'destroy' ? `${v.slice(0, -1)}ies` : `${v}s`);
+const BASE = new Map(VERBS.map((v) => [third(v), v]));
+/** One English template serves both sides: "{Me} gains" must read "You gain" and "The enemy gains". A side after of/to/by... is not the subject. */
+const smooth = (text: string) =>
+  text
+    .replace(/(\w+ )?\b(you|the enemy) (\w+)(?:\(s\))?/gi, (all, before: string | undefined, who: string, verb: string) => {
+      if (/^(of|to|by|for|on|at|from|against|with|costs?|makes?|lets?) $/i.test(before ?? '')) return all;
+      const base = BASE.get(verb) ?? (VERBS.includes(verb) ? verb : undefined);
+      const next = base && (who.toLowerCase() === 'you' ? base : third(base));
+      return next ? `${before ?? ''}${who} ${next}` : all;
+    })
+    .replace(/\b(you|the enemy) ((?:Tribute or )?(?:Special |Normal |Tribute )?Summon)(?:\(s\)|s)?(?=[ ,.:])/gi, (_, who: string, what: string) => `${who} ${what}${who.toLowerCase() === 'you' ? '' : 's'}`)
+    .replace(/\b(\w+)\(s\)(?= )/g, (all, verb: string, at: number, whole: string) => {
+      const who = whole.slice(0, at).match(/you|the enemy/gi)?.pop()?.toLowerCase();
+      return who && VERBS.includes(verb) ? (who === 'you' ? verb : third(verb)) : all;
+    })
+    .replace(/\bthe (field|side) of you\b/g, 'your $1')
+    .replace(/\bstarting LP of you\b/g, 'your starting LP')
+    .replace(/\bof you\b/g, 'of yours')
+    .replace(/\bone of your by\b/g, 'one of yours by')
+    .replace(/\b(\d+)((?: [\w/-]+){0,3}?) (\w+)\(s\)/g, (_, n: string, mid: string, what: string) => `${n}${mid} ${what}${n === '1' ? '' : 's'}`);
+
 /** Name and effect text of a buff, worded for its owner as seen by the player. */
 /** `gold`: text for a duel, where a per-gold buff shows its total for that much gold (env.value is still per 100 gold). */
 export function envText(data: JourneyData, env: { id: string; value: number; n?: number; cards?: number[] }, owner: 'player' | 'enemy', lang: Lang, gold?: number) {
@@ -278,7 +301,7 @@ export function envText(data: JourneyData, env: { id: string; value: number; n?:
       const word = words[key.toLowerCase()];
       return key[0] === key[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word;
     });
-  return { name: lang === 'en' ? def.name_en : def.name_vi, text };
+  return { name: lang === 'en' ? def.name_en : def.name_vi, text: lang === 'en' ? smooth(text) : text };
 }
 
 /** Text of one owned or offered buff (before any combining). */

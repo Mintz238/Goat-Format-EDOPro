@@ -2,6 +2,7 @@ import type { JourneyProfile } from './journey/types.ts';
 import type { JourneyDuelPayload } from './journey/run.ts';
 import type { RuleCard } from './journey/env.ts';
 import type { DraftProfile } from './draft/cup.ts';
+import type { OddState } from './odd/odd.ts';
 export type Language = 'vi' | 'en';
 export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
 export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
@@ -366,6 +367,8 @@ export interface ProfileData {
   journey?: JourneyProfile; // Hành Trình mode (src/journey/)
   /** the draft table (src/draft/cup.ts) */
   draft?: DraftProfile;
+  /** the odd duel of the day (src/odd/odd.ts) */
+  odd?: OddState;
   createdAt: string;
   updatedAt: string;
 }
@@ -491,6 +494,7 @@ export type AppScreen =
   | 'campaign'
   | 'journey'
   | 'draft'
+  | 'odd'
   | 'free_duel'
   | 'shop'
   | 'trader'
@@ -528,6 +532,12 @@ declare global {
         ui?: DuelUi;
         /** the opponent plays exactly these cards (draft/cup.ts) */
         botDeckIds?: { main: number[]; extra: number[] };
+        playerLp?: number;
+        botLp?: number;
+        /** more cards in the opening hand */
+        playerHandBonus?: number;
+        botHandBonus?: number;
+        noCheckDeck?: boolean;
         /** rule cards without a journey (journey/landDuel.ts) */
         playerRules?: RuleCard[];
         botRules?: RuleCard[];

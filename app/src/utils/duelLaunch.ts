@@ -415,11 +415,11 @@ export async function launchDuel(host: DuelHost, payload: Json): Promise<DuelRes
       launchCfg.extra_cdb = `${journeyDir}/run.cdb`;
       launchCfg.extra_script_dir = `${journeyDir}/script/`;
     }
-    if (journey) {
+    if (journey || has(p, 'playerHandBonus') || has(p, 'botHandBonus')) {
       launchCfg.player_hand_bonus = optInt(p, 'playerHandBonus', 0);
       launchCfg.bot_hand_bonus = optInt(p, 'botHandBonus', 0);
-      launchCfg.no_check_deck = true;
     }
+    if (journey) launchCfg.no_check_deck = true;
     if (info.debug) {
       // Debug build: debug bridge inside the duel (gframe/goat_debug.h).
       const debugDir = `${goatDir}/debug`;

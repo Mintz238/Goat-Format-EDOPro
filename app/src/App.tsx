@@ -66,6 +66,9 @@ import { getCube } from './draft/data';
 import { closeCup, deckOf, emptyStats, LEVELS, loadCup, myMatch, newCup, prizeOf, settleMatch, type CupLevel, type DraftCup } from './draft/cup';
 import { newSeed } from './journey/rng';
 import { DraftTable } from './ui/DraftTable';
+import { emptyOdd, oddDay, oddDuel, oddOpen, oddPlayed, type OddCtx, type OddGain } from './odd/odd';
+import { OddDuelView } from './ui/OddDuelView';
+import { dayKey } from './journey/daily';
 import { puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
 import type { GameAction } from './journey/games';
 import type { JourneyRun } from './journey/types';
@@ -533,6 +536,82 @@ export const App: React.FC = () => {
       for (const id of keep.slice(0, most)) inventory[invKey(id, 'normal')] = (inventory[invKey(id, 'normal')] || 0) + 1;
       return { ...p, dp: p.dp + dp, inventory, draft: closeCup({ stats: p.draft?.stats ?? emptyStats(), cup: draftCup }) };
     });
+  };
+
+  // ---- the odd duel of the day (odd/odd.ts)
+  const oddCtx = useMemo<OddCtx | null>(() => {
+    if (!staticData || !cube || !idx || !journeyData) return null;
+    const people = staticData.campaign.characters.filter((c) => !c.is_mystery_boss);
+    return {
+      cards: idx.byId,
+      cube,
+      data: journeyData,
+      foes: people.map((c) => ({ id: c.id, rank: c.rank })),
+      deckOf: (id) => {
+        const r = resolveBotDuelConfig(people.find((c) => c.id === id) ?? people[0], 3, false);
+        return { main: r.mainIds ?? [], extra: r.extraIds ?? [] };
+      },
+    };
+  }, [staticData, cube, idx, journeyData]);
+  const handleOdd = async (id: string, pick?: string): Promise<OddGain | null> => {
+    if (!activeProfile || !staticData || !oddCtx || !activeDeck || duelBusy || duelLock.current) return null;
+    const state = activeProfile.odd ?? emptyOdd();
+    const today = dayKey();
+    if (!oddOpen(state, id, today)) return null;
+    const day = oddDay(oddCtx, today, id);
+    const character = staticData.campaign.characters.find((c) => c.id === day.foe);
+    if (!character) return null;
+    duelLock.current = true;
+    setDuelBusy(true);
+    try {
+      const lang = activeProfile.settings.language;
+      const duel = oddDuel(oddCtx, day, { pick, own: { main: activeDeck.main.map((c) => c.id), extra: activeDeck.extra.map((c) => c.id) }, lang, try: state.plays });
+      const lines = [...duel.playerRules, ...duel.botRules].map((r) => ({ name: r.name, text: r.text.slice(1) }));
+      setLaunchingDuel({ character, deckName: day.def.name[lang], matchMode: false, ...(lines.length ? { land: { hue: day.def.hue, lines } } : {}) });
+      audio.pauseBgm();
+      const arena = activeProfile.settings.duelArena ?? 'theme';
+      const result = await window.goatAPI.launchDuel({
+        slot: activeProfile.slot,
+        language: lang,
+        playerName: activeProfile.name,
+        mainIds: duel.me.main,
+        extraIds: duel.me.extra,
+        sideIds: [],
+        botName: lang === 'vi' ? character.name_vi : character.name_en,
+        botDeck: '',
+        botDeckIds: duel.foe,
+        botAi: character.bot_ai,
+        botDifficulty: 9,
+        playerLp: duel.lp,
+        botLp: duel.lp,
+        playerHandBonus: duel.hand,
+        botHandBonus: duel.hand,
+        noCheckDeck: true,
+        matchMode: false,
+        allowForbidden: activeProfile.settings.allowForbidden,
+        duelMat: uiOf(activeProfile) !== 'classic' ? (arena === 'theme' ? '' : arena) : activeProfile.settings.duelMat || 'classic_stone',
+        ui: duelUiOf(activeProfile),
+        autoSaveReplay: activeProfile.settings.autoSaveReplay ?? true,
+        autoStandby: activeProfile.settings.autoStandby ?? true,
+        autoPlace: activeProfile.settings.autoPlace ?? false,
+        ...(lines.length ? { playerRules: duel.playerRules, botRules: duel.botRules, systemRules: duel.systemRules } : {}),
+      });
+      if (isLaunchFailure(result)) return null;
+      const { state: next, gain } = oddPlayed(state, id, today, result.winner === 'player');
+      updateActiveProfile((p) => ({
+        ...p,
+        dp: p.dp + gain.dp,
+        odd: next,
+        settings: { ...p.settings, autoStandby: result.auto_standby ?? p.settings.autoStandby, autoPlace: result.auto_place ?? p.settings.autoPlace },
+      }));
+      audio.playSfx(gain.stamp ? 'ultra_pull' : gain.won ? 'victory' : 'defeat');
+      return gain;
+    } finally {
+      duelLock.current = false;
+      setDuelBusy(false);
+      setLaunchingDuel(null);
+      audio.resumeBgm();
+    }
   };
 
   const handleCreateProfile = async (slot: 1 | 2 | 3, name: string, starter: StarterDef) => {
@@ -1037,6 +1116,19 @@ export const App: React.FC = () => {
             onCup={(cup) => saveCup(cup)}
             onDuel={() => void handleDraftDuel()}
             onPrize={handleDraftPrize}
+          />
+        )}
+        {page === 'odd' && oddCtx && (
+          <OddDuelView
+            ctx={oddCtx}
+            characters={staticData.campaign.characters}
+            state={activeProfile.odd ?? emptyOdd()}
+            lang={activeProfile.settings.language}
+            themed={uiOf(activeProfile) !== 'classic'}
+            busy={duelBusy}
+            deckName={activeDeck?.name ?? ''}
+            deckValid={activeDeckValidation.valid}
+            onPlay={handleOdd}
           />
         )}
         {page === 'shop' && (
