@@ -5,6 +5,7 @@ import * as R from '../../src/journey/run.ts';
 import { hasDebuff } from '../../src/journey/cards.ts';
 import { runData } from '../../src/journey/tune.ts';
 import { makeRng } from '../../src/journey/rng.ts';
+import { WONDERS } from '../../src/journey/wonders.ts';
 import type { Rng } from '../../src/journey/rng.ts';
 import type { JourneyData, JourneyRun, RunRules } from '../../src/journey/types.ts';
 
@@ -74,6 +75,24 @@ export function step(run: JourneyRun, d: JourneyData, rng: Rng, lose: (run: Jour
       if (s.done?.includes('heal')) return R.leaveNode(run);
       return R.restHeal(run, d);
     }
+    case 'wonder': {
+      const deals = WONDERS[s.region].deals;
+      const again = s.result && s.result.lucky && deals[s.result.choice!].again && rng.next() < 0.6 && !R.wonderBlocked(run, d, s.result.choice!) ? s.result.choice! : null;
+      const open = [0, 1, 2].filter((i) => !R.wonderBlocked(run, d, i));
+      const i = s.result ? again : open.length && rng.next() < 0.9 ? rng.pick(open) : null;
+      if (i === null) return R.wonderLeave(run);
+      const ask = deals[i].pick;
+      const cards = ask ? rng.shuffle(run.deck.map((_, k) => k).filter((k) => R.wonderCardFits(d, ask.what, run.deck[k]))).slice(0, ask.n) : [];
+      try {
+        return R.wonderChoose(run, d, i, cards);
+      } catch (e) {
+        // the last Main Deck cards cannot be given away
+        if (/Main Deck/.test(String(e))) return R.wonderLeave(run);
+        throw e;
+      }
+    }
+    case 'hatch':
+      return R.hatchTake(run);
     case 'game': {
       const g = s.game;
       if (g.over) return R.gameLeave(run, g.prize?.length ? 0 : null);

@@ -65,6 +65,7 @@
 .jl-land { position: relative; flex: 1 1 0; max-width: 330px; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 0 12px 11px; background: var(--panel); border: var(--edge); border-top: 0; border-radius: var(--rad); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 10px 26px rgba(0, 0, 0, 0.5); overflow: hidden; animation: jlDeal 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; animation-delay: calc(var(--i) * 90ms); transition: transform 0.18s, opacity 0.3s, filter 0.3s; }
 .jl-land .pic { position: relative; flex: 1 1 0; min-height: 74px; margin: 0 -12px; border-top: 4px solid var(--c1); }
 .jl-land .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.55)); }
+.jl-land .won { position: absolute; z-index: 1; left: 10px; top: 9px; max-width: calc(100% - 60px); padding: 2px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: #fff3cf; background: rgba(12, 8, 4, 0.72); border-radius: 9px; }
 .jl-land .ico { position: absolute; z-index: 1; right: 12px; top: 8px; font-size: 26px; filter: drop-shadow(0 2px 4px #000); }
 .jl-land .boss { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin-top: -30px; }
 .jl-land .boss .u-face { width: 50px; height: 50px; border-radius: 50%; border: 3px solid var(--c1); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6); }
@@ -657,3 +658,53 @@
 [data-ui='map'] .jl-wanted, [data-ui='manga'] .jl-wanted { color: #2a0a10; background: #ffdfe2; }
 .jl-foeface { width: 100%; height: 100%; border: 0; border-radius: 50%; overflow: hidden; }
 .jl-foeface img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------------------------------------------------------------- the wonder of a land */
+.jl-wonderface { display: block; overflow: hidden; }
+.jl-wonderface > * { width: 100%; height: 100%; object-fit: cover; }
+.uj-node.k-wonder > span { position: relative; overflow: visible; border-color: #ffd86b !important; box-shadow: 0 0 0 3px rgba(255, 216, 107, 0.4), 0 0 18px rgba(255, 200, 80, 0.75) !important; }
+.uj-node.k-wonder .jl-wonderface { position: absolute; inset: 0; border-radius: inherit; }
+.uj-node.k-wonder.can > span { animation: jlWonder 1.8s ease-in-out infinite; }
+[data-ui='pharaoh'] .uj-node.k-wonder .jl-wonderface > * { transform: rotate(-45deg) scale(1.42); }
+@keyframes jlWonder { 50% { box-shadow: 0 0 0 7px rgba(255, 216, 107, 0.14), 0 0 30px rgba(255, 210, 90, 1); } }
+.uj-road.k-wonder .u-face { box-shadow: 0 0 0 3px #ffd86b; }
+.jl-wonderface.jl-foeface > * { border-radius: 50%; }
+
+.jl-wonder figure { flex-basis: 236px; border-color: var(--c1); box-shadow: 0 0 34px color-mix(in srgb, var(--c1) 55%, transparent); animation: none; }
+.jl-wonder figure > :first-child { width: 100%; height: 100%; object-fit: cover; animation: jlDrift 14s ease-in-out infinite alternate; }
+.jl-wonder figure::after { background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.26) 50%, transparent 60%); background-size: 260% 100%; animation: jlSheen 5s ease-in-out infinite; }
+.jl-wonder figcaption small { display: block; font-family: inherit; font-size: 12px; letter-spacing: 0.4px; opacity: 0.85; }
+@keyframes jlDrift { from { transform: scale(1.04); } to { transform: scale(1.18) translate(-2%, 2%); } }
+@keyframes jlSheen { 0%, 55% { background-position: 130% 0; } 100% { background-position: -60% 0; } }
+.jl-wonder blockquote { color: var(--ink); background: var(--panel); border-left: 4px solid var(--c1); border-radius: 3px; }
+.jl-wonder blockquote::before { display: none; }
+.jl-wonder .deal:hover:not(:disabled) { border-color: var(--c1); }
+.jl-wonder .deal { gap: 4px; padding: 7px 12px; }
+.jl-wonder .deal.sit { padding: 6px 12px; opacity: 0.85; }
+.jl-wonder .cards li { flex-basis: 146px; }
+.jl-wonder .cards li.gone { opacity: 0.6; }
+.jl-wonder .cards li.gone img { filter: grayscale(1); }
+.jl-wonder .cards li.gone b { text-decoration: line-through; }
+.jl-wonder .ways { display: flex; gap: 10px; justify-content: flex-end; align-items: center; margin-top: 4px; }
+.jl-asleep { margin: 0; font-size: 13px; }
+[data-h='short'] .jl-wonder .talk { gap: 6px; }
+[data-h='short'] .jl-wonder blockquote { padding: 7px 12px; font-size: 14px; line-height: 1.28; }
+[data-h='short'] .jl-wonder .deal { padding: 5px 11px; }
+[data-h='short'] .jl-wonder .deal > b { font-size: 14px; }
+[data-h='short'] .jl-wonder .deal em { font-size: 12px; padding: 1px 8px; }
+
+.jl-egg { width: min(220px, 60%); height: 100%; max-height: 280px; margin: auto; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 0 26px rgba(160, 240, 120, 0.55)); }
+.jl-egg svg { width: 100%; height: 100%; transform-origin: 50% 92%; animation: jlEgg 1.1s ease-in-out infinite; }
+.jl-egg[data-step='1'] svg { animation-duration: 0.55s; }
+.jl-egg[data-step='2'] svg { animation-duration: 0.26s; }
+.jl-egg .shell { fill: #f3ead2; stroke: #6d5a34; stroke-width: 2.5; }
+.jl-egg .spots { fill: #a9c98a; }
+.jl-egg .crack { fill: none; stroke: #3c2f16; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 90; stroke-dashoffset: 90; transition: stroke-dashoffset 0.25s ease-out; }
+.jl-egg[data-step='1'] .crack.a, .jl-egg[data-step='2'] .crack { stroke-dashoffset: 0; }
+@keyframes jlEgg { 0%, 100% { transform: rotate(-3deg); } 25% { transform: rotate(4deg) scale(1.015, 0.99); } 50% { transform: rotate(-4deg); } 75% { transform: rotate(3deg) scale(0.99, 1.015); } }
+.jl-hatched { display: flex; gap: 22px; align-items: center; justify-content: center; width: 100%; max-width: 760px; height: 100%; margin: auto; }
+.jl-hatched > img { height: min(100%, 300px); border-radius: 7px; box-shadow: 0 0 50px rgba(170, 255, 130, 0.7); animation: jlHatch 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; }
+@keyframes jlHatch { from { transform: scale(0.2) rotate(-14deg); filter: brightness(4); } }
+.jl-hatched > div { flex: 1; min-width: 0; max-width: 380px; padding: 12px 15px; color: var(--ink); background: var(--panel); border: var(--edge); border-radius: var(--rad); animation: jlRise 0.4s 0.35s backwards; }
+.jl-hatched h2 { margin: 0 0 8px; font-family: var(--titlef); font-size: 21px; line-height: 1.12; }
+.jl-hatched ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 13.5px; line-height: 1.35; }

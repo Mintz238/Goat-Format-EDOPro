@@ -66,7 +66,8 @@ test('the bond changes neither the map of a seed nor a daily run', () => {
 
 test('a run brings its soul closer', () => {
   for (const seed of [1, 2, 3, 4]) {
-    const run = play(R.newRun(d, seed, NOW, { rules: rules({ chapter: 'kingdom', soul: 'haga' }) }), seed);
+    // guests of the campfire bring points of their own (camp.test.ts)
+    const { met: _, ...run } = play(R.newRun(d, seed, NOW, { rules: rules({ chapter: 'kingdom', soul: 'haga' }) }), seed);
     assert.equal(run.screen.type, 'over');
     const won = run.screen.type === 'over' && run.screen.won;
     const n = B.runBond(run, won);

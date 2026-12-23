@@ -20,6 +20,7 @@ import type {
   NodeKind,
   Lang,
   MapNode,
+  WonderResult,
   ModInst,
   ModOffer,
   Nemesis,
@@ -27,6 +28,7 @@ import type {
   PackCombo,
   PackDef,
   RewardSource,
+  Offer,
   RunCard,
   RunRules,
   RunScreen,
@@ -46,6 +48,7 @@ import {
   isPlain,
   isDebuff,
   isExtraDeck,
+  cardTier,
   modOffers,
   duelModLine,
   duelModValue,
@@ -61,9 +64,10 @@ import { SIGNATURE } from './bonds.ts';
 import { GUEST_CHANCE, GUESTS, OFFER_BOND, SIT_BOND, type CampGain } from './camp.ts';
 import { SHADOW_ROUND } from './hall.ts';
 import { hasTwist, twistMutations } from './twists.ts';
+import { EGG_FIGHTS, HATCHLINGS, wonderDef, type WonderGain } from './wonders.ts';
 import { ALLY_PCT, armNemesis, canBeNemesis, cleanCards, prizeCard } from './nemesis.ts';
 import type { LandFoes } from './enemies.ts';
-import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, regionDef, stageAt, stageFloors } from './world.ts';
+import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, POWER_OF, regionDef, REGIONS, stageAt, stageFloors } from './world.ts';
 import { knobsOf, runData } from './tune.ts';
 import { soulDef } from './heroes.ts';
 import { RELICS, relicDef } from './relics.ts';
@@ -176,6 +180,7 @@ function removeCards(data: JourneyData, run: JourneyRun, indices: number[]): Run
   if (mainCount(data, left) < MIN_MAIN_DECK) fail('the Main Deck cannot be emptied');
   const removed = set.map((i) => run.deck[i]);
   run.deck = left;
+  if (run.rules) run.lost = [...(run.lost ?? []), ...removed].slice(-12);
   return removed;
 }
 
@@ -499,11 +504,20 @@ function enterLand(data: JourneyData, run: JourneyRun, region: string, rng: Rng)
       }
     }
   }
+  placeWonder(region, floors, rng);
   run.map.push(...floors);
   assignFoes(data, floors, rng, landFoes(run), run.usedEnemies.slice(-6));
   placeNemesis(data, run, floors, rng);
   if (hasRelic(run, 'quill')) modRandomCards(data, run, rng, 2, 'B');
   if (hasRelic(run, 'gem_eye')) run.env.push(...rollEnvs(data, giftPoolIds(data, ownedForPools(run)), 1, ratesOn(data.env.rates.reward, depthOf(chapter, from)), rng, 1));
+}
+
+/** The wonder of the land, on one of its middle floors, always with another way past it. */
+function placeWonder(region: string, floors: MapNode[][], rng: Rng) {
+  if (!wonderDef(region) || floors.length < 6) return;
+  const spots = floors.slice(1, floors.length - 3).filter((nodes) => nodes.length > 1).flatMap((nodes) => nodes.filter((n) => !n.special));
+  const soft = spots.filter((n) => n.kind === 'event' || n.kind === 'game' || n.kind === 'fight');
+  if (spots.length) rng.pick(soft.length ? soft : spots).kind = 'wonder';
 }
 
 /** The enemy with a grudge waits on a fight of every land until the player takes it on: always on a floor with another
@@ -735,7 +749,9 @@ function landEnemy(data: JourneyData, run: JourneyRun, node: MapNode, kind: Figh
   const foes = landFoes(run);
   if (!foes) return planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special);
   const enemy = planEnemy(data, kind, node.floor, run.usedEnemies, rng, node.foe, undefined, !!node.special, { depth: strengthOf(node), ...foes, final: node.final });
-  enemy.law = { ...currentStage(run)!.law };
+  const stage = currentStage(run)!;
+  if (!stage.quiet) enemy.law = { ...stage.law };
+  if (kind === 'boss' && stage.bossLp) enemy.lp = Math.round((enemy.lp * (100 + stage.bossLp)) / 100);
   if (node.nemesis && run.nemesis) armNemesis(data, enemy, run.nemesis, enemyDef(data, enemy.enemyId).ace_card);
   if (kind === 'boss' && run.ally) {
     enemy.ally = run.ally;
@@ -1166,7 +1182,8 @@ export function sanitizeRun(run: JourneyRun, data: JourneyData): JourneyRun {
 
 export function availableNodes(run: JourneyRun): MapNode[] {
   if (run.screen.type !== 'map') return [];
-  return hasRelic(run, 'gate') ? nextFloor(run) : nextChoices(run.map, run.at);
+  // on the wind (wonders.ts) up to the boss; the first floor of the next land follows from its own links
+  return hasRelic(run, 'gate') || currentStage(run)?.wind ? nextFloor(run) : nextChoices(run.map, run.at);
 }
 const nextFloor = (run: JourneyRun): MapNode[] => run.map[run.at === null ? 0 : currentFloor(run)] ?? [];
 /** Nodes the Blink Boots can reach now: the unlinked ones of the next floor. */
@@ -1224,6 +1241,12 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
         const offers = relicOffers(run, rng, knobsOf(data).relicChoices);
         // every relic is owned (deep in the tower): the chest holds sigils
         run.screen = offers.length ? { type: 'relic_pick', source: 'chest', offers, skip: 60 } : envPick(data, run, rng, node.id, 'event', 1);
+        break;
+      }
+      case 'wonder': {
+        const region = currentStage(run)!.region;
+        run.wonders = [...new Set([...(run.wonders ?? []), region])];
+        run.screen = { type: 'wonder', nodeId: node.id, region, times: 0 };
         break;
       }
       case 'game':
@@ -1424,7 +1447,8 @@ function extraElite(data: JourneyData, run: JourneyRun, nodeId: string, rng: Rng
     const have = new Set(enemy.env.map((e) => e.id));
     enemy.env.push(...rollEnvs(data, broadPoolIds(data).filter((id) => !have.has(id)), 1, ratesOn(data.env.rates.enemy, depth), rng));
   }
-  enemy.law = { ...currentStage(run)!.law };
+  const stage = currentStage(run)!;
+  if (!stage.quiet) enemy.law = { ...stage.law };
   return enemy;
 }
 
@@ -2007,6 +2031,7 @@ function landVictory(data: JourneyData, run: JourneyRun, s: Extract<RunScreen, {
     screens.push(cardReward(data, run, s.nodeId, 'boss', at, rng));
     screens.push({ type: 'crossroads', offers: landOffers(data, run, rng) });
   }
+  screens.unshift(...warmEggs(data, run, rng));
   run.queue = [...screens, ...queue.splice(0)];
   // a contract's relic comes right after the duel's own reward, before the way goes on
   const roads = run.queue.findIndex((x) => x.type === 'crossroads');
@@ -2051,7 +2076,7 @@ export function takeReward(src: JourneyRun, data: JourneyData, index: number): J
   const run = clone(src);
   const s = expect(run, 'reward');
   const offer = s.offers[index] ?? fail(`no reward ${index}`);
-  addCards(run, Array.from({ length: offer.ante ? 1 : pickCopies(run, data, offer.card, s.source) }, () => offer.card));
+  addCards(run, Array.from({ length: offer.ante || offer.found ? 1 : pickCopies(run, data, offer.card, s.source) }, () => offer.card));
   run.picks++;
   // taking Polymerization resets its odds; taking another card while it was on offer lowers them
   if (offer.poly) run.polySkips = 0;
@@ -2165,7 +2190,7 @@ export function campChoose(src: JourneyRun, data: JourneyData, index: number | n
   return run;
 }
 
-function campGain(data: JourneyData, run: JourneyRun, nodeId: string, g: CampGain, out: CampResult, rng: Rng) {
+function campGain(data: JourneyData, run: JourneyRun, nodeId: string, g: CampGain, out: Omit<CampResult, 'bond'>, rng: Rng) {
   const before = { gold: run.gold, lp: run.lp, maxLp: run.maxLp };
   if (g.gold) {
     run.gold += g.gold;
@@ -2207,6 +2232,223 @@ function campGain(data: JourneyData, run: JourneyRun, nodeId: string, g: CampGai
 export function campLeave(src: JourneyRun): JourneyRun {
   const run = clone(src);
   if (!expect(run, 'camp').result) fail('choose something first');
+  toMap(run);
+  return run;
+}
+
+// ---- wonders
+
+const bossNode = (run: JourneyRun) => run.map[currentStage(run)!.to - 1]?.find((n) => n.kind === 'boss');
+/** The last stop before the boss: the floor the private lift goes to. */
+const liftFloor = (run: JourneyRun) => currentStage(run)!.to - 2;
+/** % of max LP deal `i` costs now, and its odds: both get worse every time it is done again. */
+export function wonderPrice(run: JourneyRun, data: JourneyData, i: number): { lp: number; pct: number | null } {
+  const s = run.screen as Extract<RunScreen, { type: 'wonder' }>;
+  const deal = wonderDef(s.region)!.deals[i];
+  const more = deal.again ? s.times : 0;
+  const lp = (deal.lp ?? 0) - more * (deal.again?.lp ?? 0);
+  return { lp, pct: deal.odds ? Math.max(5, Math.min(100, deal.odds.pct + knobsOf(data).luck - more * (deal.again?.pct ?? 0))) : null };
+}
+/** Why deal `i` cannot be done now. */
+export function wonderBlocked(run: JourneyRun, data: JourneyData, i: number): 'gold' | 'lp' | 'late' | 'none' | 'offer' | null {
+  const s = run.screen as Extract<RunScreen, { type: 'wonder' }>;
+  const deal = wonderDef(s.region)!.deals[i];
+  if ((deal.gold ?? 0) < 0 && run.gold < -deal.gold!) return 'gold';
+  const { lp } = wonderPrice(run, data, i);
+  if (lp < 0 && run.lp <= lpShare(run, -lp)) return 'lp';
+  if ((deal.maxLp ?? 0) < 0 && run.maxLp + deal.maxLp! < 1500) return 'lp';
+  if (deal.leap && currentFloor(run) >= liftFloor(run)) return 'late';
+  if (deal.dig && !run.lost?.length) return 'none';
+  if ((deal.pick?.what === 'offer' || deal.pick?.what === 'split') && !run.deck.some((c) => wonderCardFits(data, deal.pick!.what, c))) return 'offer';
+  return null;
+}
+/** Can this card be chosen for `what`? */
+export function wonderCardFits(data: JourneyData, what: string, c: RunCard): boolean {
+  if (what === 'offer') return c.mods.some((m) => !isDebuff(data, m));
+  if (what === 'mod' || what === 'split') return canAddMod(data, c);
+  return true;
+}
+
+/** Do deal `index` of the wonder, with the chosen `cards` when it asks for some. */
+export function wonderChoose(src: JourneyRun, data: JourneyData, index: number, cards: number[] = []): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'wonder');
+  const deal = wonderDef(s.region)!.deals[index] ?? fail(`no deal ${index}`);
+  if (s.result && !(deal.again && s.result.choice === index && s.result.lucky)) fail('the wonder has given what it gives');
+  if (wonderBlocked(run, data, index)) fail('this cannot be done now');
+  if (deal.pick ? cards.length !== deal.pick.n || new Set(cards).size !== cards.length || cards.some((i) => !run.deck[i] || !wonderCardFits(data, deal.pick!.what, run.deck[i])) : cards.length) fail('choose other cards');
+  if (deal.opens) {
+    withRng(run, (rng) => {
+      if (deal.opens === 'duel') {
+        const enemy = extraElite(data, run, s.nodeId, rng, 0);
+        run.usedEnemies.push(enemy.enemyId);
+        openDuel(data, run, rng, { type: 'duel', nodeId: s.nodeId, enemy, trial: true });
+      } else if (deal.opens === 'quiz') run.screen = { type: 'game', nodeId: s.nodeId, game: newGame('guess', data, run.deck, rng) };
+      else run.screen = { type: 'fusion_shop', nodeId: s.nodeId, bundles: bundleStock(data, rng) };
+    });
+    return run;
+  }
+  const out: WonderResult = { choice: index, gold: 0, lp: 0, maxLp: 0, shards: 0, modded: [], cards: [], env: [], gone: [], cleansed: [], boss: 0 };
+  const { lp, pct } = wonderPrice(run, data, index);
+  withRng(run, (rng) => {
+    if (deal.pick) wonderCards(data, run, deal.pick.what, deal.pick.tier ?? 'A', cards, out, rng);
+    wonderGain(data, run, s.nodeId, { ...deal, lp }, out, rng);
+    if (deal.odds) {
+      out.lucky = rng.next() * 100 < pct!;
+      wonderGain(data, run, s.nodeId, out.lucky ? deal.odds.good : deal.odds.bad, out, rng);
+    }
+    if (deal.dig) {
+      const best = [...run.lost!].sort((a, b) => b.mods.length - a.mods.length).slice(0, 3);
+      const offers = best.map((c): Offer => {
+        const card = cloneCard(c);
+        const mod = canAddMod(data, card) ? modAtMost(data, card, 'A', rng) : null;
+        if (mod) card.mods.push(mod);
+        return { card, tier: cardTier(data, card), price: 0, sold: false, found: true };
+      });
+      run.queue = [{ type: 'reward', nodeId: s.nodeId, source: 'event', offers }, ...(run.queue ?? [])];
+    }
+  });
+  s.times++;
+  s.result = out;
+  return run;
+}
+
+/** What happens to the chosen cards. */
+function wonderCards(data: JourneyData, run: JourneyRun, what: string, tier: Tier, cards: number[], out: WonderResult, rng: Rng) {
+  const i = cards[0];
+  const card = cloneCard(run.deck[i]);
+  const withMod = (c: RunCard, t: Tier): RunCard => {
+    const mod = canAddMod(data, c) ? modAtMost(data, c, t, rng) : null;
+    if (mod) run.stats.modsAdded++;
+    return mod ? { ...c, mods: [...c.mods, mod] } : c;
+  };
+  const give = (list: RunCard[]) => {
+    addCards(run, list);
+    out.cards.push(...list.map(cloneCard));
+  };
+  switch (what) {
+    case 'copy':
+      give([card]);
+      break;
+    case 'mod':
+      run.deck[i] = withMod(card, tier);
+      out.modded.push(cloneCard(run.deck[i]));
+      break;
+    case 'redraw': {
+      const next = randomThemedCard(data, run.deck, run.picks, rng);
+      if (!next) break;
+      const kept = card.mods.filter((m) => modFits(data, data.mods.get(m.id)!, next.base) && !(data.mods.get(m.id)!.once && next.mods.some((x) => x.id === m.id)));
+      run.deck[i] = { base: next.base, mods: [...kept.map((m) => ({ ...m })), ...next.mods] };
+      out.gone.push(card);
+      out.cards.push(cloneCard(run.deck[i]));
+      break;
+    }
+    case 'split': {
+      const half = Math.ceil(card.mods.length / 2);
+      run.deck[i] = withMod({ base: card.base, mods: card.mods.slice(0, half) }, 'B');
+      out.modded.push(cloneCard(run.deck[i]));
+      give([withMod({ base: card.base, mods: card.mods.slice(half) }, 'B')]);
+      break;
+    }
+    case 'bury': {
+      removeCards(data, run, [i]);
+      out.gone.push(card);
+      const to = rng.shuffle(run.deck.map((_, k) => k)).sort((a, b) => fitCount(data, card, run.deck[b]) - fitCount(data, card, run.deck[a]))[0];
+      const heir = cloneCard(run.deck[to]);
+      for (const m of card.mods) if (!isDebuff(data, m) && modFits(data, data.mods.get(m.id)!, heir.base) && !(data.mods.get(m.id)!.once && heir.mods.some((x) => x.id === m.id))) heir.mods.push({ ...m });
+      run.deck[to] = withMod(heir, 'A');
+      out.modded.push(cloneCard(run.deck[to]));
+      break;
+    }
+    case 'bet':
+      out.lucky = rng.next() * 100 < 50 + knobsOf(data).luck;
+      if (out.lucky) give([card, cloneCard(card)]);
+      else out.gone.push(...removeCards(data, run, [i]));
+      break;
+    case 'offer': {
+      out.gone.push(...removeCards(data, run, [i]));
+      wonderGain(data, run, run.at!, { relic: true }, out, rng);
+      break;
+    }
+    default:
+      out.gone.push(...removeCards(data, run, cards));
+  }
+}
+const fitCount = (data: JourneyData, from: RunCard, to: RunCard) => from.mods.filter((m) => modFits(data, data.mods.get(m.id)!, to.base)).length + (canAddMod(data, to) ? 0.5 : 0);
+
+function wonderGain(data: JourneyData, run: JourneyRun, nodeId: string, g: WonderGain, out: WonderResult, rng: Rng) {
+  if (g.oneOf) return wonderGain(data, run, nodeId, rng.pick(g.oneOf), out, rng);
+  campGain(data, run, nodeId, g, out, rng);
+  const stage = currentStage(run)!;
+  if (g.boss) {
+    stage.bossLp = Math.max(-60, (stage.bossLp ?? 0) + g.boss);
+    out.boss += g.boss;
+  }
+  if (g.unpower) {
+    const node = bossNode(run);
+    const power = node?.foe?.env.find((e) => e.id === POWER_OF[stage.boss]);
+    if (power) {
+      node!.foe!.env = node!.foe!.env.filter((e) => e !== power);
+      out.power = { ...power };
+    }
+    stage.unpowered = true;
+  }
+  if (g.law === 'sleep') {
+    stage.quiet = true;
+    out.law = null;
+  } else if (g.law === 'swap') {
+    const from = rng.pick(REGIONS.filter((r) => r.law !== stage.law.id));
+    stage.law = { id: from.law, tier: stage.law.tier };
+    delete stage.quiet;
+    out.law = { ...stage.law };
+  }
+  if (g.wind) stage.wind = out.wind = true;
+  if (g.leap) {
+    run.at = run.map[liftFloor(run) - 1][0].id;
+    stage.wind = out.leap = true;
+  }
+  if (g.egg) {
+    run.eggs = [...(run.eggs ?? []), EGG_FIGHTS];
+    out.egg = true;
+  }
+  if (g.cleanse) {
+    const curses = run.env.filter((e) => kindOf(data, e) === 'harm');
+    if (curses.length) {
+      const gone = rng.pick(curses);
+      run.env.splice(run.env.indexOf(gone), 1);
+      out.cleansed.push({ ...gone });
+    }
+  }
+}
+
+/** Go on from the wonder, with or without having done something. */
+export function wonderLeave(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  expect(run, 'wonder');
+  toMap(run);
+  return run;
+}
+
+/** One duel is won: the eggs carried along get warmer. */
+function warmEggs(data: JourneyData, run: JourneyRun, rng: Rng): RunScreen[] {
+  if (!run.eggs?.length) return [];
+  const left = run.eggs.map((n) => n - 1);
+  const ready = left.filter((n) => n <= 0).length;
+  run.eggs = left.filter((n) => n > 0);
+  if (!run.eggs.length) delete run.eggs;
+  return Array.from({ length: ready }, (): RunScreen => {
+    const card: RunCard = { base: rng.pick(HATCHLINGS.filter((id) => data.cards.has(id))), mods: [] };
+    for (const tier of ['S', 'A'] as Tier[]) {
+      const mod = canAddMod(data, card) ? modAtMost(data, card, tier, rng) : null;
+      if (mod) card.mods = [...card.mods, mod];
+    }
+    return { type: 'hatch', card };
+  });
+}
+/** Take what came out of the egg. */
+export function hatchTake(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  addCards(run, [expect(run, 'hatch').card]);
   toMap(run);
   return run;
 }

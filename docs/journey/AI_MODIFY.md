@@ -113,3 +113,22 @@ the player's own soul, the boss of the land or the nemesis). The screen `camp` c
 that soul (`GUESTS`, prices and gains as data in `CampGain`), or just sitting together. All three bring bond points
 (`run.met`, added to `meta.bond` at the end of the run). Offers are texts made from the data, so they cannot say anything else
 than what happens. Tests: `app/test/journey/camp.test.ts`.
+
+## Wonders
+
+Every land has one place that exists nowhere else (`app/src/journey/wonders.ts`): one node of kind `wonder` on a middle
+floor of each 6 or 8 floor land, always with another way past it (`placeWonder` in run.ts). The map shows its picture,
+the crossroads show its name. Three deals, one of them may be done once; walking on is free. What makes them different
+from events: many change the land itself.
+
+- The boss: LP (`StageState.bossLp`, never below -60%), or its power sigil is taken off the boss node (`unpowered`).
+- The law: asleep until the next land (`quiet`) or replaced by the law of another land.
+- The way: `wind` opens every node of the next floor until the end of the land, the private lift goes to the last stop.
+- Cards the player chooses: copy, redraw (new card, old modifiers), press (tier S), saw in two, bury, bet, offer.
+  Cards thrown away are kept in `run.lost` (12) and the Fresh Grave gives one back.
+- Digging and taking treasure can be repeated: each time dearer and less likely (`again`, `wonderPrice`).
+- An egg hatches after 3 won duels (`run.eggs`, screen `hatch`): one of 12 strong monsters with a tier S and a tier A
+  modifier.
+
+`meta.wonders` remembers the lands whose wonder was visited (feats Sightseer and The Sixteen Wonders).
+The arena has 2-floor lands and no wonders. Tests: `test/journey/wonders.test.ts`.

@@ -21,6 +21,7 @@ import { JourneyHub } from '../ui/JourneyHub';
 import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
+import { Hatch, Wonder, WonderFace, wonderName } from '../ui/JourneyWonders';
 import { byeOf, endingScene, helloOf, sceneDef } from '../journey/story';
 import { regionDef } from '../journey/world';
 
@@ -57,6 +58,7 @@ const TX = {
       fusion_shop: 'Shop Fusion/Nghi thức',
       treasure: 'Rương cổ vật',
       game: 'Trò Chơi Bóng Tối',
+      wonder: 'Kỳ quan',
     } as Record<NodeKind, string>,
     enemyLp: 'LP đối thủ',
     yourLp: 'LP của bạn',
@@ -216,6 +218,7 @@ const TX = {
       fusion_shop: 'Mua gói Fusion hoặc Nghi thức.',
       treasure: 'Rương cổ: chọn 1 cổ vật giữ đến hết lượt chơi.',
       game: 'Trò Chơi Bóng Tối: thắng lấy vàng, thua mất LP.',
+      wonder: 'Kỳ quan của vùng này. Ba việc có thể làm, chỉ được chọn một.',
     },
     roadRest: (n: number) => `Hồi ${n} LP, hoặc thêm 1 modify cho một lá.`,
     winPrize: { fight: 'chọn 1 lá cường hóa.', elite: 'chọn 1 trong 3 ấn ký.', boss: 'đi tiếp chặng sau.', last: 'hoàn thành hành trình!', special: 'nhận 1 ấn ký Huyền thoại.', nemesis: 'lấy lại bài hoặc làm hòa, rồi chọn 1 ấn ký.', trial: 'chọn 1 phần thưởng.' },
@@ -250,6 +253,7 @@ const TX = {
       fusion_shop: 'Fusion/Ritual Shop',
       treasure: 'Relic chest',
       game: 'Shadow Game',
+      wonder: 'Wonder',
     } as Record<NodeKind, string>,
     enemyLp: 'Opponent LP',
     yourLp: 'Your LP',
@@ -409,6 +413,7 @@ const TX = {
       fusion_shop: 'Buy a Fusion or Ritual bundle.',
       treasure: 'An old chest: pick 1 relic that lasts the whole run.',
       game: 'A Shadow Game: win gold, or lose LP.',
+      wonder: 'The wonder of this land. Three things to do there, and you may do one.',
     },
     roadRest: (n: number) => `Heal ${n} LP, or add 1 mod to a card.`,
     winPrize: { fight: 'pick 1 enhanced card.', elite: 'pick 1 of 3 sigils.', boss: 'on to the next act.', last: 'the journey is complete!', special: 'get 1 Legendary sigil.', nemesis: 'take your cards back or make peace, then pick 1 sigil.', trial: 'pick 1 prize.' },
@@ -427,6 +432,7 @@ export const NODE_ICON: Record<NodeKind, string> = {
   fusion_shop: '🌀',
   treasure: '🎁',
   game: '🎲',
+  wonder: '🗿',
 };
 
 /** Map nodes holding a special enemy (MapNode.special). */
@@ -1396,7 +1402,7 @@ const MapBoard: React.FC<{
                     color: '#ffe9b0',
                   }}
                 >
-                  {n.nemesis && n.foe && !done ? <Portrait id={n.foe.enemyId} className="jl-foeface" /> : nodeIcon(n)}
+                  {n.nemesis && n.foe && !done ? <Portrait id={n.foe.enemyId} className="jl-foeface" /> : n.kind === 'wonder' ? <WonderFace run={run} className="jl-foeface" /> : nodeIcon(n)}
                 </button>
               );
             })}
@@ -1652,6 +1658,22 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   else if (s.type === 'second_chance') body = <SecondChance {...ui} />;
   else if (s.type === 'revenge') body = <Revenge {...ui} />;
   else if (s.type === 'camp') body = <Campfire {...ui} sigils={<div className="jl-campenv">{s.result?.env.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />)}</div>} />;
+  else if (s.type === 'wonder') body = <Wonder {...ui} pick={openPicker} sigils={<div className="jl-campenv">{s.result?.env.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />)}</div>} />;
+  else if (s.type === 'hatch')
+    body = (
+      <Hatch
+        {...ui}
+        detail={
+          <ul>
+            {s.card.mods.map((m, i) => (
+              <li key={i}>
+                <b>{(lang === 'vi' ? data.mods.get(m.id)?.name_vi : data.mods.get(m.id)?.name_en) ?? m.id}.</b> {modifyLine(data, m, lang)}
+              </li>
+            ))}
+          </ul>
+        }
+      />
+    );
   else if (s.type === 'blessing') body = <Blessing {...ui} sigil={<EnvCard data={data} env={instView(data, s.env)} owner="player" lang={lang} />} />;
   else if (s.type === 'story') {
     const scene = sceneDef(s.scene);
@@ -2505,7 +2527,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
       const def = n.foe ? enemyDef(data, n.foe.enemyId) : null;
       return {
         kind: nodeLabel(t, n),
-        title: def ? (lang === 'vi' ? def.name_vi : def.name_en) : n.kind === 'rest' ? t.restTitle : nodeLabel(t, n),
+        title: def ? (lang === 'vi' ? def.name_vi : def.name_en) : n.kind === 'rest' ? t.restTitle : n.kind === 'wonder' ? wonderName(run, lang) : nodeLabel(t, n),
         text: n.special ? t.roads.special : n.nemesis ? t.roads.nemesis : n.kind === 'rest' ? t.roadRest(R.lpShare(run, data.economy.rest.heal_pct)) : t.roads[n.kind],
         art: def ? def.art ?? def.id : undefined,
       };
@@ -2661,7 +2683,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             id: o.card.base,
             frame: !e || monster ? 'monster' : e.type & 0x2 ? 'spell' : 'trap',
             tier: o.tier,
-            tierName: o.ante ? (lang === 'vi' ? 'Lá cược' : 'Ante') : o.tier,
+            tierName: o.ante ? (lang === 'vi' ? 'Lá cược' : 'Ante') : o.found ? (lang === 'vi' ? 'Trở về' : 'Returned') : o.tier,
             name: cardName(idx, o.card.base, lang),
             line: e ? (monster ? `${lang === 'vi' ? 'Cấp' : 'Level'} ${e.level}, ATK ${e.atk < 0 ? '?' : e.atk} / DEF ${e.def < 0 ? '?' : e.def}` : getCardKindTag(e, lang)) : '',
             text: e ? (lang === 'vi' ? e.desc_vi : e.desc_en) : '',
@@ -2669,7 +2691,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               const mod = data.mods.get(m.id)!;
               return { name: lang === 'vi' ? mod.name_vi : mod.name_en, text: modifyLine(data, m, lang) };
             }),
-            take: `${t.takeCard} (${t.copies(o.ante ? 1 : R.pickCopies(run, data, o.card, s.source))})`,
+            take: `${t.takeCard} (${t.copies(o.ante || o.found ? 1 : R.pickCopies(run, data, o.card, s.source))})`,
             onTake: () => act(() => R.takeReward(run, data, i)),
             onInspect: () => setFocus(o.card),
           };
@@ -2684,7 +2706,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
             {cur && (
               <button className="btn-gold" data-journey="reward-take" style={{ fontSize: 12 }} onClick={() => act(() => R.takeReward(run, data, s.offers.indexOf(cur)))}>
-                {t.takeCard} ({t.copies(cur.ante ? 1 : R.pickCopies(run, data, cur.card, s.source))})
+                {t.takeCard} ({t.copies(cur.ante || cur.found ? 1 : R.pickCopies(run, data, cur.card, s.source))})
               </button>
             )}
           </DetailPane>

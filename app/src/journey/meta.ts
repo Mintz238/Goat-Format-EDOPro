@@ -49,6 +49,8 @@ export interface JourneyMeta {
   nemesis?: Nemesis;
   /** bond points per soul (bonds.ts) */
   bond?: Record<string, number>;
+  /** lands whose wonder was visited (wonders.ts) */
+  wonders?: string[];
 }
 
 export interface RunGains {
@@ -208,6 +210,8 @@ export const FEATS: FeatDef[] = [
   { id: 'arena10', icon: '🏆', shards: 150, name: T('Không Ai Gõ Chuông', 'Nobody Rings the Bell'), text: T('Hạ 10 trùm trong một lần lên võ đài.', 'Beat 10 bosses in one arena run.'), got: (r) => !!r.rules?.hall && bossesOf(r) >= 10 },
   { id: 'kindred', icon: '💞', shards: 60, name: T('Tri Kỷ', 'Kindred'), text: T('Thân hết mức với một linh hồn.', 'Reach the highest bond with a soul.'), got: (_, m) => Object.values(m.bond ?? {}).some((n) => n >= BOND_STEPS[3]) },
   { id: 'circle', icon: '⭕', shards: 100, name: T('Vòng Tròn Bạn Bè', 'A Circle of Friends'), text: T('Làm bạn đường với 8 linh hồn.', 'Become companions with 8 souls.'), got: (_, m) => Object.values(m.bond ?? {}).filter((n) => n >= BOND_STEPS[1]).length >= 8 },
+  { id: 'wonders6', icon: '🗿', shards: 40, name: T('Khách Phương Xa', 'Sightseer'), text: T('Ghé 6 kỳ quan khác nhau.', 'Visit 6 different wonders.'), got: (_, m) => (m.wonders?.length ?? 0) >= 6 },
+  { id: 'wonders16', icon: '🌠', shards: 150, name: T('Mười Sáu Kỳ Quan', 'The Sixteen Wonders'), text: T('Ghé đủ 16 kỳ quan.', 'Visit all 16 wonders.'), got: (_, m) => (m.wonders?.length ?? 0) >= 16 },
   { id: 'grudge3', icon: '🔗', shards: 100, name: T('Dứt Mối Thù', 'The Feud Ends'), text: T('Thắng một kẻ thù truyền kiếp từng hạ bạn 3 lần.', 'Beat a nemesis that had ended 3 of your runs.'), got: (r) => !!r.nemesis?.done && r.nemesis.wins >= 3 },
   { id: 'veteran', icon: '🎖️', shards: 100, name: T('Lão Làng', 'Old Hand'), text: T('Chơi 25 lượt Hành Trình.', 'Play 25 runs.'), got: (_r, _m, c) => c.runs >= 25 },
 ];
@@ -254,6 +258,7 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
   const gains: RunGains = { seed: run.seed, shards: 0, parts, souls: [], feats: [], chapters: [], score: runScore(run, won), best: false };
   meta.relics = [...new Set([...meta.relics, ...(run.relics ?? []).map((r) => r.id)])];
   meta.regions = [...new Set([...meta.regions, ...(run.stages ?? []).map((s) => s.region)])];
+  if (run.wonders?.length) meta.wonders = [...new Set([...(meta.wonders ?? []), ...run.wonders])];
   if (rules) {
     const bosses = { ...meta.bosses };
     for (const id of run.landBosses ?? []) {

@@ -76,6 +76,8 @@ export type NodeKind =
   | 'fusion_shop'
   /** a chest: choose a relic (lands only) */
   | 'treasure'
+  /** the one place of its kind in a land (wonders.ts) */
+  | 'wonder'
   /** a shadow game (games.ts, lands only) */
   | 'game';
 export type RewardSource = FightKind | 'event';
@@ -595,6 +597,11 @@ export interface StageState {
   /** who waits at the end */
   boss: string;
   law: EnvInst;
+  /** what the wonder of the land changed: the law sleeps, LP of the boss in %, its power is gone, free way to every node */
+  quiet?: true;
+  bossLp?: number;
+  unpowered?: true;
+  wind?: true;
 }
 
 /** Fixed at the start of a run (docs/journey/AI_MODIFY.md). A run without rules is the classic journey. */
@@ -674,6 +681,8 @@ export interface Offer {
   poly?: boolean;
   /** the beaten enemy's ace (Battle City): 1 copy */
   ante?: boolean;
+  /** dug up at the Fresh Grave: 1 copy */
+  found?: boolean;
 }
 
 /** One gift of a pack combo: a sigil, boss cards (mods rolled already) or mods on cards of the deck. */
@@ -747,6 +756,20 @@ export interface CampResult {
   env: EnvInst[];
 }
 
+/** What a wonder did (wonders.ts). */
+export interface WonderResult extends Omit<CampResult, 'bond'> {
+  /** cards that left the deck */
+  gone: RunCard[];
+  cleansed: EnvInst[];
+  boss: number;
+  power?: EnvInst;
+  /** the law from now on; null: it sleeps */
+  law?: EnvInst | null;
+  wind?: true;
+  leap?: true;
+  egg?: true;
+}
+
 export type RunScreen =
   | { type: 'map' }
   /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened (the last one is
@@ -794,6 +817,10 @@ export type RunScreen =
   | { type: 'revenge'; nodeId: string; enemyId: string; cards: RunCard[] }
   /** a soul at the campfire (camp.ts): `result` once something was chosen, then the rest site itself */
   | { type: 'camp'; nodeId: string; soul: string; result?: CampResult }
+  /** the wonder of a land: `result` once something was done, `times` how often the same thing was done again */
+  | { type: 'wonder'; nodeId: string; region: string; times: number; result?: WonderResult }
+  /** an egg from the Mother Tree hatched */
+  | { type: 'hatch'; card: RunCard }
   /** choose the next land */
   | { type: 'crossroads'; offers: string[] }
   /** choose one of the relics (a chest, a beaten boss, a contract, an event) */
@@ -907,6 +934,12 @@ export interface JourneyRun {
   metAt?: number;
   /** a lost run: the card the winner keeps */
   stolen?: RunCard;
+  /** lands whose wonder was visited */
+  wonders?: string[];
+  /** the last cards thrown away (the Fresh Grave gives one back) */
+  lost?: RunCard[];
+  /** eggs carried along: won duels until each hatches */
+  eggs?: number[];
 }
 
 /** State of a shadow game, kept in the save so closing the app changes nothing. */

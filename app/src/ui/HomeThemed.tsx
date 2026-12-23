@@ -11,8 +11,8 @@ import { homeRun, nextFoe } from './homeModel';
 
 const ACTS = { vi: ['Đồng hoang', 'Rừng thẳm', 'Thành trì bóng tối'], en: ['Wildlands', 'Deep Forest', 'Shadow Keep'] };
 const KINDS: Record<'vi' | 'en', Record<NodeKind, string>> = {
-  vi: { fight: 'Trận thường', elite: 'Tinh anh', boss: 'Trùm', rest: 'Nghỉ', shop: 'Cửa hàng', event: 'Sự kiện', fusion_shop: 'Shop Fusion', treasure: 'Rương cổ vật', game: 'Trò Chơi Bóng Tối' },
-  en: { fight: 'Duel', elite: 'Elite', boss: 'Boss', rest: 'Rest', shop: 'Shop', event: 'Event', fusion_shop: 'Fusion shop', treasure: 'Relic chest', game: 'Shadow Game' },
+  vi: { fight: 'Trận thường', elite: 'Tinh anh', boss: 'Trùm', rest: 'Nghỉ', shop: 'Cửa hàng', event: 'Sự kiện', fusion_shop: 'Shop Fusion', treasure: 'Rương cổ vật', game: 'Trò Chơi Bóng Tối', wonder: 'Kỳ quan' },
+  en: { fight: 'Duel', elite: 'Elite', boss: 'Boss', rest: 'Rest', shop: 'Shop', event: 'Event', fusion_shop: 'Fusion shop', treasure: 'Relic chest', game: 'Shadow Game', wonder: 'Wonder' },
 };
 
 export const HomeThemed: React.FC<{

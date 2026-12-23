@@ -13,6 +13,7 @@ import { acesOf, hallOf, shadowOf } from '../journey/hall';
 import { cleanTwists, readCode, twistPoints, TWISTS } from '../journey/twists';
 import { dailyOf, dayKey } from '../journey/daily';
 import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/story';
+import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon, type IconName } from './icons';
@@ -678,6 +679,7 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
                   <b>
                     {r.icon} {seen ? tr(r.name, lang) : '???'}
                   </b>
+                  {seen && meta.wonders?.includes(r.id) && <small>🗿 {tr(WONDERS[r.id].name, lang)}</small>}
                   {seen && <small>{wins ? `${r.bosses.map((b) => nameOf(data, b, lang)).join(', ')}: ×${wins}` : L('Trùm chưa bị hạ', 'Boss not beaten yet')}</small>}
                 </div>
               );

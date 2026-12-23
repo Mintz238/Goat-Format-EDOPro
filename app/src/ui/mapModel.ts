@@ -15,7 +15,7 @@ export function mapModel(run: JourneyRun) {
   const here = run.at ? all.find((n) => n.id === run.at) ?? null : null;
   // nodes still reachable from where the player stands; the others are dimmed
   const reach = new Set<string>();
-  const queue = here ? [...here.next] : run.map[0].map((n) => n.id);
+  const queue = nextNodes.length ? [...avail] : here ? [...here.next] : run.map[0].map((n) => n.id);
   while (queue.length) {
     const id = queue.pop()!;
     if (reach.has(id)) continue;

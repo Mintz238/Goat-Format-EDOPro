@@ -16,6 +16,7 @@ import { pageCode, twistDef } from '../journey/twists';
 import { featDef, type JourneyMeta } from '../journey/meta';
 import { knobsOf } from '../journey/tune';
 import { GUESTS, quietLine, SIT_BOND, type CampGain } from '../journey/camp';
+import { WONDERS } from '../journey/wonders';
 import { BOND_GIFTS, BOND_NAMES, SIGNATURE } from '../journey/bonds';
 import { HIGHLOW_STEPS, MEMORY_MISSES, SLOT_BET, SLOT_FACES } from '../journey/games';
 import type { GameAction } from '../journey/games';
@@ -167,6 +168,7 @@ export const Crossroads: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
               <div className="pic">
                 <Art id={r.art} />
                 <span className="ico">{r.icon}</span>
+                {!ch.arena && WONDERS[id] && <span className="won">🗿 {tr(WONDERS[id].name, lang)}</span>}
               </div>
               <div className="boss">
                 {bosses.map((b) => (
@@ -587,7 +589,7 @@ export const SecondChance: React.FC<{ run: JourneyRun; data: JourneyData; lang: 
 
 const SIGIL_TIER = (data: JourneyData, tier: number, lang: Lang) => (lang === 'vi' ? data.env.tiers[tier]?.vi : data.env.tiers[tier]?.en) ?? '';
 /** What an offer costs and brings, one short piece each; `bad` ones are the price. */
-function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: string; bad?: boolean }[] {
+export function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: string; bad?: boolean }[] {
   const L = say(lang);
   const out: { text: string; bad?: boolean }[] = [];
   if (g.gold) out.push(g.gold > 0 ? { text: L(`+${g.gold} vàng`, `+${g.gold} gold`) } : { text: L(`−${-g.gold} vàng`, `−${-g.gold} gold`), bad: true });
@@ -947,7 +949,24 @@ export const Bag: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> =
           <h3>
             {regionDef(st.region).icon} {tr(regionDef(st.region).name, lang)}
           </h3>
-          <LandLaw data={data} law={st.law} lang={lang} />
+          {st.quiet ? <p className="jl-asleep">💤 {L('Luật của vùng này đang ngủ.', 'The law of this land is asleep.')}</p> : <LandLaw data={data} law={st.law} lang={lang} />}
+          {(!!st.bossLp || st.unpowered || st.wind) && (
+            <ul>
+              {!!st.bossLp && <li>{L(`Trùm ${nameOf(data, st.boss, lang)}: LP ${st.bossLp > 0 ? '+' : '−'}${Math.abs(st.bossLp)}%.`, `${nameOf(data, st.boss, lang)}, the boss: LP ${st.bossLp > 0 ? '+' : '−'}${Math.abs(st.bossLp)}%.`)}</li>}
+              {st.unpowered && <li>{L(`Trùm ${nameOf(data, st.boss, lang)} đã mất quyền năng.`, `${nameOf(data, st.boss, lang)}, the boss, has lost their power.`)}</li>}
+              {st.wind && <li>{L('Gió đỡ chân bạn: đi tới ô nào của tầng kế tiếp cũng được.', 'The wind carries you: every node of the next floor is open.')}</li>}
+            </ul>
+          )}
+        </>
+      )}
+      {!!run.eggs?.length && (
+        <>
+          <h3>🥚 {L('Trứng', 'Eggs')}</h3>
+          <ul>
+            {run.eggs.map((n, i) => (
+              <li key={i}>{L(`Nở sau ${n} trận thắng nữa.`, `Hatches after ${n} more won duel(s).`)}</li>
+            ))}
+          </ul>
         </>
       )}
       {!!rules.twists?.length && (

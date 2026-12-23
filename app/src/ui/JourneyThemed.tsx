@@ -7,6 +7,7 @@ import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon, IconName, Portrait } from './icons';
 import { mapModel } from './mapModel';
+import { WonderFace } from './JourneyWonders';
 
 type Lang = 'vi' | 'en';
 
@@ -20,6 +21,7 @@ export const KIND_ICON: Record<NodeKind, IconName> = {
   fusion_shop: 'swirl',
   treasure: 'chest',
   game: 'dice',
+  wonder: 'star',
 };
 type NodeLook = { kind: NodeKind; special?: boolean; nemesis?: unknown };
 const iconOf = (n: NodeLook): IconName => (n.special ? 'eye' : n.nemesis ? 'skull' : KIND_ICON[n.kind]);
@@ -162,7 +164,7 @@ export const JourneyMap: React.FC<{
                     else onEnter(n.id);
                   }}
                 >
-                  <span>{n.nemesis && n.foe && !m.visited.has(n.id) ? <Portrait id={road(n).art ?? n.foe.enemyId} /> : <Icon name={iconOf(n)} size={n.kind === 'boss' ? 28 : 19} width={2.2} />}</span>
+                  <span>{n.nemesis && n.foe && !m.visited.has(n.id) ? <Portrait id={road(n).art ?? n.foe.enemyId} /> : n.kind === 'wonder' ? <WonderFace run={run} /> : <Icon name={iconOf(n)} size={n.kind === 'boss' ? 28 : 19} width={2.2} />}</span>
                 </button>
               );
             })}
@@ -192,6 +194,8 @@ export const JourneyMap: React.FC<{
                 <div className="top">
                   {r.art ? (
                     <Portrait id={r.art} />
+                  ) : n.kind === 'wonder' ? (
+                    <WonderFace run={run} className="u-face" />
                   ) : (
                     <div className="u-face glyph">
                       <Icon name={iconOf(n)} size={34} width={1.8} />
