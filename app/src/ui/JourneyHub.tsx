@@ -19,6 +19,7 @@ import { missingPic } from '../utils/missingPic';
 import { Icon, type IconName } from './icons';
 import { PuzzleTab, type PuzzleOutcome } from './JourneyPuzzles';
 import { Art } from './JourneyRooms';
+import { TaleShelf } from './JourneyTales';
 import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, twistText, useRoom, type Lang } from './JourneyLands';
 
 type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily' | 'write' | 'puzzles';
@@ -592,14 +593,15 @@ const TreeTab: React.FC<{ meta: JourneyMeta; lang: Lang; themed: boolean; onMeta
 
 // ---------------------------------------------------------------- the book
 
-type Shelf = 'diary' | 'scenes' | 'relics' | 'feats' | 'lands';
+type Shelf = 'tales' | 'diary' | 'scenes' | 'relics' | 'feats' | 'lands';
 const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onScene: (s: Scene) => void }> = ({ data, meta, lang, onScene }) => {
   const L = say(lang);
-  const [shelf, setShelf] = useState<Shelf>('diary');
+  const [shelf, setShelf] = useState<Shelf>(meta.tales?.length ? 'tales' : 'diary');
   const pages = useMemo(() => PAGES.map((p) => ({ ...p, found: pageFound(meta, p.region) })), [meta]);
   const [open, setOpen] = useState<number | null>(() => pages.find((p) => p.found)?.no ?? null);
   const page = pages.find((p) => p.no === open && p.found);
   const shelves: { id: Shelf; name: string; n: string }[] = [
+    { id: 'tales', name: L('Chuyện của bạn', 'Your tales'), n: String(meta.tales?.length ?? 0) },
     { id: 'diary', name: L('Nhật ký', 'Diary'), n: `${pages.filter((p) => p.found).length}/${PAGES.length}` },
     { id: 'scenes', name: L('Cảnh truyện', 'Scenes'), n: `${SCENES.filter((s) => meta.story.includes(s.id)).length}/${SCENES.length}` },
     { id: 'lands', name: L('Vùng đất', 'Lands'), n: `${meta.regions.length}/${REGIONS.length}` },
@@ -624,6 +626,7 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
         ))}
       </div>
       <div className="leaf">
+        {shelf === 'tales' && <TaleShelf {...{ meta, data, lang }} />}
         {shelf === 'diary' && (
           <div className="diary">
             <div className="nos">

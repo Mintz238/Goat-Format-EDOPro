@@ -19,6 +19,7 @@ import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } fro
 import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
+import { TaleView } from '../ui/JourneyTales';
 import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
@@ -1467,6 +1468,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const records = profile.journey?.records ?? R.emptyRecords();
   const meta = useMemo(() => ({ ...emptyMeta(), ...(profile.journey?.meta ?? {}) }), [profile.journey?.meta]);
   const [showBag, setShowBag] = useState(false);
+  const [showTale, setShowTale] = useState(false);
   const [focus, setFocus] = useState<RunCard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showDeck, setShowDeck] = useState(false);
@@ -3259,6 +3261,18 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     // where nothing can be won there is only how far one came
     const endTitle = s.won ? t.wonTitle : run.rules?.hall ? (lang === 'vi' ? `ĐÃ HẠ ${arena} TRÙM` : `${arena} BOSSES BEATEN`) : run.rules?.chapter === 'tower' ? (lang === 'vi' ? `DỪNG Ở TẦNG ${floor}` : `STOPPED ON FLOOR ${floor}`) : t.lostTitle;
     const gains = <RunGainsView run={run} meta={meta} data={data} lang={lang} />;
+    const readTale = meta.tales?.[0]?.seed === run.seed && (
+      <button
+        className={themed ? 'u-btn' : 'btn-stone'}
+        data-journey="tale"
+        onClick={() => {
+          audio.playSfx('card_flip');
+          setShowTale(true);
+        }}
+      >
+        📖 {lang === 'vi' ? 'Đọc chuyện vừa rồi' : 'Read this tale'}
+      </button>
+    );
     body = end ? (
       <StoryScene key={end} scene={sceneDef(end)!} data={data} characters={characters} playerName={profile.name} lang={lang} themed={themed} onDone={() => readScene(end)} />
     ) : themed ? (
@@ -3267,9 +3281,12 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         art={s.won ? SCENES.won : SCENES.lost}
         title={endTitle}
         foot={
-          <button className="u-cta big" data-journey="finish" onClick={() => act(() => null, 'click')}>
-            {t.finish}
-          </button>
+          <>
+            {readTale}
+            <button className="u-cta big" data-journey="finish" onClick={() => act(() => null, 'click')}>
+              {t.finish}
+            </button>
+          </>
         }
       >
         {gains}
@@ -3293,8 +3310,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           <div className="gold-title" style={{ fontSize: 22, color: s.won ? undefined : '#ff9a9a' }}>
             {endTitle}
           </div>
+          {readTale}
           {lands && (
-            <button className="btn-gold" data-journey="finish" style={{ padding: '8px 24px', fontSize: 14, marginLeft: 20 }} onClick={() => act(() => null, 'click')}>
+            <button className="btn-gold" data-journey="finish" style={{ padding: '8px 24px', fontSize: 14 }} onClick={() => act(() => null, 'click')}>
               {t.finish}
             </button>
           )}
@@ -3424,6 +3442,20 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           }
         >
           <Bag run={run} data={data} lang={lang} />
+        </Modal>
+      )}
+
+      {showTale && run?.endedAt && meta.tales?.[0] && (
+        <Modal
+          title={lang === 'vi' ? 'Người Giữ Sách chép lại' : 'As the Keeper wrote it down'}
+          fill
+          footer={
+            <button className="btn-gold" data-journey="tale-close" onClick={() => setShowTale(false)}>
+              {t.close}
+            </button>
+          }
+        >
+          <TaleView tale={meta.tales[0]} data={data} lang={lang} fresh />
         </Modal>
       )}
 

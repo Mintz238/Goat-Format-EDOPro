@@ -20,6 +20,7 @@ import type {
   NodeKind,
   Lang,
   MapNode,
+  Moment,
   WonderResult,
   ModInst,
   ModOffer,
@@ -73,6 +74,7 @@ import { soulDef } from './heroes.ts';
 import { RELICS, relicDef } from './relics.ts';
 import type { RelicRarity } from './relics.ts';
 import { contractDef, rollContracts } from './contracts.ts';
+import { notable } from './chronicle.ts';
 import { GAME_KINDS, newGame, playGame, SLOT_BET } from './games.ts';
 import type { GameAction } from './games.ts';
 import { settleRun } from './meta.ts';
@@ -190,6 +192,16 @@ export function currentNode(run: JourneyRun): MapNode | null {
 
 export function currentFloor(run: JourneyRun): number {
   return currentNode(run)?.floor ?? 0;
+}
+
+/** Notes something for the tale of this run (chronicle.ts). */
+function note(run: JourneyRun, m: Omit<Moment, 'f'>) {
+  const f = currentFloor(run);
+  const log = (run.log ??= []);
+  // a wonder that is asked again only counts once
+  const last = log[log.length - 1];
+  if (m.k === 'wonder' && last?.k === 'wonder' && last.f === f) log.pop();
+  log.push({ ...m, f });
 }
 
 /** Back to the map, or to the next screen that waits (relics, the next land, a scene of the story). */
@@ -636,6 +648,7 @@ export function relicPick(src: JourneyRun, data: JourneyData, index: number | nu
   } else {
     const id = s.offers[index] ?? fail(`no relic ${index}`);
     withRng(run, (rng) => gainRelic(data, run, id, rng));
+    note(run, { k: 'relic', id });
   }
   toMap(run);
   return run;
@@ -646,7 +659,10 @@ export function blessingPick(src: JourneyRun, index: number | null): JourneyRun 
   const run = clone(src);
   const s = expect(run, 'blessing');
   if (index === null) run.env.push(s.env);
-  else addCards(run, [{ base: s.cards[index] ?? fail(`no card ${index}`), mods: [] }]);
+  else {
+    addCards(run, [{ base: s.cards[index] ?? fail(`no card ${index}`), mods: [] }]);
+    note(run, { k: 'god', c: s.cards[index] });
+  }
   toMap(run);
   return run;
 }
@@ -674,6 +690,10 @@ export function gameAct(src: JourneyRun, data: JourneyData, action: GameAction):
       s.game.pot = Math.round((s.game.pot * (100 + k.gamePct)) / 100);
       run.gold += s.game.pot;
       run.stats.goldEarned += s.game.pot;
+      // walking past a table is no story
+      if (s.game.puzzle) {
+        if (s.game.ok !== undefined) note(run, { k: 'endgame', id: s.game.puzzle, ok: s.game.ok });
+      } else if (s.game.step || s.game.open.length) note(run, { k: 'game', id: s.game.kind, n: s.game.pot });
     }
   });
   return run;
@@ -703,6 +723,7 @@ export function secondChance(src: JourneyRun): JourneyRun {
 function loseStar(run: JourneyRun, s: Extract<RunScreen, { type: 'duel' }>): boolean {
   if (!run.rules || !run.lives || run.lives <= 0) return false;
   run.lives--;
+  note(run, { k: 'star', id: s.enemy.enemyId });
   run.lp = Math.max(run.lp, Math.floor(run.maxLp / 2));
   run.lastGold = undefined;
   run.lastContract = null;
@@ -721,6 +742,7 @@ export function revenge(src: JourneyRun, choice: 'cards' | 'peace'): JourneyRun 
   const run = clone(src);
   const s = expect(run, 'revenge');
   if (run.nemesis) run.nemesis.done = choice;
+  note(run, { k: choice === 'cards' ? 'took' : 'peace', id: s.enemyId });
   if (choice === 'cards') addCards(run, s.cards);
   else {
     run.ally = s.enemyId;
@@ -1897,6 +1919,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
       run.lastGold = undefined;
       // the last floor's boss must still be beaten: that duel is fought again
       const retry = (run.rules ? s.enemy.kind === 'boss' : s.enemy.floor >= lastFloor(run.map)) ? { enemy: s.enemy, challenge: s.challenge, trial: s.trial } : null;
+      note(run, { k: 'ransom', id: s.enemy.enemyId, n: paid });
       run.screen = { type: 'ransom', nodeId: s.nodeId, paid, retry };
       return run;
     }
@@ -1916,6 +1939,11 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
   growOnWin(run, data);
   run.stats.beaten = [...(run.stats.beaten ?? []), s.enemy.enemyId];
   const kind: FightKind = s.enemy.kind;
+  const won: Omit<Moment, 'f'> = {
+    k: run.stats.duels === 1 ? 'first' : 'won', id: s.enemy.enemyId, lp: Math.round((run.lp * 100) / run.maxLp), t: result.turns ?? 0,
+    e: s.enemy.nemesis ? 'nemesis' : s.enemy.special ? 'special' : kind,
+  };
+  if (notable({ ...won, f: 0 }, run.stats.duels === 1)) note(run, won);
   if (kind === 'fight') run.stats.fightsWon++;
   else if (kind === 'elite') run.stats.elitesWon++;
   else run.stats.bossesWon++;
@@ -2190,6 +2218,7 @@ export function campChoose(src: JourneyRun, data: JourneyData, index: number | n
     });
   }
   run.met = { ...(run.met ?? {}), [s.soul]: out.bond };
+  note(run, { k: index === null ? 'alone' : 'guest', id: s.soul, ...(out.lucky === undefined ? {} : { ok: out.lucky }) });
   s.result = out;
   return run;
 }
@@ -2282,6 +2311,7 @@ export function wonderChoose(src: JourneyRun, data: JourneyData, index: number, 
   if (wonderBlocked(run, data, index)) fail('this cannot be done now');
   if (deal.pick ? cards.length !== deal.pick.n || new Set(cards).size !== cards.length || cards.some((i) => !run.deck[i] || !wonderCardFits(data, deal.pick!.what, run.deck[i])) : cards.length) fail('choose other cards');
   if (deal.opens) {
+    note(run, { k: 'wonder', id: s.region });
     withRng(run, (rng) => {
       if (deal.opens === 'duel') {
         const enemy = extraElite(data, run, s.nodeId, rng, 0);
@@ -2314,6 +2344,7 @@ export function wonderChoose(src: JourneyRun, data: JourneyData, index: number, 
   });
   s.times++;
   s.result = out;
+  note(run, { k: 'wonder', id: s.region, ...(out.lucky === undefined ? {} : { ok: out.lucky }) });
   return run;
 }
 
@@ -2452,7 +2483,9 @@ function warmEggs(data: JourneyData, run: JourneyRun, rng: Rng): RunScreen[] {
 /** Take what came out of the egg. */
 export function hatchTake(src: JourneyRun): JourneyRun {
   const run = clone(src);
-  addCards(run, [expect(run, 'hatch').card]);
+  const { card } = expect(run, 'hatch');
+  addCards(run, [card]);
+  note(run, { k: 'egg', c: card.base });
   toMap(run);
   return run;
 }

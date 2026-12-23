@@ -28,6 +28,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Endgames | `puzzles.ts` | 24 boards that must be won in one turn, with the real engine (tab "Cờ thế") |
 | Bonds | `bonds.ts` | travelling with a soul opens talks and puts its favourite card into the starting deck |
 | Story | `story.ts` | scenes, boss lines, epilogues |
+| Tales | `chronicle.ts` | every run is told as a page of the book (Book tab, end of a run) |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
 
 `runData` clones the economy and environment tables and lets chapter, level, soul, perks and relics change them. The
@@ -133,6 +134,18 @@ from events: many change the land itself.
 
 `meta.wonders` remembers the lands whose wonder was visited (feats Sightseer and The Sixteen Wonders).
 The arena has 2-floor lands and no wonders. Tests: `test/journey/wonders.test.ts`.
+
+## Tales ("Chuyện của bạn")
+
+The book writes itself, so it also writes about the player.
+
+- `run.ts` notes moments (`note(run, {k, id, ...})` into `run.log`): notable duels only (first, elite and up, 15% LP or less, 3 turns or
+  less, 25 or more), stars lost, ransom, relics, wonders, guests, eggs, games, endgames, the end of a grudge. The classic journey too.
+- `settleRun` keeps the last 12 as `meta.tales`: the moments with the highest `weight` per land, and every boss. No text is saved.
+- `tellTale(tale, data, lang)` writes the page: title, opening, one paragraph per land, the end. The seed of the run picks the sentences, a
+  pool gives every sentence once before it repeats. Endless climbs tell 7 lands and skip the rest in a sentence.
+- To add a sentence: append to a pool in both languages; `{foe}`, `{card}`, `{turns}` and so on are filled by `say`. The narrator is the
+  Keeper: dry, short, on the player's side but never admitting it. `test/journey/chronicle.test.ts` fails on a blank that nothing fills.
 
 ## Endgames ("Cờ thế")
 

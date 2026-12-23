@@ -936,12 +936,33 @@ export interface JourneyRun {
   stolen?: RunCard;
   /** lands whose wonder was visited */
   wonders?: string[];
+  /** what happened, for the tale of this run (chronicle.ts) */
+  log?: Moment[];
   /** endgames solved before this run or asked in it: the next one should be another */
   puzzles?: string[];
   /** the last cards thrown away (the Fresh Grave gives one back) */
   lost?: RunCard[];
   /** eggs carried along: won duels until each hatches */
   eggs?: number[];
+}
+
+/** One thing that happened in a run and may be told later (chronicle.ts). */
+export interface Moment {
+  k: 'first' | 'won' | 'star' | 'ransom' | 'relic' | 'wonder' | 'guest' | 'alone' | 'egg' | 'god' | 'game' | 'endgame' | 'peace' | 'took';
+  /** floor */
+  f: number;
+  /** who or what: an enemy, a soul, a relic, the land of a wonder, a board, a kind of game */
+  id?: string;
+  /** a card */
+  c?: number;
+  /** won duels: LP left in %, turns, what kind of enemy it was */
+  lp?: number;
+  t?: number;
+  e?: 'fight' | 'elite' | 'boss' | 'special' | 'nemesis';
+  /** gold */
+  n?: number;
+  /** luck was with the player (absent: luck had no say) */
+  ok?: boolean;
 }
 
 /** State of a shadow game, kept in the save so closing the app changes nothing. */

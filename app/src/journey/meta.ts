@@ -6,6 +6,7 @@ import { SOULS } from './heroes.ts';
 import { bondLevelOf, bondPoints, BOND_STEPS, runBond } from './bonds.ts';
 import { hallEntry, hallOf, keepInHall } from './hall.ts';
 import type { PuzzleState } from './puzzles.ts';
+import { keepTale, type Tale } from './chronicle.ts';
 import { twistPoints } from './twists.ts';
 import { grudgeAfter } from './nemesis.ts';
 import { fusionPrices, goldGain, raiseTiers, shopPrices, type RelicTune } from './relics.ts';
@@ -52,6 +53,8 @@ export interface JourneyMeta {
   bond?: Record<string, number>;
   /** lands whose wonder was visited (wonders.ts) */
   wonders?: string[];
+  /** the last runs, as the book tells them (chronicle.ts) */
+  tales?: Tale[];
   /** endgames tried (puzzles.ts) */
   puzzles?: Record<string, PuzzleState>;
 }
@@ -331,6 +334,7 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
     meta.hall = keepInHall(hallOf(meta), hallEntry(run));
     if (first) gains.chapters.push('arena');
   }
+  meta.tales = keepTale(meta.tales, run);
   if (won) meta.lastWin = { deck: run.deck, env: run.env, soul: rules?.soul ?? 'yugi', at: run.endedAt ?? run.startedAt };
   for (const f of FEATS) {
     if (written < 0 || meta.feats.includes(f.id) || !f.got(run, meta, records, won)) continue;

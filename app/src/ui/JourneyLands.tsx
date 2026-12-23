@@ -22,6 +22,7 @@ import { HIGHLOW_STEPS, MEMORY_MISSES, SLOT_BET, SLOT_FACES } from '../journey/g
 import type { GameAction } from '../journey/games';
 import { lostLine, sceneDef, SPEAKER, type Scene } from '../journey/story';
 import { audio } from '../utils/audio';
+import { copyText } from '../utils/copyText';
 import { missingPic } from '../utils/missingPic';
 import { Portrait } from './icons';
 import { Art } from './JourneyRooms';
@@ -877,24 +878,17 @@ export const PageCode: React.FC<{ run: JourneyRun; lang: Lang }> = ({ run, lang 
   const L = say(lang);
   const code = pageCode(run.rules, run.seed);
   const [done, setDone] = useState(false);
-  const box = useRef<HTMLInputElement>(null);
   if (!code) return null;
   const copy = async () => {
     audio.playSfx('click');
-    try {
-      await navigator.clipboard.writeText(code);
-    } catch {
-      // an old web view: copy the selected text instead
-      box.current?.select();
-      if (!document.execCommand('copy')) return;
-    }
+    if (!(await copyText(code))) return;
     setDone(true);
     window.setTimeout(() => setDone(false), 1800);
   };
   return (
     <div className="jl-code">
       <span>{L('Mã trang này', 'Code of this page')}</span>
-      <input ref={box} readOnly value={code} data-journey="page-code" onFocus={(e) => e.currentTarget.select()} />
+      <input readOnly value={code} data-journey="page-code" onFocus={(e) => e.currentTarget.select()} />
       <button data-journey="copy-code" onClick={copy}>
         {done ? L('Đã chép', 'Copied') : L('Chép', 'Copy')}
       </button>
