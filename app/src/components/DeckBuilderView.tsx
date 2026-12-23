@@ -32,6 +32,7 @@ import { EffectFilterModal } from './EffectFilterModal';
 import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
 import { DeckMeter } from '../ui/DeckMeter';
+import { handCard, TestHand } from '../ui/TestHand';
 import { missingPic } from '../utils/missingPic';
 
 interface Props {
@@ -121,6 +122,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
     [deck, profile.inventory, allowForbidden, idx]
   );
 
+  const [testing, setTesting] = useState(false);
   const groupedMain = useMemo(() => groupZoneCards(deck.main, idx), [deck.main, idx]);
   const groupedExtra = useMemo(() => groupZoneCards(deck.extra, idx), [deck.extra, idx]);
   const groupedSide = useMemo(() => groupZoneCards(deck.side, idx), [deck.side, idx]);
@@ -517,6 +519,11 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
             </select>
             <button className="btn-stone" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={createNewDeck}>{t.newDeck}</button>
             <button className="btn-stone" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={renameDeck}>{t.renameDeck}</button>
+            {themed && (
+              <button className="btn-stone" data-hand="open" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} disabled={deck.main.length < 6} onClick={() => setTesting(true)}>
+                {lang === 'vi' ? 'Thử tay' : 'Test hand'}
+              </button>
+            )}
             {profile.activeDeckId !== deck.id && (
               <button
                 className="btn-gold"
@@ -640,6 +647,12 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
             {activeDeckTab === 'side' && renderDeckZoneGrid('side', groupedSide)}
           </div>
 
+          {!themed && deck.main.length > 5 && (
+            <button className="btn-stone th-open" data-hand="open" onClick={() => setTesting(true)}>
+              {lang === 'vi' ? '🖐 Thử tay' : '🖐 Test hand'}
+            </button>
+          )}
+          {testing && <TestHand lang={lang} deck={groupedMain.flatMap((g) => Array.from({ length: g.count }, () => handCard(g.card, lang, g.artId)))} onClose={() => setTesting(false)} />}
           <div className="deck-hint-line" style={{ flexShrink: 0 }}>
             {lang === 'vi'
               ? 'Chạm lá bài xem chi tiết • Bấm + hoặc chạm đúp để thêm/gỡ • Nhấn giữ kéo thả.'

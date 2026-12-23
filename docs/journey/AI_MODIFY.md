@@ -260,3 +260,9 @@ A tab of the hub: a board is laid out, the player has this one turn to win. No r
   `-n 6000 -v Q05` plays at random and lists the other ways to win. Do both after changing a board: random play found a trivial win in the
   first version of Q05 and a second solution of Q15. Needs journey_sim built with `build_win.py`.
 - To add one: append to `PUZZLES` (ids are saved, never reuse one), keep to cards of the pool that are not forbidden.
+
+## Test hand ("Thử tay")
+
+`ui/TestHand.tsx` deals hands from a deck, in the deck builder and in the deck window of a run. `utils/openingHand.ts` has the exact chances
+(no simulation). The GOAT duel mode contains `DUEL_1ST_TURN_DRAW`: both players play their first turn with 6 cards, so there is no
+first/second switch. Rules of a land or a soul that change the hand are not counted.

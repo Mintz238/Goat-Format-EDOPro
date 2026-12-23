@@ -21,6 +21,7 @@ import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
 import type { RaidGain } from '../journey/raid';
 import { TaleView } from '../ui/JourneyTales';
+import { handCard, TestHand } from '../ui/TestHand';
 import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
@@ -1475,6 +1476,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const [focus, setFocus] = useState<RunCard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showDeck, setShowDeck] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [pick, setPick] = useState<PickRequest | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
@@ -3463,14 +3465,20 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         </Modal>
       )}
 
+      {testing && <TestHand lang={lang} deck={run.deck.flatMap((c) => { const card = data.cards.get(c.base); return card ? [handCard(card as unknown as Parameters<typeof handCard>[0], lang)] : []; })} onClose={() => setTesting(false)} />}
       {showDeck && (
         <Modal
           title={`${t.deckTitle} (${run.deck.length})`}
           fill
           footer={
-            <button className="btn-gold" data-journey="deck-close" onClick={() => setShowDeck(false)}>
-              {t.close}
-            </button>
+            <>
+              <button className="btn-stone" data-hand="open" onClick={() => setTesting(true)}>
+                {lang === 'vi' ? 'Thử tay' : 'Test hand'}
+              </button>
+              <button className="btn-gold" data-journey="deck-close" onClick={() => setShowDeck(false)}>
+                {t.close}
+              </button>
+            </>
           }
         >
           <Split pane={<DetailPane data={data} idx={idx} card={deckFocus} lang={lang} t={t} />}>
