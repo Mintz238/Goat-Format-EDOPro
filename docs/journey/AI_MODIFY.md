@@ -145,6 +145,13 @@ The arena has 2-floor lands and no wonders. Tests: `test/journey/wonders.test.ts
 - `settleNotes` runs in `settleRun` (not for pages of friends or easier rules), `settlePuzzleNotes` when an endgame is solved for the first
   time. Finished wishes are replaced at once by families that are neither open nor among the last 9. One may be crossed out per day.
 
+## Handbook ("Sổ tay")
+
+`handbook.ts` explains the 25 words of the journey: a fact and what the Keeper thinks of it. It is a shelf of the Book and a window of the run
+(book button in the header, `ui/Handbook.tsx`). `handFor(run)` picks the entry of the screen the run stands on, `now` in Handbook.tsx adds how
+things stand in this run. In the first three journeys the button has a dot while that entry was never read (`meta.hand`). A new screen type
+needs a case in `handFor`; a changed number has to be changed in the text (the test compares combo steps, darkness and floors).
+
 ## The Page Eater ("Săn trùm")
 
 - `raid.ts`: a boss per week (`weekKey`, Monday), the same for everybody: four bosses of four lands and, once they have fallen, the player's

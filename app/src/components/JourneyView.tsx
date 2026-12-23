@@ -22,6 +22,8 @@ import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
 import type { RaidGain } from '../journey/raid';
 import { TaleView } from '../ui/JourneyTales';
 import { handCard, TestHand } from '../ui/TestHand';
+import { Handbook } from '../ui/Handbook';
+import { handFor } from '../journey/handbook';
 import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
@@ -1472,6 +1474,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const records = profile.journey?.records ?? R.emptyRecords();
   const meta = useMemo(() => ({ ...emptyMeta(), ...(profile.journey?.meta ?? {}) }), [profile.journey?.meta]);
   const [showBag, setShowBag] = useState(false);
+  /** entry the handbook opens with */
+  const [hand, setHand] = useState<string | null>(null);
   const [showTale, setShowTale] = useState(false);
   const [focus, setFocus] = useState<RunCard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1576,6 +1580,14 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const landHere = stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, from: stage.from, back: <LandBackdrop run={run} /> } : undefined;
   const lands = !!run.rules;
   const ui = { run, data, lang, themed, act };
+  // the handbook: a dot in the first journeys while the present screen has an entry the player never read
+  const handNow = handFor(run);
+  const handNew = records.runs < 3 && !meta.hand?.includes(handNow);
+  const openHand = () => {
+    audio.playSfx('card_flip');
+    setHand(handNow);
+    if (!meta.hand?.includes(handNow)) onMeta({ ...meta, hand: [...(meta.hand ?? []), handNow] });
+  };
   const readScene = (id: string) => onMeta({ ...meta, story: [...new Set([...meta.story, id])] });
 
   // ---------------- screens
@@ -3367,6 +3379,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             floors={floorsOf(run)}
             onBag={lands ? () => setShowBag(true) : undefined}
             onEnv={() => setShowEnv(true)}
+            onHand={openHand}
+            handNew={handNew}
             onDeck={() => {
               setDeckFocus(run.deck[0] ?? null);
               setShowDeck(true);
@@ -3389,6 +3403,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </span>
             {!!run.lives && run.lives > 0 && <span className="jl-hudstars" title={lang === 'vi' ? 'Số lần được đấu lại' : 'Lost duels you may fight again'}>{run.lives > 5 ? `⭐×${run.lives}` : '⭐'.repeat(run.lives)}</span>}
             <div style={{ flex: 1 }} />
+            <button className={`btn-stone ${handNew ? 'fresh' : ''}`} data-journey="hand" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} title={lang === 'vi' ? 'Sổ tay' : 'Handbook'} onClick={openHand}>
+              📖
+            </button>
             {lands && (
               <button className="btn-stone" data-journey="bag" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowBag(true)}>
                 🎒 {lang === 'vi' ? 'Túi đồ' : 'Bag'} ({run.relics?.length ?? 0})
@@ -3436,6 +3453,22 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         </div>
       </div>
       {packModal}
+
+      {hand && (
+        <Modal
+          title={lang === 'vi' ? 'Sổ tay của Người Giữ Sách' : "The Keeper's handbook"}
+          fill
+          footer={
+            <button className="btn-gold" data-journey="hand-close" onClick={() => setHand(null)}>
+              {t.close}
+            </button>
+          }
+        >
+          <div className="jl">
+            <Handbook lang={lang} first={hand} run={run} data={data} />
+          </div>
+        </Modal>
+      )}
 
       {showBag && lands && (
         <Modal

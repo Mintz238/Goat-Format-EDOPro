@@ -65,6 +65,8 @@ export interface JourneyMeta {
   boon?: string;
   /** endgames tried (puzzles.ts) */
   puzzles?: Record<string, PuzzleState>;
+  /** entries of the handbook that were opened during a run (handbook.ts) */
+  hand?: string[];
 }
 
 export interface RunGains {

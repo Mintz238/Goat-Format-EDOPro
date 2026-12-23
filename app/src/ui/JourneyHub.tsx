@@ -26,6 +26,8 @@ import { PuzzleTab, type PuzzleOutcome } from './JourneyPuzzles';
 import { raidCalls, RaidTab } from './JourneyRaid';
 import { Art } from './JourneyRooms';
 import { TaleShelf } from './JourneyTales';
+import { Handbook } from './Handbook';
+import { HANDBOOK } from '../journey/handbook';
 import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, twistText, useRoom, type Lang } from './JourneyLands';
 
 type Tab = HubTab;
@@ -607,10 +609,10 @@ const TreeTab: React.FC<{ meta: JourneyMeta; lang: Lang; themed: boolean; onMeta
 
 // ---------------------------------------------------------------- the book
 
-type Shelf = 'tales' | 'diary' | 'scenes' | 'relics' | 'feats' | 'lands' | 'music';
+type Shelf = 'hand' | 'tales' | 'diary' | 'scenes' | 'relics' | 'feats' | 'lands' | 'music';
 const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onScene: (s: Scene) => void }> = ({ data, meta, lang, onScene }) => {
   const L = say(lang);
-  const [shelf, setShelf] = useState<Shelf>(() => hubLink.shelf ?? (meta.tales?.length ? 'tales' : 'diary'));
+  const [shelf, setShelf] = useState<Shelf>(() => hubLink.shelf ?? (meta.tales?.length ? 'tales' : 'hand'));
   useEffect(() => { hubLink.shelf = undefined; }, []);
   const pages = useMemo(() => PAGES.map((p) => ({ ...p, found: pageFound(meta, p.region) })), [meta]);
   const [open, setOpen] = useState<number | null>(() => pages.find((p) => p.found)?.no ?? null);
@@ -623,6 +625,7 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
     { id: 'music', name: L('Hộp nhạc', 'Music box'), n: `${THEMES.filter((t) => tuneOpen(meta, t.id)).length}/${THEMES.length}` },
     { id: 'relics', name: L('Cổ vật', 'Relics'), n: `${meta.relics.length}/${RELICS.length}` },
     { id: 'feats', name: L('Thành tích', 'Feats'), n: `${meta.feats.length}/${FEATS.length}` },
+    { id: 'hand', name: L('Sổ tay', 'Handbook'), n: String(HANDBOOK.length) },
   ];
   return (
     <div className="jl-book" data-shelf={shelf}>
@@ -710,6 +713,7 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
             })}
           </div>
         )}
+        {shelf === 'hand' && <Handbook lang={lang} />}
         {shelf === 'music' && <MusicBox meta={meta} lang={lang} />}
         {shelf === 'relics' && (
           <div className="items">

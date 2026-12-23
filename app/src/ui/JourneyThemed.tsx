@@ -38,8 +38,11 @@ export const JourneyHud: React.FC<{
   onBag?: () => void;
   onEnv: () => void;
   onDeck: () => void;
+  /** the handbook, and whether it has something to say about this screen that was never read */
+  onHand: () => void;
+  handNew: boolean;
   onGiveUp?: () => void;
-}> = ({ lang, run, floor, floors, onBag, onEnv, onDeck, onGiveUp }) => {
+}> = ({ lang, run, floor, floors, onBag, onEnv, onDeck, onHand, handNew, onGiveUp }) => {
   const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
   return (
     <div className={`uj-hud ${onBag ? 'lands' : ''}`}>
@@ -69,6 +72,9 @@ export const JourneyHud: React.FC<{
         </span>
       )}
       <div className="u-gap" />
+      <button className={handNew ? 'fresh' : ''} data-journey="hand" onClick={onHand} aria-label={L('Sổ tay', 'Handbook')} title={L('Sổ tay', 'Handbook')}>
+        <Icon name="book" size={16} />
+      </button>
       {onBag && (
         <button data-journey="bag" onClick={onBag}>
           <Icon name="chest" size={16} />

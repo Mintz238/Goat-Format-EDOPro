@@ -996,7 +996,7 @@ export const App: React.FC = () => {
 
       const tribe: Record<number, number> = {};
       for (const c of activeDeck.main) {
-        const card = idx.byId.get(c.id);
+        const card = idx.byAnyId.get(c.id);
         if (card && card.type & 1) tribe[card.race] = (tribe[card.race] ?? 0) + 1;
       }
       tellDuel(source === 'free_duel' ? 'free' : 'campaign', result, { foe: character.id, land: land?.id, tribe });
@@ -1306,7 +1306,7 @@ export const App: React.FC = () => {
 
   return (
     <UiContext.Provider value={ui}>
-    <FxContext.Provider value={activeProfile.settings.fxLevel ?? 2}>
+    <FxContext.Provider value={duelBusy ? 0 : (activeProfile.settings.fxLevel ?? 2)}>
     <div className="viewport-outer">
       <div
         className="viewport-stage"
