@@ -88,6 +88,19 @@ test('wounds stay, whoever wins; a closed window changes nothing', () => {
   assert.equal(meta.raid!.used.a, '2026-12-21');
 });
 
+test('a duel that ended while the lobby was closed still counts, one that never ended costs the deck', () => {
+  const s = X.raidState(emptyMeta(), weeks[0]);
+  const sent = X.raidSend(emptyMeta(), s, 'a', '2026-12-21', { face: 1, duel: 'raid-1' });
+  assert.equal(sent.raid!.out!.duel, 'raid-1');
+  const back = X.raidResume(sent, { winner: 'bot', reason: 'lp', bot_lp: 4000 });
+  assert.deepEqual([back.raid!.left[1], back.raid!.out, back.shards], [4000, undefined, 20]);
+  const lost = X.raidResume(sent, null);
+  assert.deepEqual([lost.raid!.left, lost.raid!.out, lost.raid!.used], [X.FACE_LP, undefined, { a: '2026-12-21' }]);
+  assert.equal(X.raidResume(emptyMeta(), null).raid, undefined);
+  assert.deepEqual(X.raidRecall(sent, 'a').raid, s);
+  assert.ok(!('out' in X.raidHit(sent, 1, { winner: 'player' }).meta.raid!));
+});
+
 test('the whole beast: shards, a feat, a relic for the next journey, once', () => {
   let meta = X.raidSend(emptyMeta(), X.raidState(emptyMeta(), weeks[0]), 'a');
   let gain: X.RaidGain | null = null;

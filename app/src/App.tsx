@@ -60,7 +60,7 @@ import { CampaignThemed } from './ui/CampaignThemed';
 import { getJourneyData } from './journey/data';
 import { runData as journeyRunData } from './journey/tune';
 import { emptyMeta, type JourneyMeta } from './journey/meta';
-import { faceOpen, facesOf, raidDecks, raidHit, raidRecall, raidRun, raidSend, raidState, type RaidGain } from './journey/raid';
+import { faceOpen, facesOf, raidDecks, raidHit, raidRecall, raidResume, raidRun, raidSend, raidState, type RaidGain } from './journey/raid';
 import { landChoice, landDuelRules, landOf } from './journey/landDuel';
 import { puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
 import type { GameAction } from './journey/games';
@@ -270,6 +270,13 @@ export const App: React.FC = () => {
       const clean = sanitizeJourneyRun(prof.journey.run, journeyData);
       if (clean !== prof.journey.run) prof = { ...prof, journey: { ...prof.journey, run: clean } };
     }
+    // the same for a duel against the Page Eater: its wounds count even if the lobby was closed under it
+    const raidOut = prof.journey?.meta?.raid?.out;
+    if (prof.journey && raidOut) {
+      const hit = await window.goatAPI.journeyDuelResult?.(prof.slot, raidOut.duel);
+      prof = { ...prof, journey: { ...prof.journey, meta: raidResume(prof.journey.meta!, hit ?? null, prof.slot) } };
+      await saveProfileNow(prof);
+    }
     const run = prof.journey?.run;
     if (run?.pendingDuel && journeyData) {
       const result = run.pendingDuelId
@@ -416,7 +423,8 @@ export const App: React.FC = () => {
       });
       // the deck is spent before the duel opens
       const journey0 = activeProfile.journey ?? emptyJourneyProfile();
-      const sent = raidSend(meta0, state, deckId);
+      const duelId = `raid-${Date.now().toString(36)}`;
+      const sent = raidSend(meta0, state, deckId, undefined, { face, duel: duelId });
       const prof = await saveProfileNow({ ...activeProfile, journey: { ...journey0, meta: sent } });
       const boss = facesOf(state.week)[face].boss;
       const character = staticData.campaign.characters.find((c) => c.id === boss) ?? staticData.campaign.characters.find((c) => c.id === 'phantom_duelist');
@@ -425,7 +433,7 @@ export const App: React.FC = () => {
       audio.pauseBgm();
       const result = await window.goatAPI.launchDuel({
         ...payload,
-        duelId: `raid-${Date.now().toString(36)}`,
+        duelId,
         ui: duelUiOf(activeProfile),
         autoStandby: activeProfile.settings.autoStandby ?? true,
         autoPlace: activeProfile.settings.autoPlace ?? false,

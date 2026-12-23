@@ -38,6 +38,8 @@ export interface RaidState {
   left: number[];
   /** deck -> the day it fought last */
   used: Record<string, string>;
+  /** the duel going on right now: its result is fetched at the next start if the lobby was closed meanwhile */
+  out?: { face: number; duel: string };
   /** relics it coughed up, one may be taken along on the next journey */
   spoils?: string[];
 }
@@ -174,14 +176,15 @@ export function raidRun(plain: JourneyData, meta: JourneyMeta, s: RaidState, i: 
 }
 
 /** The deck goes out: spent before the duel opens, so a closed game costs the try. */
-export function raidSend(meta: JourneyMeta, s: RaidState, deck: string, today = dayKey()): JourneyMeta {
-  return { ...meta, raid: { ...s, used: { ...s.used, [deck]: today } } };
+export function raidSend(meta: JourneyMeta, s: RaidState, deck: string, today = dayKey(), out?: RaidState['out']): JourneyMeta {
+  return { ...meta, raid: { ...s, used: { ...s.used, [deck]: today }, ...(out ? { out } : {}) } };
 }
 /** The duel never started: the deck may go again. */
 export function raidRecall(meta: JourneyMeta, deck: string): JourneyMeta {
   if (!meta.raid) return meta;
   const { [deck]: _, ...used } = meta.raid.used;
-  return { ...meta, raid: { ...meta.raid, used } };
+  const { out: _out, ...raid } = meta.raid;
+  return { ...meta, raid: { ...raid, used } };
 }
 
 export interface RaidGain {
@@ -203,7 +206,8 @@ export function raidHit(meta0: JourneyMeta, i: number, result: { winner: string;
   const known = typeof result.bot_lp === 'number' && result.reason !== 'closed';
   const to = result.winner === 'player' ? 0 : known ? Math.min(from, Math.max(result.winner === 'draw' ? 0 : 1, result.bot_lp!)) : from;
   const left = s.left.map((n, k) => (k === i ? to : n));
-  const next: RaidState = { ...s, left };
+  const { out: _, ...rest } = s;
+  const next: RaidState = { ...rest, left };
   const gain: RaidGain = { face: i, dealt: from - to, from, to, fell: to <= 0 && from > 0, all: to <= 0 && from > 0 && raidDone(next), shards: 0, feats: [] };
   gain.shards = Math.floor((gain.dealt / 1000) * RAID_PAY.perK) + (gain.fell ? RAID_PAY.face : 0) + (gain.all ? RAID_PAY.all : 0);
   const meta: JourneyMeta = { ...meta0, raid: next };
@@ -222,6 +226,14 @@ export function raidHit(meta0: JourneyMeta, i: number, result: { winner: string;
   meta.shards += gain.shards;
   meta.earned += gain.shards;
   return { meta, gain };
+}
+/** At the start of the app: a duel whose result never reached the lobby. `result` null: it did not finish, the deck is spent. */
+export function raidResume(meta: JourneyMeta, result: Parameters<typeof raidHit>[2] | null, seed = 0): JourneyMeta {
+  const out = meta.raid?.out;
+  if (!out) return meta;
+  if (result) return raidHit(meta, out.face, result, seed).meta;
+  const { out: _, ...raid } = meta.raid!;
+  return { ...meta, raid };
 }
 export const RAID_FEATS: [string, number, number][] = [
   ['eater1', 1, 80],

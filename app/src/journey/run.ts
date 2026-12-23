@@ -3097,7 +3097,7 @@ export function commitRun(profile: JourneyProfile | undefined, run: JourneyRun |
     meta = settleRun(meta, run, records);
   }
   // the relic that waited (raid.ts) went along on this run
-  if (run && meta?.boon && prev.run?.seed !== run.seed && !run.endedAt && run.relics?.some((r) => r.id === meta!.boon)) {
+  if (run && meta?.boon && prev.run?.seed !== run.seed && !run.endedAt && !run.rules?.daily && !run.rules?.guest && run.relics?.some((r) => r.id === meta!.boon)) {
     const { boon: _, ...rest } = meta;
     meta = rest;
   }
