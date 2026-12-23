@@ -420,6 +420,9 @@ button, select, input {
   white-space: nowrap;
   overflow: hidden;
 }
+/* phones: all thirteen pages fit, the settings were below the edge */
+[data-canvas='low'] .rail-list { gap: 1px; }
+[data-canvas='low'] .rail-tab { min-height: 24px; }
 .rail-tab:hover {
   background: rgba(245, 209, 108, 0.08);
   color: var(--text-main);

@@ -1,6 +1,6 @@
 // Journey screens of the themed interfaces: status bar, map with the roads ahead spelled out, pre-duel, card reward.
 // They only lay out what JourneyView hands them; the rules stay in src/journey.
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import type { JourneyRun, MapNode, NodeKind } from '../journey/types';
 import { currentFloor } from '../journey/run';
 import { audio } from '../utils/audio';
@@ -44,15 +44,34 @@ export const JourneyHud: React.FC<{
   onGiveUp?: () => void;
 }> = ({ lang, run, floor, floors, onBag, onEnv, onDeck, onHand, handNew, onGiveUp }) => {
   const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
+  const bar = useRef<HTMLDivElement>(null);
+  // Long numbers (LP and gold of an endless run) must not push the buttons off the screen: drop the
+  // LP bar, then the maximum LP, then the words of the buttons, until everything fits.
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = bar.current;
+      for (let n = 0; el && n <= 3; n++) {
+        el.dataset.tight = String(n);
+        if (el.scrollWidth <= el.clientWidth) break;
+      }
+    };
+    fit();
+    let on = true;
+    document.fonts?.ready.then(() => on && fit());
+    return () => {
+      on = false;
+    };
+  });
   return (
-    <div className={`uj-hud ${onBag ? 'lands' : ''}`}>
+    <div ref={bar} className={`uj-hud ${onBag ? 'lands' : ''}`}>
       <span className="lp" data-journey-lp={run.lp}>
         <Icon name="heart" size={17} width={2.4} />
         <i>
           <u style={{ width: `${Math.max(0, Math.min(100, (run.lp / run.maxLp) * 100))}%` }} />
         </i>
         <span>
-          <b>{run.lp}</b>/{run.maxLp}
+          <b>{run.lp}</b>
+          <span className="max">/{run.maxLp}</span>
         </span>
       </span>
       <span className="gold" data-journey-gold={run.gold}>
@@ -79,20 +98,20 @@ export const JourneyHud: React.FC<{
         <button data-journey="bag" onClick={onBag}>
           <Icon name="chest" size={16} />
           <span>
-            {L('Túi đồ', 'Bag')} <b>{run.relics?.length ?? 0}</b>
+            <em>{L('Túi đồ', 'Bag')}</em> <b>{run.relics?.length ?? 0}</b>
           </span>
         </button>
       )}
       <button data-journey="env" onClick={onEnv}>
         <Icon name="sigil" size={16} />
         <span>
-          {L('Ấn ký', 'Sigils')} <b>{run.env.length}</b>
+          <em>{L('Ấn ký', 'Sigils')}</em> <b>{run.env.length}</b>
         </span>
       </button>
       <button data-journey="deck" onClick={onDeck}>
         <Icon name="cards" size={16} />
         <span>
-          {L('Bộ bài', 'Deck')} <b>{run.deck.length}</b>
+          <em>{L('Bộ bài', 'Deck')}</em> <b>{run.deck.length}</b>
         </span>
       </button>
       {onGiveUp && (

@@ -208,7 +208,7 @@ export const FEATS: FeatDef[] = [
   { id: 'win_last', icon: '📖', shards: 150, name: T('Khép Sách Lại', 'Closing the Book'), text: T('Hạ cái bóng của chính mình.', 'Beat your own shadow.'), got: (r, _m, _c, w) => w && chapterOf(r) === 'last_page' },
   { id: 'dark5', icon: '🌑', shards: 80, name: T('Quen Bóng Tối', 'Used to the Dark'), text: T('Thắng ở Bóng Tối 5.', 'Win at Darkness 5.'), got: (r, _m, _c, w) => w && (r.rules?.level ?? 0) >= 5 },
   { id: 'dark10', icon: '🕳️', shards: 150, name: T('Nhìn Xuyên Đêm', 'Night Eyes'), text: T('Thắng ở Bóng Tối 10.', 'Win at Darkness 10.'), got: (r, _m, _c, w) => w && (r.rules?.level ?? 0) >= 10 },
-  { id: 'dark15', icon: '👁️‍🗨️', shards: 300, name: T('Chính Là Bóng Tối', 'The Dark Itself'), text: T('Thắng ở Bóng Tối 15.', 'Win at Darkness 15.'), got: (r, _m, _c, w) => w && (r.rules?.level ?? 0) >= 15 },
+  { id: 'dark15', icon: '👁️', shards: 300, name: T('Chính Là Bóng Tối', 'The Dark Itself'), text: T('Thắng ở Bóng Tối 15.', 'Win at Darkness 15.'), got: (r, _m, _c, w) => w && (r.rules?.level ?? 0) >= 15 },
   { id: 'tower24', icon: '🗼', shards: 80, name: T('Trên Mây', 'Above the Clouds'), text: T('Tới tầng 24 của Tháp Vô Tận.', 'Reach floor 24 of the Endless Tower.'), got: (r) => chapterOf(r) === 'tower' && floorOf(r) >= 24 },
   { id: 'tower48', icon: '🌌', shards: 200, name: T('Hết Không Khí', 'Out of Air'), text: T('Tới tầng 48 của Tháp Vô Tận.', 'Reach floor 48 of the Endless Tower.'), got: (r) => chapterOf(r) === 'tower' && floorOf(r) >= 48 },
   { id: 'big_hit', icon: '💥', shards: 40, name: T('Một Đòn', 'One Blow'), text: T('Gây 8000 sát thương trong một đòn.', 'Deal 8000 damage in one hit.'), got: (r) => (r.stats.maxHit ?? 0) >= 8000 },

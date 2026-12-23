@@ -134,7 +134,7 @@ export const FreeDuelView: React.FC<Props> = ({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%' }}>
       <div className="stone-panel" style={{ padding: '7px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexShrink: 0 }}>
         <div style={{ minWidth: 0 }}>
-          <div className="gold-title" style={{ fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div className="gold-title" style={{ fontSize: 13, lineHeight: 1.15, textWrap: 'balance' }}>
             {t.freeDuelTitle}
           </div>
           <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>

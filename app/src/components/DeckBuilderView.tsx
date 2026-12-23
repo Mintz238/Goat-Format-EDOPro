@@ -718,7 +718,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
           </div>
 
           {/* Compact Row 2: Single 4-column filter bar */}
-          <div className="db-filters" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 3 }}>
+          <div className="db-filters" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr)', gap: 3 }}>
             <select className="input-stone" style={{ fontSize: 10, padding: '3px 2px', minWidth: 0 }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as 'all')}>
               <option value="all">{t.allTypes}</option>
               <option value="monster">{t.monsters}</option>
@@ -812,10 +812,12 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
                             fontFamily: 'var(--font-ui)',
                             fontWeight: 800,
                             fontSize: 13.5,
+                            lineHeight: 1.15,
                             color: '#f7ebd2',
-                            whiteSpace: 'nowrap',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
                             overflow: 'hidden',
-                            textOverflow: 'ellipsis',
                           }}
                         >
                           {entry.card.name_en}

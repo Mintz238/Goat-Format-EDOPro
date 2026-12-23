@@ -318,10 +318,10 @@ def mat_table(w, h, full):
 
     def ink(d, s):
         for o, a, t in ((0, 120, 4), (12, 60, 1)):
-            d.rounded_rectangle([(cx - 420 + o) * s, (cy - 62 + o) * s, (cx + 420 - o) * s, (cy + 62 - o) * s], (62 - o) * s, outline=gold(a), width=t * s)
+            d.rounded_rectangle([(cx - 346 + o) * s, (cy - 62 + o) * s, (cx + 346 - o) * s, (cy + 62 - o) * s], (62 - o) * s, outline=gold(a), width=t * s)
         for sx in (-1, 1):  # card suits of this game: the six attributes as small stars and diamonds
             for q in range(3):
-                X, Y, r = cx + sx * (240 + q * 62), cy, 15
+                X, Y, r = cx + sx * (196 + q * 50), cy, 15
                 d.polygon([(X * s, (Y - r * 1.4) * s), ((X + r) * s, Y * s), (X * s, (Y + r * 1.4) * s), ((X - r) * s, Y * s)], outline=gold(110), fill=gold(40))
         for r, a, t in ((150, 100, 4), (138, 50, 1)):
             d.ellipse([(cx - r) * s, (cy - r) * s, (cx + r) * s, (cy + r) * s], outline=gold(a), width=t * s, fill=(12, 74, 54, 255) if r == 150 else None)
@@ -837,7 +837,7 @@ THEMES = {
         "mat": mat_pharaoh, "frames": frames_pharaoh,
         "fonts": {"text": "text_vi.ttf", "number": "num_mono.ttf", "title": "duel/Philosopher.ttf", "small": "duel/AsapCondensed.ttf", "small_size": 14, "text_size": 16, "title_size": 19, "lp_size": 27, "big_size": 46},
         "layout": {"lp_foe": OBELISK, "lp_mine": move(OBELISK, 0, 326), "turn": [936, 277, 1016, 365], "turn_label": [946, 294, 1006, 312], "turn_value": [946, 310, 1006, 348], "pause": [978, 6, 1018, 44], "speed": [934, 6, 974, 44], "recap": [308, 6, 348, 44], "banner": [476, 4, 854, 58],
-                   "phase": row(415, 294, 80, 50, 85), "phase_caption": True, "card_layout": 0},
+                   "phase": row(468, 294, 61, 50, 67), "phase_caption": True, "card_layout": 0},
         "colors": {"side_base": "#0c1a21", "side_line": "#c39a45", "text": "#f0e8d4", "muted": "#a9bfbf", "title_text": "#ffffff", "header_text": "#ffe7ac", "line": "#c39a45", "btn_text": "#f0e8d4", "primary_text": "#2a1c04", "danger_text": "#ffe9df",
                    "phase_text": "#f6ecd2", "phase_on_text": "#2a1c04", "phase_off_text": "#6d868a", "phase_foe_text": "#e9c4b6", "phase_foe_on_text": "#ffffff", "lp_mine_text": "#ffffff", "lp_foe_text": "#ffffff", "name_mine": "#bff3ee", "name_foe": "#ffc9b4", "sub_mine": "#bff3ee", "sub_foe": "#ffc9b4", "count": "#ffe7ac",
                    "trail": "#fff0c4", "low": "#ff6a4a", "turn_label": "#edc465", "turn_text": "#ffffff", "pause_text": "#edc465", "atk": "#ffd98a", "def": "#a8e4ee", "star": "#edc465", "scrim": "#04101699", "ribbon_text": "#ffe7ac", "ribbon_foe_text": "#ffdccb",
@@ -848,10 +848,10 @@ THEMES = {
     },
     "battle": {
         "mat": mat_battle, "frames": frames_battle,
-        "fonts": {"text": "duel/Saira.ttf", "number": "duel/Saira.ttf", "title": "duel/SairaCondensed.ttf", "text_size": 15, "title_size": 21, "lp_size": 25, "big_size": 56, "small_size": 12},
-        "layout": {"lp_mine": {"box": [304, 4, 640, 52], "bar": [316, 8, 624, 31], "value": [316, 7, 616, 31], "name": [318, 32, 520, 51], "sub": [530, 32, 612, 51], "fill": "left"},
-                   "lp_foe": {"box": [686, 4, 978, 52], "bar": [702, 8, 966, 31], "value": [710, 7, 966, 31], "name": [762, 32, 964, 51], "sub": [708, 32, 760, 51], "fill": "right"},
-                   "turn": [628, 0, 698, 58], "turn_label": [640, 12, 686, 27], "turn_value": [640, 24, 686, 48], "pause": [983, 8, 1021, 46], "speed": [983, 52, 1021, 90], "recap": [308, 58, 348, 96], "banner": [476, 58, 854, 112],
+        "fonts": {"text": "duel/Saira.ttf", "number": "duel/Saira.ttf", "title": "duel/SairaCondensed.ttf", "text_size": 15, "title_size": 21, "lp_size": 23, "big_size": 56, "small_size": 12},
+        "layout": {"lp_mine": {"box": [304, 4, 640, 52], "bar": [316, 8, 624, 28], "value": [316, 6, 616, 28], "name": [318, 28, 520, 47], "sub": [530, 28, 612, 47], "fill": "left"},
+                   "lp_foe": {"box": [686, 4, 978, 52], "bar": [702, 8, 966, 28], "value": [710, 6, 966, 28], "name": [762, 28, 964, 47], "sub": [708, 28, 760, 47], "fill": "right"},
+                   "turn": [628, 0, 698, 58], "turn_label": [640, 12, 686, 27], "turn_value": [640, 24, 686, 48], "pause": [983, 8, 1021, 46], "speed": [983, 52, 1021, 90], "recap": [308, 58, 348, 96], "banner": [476, 59, 854, 102],
                    "phase": column(930, 126, 90, 56, 63), "phase_caption": True, "card_layout": 1, "menu_column": True},
         "colors": {"side_base": "#080e26", "side_line": "#ffd60a", "text": "#ffffff", "muted": "#b9c6f3", "title_text": "#ffffff", "header_text": "#10183e", "line": "#6f88f0", "btn_text": "#ffffff", "primary_text": "#10183e", "danger_text": "#ffffff",
                    "phase_text": "#ffffff", "phase_on_text": "#10183e", "phase_off_text": "#6474ad", "phase_foe_text": "#ffc6d4", "phase_foe_on_text": "#ffffff", "name_mine": "#ffffff", "name_foe": "#ffffff", "count": "#ffffff",
@@ -879,7 +879,7 @@ THEMES = {
         "mat": mat_table, "frames": frames_table,
         "fonts": {"text": "duel/AsapCondensed.ttf", "number": "duel/AsapCondensed.ttf", "title": "duel/CormorantSC.ttf", "lp": "duel/SairaCondensed.ttf", "text_size": 17, "title_size": 22, "lp_size": 32, "big_size": 56, "small_size": 13},
         "layout": {"lp_foe": BOARD, "lp_mine": move(BOARD, 0, 420), "turn": [934, 280, 1016, 362], "turn_label": [946, 293, 1004, 312], "turn_value": [946, 309, 1004, 347], "pause": [980, 6, 1019, 44], "speed": [936, 6, 975, 44], "recap": [308, 6, 347, 44], "banner": [476, 4, 854, 58],
-                   "phase": row(415, 293, 80, 54, 85), "phase_caption": True, "card_layout": 0, "toast": [312, 250]},
+                   "phase": row(468, 293, 61, 54, 67), "phase_caption": True, "card_layout": 0, "toast": [312, 250]},
         "colors": {"side_base": "#4a2612", "side_line": "#e5b93f", "text": "#ffffff", "muted": "#b9d8cb", "title_text": "#ffffff", "header_text": "#2c1509", "line": "#c08a24", "btn_text": "#24160a", "primary_text": "#2c1509", "danger_text": "#ffffff",
                    "phase_text": "#24160a", "phase_on_text": "#5a1410", "phase_off_text": "#7fae9c", "phase_foe_text": "#4a1f1a", "phase_foe_on_text": "#ffffff", "lp_mine_text": "#ffffff", "lp_foe_text": "#ffffff", "name_mine": "#ffffff", "name_foe": "#ffffff", "count": "#ffe9a8",
                    "trail": "#fff0c4", "low": "#ff6a4a", "turn_label": "#5a3206", "turn_text": "#2c1509", "pause_text": "#2c1509", "atk": "#ffd860", "def": "#9ad4ff", "star": "#ffd860", "scrim": "#03140e88", "ribbon_text": "#5a1410", "ribbon_foe_text": "#ffffff", "shadow": "#00000000",

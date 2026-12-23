@@ -898,8 +898,8 @@ void Game::DrawMisc() {
 		DrawShadowText(numFont, dInfo.strLP[0], Resize(330, 11, 629, 29), Resize(0, 1, 2, 0), skin::DUELFIELD_LP_1_VAL, 0xff000000, true, true);
 	DrawShadowText(numFont, dInfo.strLP[1], Resize(691, 11, 990, 29), Resize(0, 1, 2, 0), skin::DUELFIELD_LP_2_VAL, 0xff000000, true, true);
 
-	irr::core::recti p1size = Resize(335, 31, 629, 50);
-	irr::core::recti p2size = Resize(986, 31, 986, 50);
+	irr::core::recti p1size = Resize(335, 29, 629, 48);
+	irr::core::recti p2size = Resize(986, 29, 986, 48);
 	{
 		int i = 0;
 		for (const auto& player : self) {
@@ -931,7 +931,7 @@ void Game::DrawMisc() {
 		driver->draw2DRectangleOutline(irr::core::recti(turnBox.UpperLeftCorner.X + 1, turnBox.UpperLeftCorner.Y + 1, turnBox.LowerRightCorner.X - 1, turnBox.LowerRightCorner.Y - 1), irr::video::SColor(0x88ffe278));
 		if(adFont) {
 			const auto lblRc = Resize(635, 10, 684, 22);
-			adFont->drawustring(L"TURN", lblRc, irr::video::SColor(0xffd6b978), true, true, &lblRc);
+			adFont->drawustring(CampaignMode::GetLanguage() == "vi" ? L"LƯỢT" : L"TURN", lblRc, irr::video::SColor(0xffd6b978), true, true, &lblRc);
 		}
 		DrawShadowText(numFont, gDataManager->GetNumString(dInfo.turn), Resize(635, 22, 684, 48), Resize(0, 1, 2, 0), irr::video::SColor(0xffffe680), 0xff000000, true, true);
 	}

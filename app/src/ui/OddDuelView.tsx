@@ -1,5 +1,5 @@
 // "Trò Lạ" (odd/odd.ts): the strange game of the day, and an album with a stamp for every kind that was won.
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CharacterDef } from '../types';
 import { audio } from '../utils/audio';
 import { dayKey } from '../journey/daily';
@@ -51,6 +51,15 @@ export const OddDuelView: React.FC<{
     setLast(null);
   };
   const clan = (x: string) => ctx.data.packs.find((p) => p.id === x)!;
+  // a long law or power gets smaller letters, so that no rule is hidden below the edge of its box
+  const mid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = mid.current;
+    for (const n of el ? [1, 0.95, 0.9, 0.86] : []) {
+      el!.style.setProperty('--fit', String(n));
+      if ([...el!.querySelectorAll('.law, .role small')].every((x) => x.scrollHeight <= x.clientHeight + 1)) break;
+    }
+  });
   return (
     <div ref={room} className="jl od">
       <section className={`poster ${def.choice || id === 'lands' ? 'full' : ''}`} style={hueVars(def.hue)} key={id}>
@@ -68,7 +77,7 @@ export const OddDuelView: React.FC<{
             {last.gain.album && <p><b>{L(`Đủ 12 tem! Thưởng thêm ${num(ODD_PAY.album, lang)} DP.`, `All 12 stamps! ${num(ODD_PAY.album, lang)} DP on top.`)}</b></p>}
           </div>
         ) : (
-          <div className="mid">
+          <div className="mid" ref={mid}>
             {def.choice === 'duelist' && d.offers.map((c, i) => {
               const p = power(c, 'player');
               return (

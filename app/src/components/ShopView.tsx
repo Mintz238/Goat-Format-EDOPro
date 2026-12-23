@@ -333,9 +333,10 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                         fontWeight: 800,
                         color: 'var(--gold-bright)',
                         fontSize: 12.5,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        lineHeight: 1.15,
+                        minHeight: '2.3em',
+                        display: 'grid',
+                        alignContent: 'center',
                         minWidth: 0,
                       }}
                       title={`[${pk.code}] ${lang === 'vi' ? pk.name_vi : pk.name_en}`}

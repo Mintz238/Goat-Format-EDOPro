@@ -48,9 +48,9 @@
 
 /* sigils */
 .ur-sigil { --c: #b9c4cf; position: relative; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 9px 11px; background: var(--u-panel-bg); border: 1.5px solid var(--c); border-radius: var(--u-radius); }
-.ur-sigil header { display: flex; align-items: center; gap: 7px; }
+.ur-sigil header { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 7px; }
 .ur-sigil header i { color: var(--c); display: grid; }
-.ur-sigil header b { flex: 1; min-width: 0; color: var(--c); font-size: 15px; line-height: 1.15; }
+.ur-sigil header b { flex: 1 1 calc(100% - 92px); min-width: 0; color: var(--c); font-size: 15px; line-height: 1.15; }
 .ur-sigil header small { font-size: 11.5px; color: var(--u-muted); white-space: nowrap; }
 .ur-sigil p { font-size: 13px; line-height: 1.36; }
 .ur-sigil .u-cta { margin-top: auto; align-self: flex-start; min-height: 40px; }

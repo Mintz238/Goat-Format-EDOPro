@@ -642,7 +642,8 @@ const CardCaption: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCar
 /** Short form for small tiles: name and tier of each mod. */
 const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language }> = ({ data, idx, card, lang }) => (
   <div style={{ width: '100%', minWidth: 0, textAlign: 'center' }}>
-    <div style={{ fontSize: 10, fontWeight: 800, color: '#ffe9b0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+    {/* two lines for every name, so that the tiles of a row stay level */}
+    <div style={{ fontSize: 10, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15, minHeight: '2.3em', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
       {cardName(idx, card.base, lang)}
     </div>
     {card.mods.map((m, i) => {
@@ -1137,7 +1138,7 @@ const OfferModal: React.FC<{
           >
             <RunCardTile data={data} card={o.result} size={52} />
             <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15 }}>
                 {cardName(idx, o.result.base, lang)}
               </div>
               <div style={{ display: 'flex', gap: 5, alignItems: 'flex-start' }}>
@@ -3390,8 +3391,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             onGiveUp={s.type === 'over' ? undefined : () => setConfirmGiveUp(true)}
           />
         ) : (
-          <div className="stone-panel" style={{ padding: '5px 9px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <span className="gold-title" style={{ fontSize: 13, ...nowrap }} title={t.title}>
+          <div className="stone-panel jc-bar" style={{ padding: '5px 9px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <span className="gold-title jc-long" style={{ fontSize: 13, ...nowrap }} title={t.title}>
               🧭
             </span>
             <span className="pill pill-green" style={nowrap} data-journey-lp={run.lp}>
@@ -3423,8 +3424,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               🃏 {t.deck} ({run.deck.length})
             </button>
             {s.type !== 'over' && (
-              <button className="btn-stone" data-journey="giveup" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setConfirmGiveUp(true)}>
-                ⚑ {t.giveUp}
+              <button className="btn-stone" data-journey="giveup" title={t.giveUp} aria-label={t.giveUp} style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setConfirmGiveUp(true)}>
+                ⚑ <span className="jc-long">{t.giveUp}</span>
               </button>
             )}
           </div>

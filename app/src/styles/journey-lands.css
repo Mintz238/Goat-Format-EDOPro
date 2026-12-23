@@ -308,7 +308,11 @@
 .jl-who > .u-face { width: 100%; flex: 1 1 0; min-height: 60px; }
 .jl-who .cap { position: relative; margin-top: -42px; padding: 14px 12px 4px; color: #fff; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85)); }
 .jl-who .cap b { font-family: var(--titlef); font-size: 20px; line-height: 1.1; margin-right: 7px; }
-.jl-who .cap small { font-size: 12px; }
+.jl-who .cap small { display: inline-block; font-size: 12px; line-height: 1.2; }
+/* classic look on the 880 wide canvases: the last button of the run's bar was off the screen */
+.viewport-stage:not([data-canvas='low']) .jc-long { display: none; }
+.viewport-stage:not([data-canvas='low']) .jc-bar { gap: 5px !important; padding: 5px 6px !important; }
+.viewport-stage:not([data-canvas='low']) .jc-bar button { padding: 4px 7px !important; }
 .jl-who .txt { padding: 6px 12px 32px; font-size: 12.7px; line-height: 1.32; }
 .jl-who .txt strong { display: block; font-size: 13px; color: var(--acc); }
 .jl-who .txt strong + strong { margin-top: 3px; }
@@ -618,7 +622,9 @@
 .jl[data-h='short'] .box { min-height: 96px; margin-bottom: 9px; padding: 10px 20px 14px; }
 .jl[data-h='short'] .box p { font-size: 16.5px; line-height: 1.38; }
 .jl-hub[data-w='slim'] .jl-tabs { gap: 4px; }
-.jl-hub[data-w='slim'] .jl-tabs button { padding: 0 7px; font-size: 12.5px; gap: 4px; }
+.jl-hub[data-w='slim'] .jl-tabs button { padding: 0 8px; font-size: 12.5px; gap: 4px; }
+.jl-hub[data-w='slim'] .jl-tabs button:not(.on) svg { display: none; }
+.viewport-stage:not([data-canvas='low']) .jl-hub:not([data-w='slim']) .jl-tabs button { padding: 0 8px; gap: 4px; font-size: 13px; }
 .jl-hub[data-w='slim'] .jl-tabs button svg { width: 15px; height: 15px; }
 .jl-hub[data-w='slim'] .jl-tabs .shards { padding: 4px 8px; font-size: 14px; }
 .jl-hub[data-w='slim'] .jl-go { gap: 9px; }

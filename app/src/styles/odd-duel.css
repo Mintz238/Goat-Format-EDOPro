@@ -13,7 +13,7 @@
 .od .role .u-face { grid-row: 1; width: 42px; height: 42px; border-radius: 8px; overflow: hidden; }
 .od .role .u-face img, .od footer .u-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
 .od .role b { align-self: center; font-size: 15px; line-height: 1.15; }
-.od .role small { grid-column: 1 / 3; min-height: 0; overflow-y: auto; font-size: 12.5px; line-height: 1.28; }
+.od .role small { grid-column: 1 / 3; min-height: 0; overflow-y: auto; font-size: calc(12.5px * var(--fit, 1)); line-height: 1.28; }
 .od .role u { text-decoration: none; font-weight: 700; color: var(--c1); }
 .od .role:not(.clan):not(.on) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
 .od .role:not(.clan):not(.on) small { grid-column: 1; }
@@ -24,15 +24,18 @@
 .od .clan::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), transparent); }
 .od .clan b { position: relative; z-index: 1; align-self: flex-end; font-size: 16px; text-shadow: 0 1px 3px #000; }
 .od .full header, .od .full header p { max-width: none; }
-.od .law { flex: 1 1 0; min-width: 168px; max-width: 360px; max-height: 100%; overflow-y: auto; align-self: flex-start; padding: 8px 11px; font-size: 13px; line-height: 1.34; background: rgba(0, 0, 0, 0.58); border-left: 4px solid var(--c1); border-radius: 5px; }
-.od .law b { display: block; font-size: 14.5px; }
+.od .law { flex: 1 1 0; min-width: 168px; max-width: 360px; max-height: 100%; overflow-y: auto; align-self: flex-start; padding: 8px 11px; font-size: calc(13px * var(--fit, 1)); line-height: 1.3; background: rgba(0, 0, 0, 0.58); border-left: 4px solid var(--c1); border-radius: 5px; }
+.od .law b { display: block; font-size: calc(14.5px * var(--fit, 1)); }
 .od .poster footer { flex-shrink: 0; display: flex; align-items: center; gap: 12px; }
 .od footer .u-face { flex: 0 0 60px; width: 60px; height: 60px; border-radius: 10px; border: 2px solid var(--c1); overflow: hidden; }
 .od footer .vs, .od footer .own { min-width: 0; display: grid; text-shadow: 0 1px 3px #000; }
 .od footer small { font-size: 12.5px; line-height: 1.25; color: #e6e0ea; }
 .od footer b { font-size: 16px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .od footer .vs { flex-shrink: 0; max-width: 62%; }
+.od footer .own { flex: 1 1 0; }
 .od footer .own small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viewport-stage:not([data-canvas='low']) .od .poster footer { flex-wrap: wrap; }
+.viewport-stage:not([data-canvas='low']) .od .poster footer .jl-btn { flex: 1 1 100%; justify-content: center; }
 .od footer .own { padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, 0.35); }
 .od footer .own.bad b { color: #ffb0a6; }
 .od footer .jl-btn { margin-left: auto; flex-shrink: 0; display: flex; align-items: center; gap: 8px; }

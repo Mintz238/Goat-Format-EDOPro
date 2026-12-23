@@ -380,7 +380,12 @@
 .db-meter span[data-k]::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; background: var(--k); }
 .db-meter .lv { margin-left: auto; color: var(--u-muted); }
 .db-meter .lv b { color: var(--u-ink); }
-[data-canvas='xtall'] .deck-builder-outer { grid-template-columns: 270px minmax(0, 1fr); }
+[data-canvas='xtall'] .deck-builder-outer { grid-template-columns: 220px minmax(0, 1fr); }
+.viewport-stage:not([data-canvas='low']) .deck-builder-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); }
+.viewport-stage:not([data-canvas='low']) .trunk-row-thumb { width: 48px; }
+.viewport-stage:not([data-canvas='low']) .trunk-add-btn { width: 34px; }
+[data-canvas='xtall'] .deck-zone-grid { grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); }
+[data-canvas='xtall'] .db-filters { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 [data-ui='pharaoh'] .db-deck { border: 1px solid #c39a45; background: #0f2129; }
 [data-ui='battle'] .deck-builder-outer { grid-template-columns: minmax(0, 1fr) 236px; }
 [data-ui='battle'] .deck-builder-outer > :first-child { order: 2; }

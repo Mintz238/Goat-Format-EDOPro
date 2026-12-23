@@ -1158,7 +1158,7 @@ void DrawHud() {
 	if(s_turns.size() < 2)
 		return;
 	const auto& turn = s_turns[s_turns.size() - 2];
-	auto r = Design(themed ? hud.banner : recti(476, 58, 854, 112));
+	auto r = Design(themed ? hud.banner : recti(476, 54, 854, 102));
 	const float t = std::min({ 1.0f, age / 220.0f, (BANNER_MS - age) / 220.0f });
 	r += vector2di(0, static_cast<int>((DuelFx::OutCubic(t) - 1.0f) * (r.getHeight() + U(8))));
 	Frame(T::TOAST, r);
