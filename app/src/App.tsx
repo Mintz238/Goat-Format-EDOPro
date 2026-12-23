@@ -52,7 +52,7 @@ import { DpBreakdownLine, PostDuelModal, PostDuelSummaryData } from './component
 import { JourneyView } from './components/JourneyView';
 import { LandCard, VersusThemed, type LaunchLand } from './ui/DuelFlowThemed';
 import { STARTER_ART } from './ui/LobbyThemed';
-import { UiContext } from './ui/context';
+import { FxContext, UiContext } from './ui/context';
 import { applyUiTheme, isUiTheme } from './ui/themes';
 import { ThemedShell } from './ui/ThemedShell';
 import { HomeThemed } from './ui/HomeThemed';
@@ -1224,6 +1224,7 @@ export const App: React.FC = () => {
 
   return (
     <UiContext.Provider value={ui}>
+    <FxContext.Provider value={activeProfile.settings.fxLevel ?? 2}>
     <div className="viewport-outer">
       <div
         className="viewport-stage"
@@ -1566,6 +1567,7 @@ export const App: React.FC = () => {
         </div>
       </div>
     </div>
+    </FxContext.Provider>
     </UiContext.Provider>
   );
 };

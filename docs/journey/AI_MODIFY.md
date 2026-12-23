@@ -182,6 +182,12 @@ everybody has 48 cards, builds a deck of at least 40, and the eight fight a knoc
 `ui/Guide.tsx`: a window with twelve doors to the things only this branch has. It opens by itself once for every save (`profile.guide`) and
 later from the settings. `ui/hubLink.ts` carries the wish for a tab of the hub (and a shelf of its book) to the page that is about to open.
 
+## Weather
+
+`ui/Weather.tsx`: one canvas behind the nodes of the run's map. `AIR` holds the sixteen lands (leaves, bubbles, embers, feathers, mist, cogs,
+ink stars, sand, dust, card suits, smoke, wind, paper planes, petals, gold dust, scraps of pages). 30 pictures a second, half as many bits with
+light effects, nothing with effects off or reduced motion. A touch pushes the bits away. Light interfaces (map, manga) use darker colours.
+
 ## Music
 
 The lobby had no sound of its own. `src/music` writes one with Web Audio while the game runs; there is no sound file, so it costs no space.

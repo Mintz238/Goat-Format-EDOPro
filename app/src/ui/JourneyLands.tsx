@@ -27,6 +27,7 @@ import { copyText } from '../utils/copyText';
 import { missingPic } from '../utils/missingPic';
 import { Portrait } from './icons';
 import { Art } from './JourneyRooms';
+import { Weather } from './Weather';
 
 export type Lang = 'vi' | 'en';
 export type Act = (fn: () => JourneyRun | null, sfx?: Parameters<typeof audio.playSfx>[0]) => void;
@@ -1020,15 +1021,18 @@ export const Bag: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyDa
   );
 };
 
-/** Tint of the map: the art of the land behind it. */
+/** Tint of the map: the art of the land behind it, and its weather. */
 export const LandBackdrop: React.FC<{ run: JourneyRun }> = ({ run }) => {
   const st = R.currentStage(run);
   if (!st) return null;
   const r: RegionDef = regionDef(st.region);
   return (
-    <div className="jl-back" style={hueVars(r.hue)} aria-hidden="true">
-      <Art id={r.art} />
-    </div>
+    <>
+      <div className="jl-back" style={hueVars(r.hue)} aria-hidden="true">
+        <Art id={r.art} />
+      </div>
+      <Weather region={r.id} />
+    </>
   );
 };
 

@@ -1,7 +1,7 @@
 /* Free Duel: choice of the land and of the opponent's power (src/ui/LandPicker.tsx). */
-.lp { --ink: var(--u-ink, #f4e8d0); --muted: var(--u-muted, #c9b79a); --well: var(--u-well, rgba(0, 0, 0, 0.32)); --line: var(--u-line, rgba(160, 130, 70, 0.4)); --pick: var(--u-select, #ffd86b); --gold: var(--u-gold, #ffd86b); width: 860px; max-width: 95%; height: 94%; max-height: 452px; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; color: var(--ink); font-family: var(--u-font, inherit); }
-.lp button { font-family: inherit; }
-.lp p { margin: 0; }
+.land-win { --ink: var(--u-ink, #f4e8d0); --muted: var(--u-muted, #c9b79a); --well: var(--u-well, rgba(0, 0, 0, 0.32)); --line: var(--u-line, rgba(160, 130, 70, 0.4)); --pick: var(--u-select, #ffd86b); --gold: var(--u-gold, #ffd86b); width: 860px; max-width: 95%; height: 94%; max-height: 452px; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; color: var(--ink); font-family: var(--u-font, inherit); }
+.land-win button { font-family: inherit; }
+.land-win p { margin: 0; }
 .lp-head { display: flex; align-items: center; gap: 12px; flex-shrink: 0; min-width: 0; }
 .lp-head .gold-title { white-space: nowrap; font-size: 17px; }
 .lp-head small { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.25; color: var(--muted); }

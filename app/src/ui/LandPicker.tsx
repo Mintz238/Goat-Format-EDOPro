@@ -42,7 +42,7 @@ export const LandPicker: React.FC<{
   );
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="stone-panel gold-frame u-modal lp" role="dialog" aria-label={L('Vùng đất', 'Land')} onClick={(e) => e.stopPropagation()}>
+      <div className="stone-panel gold-frame u-modal land-win" role="dialog" aria-label={L('Vùng đất', 'Land')} onClick={(e) => e.stopPropagation()}>
         <div className="u-modal-head lp-head">
           <span className="gold-title">{L('Đấu ở đâu?', 'Where do you duel?')}</span>
           <small>{L('Luật của vùng đất áp lên cả hai. Trận có luật không lưu replay.', 'The law of a land binds both sides. Duels with a law keep no replay.')}</small>

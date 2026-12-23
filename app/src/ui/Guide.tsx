@@ -52,7 +52,7 @@ export const Guide: React.FC<{
   };
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="stone-panel gold-frame u-modal lp gd" role="dialog" aria-label={L('Có gì mới', 'What is new')} onClick={(e) => e.stopPropagation()}>
+      <div className="stone-panel gold-frame u-modal land-win gd" role="dialog" aria-label={L('Có gì mới', 'What is new')} onClick={(e) => e.stopPropagation()}>
         <div className="u-modal-head lp-head">
           <span className="gold-title">{L('Có gì mới', 'What is new')}</span>
           <small>{running ? L('Đang có một hành trình dở dang: các mục của cuốn sách chờ bạn đi xong.', 'A journey is under way: the book waits until it ends.') : L('Chạm vào một ô để tới thẳng đó. Mở lại bảng này trong Cài đặt.', 'Touch a tile to go there. Find this again in the settings.')}</small>
