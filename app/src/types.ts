@@ -1,5 +1,6 @@
 import type { JourneyProfile } from './journey/types.ts';
 import type { JourneyDuelPayload } from './journey/run.ts';
+import type { RuleCard } from './journey/env.ts';
 export type Language = 'vi' | 'en';
 export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
 export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
@@ -190,6 +191,9 @@ export interface SettingsData {
   uiTheme?: UiThemeId;
   /** Free Duel arena while a new interface is on; missing or 'theme' = the interface's own background */
   duelArena?: 'theme' | SettingsData['duelMat'];
+  /** Free Duel: law of a land ('' or missing = none, 'random', or its id) and the opponent's own power (journey/landDuel.ts) */
+  duelLand?: string;
+  duelPower?: boolean;
   /** duel effects: 2 full, 1 light, 0 off; missing = 2 */
   fxLevel?: 0 | 1 | 2;
 }
@@ -518,6 +522,10 @@ declare global {
         autoStandby?: boolean;
         autoPlace?: boolean;
         ui?: DuelUi;
+        /** rule cards without a journey (journey/landDuel.ts) */
+        playerRules?: RuleCard[];
+        botRules?: RuleCard[];
+        systemRules?: RuleCard[];
       } | (JourneyDuelPayload & { duelId?: string; ui?: DuelUi })) => Promise<DuelResult>;
       /** The stored result of a Journey duel that ended while the lobby was not running. */
       journeyDuelResult?: (slot: number, duelId: string) => Promise<DuelResult | null>;

@@ -34,6 +34,9 @@ export const FreeDuelThemed: React.FC<{
   onPhantom: (n: number) => void;
   onDeck: (id: string) => void;
   onArena: (id: string) => void;
+  /** the law and power the duel has, and its picker (told which opponent is on the screen) */
+  land: string;
+  onLand: (ch: CharacterDef, tier: ColorTier) => void;
   onMatch: (m: boolean) => void;
   onInspect: (ch: CharacterDef, tier: ColorTier, deck: MysteryDeckDef | null) => void;
   onDuel: (ch: CharacterDef, tier: ColorTier, deck: MysteryDeckDef | null) => void;
@@ -138,6 +141,9 @@ export const FreeDuelThemed: React.FC<{
             </option>
           ))}
         </select>
+        <button className="u-btn uf-land" onClick={() => (click(), p.onLand(ch, tier))}>
+          {p.land}
+        </button>
         <div className="uc-mode">
           {[false, true].map((m) => (
             <button key={String(m)} className={m === p.match ? 'on' : ''} aria-pressed={m === p.match} onClick={() => (click(), p.onMatch(m))}>

@@ -186,13 +186,16 @@ function ydkText(header: string, main: any[] | null, extra: any[] | null, side: 
  * [{code, env, value, name, text, data?}] each become a rule card (a row of run.cdb plus a script
  * calling JourneyEnv.Rule) that the duel keeps outside the field for that side. data is a list of
  * integers passed on to the rule's script (Legacy/Blessing: hidden variant codes of the mods they give).
+ *
+ * A Free Duel in a land (journey/landDuel.ts) has rule cards only: no variants, and the bot keeps its own deck
+ * file (botYdk null).
  */
-async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang: string, dir: string, botYdk: string) {
+async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang: string, dir: string, botYdk: string | null) {
   await host.remove(dir);
   const scriptDir = `${dir}/script`;
 
   const bot = optObject(p, 'botDeckIds');
-  await host.writeText(botYdk, ydkText('#created by Goat Pro Journey', optArray(bot, 'main'), optArray(bot, 'extra'), null));
+  if (botYdk) await host.writeText(botYdk, ydkText('#created by Goat Pro Journey', optArray(bot, 'main'), optArray(bot, 'extra'), null));
 
   const srcDb = `${goatDir}/cards_${lang}.cdb`;
   const runDb = `${dir}/run.cdb`;
@@ -371,6 +374,9 @@ export async function launchDuel(host: DuelHost, payload: Json): Promise<DuelRes
       botDeck = `${journeyDir}/bot.ydk`;
       await prepareJourneyDuel(host, goatDir, p, lang, journeyDir, botDeck);
     }
+    const rules = ['playerRules', 'botRules', 'systemRules'].map((k) => optArray(p, k));
+    const ruled = !journey && rules.some((r) => r && r.length > 0);
+    if (ruled) await prepareJourneyDuel(host, goatDir, p, lang, journeyDir, null);
 
     const launchCfg: Json = {};
     launchCfg.language = lang;
@@ -395,18 +401,20 @@ export async function launchDuel(host: DuelHost, payload: Json): Promise<DuelRes
     if (optBool(p, 'noCheckDeck', false)) launchCfg.no_check_deck = true;
     if (has(p, 'extraCdb')) launchCfg.extra_cdb = optString(p, 'extraCdb', '');
     if (has(p, 'extraScriptDir')) launchCfg.extra_script_dir = optString(p, 'extraScriptDir', '');
-    if (journey) {
-      launchCfg.player_rule_cards = ruleCodes(optArray(p, 'playerRules'));
-      launchCfg.bot_rule_cards = ruleCodes(optArray(p, 'botRules'));
+    if (journey || ruled) {
+      launchCfg.player_rule_cards = ruleCodes(rules[0]);
+      launchCfg.bot_rule_cards = ruleCodes(rules[1]);
       // the player's system rules (Fusion pool): rule cards that are no sigils, so the sigil list leaves them out
-      launchCfg.system_rule_cards = ruleCodes(optArray(p, 'systemRules'));
-      launchCfg.player_hand_bonus = optInt(p, 'playerHandBonus', 0);
-      launchCfg.bot_hand_bonus = optInt(p, 'botHandBonus', 0);
-      // Variants live only in this duel's run.cdb, so a replay could not be watched later.
-      launchCfg.no_check_deck = true;
+      launchCfg.system_rule_cards = ruleCodes(rules[2]);
+      // Variants and rules live only in this duel's run.cdb, so a replay could not be watched later.
       launchCfg.auto_save_replay = false;
       launchCfg.extra_cdb = `${journeyDir}/run.cdb`;
       launchCfg.extra_script_dir = `${journeyDir}/script/`;
+    }
+    if (journey) {
+      launchCfg.player_hand_bonus = optInt(p, 'playerHandBonus', 0);
+      launchCfg.bot_hand_bonus = optInt(p, 'botHandBonus', 0);
+      launchCfg.no_check_deck = true;
     }
     if (info.debug) {
       // Debug build: debug bridge inside the duel (gframe/goat_debug.h).

@@ -1,0 +1,46 @@
+/* Free Duel: choice of the land and of the opponent's power (src/ui/LandPicker.tsx). */
+.lp { --ink: var(--u-ink, #f4e8d0); --muted: var(--u-muted, #c9b79a); --well: var(--u-well, rgba(0, 0, 0, 0.32)); --line: var(--u-line, rgba(160, 130, 70, 0.4)); --pick: var(--u-select, #ffd86b); --gold: var(--u-gold, #ffd86b); width: 860px; max-width: 95%; height: 94%; max-height: 452px; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; color: var(--ink); font-family: var(--u-font, inherit); }
+.lp button { font-family: inherit; }
+.lp p { margin: 0; }
+.lp-head { display: flex; align-items: center; gap: 12px; flex-shrink: 0; min-width: 0; }
+.lp-head .gold-title { white-space: nowrap; font-size: 17px; }
+.lp-head small { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.25; color: var(--muted); }
+[data-ui='table'] .lp-head small { color: #4a3a2a; }
+[data-ui='manga'] .lp-head small { color: #ddd; }
+.lp-x { width: 34px; height: 34px; padding: 0; flex-shrink: 0; font-size: 15px; }
+.lp-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.lp-grid button { position: relative; min-width: 0; min-height: 0; overflow: hidden; padding: 0; border: 0; border-radius: var(--u-radius, 7px); background: linear-gradient(160deg, #4b4a48, #1f1e1d); color: #fff; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); transition: transform 0.14s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.lp-grid button:active { transform: scale(0.95); }
+.lp-grid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lp-grid button::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 30%, rgba(0, 0, 0, 0.78)); }
+.lp-grid i { position: absolute; z-index: 1; right: 6px; top: 4px; font-style: normal; font-size: 18px; line-height: 1; filter: drop-shadow(0 1px 2px #000); }
+.lp-grid button:not([style]) i { right: 0; left: 0; top: 24%; font-size: 26px; text-align: center; }
+.lp-grid b { position: absolute; z-index: 1; left: 5px; right: 5px; bottom: 5px; font-size: 12.5px; line-height: 1.12; text-align: center; text-shadow: 0 1px 3px #000; }
+.lp-grid .on { box-shadow: 0 0 0 3px var(--pick), 0 4px 12px rgba(0, 0, 0, 0.4); }
+.lp-grid .on::before { content: ''; position: absolute; z-index: 2; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.55); }
+.lp-foot { flex-shrink: 0; min-height: 84px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lp-law, .lp-power { position: relative; min-width: 0; padding: 8px 12px; border: 0; border-radius: var(--u-radius, 7px); background: var(--well); color: inherit; text-align: left; }
+.lp-law { border-left: 5px solid var(--c1, var(--line)); }
+.lp-foot b { display: block; padding-right: 70px; font-size: 14px; line-height: 1.2; }
+.lp-foot p { margin-top: 3px; font-size: 12.5px; line-height: 1.32; }
+.lp-foot em { position: absolute; right: 10px; top: 8px; font-style: normal; font-weight: 800; font-size: 12.5px; color: var(--gold); }
+[data-ui='map'] .lp-foot em { color: #8f2612; }
+[data-ui='manga'] .lp-foot em { color: #e6002d; }
+.lp-power { display: flex; gap: 11px; cursor: pointer; }
+.lp-power > i { position: relative; flex: 0 0 42px; height: 24px; margin-top: 2px; border-radius: 12px; background: rgba(120, 110, 100, 0.55); transition: background 0.16s; }
+.lp-power > i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); transition: translate 0.16s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.lp-power.on > i { background: #2f9e5a; }
+.lp-power.on > i::after { translate: 18px 0; }
+.lp-power.on { box-shadow: inset 0 0 0 2px var(--pick); }
+.lp-power span { flex: 1; min-width: 0; }
+.uf-set { flex-wrap: wrap; }
+.uf-set select { flex: 1 1 40%; }
+[data-ui='battle'] .uf-set select { flex-basis: 100%; }
+.uf-set .uf-land { flex: 1 1 45%; min-width: 0; height: 36px; padding: 0 11px; font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uv-land { position: absolute; z-index: 3; left: 50%; top: 12px; translate: -50% 0; width: max-content; max-width: 430px; padding: 7px 16px 9px; border-radius: 8px; border-top: 4px solid var(--c1, #d8b038); background: rgba(8, 7, 10, 0.88); color: #fff; text-align: center; animation: uv-land 0.3s 0.5s ease-out backwards; }
+.uv-land p + b { margin-top: 5px; }
+.uv-land b { display: block; font-size: 15px; line-height: 1.25; }
+.uv .uv-land p, .uv-land p { white-space: normal; color: #fff !important; margin: 1px 0 0; font-size: 12.5px; line-height: 1.32; opacity: 0.94; }
+.gold-frame .uv-land { position: static; translate: none; max-width: 100%; }
+@keyframes uv-land { from { opacity: 0; translate: -50% -14px; } }
+@media (prefers-reduced-motion: reduce) { .uv-land { animation: none; } }

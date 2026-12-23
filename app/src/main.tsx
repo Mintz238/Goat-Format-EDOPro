@@ -11,6 +11,7 @@ import './styles/themes-screens.css';
 import './styles/themes-pages.css';
 import './styles/themes-duel.css';
 import './styles/journey-lands.css';
+import './styles/land-picker.css';
 
 installAndroidBridgeIfNeeded();
 installDesktopBridgeIfNeeded();

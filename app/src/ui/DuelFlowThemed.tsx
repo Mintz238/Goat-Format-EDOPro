@@ -8,12 +8,30 @@ import { Icon, Portrait } from './icons';
 
 const step = (i: number) => ({ '--i': i }) as React.CSSProperties;
 
+/** The law (and power) of a Free Duel, on the screen before it. */
+export interface LaunchLand {
+  hue?: [string, string];
+  lines: { name: string; text: string }[];
+}
+export const LandCard: React.FC<{ land: LaunchLand }> = ({ land }) => (
+  <div className="uv-land" style={land.hue ? ({ '--c1': land.hue[0] } as React.CSSProperties) : undefined}>
+    {land.lines.map((l) => (
+      <React.Fragment key={l.name}>
+        <b>{l.name}</b>
+        <p>{l.text}</p>
+      </React.Fragment>
+    ))}
+  </div>
+);
+
 export const VersusThemed: React.FC<{
   lang: Language;
   me: { name: string; deck: string; art: number };
   foe: { id: string; name: string; title: string; rank: number };
   match: boolean;
-}> = ({ lang, me, foe, match }) => (
+  /** Free Duel under a law: what binds both sides, known from here on */
+  land?: LaunchLand | null;
+}> = ({ lang, me, foe, match, land }) => (
   <div className="uv">
     <section className="uv-me">
       <Art id={me.art} />
@@ -32,6 +50,7 @@ export const VersusThemed: React.FC<{
       </div>
     </section>
     <b className="uv-vs">VS</b>
+    {land && <LandCard land={land} />}
     <footer>
       <span>{match ? (lang === 'vi' ? 'Thắng 2 trong 3 trận' : 'Best of 3') : lang === 'vi' ? 'Đang vào trận' : 'Entering the duel'}</span>
       <i>

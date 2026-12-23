@@ -1,6 +1,7 @@
 import { CharacterDef, ColorTier, DuelResult } from '../types';
 import type { DpBreakdownLine } from '../components/PostDuelModal';
 import { COLOR_TIERS } from './rankSystem';
+import { LAND_BONUS, POWER_BONUS } from '../journey/landDuel';
 
 export interface DuelDpInput {
   result: DuelResult;
@@ -10,6 +11,9 @@ export interface DuelDpInput {
   currentWinStreak: number;
   deckMainCount: number;
   colorTier?: ColorTier;
+  /** Free Duel under the law of a land and / or against the opponent's power */
+  land?: { vi: string; en: string } | null;
+  power?: boolean;
 }
 
 export function computeDuelDpBreakdown({
@@ -20,6 +24,8 @@ export function computeDuelDpBreakdown({
   currentWinStreak,
   deckMainCount,
   colorTier = 1,
+  land,
+  power,
 }: DuelDpInput): { dpEarned: number; dpBreakdown: DpBreakdownLine[] } {
   const dpBreakdown: DpBreakdownLine[] = [];
   const addLine = (label_vi: string, label_en: string, amount: number) => {
@@ -46,6 +52,8 @@ export function computeDuelDpBreakdown({
       matchMode ? `Match Win (Bo3 • ${tierInfo.short_en})` : `Base Victory (${tierInfo.short_en})`,
       baseWin
     );
+    if (land) addLine(`Đấu trên đất lạ: ${land.vi}`, `On strange ground: ${land.en}`, Math.round(baseWin * LAND_BONUS));
+    if (power) addLine('Thắng quyền năng của đối thủ', "Beat the opponent's power", Math.round(baseWin * POWER_BONUS));
 
     if (previousCharWins === 0) {
       addLine('Lần đầu đánh bại đối thủ', 'First Clear Bonus', 150);

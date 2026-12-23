@@ -7,6 +7,9 @@ import { OpponentInspectModal } from './OpponentInspectModal';
 import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
 import { FreeDuelThemed } from '../ui/DuelShopThemed';
+import { landLabel, LandPicker } from '../ui/LandPicker';
+import { landChoice } from '../journey/landDuel';
+import type { JourneyData } from '../journey/types';
 
 const FREE_DUEL_MATS: { id: SettingsData['duelMat']; label_vi: string; label_en: string }[] = [
   { id: 'classic_stone', label_vi: 'Sàn 8: Huyền Thoại Đá Cổ', label_en: 'Arena 8: Classic Stone' },
@@ -23,7 +26,9 @@ interface Props {
   idx: CatalogIndex;
   deckValid: boolean;
   onSelectDeckId: (deckId: string) => void;
-  onSelectArena: (patch: Pick<Partial<SettingsData>, 'duelMat' | 'duelArena'>) => void;
+  /** missing while the journey data did not load: no lands then */
+  journeyData?: JourneyData;
+  onSelectArena: (patch: Pick<Partial<SettingsData>, 'duelMat' | 'duelArena' | 'duelLand' | 'duelPower'>) => void;
   onChallenge: (character: CharacterDef, matchMode: boolean, colorTier?: ColorTier, mysteryDeckId?: string | 'random') => void;
 }
 
@@ -32,6 +37,7 @@ export const FreeDuelView: React.FC<Props> = ({
   campaign,
   idx,
   deckValid,
+  journeyData,
   onSelectDeckId,
   onSelectArena,
   onChallenge,
@@ -47,6 +53,21 @@ export const FreeDuelView: React.FC<Props> = ({
     mysteryDeck: MysteryDeckDef | null;
     hideMystery: boolean;
   } | null>(null);
+
+  /** the land picker is open; foe: the opponent on the screen (themed interfaces) */
+  const [landFor, setLandFor] = useState<{ ch?: CharacterDef; tier: ColorTier } | null>(null);
+  const choice = landChoice(profile.settings);
+  const picker = landFor && journeyData && (
+    <LandPicker
+      data={journeyData}
+      lang={lang}
+      choice={choice}
+      foe={landFor.ch && { id: landFor.ch.id, name: lang === 'vi' ? landFor.ch.name_vi : landFor.ch.name_en }}
+      colorTier={landFor.tier}
+      onPick={(c) => onSelectArena({ duelLand: c.land, duelPower: c.power })}
+      onClose={() => setLandFor(null)}
+    />
+  );
 
   const themed = useUi() !== 'classic';
   // the new interfaces have their own background; an arena picked here still wins
@@ -87,6 +108,8 @@ export const FreeDuelView: React.FC<Props> = ({
           onDeck={onSelectDeckId}
           onArena={(id) => onSelectArena({ duelArena: id as SettingsData['duelArena'] })}
           onMatch={setMatchMode}
+          land={landLabel(choice, lang)}
+          onLand={(ch, tier) => setLandFor({ ch, tier })}
           onInspect={(ch, tier, deck) => setInspectState({ ch, tier, mysteryDeck: deck, hideMystery: Boolean(ch.is_mystery_boss) && !deck })}
           onDuel={(ch, tier, deck) => onChallenge(ch, matchMode, tier, ch.is_mystery_boss ? (deck ? deck.id : 'random') : undefined)}
         />
@@ -102,6 +125,7 @@ export const FreeDuelView: React.FC<Props> = ({
             onClose={() => setInspectState(null)}
           />
         )}
+        {picker}
       </>
     );
   }
@@ -141,6 +165,9 @@ export const FreeDuelView: React.FC<Props> = ({
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </select>
+          <button className="btn-stone" style={{ fontSize: 12, padding: '7px 10px', whiteSpace: 'nowrap' }} onClick={() => { audio.playSfx('click'); setLandFor({ tier: 3 }); }}>
+            {landLabel(choice, lang)}
+          </button>
           <div style={{ display: 'flex', border: '1px solid var(--gold-dark)', borderRadius: 5, overflow: 'hidden' }}>
             <button
               className={!matchMode ? 'btn-gold' : 'btn-stone'}
@@ -369,6 +396,7 @@ export const FreeDuelView: React.FC<Props> = ({
           onClose={() => setInspectState(null)}
         />
       )}
+      {picker}
     </div>
   );
 };

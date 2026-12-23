@@ -50,7 +50,7 @@ import { SettingsView } from './components/SettingsView';
 import { UpdateView } from './components/UpdateView';
 import { DpBreakdownLine, PostDuelModal, PostDuelSummaryData } from './components/PostDuelModal';
 import { JourneyView } from './components/JourneyView';
-import { VersusThemed } from './ui/DuelFlowThemed';
+import { LandCard, VersusThemed, type LaunchLand } from './ui/DuelFlowThemed';
 import { STARTER_ART } from './ui/LobbyThemed';
 import { UiContext } from './ui/context';
 import { applyUiTheme, isUiTheme } from './ui/themes';
@@ -60,6 +60,7 @@ import { CampaignThemed } from './ui/CampaignThemed';
 import { getJourneyData } from './journey/data';
 import { runData as journeyRunData } from './journey/tune';
 import { emptyMeta, type JourneyMeta } from './journey/meta';
+import { landChoice, landDuelRules, landOf } from './journey/landDuel';
 import { puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
 import type { GameAction } from './journey/games';
 import type { JourneyRun } from './journey/types';
@@ -94,6 +95,7 @@ export const App: React.FC = () => {
     character: CharacterDef;
     deckName: string;
     matchMode: boolean;
+    land?: LaunchLand;
   } | null>(null);
   const [loadingMsg, setLoadingMsg] = useState<string | null>(null);
   const [postDuel, setPostDuel] = useState<PostDuelSummaryData | null>(null);
@@ -513,6 +515,20 @@ export const App: React.FC = () => {
         source === 'campaign' ? 'random' : mysteryDeckId
       );
 
+      // a Free Duel may stand on the ground of a land, and its opponent may bring their power
+      const choice = landChoice(source === 'free_duel' && journeyData ? activeProfile.settings : {});
+      const land = landOf(choice);
+      const rules = journeyData
+        ? landDuelRules(journeyData, { land, power: choice.power, foe: character.id, colorTier: effectiveTier, lang: activeProfile.settings.language })
+        : null;
+      if (rules)
+        setLaunchingDuel({
+          character,
+          deckName: activeDeck.name,
+          matchMode,
+          land: { hue: land?.hue, lines: rules.botRules.map((r) => ({ name: r.name, text: r.text.slice(1) })) },
+        });
+
       const arena = activeProfile.settings.duelArena ?? 'theme';
       const resolvedMat = uiOf(activeProfile) !== 'classic'
         ? (source === 'free_duel' && arena !== 'theme' ? arena : '') // '' = the interface's own background
@@ -538,6 +554,7 @@ export const App: React.FC = () => {
         autoSaveReplay: activeProfile.settings.autoSaveReplay ?? true,
         autoStandby: activeProfile.settings.autoStandby ?? true,
         autoPlace: activeProfile.settings.autoPlace ?? false,
+        ...rules,
       });
 
       const isWin = result.winner === 'player';
@@ -549,6 +566,8 @@ export const App: React.FC = () => {
         currentWinStreak: activeProfile.stats?.currentWinStreak || 0,
         deckMainCount: activeDeck.main.length,
         colorTier: effectiveTier,
+        land: land?.name,
+        power: choice.power,
       });
 
       const prevRp = getProfileRp(activeProfile);
@@ -855,6 +874,7 @@ export const App: React.FC = () => {
             campaign={staticData.campaign}
             idx={idx}
             deckValid={activeDeckValidation.valid}
+            journeyData={journeyData ?? undefined}
             onSelectDeckId={(deckId) => updateActiveProfile((p) => ({ ...p, activeDeckId: deckId }))}
             onSelectArena={(patch) => handleUpdateSettings(patch)}
             onChallenge={(ch, mm, tier, mysteryId) => void handleChallenge(ch, mm, 'free_duel', tier, mysteryId)}
@@ -1095,6 +1115,7 @@ export const App: React.FC = () => {
             <VersusThemed
               lang={lang}
               match={launchingDuel.matchMode}
+              land={launchingDuel.land}
               me={{ name: activeProfile.name, deck: launchingDuel.deckName, art: computeSignatureCard(activeProfile, idx)?.card.id ?? STARTER_ART(activeProfile.starterId) }}
               foe={{
                 id: launchingDuel.character.id,
@@ -1207,6 +1228,8 @@ export const App: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {launchingDuel.land && <LandCard land={launchingDuel.land} />}
 
               {/* Animated Gold Progress Track */}
               <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>

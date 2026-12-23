@@ -144,6 +144,14 @@ The arena has 2-floor lands and no wonders. Tests: `test/journey/wonders.test.ts
 - `settleNotes` runs in `settleRun` (not for pages of friends or easier rules), `settlePuzzleNotes` when an endgame is solved for the first
   time. Finished wishes are replaced at once by families that are neither open nor among the last 9. One may be crossed out per day.
 
+## Lands in a Free Duel
+
+- `journey/landDuel.ts`: the settings `duelLand` ('' | 'random' | land id) and `duelPower` become rule cards (`landDuelRules`): the law of
+  the land, the opponent's power (`POWER_OF`, else their signature sigil) and MAXLP. Strength = colour of the opponent's deck - 1 (0-3).
+- `duelLaunch.ts`: a payload with rule cards but without `mode: 'journey'` writes `journey/run.cdb` and the rule scripts only. The deck
+  check, the bot's own deck file and BO3 stay as in any Free Duel; no replay is saved (the rules only exist for this duel).
+- A win pays +15% (law) and +30% (power) of the base DP. UI: `ui/LandPicker.tsx`, the law is also shown on the versus screen.
+
 ## Tales ("Chuyện của bạn")
 
 The book writes itself, so it also writes about the player.
