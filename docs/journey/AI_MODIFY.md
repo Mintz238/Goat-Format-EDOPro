@@ -28,6 +28,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Endgames | `puzzles.ts` | 24 boards that must be won in one turn, with the real engine (tab "Cờ thế") |
 | Bonds | `bonds.ts` | travelling with a soul opens talks and puts its favourite card into the starting deck |
 | Story | `story.ts` | scenes, boss lines, epilogues |
+| Boss of the week | `raid.ts` | the Page Eater: five faces that keep their wounds, fought with won decks |
 | Notes | `notes.ts` | three small wishes of the Keeper that pay shards (tab "Hôm nay", bag, end of a run) |
 | Tales | `chronicle.ts` | every run is told as a page of the book (Book tab, end of a run) |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
@@ -143,6 +144,18 @@ The arena has 2-floor lands and no wonders. Tests: `test/journey/wonders.test.ts
   `count` reads the finished run only (stats, `run.log`, `run.tally`), so the bag can show the same numbers during the run (`notesNow`).
 - `settleNotes` runs in `settleRun` (not for pages of friends or easier rules), `settlePuzzleNotes` when an endgame is solved for the first
   time. Finished wishes are replaced at once by families that are neither open nor among the last 9. One may be crossed out per day.
+
+## The Page Eater ("Săn trùm")
+
+- `raid.ts`: a boss per week (`weekKey`, Monday), the same for everybody: four bosses of four lands and, once they have fallen, the player's
+  own shadow with a deck of the hall. `meta.raid = {week, left[5], used{deck: day}, spoils?}`; wounds stay for the week, a new week is a new beast.
+- `raidDecks`: the decks of the hall and two lent ones (`loansOf`, a boss deck of depth 22 with 5 sigils), each once a day. `raidRun` puts the
+  deck into an arena run that stands right before the duel, so `buildDuelPayload` does the rest.
+- App: `handleRaid` saves the spent deck before the duel opens (`raidSend`), gives it back when the duel did not start (`raidRecall`), then
+  `raidHit` turns the LP left into wounds and shards. A face only falls to a won duel (1 LP stays otherwise); a closed window changes nothing.
+- The whole beast: feats `eater1` / `eater4` and one of three relics (`takeSpoil` -> `meta.boon`), which `newRun` puts into the next journey
+  of one's own (not a daily one, not a friend's page); `commitRun` then clears it.
+- Bot against bot (`_aimod/raidrun.py`, 40 duels): a lent deck takes about half of a face per duel, 0 script errors.
 
 ## Lands in a Free Duel
 

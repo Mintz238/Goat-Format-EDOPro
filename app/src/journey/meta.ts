@@ -8,6 +8,7 @@ import { hallEntry, hallOf, keepInHall } from './hall.ts';
 import type { PuzzleState } from './puzzles.ts';
 import { keepTale, type Tale } from './chronicle.ts';
 import { settleNotes, type NotesState } from './notes.ts';
+import type { RaidState } from './raid.ts';
 import { twistPoints } from './twists.ts';
 import { grudgeAfter } from './nemesis.ts';
 import { fusionPrices, goldGain, raiseTiers, shopPrices, type RelicTune } from './relics.ts';
@@ -58,6 +59,10 @@ export interface JourneyMeta {
   notes?: NotesState;
   /** the last runs, as the book tells them (chronicle.ts) */
   tales?: Tale[];
+  /** the boss of the week, how often it was beaten, and the relic it left for the next journey (raid.ts) */
+  raid?: RaidState;
+  raidWins?: number;
+  boon?: string;
   /** endgames tried (puzzles.ts) */
   puzzles?: Record<string, PuzzleState>;
 }
@@ -226,6 +231,9 @@ export const FEATS: FeatDef[] = [
   // given by puzzleTried (puzzles.ts) at once: a run has nothing to do with them
   { id: 'puzzles8', icon: '♟️', shards: 40, name: T('Kỳ Thủ', 'Endgame Player'), text: T('Giải 8 thế cờ.', 'Solve 8 endgames.'), got: () => false },
   { id: 'puzzles24', icon: '♚', shards: 200, name: T('Không Thế Nào Bí', 'Always a Way'), text: T('Giải mọi thế cờ.', 'Solve every endgame.'), got: () => false },
+  // given by raidHit (raid.ts)
+  { id: 'eater1', icon: '🐛', shards: 80, name: T('Khó Tiêu', 'Indigestion'), text: T('Hạ Kẻ Nuốt Trang.', 'Bring down the Page Eater.'), got: () => false },
+  { id: 'eater4', icon: '🧻', shards: 200, name: T('Nhổ Ra Hết', 'Spit It All Out'), text: T('Hạ Kẻ Nuốt Trang trong 4 tuần khác nhau.', 'Bring down the Page Eater in 4 different weeks.'), got: () => false },
   { id: 'grudge3', icon: '🔗', shards: 100, name: T('Dứt Mối Thù', 'The Feud Ends'), text: T('Thắng một kẻ thù truyền kiếp từng hạ bạn 3 lần.', 'Beat a nemesis that had ended 3 of your runs.'), got: (r) => !!r.nemesis?.done && r.nemesis.wins >= 3 },
   { id: 'veteran', icon: '🎖️', shards: 100, name: T('Lão Làng', 'Old Hand'), text: T('Chơi 25 lượt Hành Trình.', 'Play 25 runs.'), got: (_r, _m, c) => c.runs >= 25 },
 ];

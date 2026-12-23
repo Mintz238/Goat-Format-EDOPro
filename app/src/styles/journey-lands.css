@@ -265,8 +265,8 @@
 
 /* ---------------------------------------------------------------- the hub */
 .jl-hub { gap: 9px; border-radius: 0; }
-.jl-tabs { display: flex; align-items: center; gap: 6px; flex-shrink: 0; padding-top: 4px; }
-.jl-tabs button { position: relative; display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; color: var(--u-btn-ink, #f4e8d0); background: var(--u-btn, #2b2117); border: var(--u-btn-border, 1px solid #6f501a); border-radius: var(--rad); }
+.jl-tabs { display: flex; align-items: center; gap: 5px; flex-shrink: 0; padding-top: 4px; }
+.jl-tabs button { position: relative; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; color: var(--u-btn-ink, #f4e8d0); background: var(--u-btn, #2b2117); border: var(--u-btn-border, 1px solid #6f501a); border-radius: var(--rad); }
 .jl-tabs button.on { background: var(--onbg); color: var(--onink); border-color: transparent; }
 .jl-tabs u { position: absolute; right: -3px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--u-alert, #e0483e); }
 .jl-tabs .shards { margin-left: auto; padding: 4px 13px; font-size: 17px; border-radius: 16px; color: #e4d2ff; background: #2a1c48; border: 1px solid #7d5cc0; white-space: nowrap; }

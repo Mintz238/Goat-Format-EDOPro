@@ -60,6 +60,7 @@ import { CampaignThemed } from './ui/CampaignThemed';
 import { getJourneyData } from './journey/data';
 import { runData as journeyRunData } from './journey/tune';
 import { emptyMeta, type JourneyMeta } from './journey/meta';
+import { faceOpen, facesOf, raidDecks, raidHit, raidRecall, raidRun, raidSend, raidState, type RaidGain } from './journey/raid';
 import { landChoice, landDuelRules, landOf } from './journey/landDuel';
 import { puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
 import type { GameAction } from './journey/games';
@@ -388,6 +389,63 @@ export const App: React.FC = () => {
       });
       audio.playSfx(won ? 'victory' : 'defeat');
       return { won, gain };
+    } finally {
+      duelLock.current = false;
+      setDuelBusy(false);
+      setLaunchingDuel(null);
+      audio.resumeBgm();
+    }
+  };
+
+  /** A deck of the hall (or a lent one) against a face of the boss of the week (journey/raid.ts); null: the duel did not start. */
+  const handleRaid = async (face: number, deckId: string): Promise<RaidGain | null> => {
+    if (!activeProfile || !staticData || !journeyData || duelBusy || duelLock.current) return null;
+    const meta0 = { ...emptyMeta(), ...(activeProfile.journey?.meta ?? {}) };
+    const state = raidState(meta0);
+    const deck = raidDecks(journeyData, meta0, state).find((d) => d.entry.id === deckId);
+    if (!deck || deck.tired || !faceOpen(state, face)) return null;
+    duelLock.current = true;
+    try {
+      const lang = activeProfile.settings.language;
+      const { run, data } = raidRun(journeyData, meta0, state, face, deck.entry);
+      const payload = buildJourneyDuelPayload(run, data, {
+        slot: activeProfile.slot,
+        language: lang,
+        playerName: activeProfile.name,
+        duelMat: uiOf(activeProfile) === 'classic' ? activeProfile.settings.duelMat : '',
+      });
+      // the deck is spent before the duel opens
+      const journey0 = activeProfile.journey ?? emptyJourneyProfile();
+      const sent = raidSend(meta0, state, deckId);
+      const prof = await saveProfileNow({ ...activeProfile, journey: { ...journey0, meta: sent } });
+      const boss = facesOf(state.week)[face].boss;
+      const character = staticData.campaign.characters.find((c) => c.id === boss) ?? staticData.campaign.characters.find((c) => c.id === 'phantom_duelist');
+      setDuelBusy(true);
+      if (character) setLaunchingDuel({ character, deckName: lang === 'vi' ? 'Kẻ Nuốt Trang' : 'The Page Eater', matchMode: false });
+      audio.pauseBgm();
+      const result = await window.goatAPI.launchDuel({
+        ...payload,
+        duelId: `raid-${Date.now().toString(36)}`,
+        ui: duelUiOf(activeProfile),
+        autoStandby: activeProfile.settings.autoStandby ?? true,
+        autoPlace: activeProfile.settings.autoPlace ?? false,
+      });
+      if (isLaunchFailure(result)) {
+        await saveProfileNow({ ...prof, journey: { ...journey0, meta: raidRecall(sent, deckId) } });
+        return null;
+      }
+      const { meta, gain } = raidHit(sent, face, result, activeProfile.slot);
+      await saveProfileNow({
+        ...prof,
+        journey: { ...journey0, meta },
+        settings: {
+          ...prof.settings,
+          autoStandby: result.auto_standby ?? prof.settings.autoStandby,
+          autoPlace: result.auto_place ?? prof.settings.autoPlace,
+        },
+      });
+      audio.playSfx(gain.fell ? 'victory' : 'defeat');
+      return gain;
     } finally {
       duelLock.current = false;
       setDuelBusy(false);
@@ -866,6 +924,7 @@ export const App: React.FC = () => {
             onMeta={commitJourneyMeta}
             onStartDuel={() => void handleJourneyDuel()}
             onPuzzle={handlePuzzle}
+            onRaid={handleRaid}
           />
         )}
         {page === 'free_duel' && (

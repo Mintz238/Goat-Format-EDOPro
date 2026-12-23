@@ -6,24 +6,26 @@ import type { HallEntry, JourneyData, JourneyRecords, RunRules } from '../journe
 import { instText } from '../journey/env';
 import { CHAPTERS, chapterDef, DARKNESS, REGIONS, type ChapterDef } from '../journey/world';
 import { soulDef, soulName, SOULS } from '../journey/heroes';
-import { RELICS } from '../journey/relics';
+import { relicDef, RELICS } from '../journey/relics';
 import { BRANCHES, buyPerk, chapterOpen, FEATS, levelOpen, PERKS, perkState, resetPerks, soulAwake, wakeSoul, type JourneyMeta, type PerkDef } from '../journey/meta';
 import { bondLevel, bondPoints, BOND_GIFTS, BOND_NAMES, BOND_STEPS, newTalk, SIGNATURE, talkDef, talksOf } from '../journey/bonds';
 import { acesOf, hallOf, shadowOf } from '../journey/hall';
 import { cleanTwists, readCode, twistPoints, TWISTS } from '../journey/twists';
 import { dailyOf, dayKey } from '../journey/daily';
 import { canCross, crossNote, noteDef, notesOf } from '../journey/notes';
+import type { RaidGain } from '../journey/raid';
 import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/story';
 import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon, type IconName } from './icons';
 import { PuzzleTab, type PuzzleOutcome } from './JourneyPuzzles';
+import { raidCalls, RaidTab } from './JourneyRaid';
 import { Art } from './JourneyRooms';
 import { TaleShelf } from './JourneyTales';
 import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, twistText, useRoom, type Lang } from './JourneyLands';
 
-type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily' | 'write' | 'puzzles';
+type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily' | 'raid' | 'write' | 'puzzles';
 
 export interface StartRequest {
   /** null: the classic journey */
@@ -47,7 +49,8 @@ export const JourneyHub: React.FC<{
   onStart: (r: StartRequest) => void;
   busy: boolean;
   onPuzzle: (id: string) => Promise<PuzzleOutcome>;
-}> = ({ data, meta, records, characters, playerName, lang, themed, onMeta, onStart, busy, onPuzzle }) => {
+  onRaid: (face: number, deck: string) => Promise<RaidGain | null>;
+}> = ({ data, meta, records, characters, playerName, lang, themed, onMeta, onStart, busy, onPuzzle, onRaid }) => {
   const L = say(lang);
   const room = useRoom<HTMLElement>(356, 880);
   const [tab, setTab] = useState<Tab>('go');
@@ -60,12 +63,14 @@ export const JourneyHub: React.FC<{
   const [deck, setDeck] = useState(() => hall.find((e) => e.id === meta.pick?.hall)?.id ?? hall[0]?.id ?? '');
   const [picking, setPicking] = useState(false);
   const mine = hall.find((e) => e.id === deck) ?? hall[0];
+  const calls = useMemo(() => raidCalls(data, meta), [data, meta]);
   const tabs: { id: Tab; icon: IconName; name: string; dot?: boolean }[] = [
     { id: 'go', icon: 'compass', name: L('Lên đường', 'Set out') },
     { id: 'souls', icon: 'ghost', name: L('Linh hồn', 'Souls'), dot: SOULS.some((s) => soulAwake(meta, s.id) && newTalk(meta, s.id)) },
     { id: 'tree', icon: 'star', name: L('Ký ức', 'Memory'), dot: PERKS.some((p) => perkState(meta, p).can) },
     { id: 'book', icon: 'book', name: L('Cuốn sách', 'Book') },
     { id: 'daily', icon: 'hourglass', name: L('Hôm nay', 'Today'), dot: !meta.daily?.[dayKey()] },
+    { id: 'raid', icon: 'skull', name: L('Săn trùm', 'Hunt'), dot: calls },
     { id: 'puzzles', icon: 'pawn', name: L('Cờ thế', 'Endgames') },
     { id: 'write', icon: 'pen', name: L('Tự viết', 'Write') },
   ];
@@ -157,6 +162,7 @@ export const JourneyHub: React.FC<{
       {tab === 'book' && <BookTab {...{ data, meta, lang, onScene: setScene }} />}
       {tab === 'write' && <WriteTab {...{ data, meta, lang, themed, chapter, level, soul, onMeta, onStart }} onChange={() => pickTab('go')} />}
       {tab === 'puzzles' && <PuzzleTab {...{ data, meta, lang, themed, busy, onMeta }} onPlay={onPuzzle} />}
+      {tab === 'raid' && <RaidTab {...{ data, meta, lang, themed, busy, onMeta }} onFight={onRaid} />}
       {tab === 'daily' && <DailyTab {...{ data, meta, lang, themed, onMeta }} onStart={onStart} />}
     </section>
   );
@@ -187,6 +193,8 @@ const GoTab: React.FC<{
   onStart: () => void;
 }> = ({ data, meta, records, lang, themed, chapter, level, soul, onChapter, onLevel, deck, onDeck, onSouls, onStart }) => {
   const L = say(lang);
+  // what the boss of the week left for the next journey (raid.ts)
+  const gift = meta.boon ? relicDef(meta.boon) : undefined;
   const cur = chapterDef(chapter);
   const open = chapterOpen(meta, chapter);
   const s = soulDef(soul);
@@ -224,6 +232,7 @@ const GoTab: React.FC<{
                     {c.notes.map((n, i) => (
                       <li key={i}>{tr(n, lang)}</li>
                     ))}
+                    {gift && !c.classic && !c.arena && <li className="boon">{L(`${gift.icon} ${tr(gift.name, lang)} đang đợi ở vạch xuất phát`, `${gift.icon} ${tr(gift.name, lang)} waits at the start`)}</li>}
                   </ul>
                   {!can && <p className="lock">🔒 {lockText(c, meta, lang)}</p>}
                   {can && c.id === 'tower' && meta.tower ? <p className="best">{L(`Tầng cao nhất: ${meta.tower}`, `Highest floor: ${meta.tower}`)}</p> : null}

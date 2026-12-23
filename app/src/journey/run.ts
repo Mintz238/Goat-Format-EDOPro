@@ -256,6 +256,8 @@ export interface NewRunOptions {
   nemesis?: Nemesis;
   /** arena: the deck that fights */
   hall?: HallEntry;
+  /** relic waiting at the start (raid.ts), not in a daily run or on a friend's page */
+  boon?: string;
   /** scenes to open with */
   scenes?: string[];
   /** endgames solved before (not in a daily run) */
@@ -386,6 +388,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
     }
     run.screen = endDraft(run, data, rng);
   }
+  if (opts.boon && relicDef(opts.boon) && !rules.daily && !rules.guest && !run.relics!.some((r) => r.id === opts.boon)) gainRelic(plain, run, opts.boon, rng);
   if (rules.soul === 'phantom_duelist') for (const id of relicOffers(run, rng, 1, 'rare')) gainRelic(plain, run, id, rng);
   const queue: RunScreen[] = [];
   if ((rules.perks.heirloom ?? 0) > 0) queue.push({ type: 'relic_pick', source: 'start', offers: relicOffers(run, rng, 3, 'common'), skip: 0 });
@@ -3092,6 +3095,11 @@ export function commitRun(profile: JourneyProfile | undefined, run: JourneyRun |
   } else if (run && run.endedAt && !(prev.run && prev.run.endedAt && prev.run.seed === run.seed)) {
     records = recordRun(records, run);
     meta = settleRun(meta, run, records);
+  }
+  // the relic that waited (raid.ts) went along on this run
+  if (run && meta?.boon && prev.run?.seed !== run.seed && !run.endedAt && run.relics?.some((r) => r.id === meta!.boon)) {
+    const { boon: _, ...rest } = meta;
+    meta = rest;
   }
   return { ...prev, run: next, records, ...(meta ? { meta } : {}) };
 }

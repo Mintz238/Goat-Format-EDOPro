@@ -19,6 +19,7 @@ import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } fro
 import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
+import type { RaidGain } from '../journey/raid';
 import { TaleView } from '../ui/JourneyTales';
 import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
@@ -1455,9 +1456,11 @@ interface Props {
   onStartDuel: () => void;
   /** `atTable`: the endgame of a shadow game, whose tries belong to the run */
   onPuzzle: (id: string, atTable?: boolean) => Promise<PuzzleOutcome>;
+  /** sends a deck against a face of the boss of the week (journey/raid.ts) */
+  onRaid: (face: number, deck: string) => Promise<RaidGain | null>;
 }
 
-export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, characters, duelBusy, onCommit, onMeta, onStartDuel, onPuzzle }) => {
+export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, characters, duelBusy, onCommit, onMeta, onStartDuel, onPuzzle, onRaid }) => {
   const lang = profile.settings.language;
   const t = TX[lang];
   const themed = useUi() !== 'classic';
@@ -1546,6 +1549,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         busy={duelBusy}
         onMeta={onMeta}
         onPuzzle={onPuzzle}
+        onRaid={onRaid}
         onStart={(r) =>
           act(
             () =>
@@ -1553,7 +1557,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 plain,
                 r.seed ?? newSeed(),
                 undefined,
-                r.rules ? { rules: r.rules, scenes: r.scenes, hall: r.hall, shadow: r.rival ? { deck: r.rival.deck, env: r.rival.env } : meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined, nemesis: meta.nemesis, solved: Object.keys(meta.puzzles ?? {}).filter((p) => meta.puzzles![p].won) } : {},
+                r.rules ? { rules: r.rules, scenes: r.scenes, hall: r.hall, shadow: r.rival ? { deck: r.rival.deck, env: r.rival.env } : meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined, nemesis: meta.nemesis, boon: meta.boon, solved: Object.keys(meta.puzzles ?? {}).filter((p) => meta.puzzles![p].won) } : {},
               ),
             'pack_open',
           )
