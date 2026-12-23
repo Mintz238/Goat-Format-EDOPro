@@ -278,3 +278,10 @@ Duelists write to the player and ask for things all over the game. The envelope 
 - `App.tellDuel(mode, result, more)` reports every duel of every mode, an effect on `stats.packsOpened` reports packs. An endgame counts for its
   own letter only. A new mode has to call `tellDuel`; a new wish needs a case in `steps`, `payOf`, `askText` and `wayTo`.
 - Replies pay DP. Both letters of a duelist answered once: their card, or 800 DP when the player has three of it.
+
+## New deck ("Bộ bài mới")
+
+The button "Bộ Mới" of the deck builder opens `ui/DeckFriend.tsx`: an empty deck, or one of the 32 duelists builds a deck from the player's own
+cards. `utils/deckFor.ts` is the builder (pure): 40 cards, never more copies than owned or allowed, after the taste the duelist has at the
+draft table (`tasteOf` in `draft/cup.ts`). Card powers come from the draft cube, compressed for monsters, otherwise every deck is the same pile
+of staples. With a small box the decks do look alike, and the window says so. The words of the duelists are in `DeckFriend.tsx`.

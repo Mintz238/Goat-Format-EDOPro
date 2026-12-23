@@ -15,7 +15,7 @@ const RACE: Record<number, [string, string]> = { 0x1: ['Chiến Binh', 'Warriors
 
 /** The name everybody knows them by, where the id is not it. */
 const SHORT: Record<string, [string, string]> = { arkana: ['Pandora', 'Pandora'], odion: ['Rishid', 'Rishid'], duke: ['Otogi', 'Otogi'], solomon: ['Sugoroku', 'Sugoroku'], espa_roba: ['Espa Roba', 'Espa Roba'], phantom_duelist: ['Kẻ Vô Danh', 'Phantom'], bonz: ['Kotsuzuka', 'Kotsuzuka'], panik: ['PaniK', 'PaniK'], lumis: ['Lumis', 'Lumis'] };
-const shortName = (id: string, lang: Lang) => SHORT[id]?.[lang === 'vi' ? 0 : 1] ?? id[0].toUpperCase() + id.slice(1);
+export const shortName = (id: string, lang: Lang) => SHORT[id]?.[lang === 'vi' ? 0 : 1] ?? id[0].toUpperCase() + id.slice(1);
 
 /** What a letter wants, in plain words. */
 export function askText(ask: Ask, lang: Lang, nameOf: (id: string) => string): string {

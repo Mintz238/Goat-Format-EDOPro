@@ -33,11 +33,13 @@ import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
 import { DeckMeter } from '../ui/DeckMeter';
 import { handCard, TestHand } from '../ui/TestHand';
+import { DeckFriend } from '../ui/DeckFriend';
 import { missingPic } from '../utils/missingPic';
 
 interface Props {
   profile: ProfileData;
   idx: CatalogIndex;
+  cards: readonly CardEntry[];
   onUpdateProfile: (updater: (p: ProfileData) => ProfileData) => void;
 }
 
@@ -90,7 +92,7 @@ function groupZoneCards(list: DeckCardRef[], idx: CatalogIndex): GroupedDeckEntr
   return ordered;
 }
 
-export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile }) => {
+export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdateProfile }) => {
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
   const allowForbidden = profile.settings.allowForbidden;
@@ -123,6 +125,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
   );
 
   const [testing, setTesting] = useState(false);
+  const [asking, setAsking] = useState(false);
   const groupedMain = useMemo(() => groupZoneCards(deck.main, idx), [deck.main, idx]);
   const groupedExtra = useMemo(() => groupZoneCards(deck.extra, idx), [deck.extra, idx]);
   const groupedSide = useMemo(() => groupZoneCards(deck.side, idx), [deck.side, idx]);
@@ -397,10 +400,13 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
   }, []);
 
   const createNewDeck = () => {
-    const name = window.prompt(lang === 'vi' ? 'Tên bộ bài mới:' : 'New deck name:', `Goat Deck ${profile.decks.length + 1}`);
-    if (!name || !name.trim()) return;
+    audio.playSfx('click');
+    setAsking(true);
+  };
+  const addDeck = (d: Pick<DeckData, 'name' | 'main' | 'extra'>) => {
+    setAsking(false);
     const id = `deck_${Date.now()}`;
-    const next: DeckData = { id, name: name.trim(), main: [], extra: [], side: [] };
+    const next: DeckData = { id, side: [], ...d };
     onUpdateProfile((p) => ({ ...p, decks: [...p.decks, next], activeDeckId: id }));
     setEditingDeckId(id);
   };
@@ -517,7 +523,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
                 </option>
               ))}
             </select>
-            <button className="btn-stone" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={createNewDeck}>{t.newDeck}</button>
+            <button className="btn-stone" data-friend="new" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={createNewDeck}>{t.newDeck}</button>
             <button className="btn-stone" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={renameDeck}>{t.renameDeck}</button>
             {themed && (
               <button className="btn-stone" data-hand="open" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} disabled={deck.main.length < 6} onClick={() => setTesting(true)}>
@@ -651,6 +657,18 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, onUpdateProfile
             <button className="btn-stone th-open" data-hand="open" onClick={() => setTesting(true)}>
               {lang === 'vi' ? '🖐 Thử tay' : '🖐 Test hand'}
             </button>
+          )}
+          {asking && (
+            <DeckFriend
+              lang={lang}
+              idx={idx}
+              cards={cards}
+              inventory={profile.inventory}
+              allowForbidden={allowForbidden}
+              decks={profile.decks.length}
+              onDone={addDeck}
+              onClose={() => setAsking(false)}
+            />
           )}
           {testing && <TestHand lang={lang} deck={groupedMain.flatMap((g) => Array.from({ length: g.count }, () => handCard(g.card, lang, g.artId)))} onClose={() => setTesting(false)} />}
           <div className="deck-hint-line" style={{ flexShrink: 0 }}>

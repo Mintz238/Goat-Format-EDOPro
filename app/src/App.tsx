@@ -1250,6 +1250,7 @@ export const App: React.FC = () => {
           <DeckBuilderView
             profile={activeProfile}
             idx={idx}
+            cards={staticData.catalog.cards}
             onUpdateProfile={updateActiveProfile}
           />
         )}
