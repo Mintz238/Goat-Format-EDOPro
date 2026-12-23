@@ -69,7 +69,7 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Con mắt ấy không phải để trang trí. Nó nhìn bạn thật.', 'That eye is not decoration. It really is looking at you.'),
   },
   {
-    id: 'nemesis', group: 'road', icon: '💀', name: T('Kẻ thù cũ', 'Nemesis'),
+    id: 'nemesis', group: 'road', icon: '💀', name: T('Kẻ thù truyền kiếp', 'Nemesis'), short: T('Truyền kiếp', 'Nemesis'),
     text: T('Kẻ kết thúc chuyến đi của bạn lấy một lá bài rồi chờ ở các chuyến sau. Hạ được thì lấy lại bài, hoặc làm hòa để kẻ đó giúp bạn đánh trùm.', 'Whoever ends your journey takes a card and waits in the next ones. Beat them to get it back, or make peace and they help against the boss.'),
     aside: T('Thù cũ giống sách mượn. Ai rồi cũng phải trả.', 'Old grudges are like borrowed books. Everybody has to return them.'),
   },
@@ -105,8 +105,8 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Họ là ký ức, không phải ma. Đừng gọi họ là ma. Nhất là Kaiba.', 'They are memories, not ghosts. Do not call them ghosts. Kaiba least of all.'),
   },
   {
-    id: 'pact', group: 'duel', icon: '✍️', name: T('Kèo', 'Contracts'),
-    text: T('Trước trận bạn có thể nhận một điều kiện, ví dụ thắng thật nhanh. Làm được thì có thưởng, không được thì chỉ mất phần thưởng đó.', 'Before a duel you may take on a condition, like winning fast. Keep it and you are paid; miss it and you only miss the pay.'),
+    id: 'pact', group: 'duel', icon: '✍️', name: T('Khế ước', 'Contracts'),
+    text: T('Trước trận bạn có thể ký một điều kiện, ví dụ thắng thật nhanh. Làm được thì có thưởng, không được thì chỉ mất phần thưởng đó.', 'Before a duel you may take on a condition, like winning fast. Keep it and you are paid; miss it and you only miss the pay.'),
     aside: T('Chữ ký của bạn đẹp dần lên. Hoặc mắt ta kém dần đi.', 'Your signature is getting nicer. Or my eyes are getting worse.'),
   },
   {
@@ -131,7 +131,7 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Thua mà vẫn nhớ được gì đó thì chưa hẳn là thua.', 'If you remember something of it, it was not quite a loss.'),
   },
   {
-    id: 'bond', group: 'home', icon: '💞', name: T('Thân thiết', 'Bonds'),
+    id: 'bond', group: 'home', icon: '💞', name: T('Gắn bó', 'Bonds'),
     text: T('Đi cùng một linh hồn càng lâu thì càng thân: mở chuyện riêng, rồi lá bài ruột của họ vào bộ bài khởi đầu của bạn và mạnh dần.', 'The longer you travel with a soul, the closer you get: private talks, then their favourite card in your starting deck, which grows stronger.'),
     aside: T('Có người chỉ mở lòng ở lần thứ mười. Ta tính theo thế kỷ.', 'Some only open up the tenth time. I count in centuries.'),
   },
@@ -151,13 +151,13 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Bạn viết thì ta khỏi phải chịu trách nhiệm. Ta thích điều đó.', 'When you write it, I am not responsible. I like that.'),
   },
   {
-    id: 'hall', group: 'home', icon: '🏛️', name: T('Đại sảnh và Đấu trường', 'The hall and the arena'), short: T('Đấu trường', 'The arena'),
-    text: T('Bộ bài của mỗi chuyến thắng được giữ lại. Mang nó vào Đấu trường để đánh trùm này nối trùm khác, tới khi thua một trận.', 'The deck of every won journey is kept. Take it into the arena: boss after boss, until you lose one duel.'),
+    id: 'hall', group: 'home', icon: '🏛️', name: T('Sảnh danh vọng và Võ đài', 'The hall and the arena'), short: T('Võ đài', 'The arena'),
+    text: T('Bộ bài của mỗi chuyến thắng được giữ lại. Mang nó lên Võ đài để đánh trùm này nối trùm khác, tới khi thua một trận.', 'The deck of every won journey is kept. Take it into the arena: boss after boss, until you lose one duel.'),
     aside: T('Mười hai chỗ. Chỗ thứ mười ba từng có người xin.', 'Twelve places. Someone once asked for a thirteenth.'),
   },
   {
     id: 'eater', group: 'home', icon: '🐛', name: T('Kẻ Nuốt Trang', 'The Page Eater'), short: T('Nuốt Trang', 'Page Eater'),
-    text: T('Trùm của tuần, năm gương mặt. Vết thương giữ nguyên tới Chủ Nhật, nên cứ đánh dần. Mỗi bộ bài trong Đại sảnh ra trận mỗi ngày một lần.', 'The boss of the week, with five faces. Its wounds stay until Sunday, so wear it down. Every deck of the hall may fight once a day.'),
+    text: T('Trùm của tuần, năm gương mặt. Vết thương giữ nguyên tới Chủ Nhật, nên cứ đánh dần. Mỗi bộ bài trong Sảnh danh vọng ra trận mỗi ngày một lần.', 'The boss of the week, with five faces. Its wounds stay until Sunday, so wear it down. Every deck of the hall may fight once a day.'),
     aside: T('Nó ăn từ trang cuối lên. Vì thế không ai biết kết thúc.', 'It eats from the last page forward. That is why nobody knows the ending.'),
   },
 ];

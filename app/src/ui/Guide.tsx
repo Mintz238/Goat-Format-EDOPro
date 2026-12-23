@@ -15,7 +15,7 @@ interface Door {
   text: [string, string];
   to: AppScreen;
   tab?: HubTab;
-  shelf?: 'music' | 'tales';
+  shelf?: 'music' | 'tales' | 'hand';
 }
 
 export const DOORS: Door[] = [
@@ -31,8 +31,8 @@ export const DOORS: Door[] = [
   { id: 'draft', icon: '🃏', art: 55144522, hue: ['#6fb7a5', '#0e2620'], to: 'draft', name: ['Bàn draft', 'Draft table'], text: ['Tám người chuyền gói bài, nhặt bộ rồi đấu cúp.', 'Eight players pass packs, then fight a cup.'] },
   { id: 'odd', icon: '🎲', art: 31036355, hue: ['#ff9bd0', '#380d26'], to: 'odd', name: ['Trò Lạ', 'Odd duel'], text: ['Mỗi ngày một luật kỳ cục. Thắng thì có tem.', 'A strange rule every day. Win it for a stamp.'] },
   { id: 'lands', icon: '🗺️', art: 87430998, hue: ['#6fae4a', '#17301a'], to: 'free_duel', name: ['Đấu ở vùng đất', 'Duel in a land'], text: ['Đấu Tự Do có luật vùng đất và quyền năng.', 'Free Duel with the law of a land and powers.'] },
-  { id: 'arena', icon: '🏟️', art: 34460851, hue: ['#e8c26a', '#33220a'], to: 'journey', tab: 'go', name: ['Võ đài ký ức', 'Memory arena'], text: ['Mang bộ bài từng thắng vào đấu trùm nối trùm.', 'Take a deck that won and fight boss after boss.'] },
-  { id: 'hand', icon: '🖐️', art: 55144522, hue: ['#9fd0ff', '#10263a'], to: 'deck_builder', name: ['Thử tay', 'Test hand'], text: ['Rút thử tay mở đầu, xem xác suất từng lá.', 'Deal opening hands, read the odds of every card.'] },
+  { id: 'handbook', icon: '📔', art: 91595718, hue: ['#e8c26a', '#33220a'], to: 'journey', tab: 'book', shelf: 'hand', name: ['Sổ tay', 'Handbook'], text: ['Mọi khái niệm của Hành Trình, giải thích bằng hai câu.', 'Every word of the Journey, explained in two sentences.'] },
+  { id: 'decks', icon: '🖐️', art: 55144522, hue: ['#9fd0ff', '#10263a'], to: 'deck_builder', name: ['Xếp bài', 'Build decks'], text: ['Nhờ nhân vật xếp hộ một bộ, rồi rút thử tay.', 'Ask a duelist to build a deck, then test its hands.'] },
   { id: 'music', icon: '🎵', art: 48206762, hue: ['#ffe27a', '#33280a'], to: 'journey', tab: 'book', shelf: 'music', name: ['Hộp nhạc', 'Music box'], text: ['21 giai điệu. Tới vùng nào thì có bài vùng đó.', '21 tunes. Visit a land to own its tune.'] },
 ];
 
