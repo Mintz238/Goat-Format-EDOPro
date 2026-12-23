@@ -404,7 +404,7 @@
 
 .jl-book { flex: 1; min-height: 0; display: flex; gap: 12px; }
 .jl-book .shelves { flex: 0 0 138px; display: flex; flex-direction: column; gap: 6px; }
-.jl-book .shelves button { display: flex; justify-content: space-between; align-items: center; min-height: 42px; padding: 0 12px; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; color: var(--u-btn-ink, #f4e8d0); background: var(--u-btn, #2b2117); border: var(--u-btn-border, 1px solid #6f501a); border-radius: var(--rad); }
+.jl-book .shelves button { display: flex; flex: 0 1 42px; justify-content: space-between; align-items: center; min-height: 34px; line-height: 1.1; padding: 0 12px; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; color: var(--u-btn-ink, #f4e8d0); background: var(--u-btn, #2b2117); border: var(--u-btn-border, 1px solid #6f501a); border-radius: var(--rad); }
 .jl-book .shelves small { font-weight: 600; opacity: 0.8; }
 .jl-book .shelves .on { background: var(--onbg); color: var(--onink); border-color: transparent; }
 .jl-book .leaf { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
@@ -450,6 +450,26 @@
 .jl-book .tiles b { position: absolute; left: 9px; right: 6px; bottom: 6px; font-size: 14px; line-height: 1.15; text-shadow: 0 1px 4px #000, 0 0 6px #000; }
 .jl-book .tiles small { position: absolute; left: 9px; right: 6px; top: 5px; font-size: 11.5px; text-shadow: 0 1px 3px #000, 0 0 5px #000; }
 .jl-book .tiles .shut { filter: grayscale(1); opacity: 0.45; cursor: default; }
+.mbox { height: 100%; display: flex; gap: 12px; }
+.mbox section { position: relative; flex: 1.25 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 14px 18px; overflow: hidden; color: #fff; background: var(--c2); border-radius: var(--rad); isolation: isolate; }
+.mbox section .ur-pic { position: absolute; inset: 0; z-index: -1; opacity: 0.55; animation: jlRise 0.6s both; }
+.mbox section::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--c2) 22%, transparent 90%); }
+.mbox section > small { font-size: 13.5px; font-weight: 700; color: var(--c1); text-shadow: 0 1px 3px #000; }
+.mbox h2 { font-size: 27px; line-height: 1.12; color: #fff; text-shadow: 0 2px 8px #000; }
+.mbox .bars { flex: 0 1 92px; min-height: 40px; display: flex; align-items: flex-end; gap: 3px; margin: 6px 0; }
+.mbox .bars i { flex: 1; height: 100%; transform: scaleY(0.04); transform-origin: 50% 100%; background: linear-gradient(0deg, var(--c1), #fff); border-radius: 2px 2px 0 0; opacity: 0.9; }
+.mbox .moods { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+.mbox .moods button { min-height: 40px; padding: 0 6px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 8px; cursor: pointer; }
+.mbox .moods .on { color: #14100a; background: var(--c1); border-color: transparent; }
+.mbox section > p { font-size: 12.5px; }
+.mbox ol { flex: 1 1 0; min-width: 0; margin: 0; padding: 0 4px 0 0; overflow-y: auto; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.mbox ol button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 4px 10px; text-align: left; color: var(--ink); background: var(--panel); border: var(--edge); border-left: 4px solid var(--c1); border-radius: 6px; cursor: pointer; }
+.mbox ol button:disabled { opacity: 0.5; cursor: default; }
+.mbox ol .on { box-shadow: 0 0 0 2px var(--pick); }
+.mbox ol i { flex: 0 0 26px; font-style: normal; font-size: 20px; text-align: center; }
+.mbox ol span { min-width: 0; display: grid; }
+.mbox ol b { font-size: 14px; line-height: 1.2; }
+.mbox ol small { font-size: 12px; color: var(--muted); }
 .jl-book .items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .jl-book .items > div { --r: #8d97a3; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 5px 11px; font-size: 12.7px; line-height: 1.27; background: var(--panel); border: var(--edge); border-left: 4px solid var(--r); border-radius: 5px; }
 .jl-book .items [data-rarity='rare'] { --r: #6fb6ff; }

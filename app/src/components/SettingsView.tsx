@@ -81,7 +81,7 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
 
   if (ui !== 'classic') {
     const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
-    const onOff = (value: boolean, key: 'gyroFoil' | 'autoStandby' | 'autoPlace' | 'autoCheckUpdate' | 'safeArea') => [
+    const onOff = (value: boolean, key: 'gameMusic' | 'gyroFoil' | 'autoStandby' | 'autoPlace' | 'autoCheckUpdate' | 'safeArea') => [
       { on: value, label: L('Bật', 'On'), set: () => onUpdateSettings({ [key]: true }) },
       { on: !value, label: L('Tắt', 'Off'), set: () => onUpdateSettings({ [key]: false }) },
     ];
@@ -121,6 +121,11 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
         rows: [
           { name: t.sfxVolumeLabel, slider: { value: s.sfxVolume, set: (v) => onUpdateSettings({ sfxVolume: v }) } },
           { name: t.bgmVolumeLabel, slider: { value: s.bgmVolume, set: (v) => onUpdateSettings({ bgmVolume: v }) } },
+          {
+            name: L('Nhạc của game', 'The game\'s music'),
+            note: L('Sảnh và mỗi vùng đất có giai điệu riêng. Nghe lại ở Hành Trình, mục Cuốn sách, ngăn Hộp nhạc.', 'The lobby and every land have a tune. Hear them again in Journey, The book, Music box.'),
+            options: onOff(s.gameMusic ?? true, 'gameMusic'),
+          },
           {
             name: L('Nhạc của bạn', 'Your own music'),
             note: t.customBgmHint,
@@ -280,6 +285,23 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
               style={{ width: '100%', marginTop: 8 }}
               onChange={(e) => onUpdateSettings({ bgmVolume: Number(e.target.value) })}
             />
+          </div>
+        </div>
+
+        {/* The game's own tunes */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
+          <div>
+            <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{lang === 'vi' ? 'Nhạc của game' : "The game's music"}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
+              {lang === 'vi' ? 'Sảnh và mỗi vùng đất có giai điệu riêng. Có nhạc của bạn trong thư mục BGM thì nhạc đó được phát thay.' : 'The lobby and every land have a tune. Music of your own in the BGM folder plays instead.'}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+            {[true, false].map((v) => (
+              <button key={String(v)} className={(s.gameMusic ?? true) === v ? 'btn-gold' : 'btn-stone'} onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ gameMusic: v }); }}>
+                {v ? (lang === 'vi' ? 'Bật' : 'On') : lang === 'vi' ? 'Tắt' : 'Off'}
+              </button>
+            ))}
           </div>
         </div>
 

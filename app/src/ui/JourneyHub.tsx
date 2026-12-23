@@ -19,6 +19,8 @@ import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon, type IconName } from './icons';
+import { MusicBox, tuneOpen } from './MusicBox';
+import { THEMES } from '../music/themes';
 import { PuzzleTab, type PuzzleOutcome } from './JourneyPuzzles';
 import { raidCalls, RaidTab } from './JourneyRaid';
 import { Art } from './JourneyRooms';
@@ -603,7 +605,7 @@ const TreeTab: React.FC<{ meta: JourneyMeta; lang: Lang; themed: boolean; onMeta
 
 // ---------------------------------------------------------------- the book
 
-type Shelf = 'tales' | 'diary' | 'scenes' | 'relics' | 'feats' | 'lands';
+type Shelf = 'tales' | 'diary' | 'scenes' | 'relics' | 'feats' | 'lands' | 'music';
 const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onScene: (s: Scene) => void }> = ({ data, meta, lang, onScene }) => {
   const L = say(lang);
   const [shelf, setShelf] = useState<Shelf>(meta.tales?.length ? 'tales' : 'diary');
@@ -615,6 +617,7 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
     { id: 'diary', name: L('Nhật ký', 'Diary'), n: `${pages.filter((p) => p.found).length}/${PAGES.length}` },
     { id: 'scenes', name: L('Cảnh truyện', 'Scenes'), n: `${SCENES.filter((s) => meta.story.includes(s.id)).length}/${SCENES.length}` },
     { id: 'lands', name: L('Vùng đất', 'Lands'), n: `${meta.regions.length}/${REGIONS.length}` },
+    { id: 'music', name: L('Hộp nhạc', 'Music box'), n: `${THEMES.filter((t) => tuneOpen(meta, t.id)).length}/${THEMES.length}` },
     { id: 'relics', name: L('Cổ vật', 'Relics'), n: `${meta.relics.length}/${RELICS.length}` },
     { id: 'feats', name: L('Thành tích', 'Feats'), n: `${meta.feats.length}/${FEATS.length}` },
   ];
@@ -704,6 +707,7 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
             })}
           </div>
         )}
+        {shelf === 'music' && <MusicBox meta={meta} lang={lang} />}
         {shelf === 'relics' && (
           <div className="items">
             {RELICS.map((r) => {

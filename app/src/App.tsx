@@ -65,6 +65,8 @@ import { landChoice, landDuelRules, landOf } from './journey/landDuel';
 import { getCube } from './draft/data';
 import { closeCup, deckOf, emptyStats, LEVELS, loadCup, myMatch, newCup, prizeOf, settleMatch, type CupLevel, type DraftCup } from './draft/cup';
 import { newSeed } from './journey/rng';
+import { cueFor } from './music/cue';
+import { music } from './music/player';
 import { DraftTable } from './ui/DraftTable';
 import { emptyOdd, oddDay, oddDuel, oddOpen, oddPlayed, type OddCtx, type OddGain } from './odd/odd';
 import { OddDuelView } from './ui/OddDuelView';
@@ -163,8 +165,14 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (activeProfile) {
       audio.setVolumes(activeProfile.settings.sfxVolume, activeProfile.settings.bgmVolume);
+      music.setUp(activeProfile.settings.gameMusic ?? true, activeProfile.settings.bgmVolume, activeProfile.settings.fxLevel === 0);
     }
-  }, [activeProfile?.settings.sfxVolume, activeProfile?.settings.bgmVolume]);
+  }, [activeProfile?.settings.sfxVolume, activeProfile?.settings.bgmVolume, activeProfile?.settings.gameMusic, activeProfile?.settings.fxLevel]);
+
+  // the tune of the page (music/cue.ts); it sleeps while a duel is open
+  const cue = cueFor(screen, activeProfile?.journey?.run);
+  useEffect(() => music.play(cue), [cue.id, cue.mood]);
+  useEffect(() => music.sleep(duelBusy), [duelBusy]);
 
   useEffect(() => {
     applyGyroFoilSetting(Boolean(activeProfile?.settings.gyroFoil));

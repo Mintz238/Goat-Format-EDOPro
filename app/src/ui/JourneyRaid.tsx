@@ -13,6 +13,7 @@ import { soulDef, soulName } from '../journey/heroes';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon } from './icons';
+import { useTune } from '../music/player';
 import { Art } from './JourneyRooms';
 import { Btn, CountUp, Face, hueVars, nameOf, say, tr, useRoom, type Lang } from './JourneyLands';
 
@@ -27,6 +28,7 @@ export const RaidTab: React.FC<{
   onMeta: (m: JourneyMeta) => void;
   onFight: (face: number, deck: string) => Promise<RaidGain | null>;
 }> = ({ data, meta, lang, themed, busy, onMeta, onFight }) => {
+  useTune('shadow', 'fight');
   const L = say(lang);
   const room = useRoom<HTMLDivElement>(318, 880);
   const s = raidState(meta);

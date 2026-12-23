@@ -177,6 +177,8 @@ export interface SettingsData {
   allowForbidden: boolean;
   sfxVolume: number;
   bgmVolume: number;
+  /** the tunes of the lobby and the lands (src/music); missing = on */
+  gameMusic?: boolean;
   duelMat: 'classic_stone' | 'duelist_kingdom' | 'battle_city' | 'pharaoh_temple' | 'ancient_tablet' | 'millennium_vault';
   autoSaveReplay?: boolean;
   /** the duel takes mandatory effects by itself, in any phase, from left to right */

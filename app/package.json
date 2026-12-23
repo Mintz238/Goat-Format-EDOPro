@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test:journey": "node --test \"test/journey/*.test.ts\" \"test/draft/*.test.ts\" \"test/odd/*.test.ts\""
+    "test:journey": "node --test \"test/journey/*.test.ts\" \"test/draft/*.test.ts\" \"test/odd/*.test.ts\" \"test/music/*.test.ts\""
   },
   "dependencies": {
     "react": "^18.3.1",

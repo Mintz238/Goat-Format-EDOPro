@@ -6,6 +6,7 @@ import { gameAct, gameLeave } from '../journey/run';
 import { featDef, type JourneyMeta } from '../journey/meta';
 import { canRead, isSheep, puzzleDef, PUZZLES, PUZZLE_GATE, puzzleLock, puzzlesWon, puzzleWorth, readSolution, solutionSteps, TRIES_FOR_SOLUTION, type Place, type PuzzleDef, type PuzzleGain, type Spot } from '../journey/puzzles';
 import { audio } from '../utils/audio';
+import { useTune } from '../music/player';
 import { missingPic } from '../utils/missingPic';
 import { Icon } from './icons';
 import { Btn, cardNameOf, Face, nameOf, say, Stage, tr, useRoom, type Act, type Lang } from './JourneyLands';
@@ -23,6 +24,7 @@ export const PuzzleTab: React.FC<{
   onMeta: (m: JourneyMeta) => void;
   onPlay: (id: string) => Promise<PuzzleOutcome>;
 }> = ({ data, meta, lang, themed, busy, onMeta, onPlay }) => {
+  useTune('odd');
   const L = say(lang);
   const room = useRoom<HTMLDivElement>(318, 880);
   const [id, setId] = useState(() => PUZZLES.find((p) => !meta.puzzles?.[p.id]?.won && !puzzleLock(meta, p))?.id ?? PUZZLES[0].id);

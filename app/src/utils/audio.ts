@@ -46,6 +46,16 @@ class AudioManager {
     return this.ctx;
   }
 
+  /** the one AudioContext of the lobby; the game's music (src/music) plays on it too */
+  context(): AudioContext | null {
+    return this.getAudioContext();
+  }
+
+  /** the player put music of their own into the folder: it plays instead of the game's */
+  hasOwnTracks(): boolean {
+    return this.bgmTracks.length > 0;
+  }
+
   setVolumes(sfx: number, bgm: number) {
     this.sfxVolume = Math.max(0, Math.min(1, sfx));
     this.bgmVolume = Math.max(0, Math.min(1, bgm));

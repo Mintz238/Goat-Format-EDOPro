@@ -177,6 +177,20 @@ everybody has 48 cards, builds a deck of at least 40, and the eight fight a knoc
 - Prizes: DP and cards of the draft for the collection (`LEVELS`), up to rarity A / SS / any by table.
 - Checked with real bots: 40 quarter-finals, no Lua errors, 15.5 turns on average, the stronger deck won 24.
 
+## Music
+
+The lobby had no sound of its own. `src/music` writes one with Web Audio while the game runs; there is no sound file, so it costs no space.
+
+- `themes.ts`: 21 tunes as text, eight bars each: the lobby, the hub, the classic journey, the draft table, the odd duel and the 16 lands.
+  Degrees of a scale, chords, bass, drums, a bed (wind, waves, rain ...) and strays (an owl, a coin, a page turning). A test reads every bar.
+- `synth.ts`: the instruments and `Band`, which plays one tune in a mood: `calm` (map), `fight` (before a duel), `boss`, `camp`. Struck notes
+  are computed once per pitch; held notes are one or two oscillators. The form is tune, rest, second voice, longer rest, so that it can run for hours.
+- `cue.ts`: which tune belongs to the page and the run. `player.ts`: the only player; `useTune` lends it to a page inside a page.
+- It stops while a duel is open or the app is hidden, and stays silent when the player has files in the BGM folder. Settings: "Nhạc của game",
+  and the BGM volume. Duel effects "off" also turns the reverb off (weak phones).
+- The book has a music box with the tunes of the lands that were visited.
+- `trim` keeps the tunes equally loud. It was measured by rendering 90 seconds of each offline.
+
 ## The odd duel ("Trò Lạ")
 
 One strange game a day, the same for everybody: `odd/odd.ts` holds twelve (`ODDS`) and the calendar (`oddOf`: twelve days, each game once).
