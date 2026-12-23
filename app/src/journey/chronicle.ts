@@ -10,6 +10,7 @@ import { derivedRng, type Rng } from './rng.ts';
 import { soulDef, soulName } from './heroes.ts';
 import { relicDef } from './relics.ts';
 import { byeOf } from './story.ts';
+import { parcelDef } from './parcels.ts';
 import { puzzleDef } from './puzzles.ts';
 import { chapterDef, regionDef, type Text } from './world.ts';
 import { wonderDef } from './wonders.ts';
@@ -200,6 +201,14 @@ const SAY: Record<string, Text[]> = {
   'guest.good': [T('{soul} rủ bạn thử vận may bên đống lửa, và bạn thắng.', '{soul} invites you to try your luck by the fire, and you win.')],
   'guest.bad': [T('{soul} rủ bạn thử vận may bên đống lửa. Đáng lẽ bạn nên đi ngủ.', '{soul} invites you to try your luck by the fire. You should have gone to bed.')],
   alone: [T('Bên lửa trại, bạn và {soul} ngồi im nhìn tàn lửa bay. Trang này để trống một dòng.', 'You and {soul} sit by the fire and watch the sparks. One line of this page stays empty.')],
+  parcel: [
+    T('Bạn mang hộ {from} một gói bài qua cả vùng đất, và {to} đứng chờ sẵn ở cổng.', 'You carry a parcel for {from} through the whole land, and {to} is waiting at the gate.'),
+    T('Gói bài của {from} tới tay {to}, hơi nhăn ở một góc. Ta không thấy ai phàn nàn.', 'The parcel of {from} reaches {to} with one bent corner. Nobody complains.'),
+  ],
+  kept: [
+    T('{from} nhờ đưa một gói bài cho {to}. Bạn quên đưa. Ta viết chữ "quên" trong ngoặc kép.', '{from} asks you to take a parcel to {to}. You forget. I put "forget" in quotation marks.'),
+    T('{to} chờ ở cổng tới tối. Gói bài của {from} thì ở trong bộ bài của bạn.', '{to} waits at the gate until dark. The parcel of {from} is in your deck.'),
+  ],
   egg: [T('Quả trứng mang theo suốt mấy trận bỗng nứt ra, và {card} thò đầu nhìn bạn.', 'The egg you carried through all those duels cracks, and {card} looks up at you.'), T('Trứng nở. {card} tưởng bạn là mẹ. Ta không cải chính.', 'The egg hatches. {card} takes you for its mother. I say nothing.')],
   god: [T('Trong cung điện, bạn đưa tay ra và {card} trả lời.', 'In the court you hold out your hand, and {card} answers.')],
   'endgame.good': [T('Có người bày sẵn một thế cờ. Bạn nhìn một lúc rồi giải xong trong một lượt.', 'Somebody had laid out an endgame. You look at it for a while and solve it in one turn.'), T('Thế cờ "{puzzle}" đã đứng đó nhiều năm. Hôm nay nó được dọn đi.', 'The endgame "{puzzle}" had stood there for years. Today it was cleared away.')],
@@ -300,6 +309,9 @@ function weight(m: Moment): number {
       return m.ok ? 6 : 4.5;
     case 'guest':
       return m.ok === undefined ? 4.8 : 6;
+    case 'parcel':
+    case 'kept':
+      return 6;
     case 'alone':
       return 3.5;
     case 'game':
@@ -400,7 +412,9 @@ export function tellTale(tale: Tale, data: JourneyData, lang: Lang): TalePage {
   };
 
   const say = (m: Moment): string => {
+    const box = m.k === 'parcel' || m.k === 'kept' ? parcelDef(m.id!) : undefined;
     const words = {
+      from: box ? enemy(box.from) : '', to: box ? enemy(box.to) : '',
       foe: enemy(m.id), turns: m.t ?? 0, lp: Math.max(1, m.lp ?? 0), gold: m.n ?? 0, card: card(m.c),
       soul: m.k === 'guest' || m.k === 'alone' ? soul(m.id!) : '',
       relic: m.k === 'relic' ? (relicDef(m.id!)?.name[lang] ?? '') : '',

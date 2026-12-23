@@ -24,7 +24,7 @@ import { TaleView } from '../ui/JourneyTales';
 import { handCard, TestHand } from '../ui/TestHand';
 import { Handbook } from '../ui/Handbook';
 import { handFor } from '../journey/handbook';
-import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
+import { Bag, Blessing, Campfire, Parcel, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
 import { Hatch, Wonder, WonderFace, wonderName } from '../ui/JourneyWonders';
@@ -981,6 +981,7 @@ const DeckGrid: React.FC<{
             return (
               <div key={variantKey(g.card)} style={{ position: 'relative' }}>
                 <RunCardTile data={data} card={g.card} count={g.count} size={themed ? 62 : 48} selected={sel > 0} onClick={() => onTap(g)} />
+                {g.card.parcel && <i className="jl-parcelmark">📦</i>}
                 {sel > 0 && (
                   <div
                     style={{
@@ -1683,6 +1684,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   else if (s.type === 'second_chance') body = <SecondChance {...ui} />;
   else if (s.type === 'revenge') body = <Revenge {...ui} />;
   else if (s.type === 'camp') body = <Campfire {...ui} sigils={<div className="jl-campenv">{s.result?.env.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />)}</div>} />;
+  else if (s.type === 'parcel') body = <Parcel key={s.at} {...ui} sigils={<div className="jl-campenv">{s.result?.env.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />)}</div>} />;
   else if (s.type === 'wonder') body = <Wonder {...ui} pick={openPicker} sigils={<div className="jl-campenv">{s.result?.env.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />)}</div>} />;
   else if (s.type === 'hatch')
     body = (

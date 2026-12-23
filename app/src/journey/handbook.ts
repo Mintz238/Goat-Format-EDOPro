@@ -49,7 +49,7 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Ở hòn đảo ấy người ta đeo sao trên găng tay. Ta thấy hơi khoe khoang.', 'On that island they wear them on a glove. A little showy, I thought.'),
   },
   {
-    id: 'ante', group: 'road', icon: '🤝', name: T('Cược bài', 'Ante'),
+    id: 'ante', group: 'duel', icon: '🤝', name: T('Cược bài', 'Ante'),
     text: T('Ở Thành Phố Quyết Đấu, thắng một trận thường thì trong số lá được chọn có lá mạnh nhất của kẻ vừa thua.', 'In Battle City, the cards you may choose after a common fight include the best card of the one you beat.'),
     aside: T('Bạn thua thì cuốn sách giữ bài. Ta giữ hộ. Gần như vậy.', 'If you lose, the book keeps your cards. I keep them safe. More or less.'),
   },
@@ -72,6 +72,11 @@ export const HANDBOOK: HandEntry[] = [
     id: 'nemesis', group: 'road', icon: '💀', name: T('Kẻ thù cũ', 'Nemesis'),
     text: T('Kẻ kết thúc chuyến đi của bạn lấy một lá bài rồi chờ ở các chuyến sau. Hạ được thì lấy lại bài, hoặc làm hòa để kẻ đó giúp bạn đánh trùm.', 'Whoever ends your journey takes a card and waits in the next ones. Beat them to get it back, or make peace and they help against the boss.'),
     aside: T('Thù cũ giống sách mượn. Ai rồi cũng phải trả.', 'Old grudges are like borrowed books. Everybody has to return them.'),
+  },
+  {
+    id: 'parcel', group: 'road', icon: '📦', name: T('Bưu kiện', 'Parcels'),
+    text: T('Có người nhờ mang hộ vài lá bài. Chúng nằm thật trong bộ bài của bạn tới khi trùm của vùng ngã. Lúc đó giao để nhận thưởng, hoặc giữ luôn và mang lời nguyền.', 'Somebody asks you to carry a few cards. They really are in your deck until the boss of the land falls. Then hand them over for a reward, or keep them and take a curse.'),
+    aside: T('Bưu phí do người gửi trả. Lương tâm do người mang trả.', 'The sender pays the postage. The carrier pays the conscience.'),
   },
   // ---- in a duel
   {
@@ -110,7 +115,7 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Món hời thì miễn phí. Phần còn lại thì không.', 'The bargain was free. The rest was not.'),
   },
   {
-    id: 'combo', group: 'duel', icon: '📦', name: T('Combo pack và hệ', 'Pack combos and families'), short: T('Combo pack', 'Pack combos'),
+    id: 'combo', group: 'duel', icon: '🎴', name: T('Combo pack và hệ', 'Pack combos and families'), short: T('Combo pack', 'Pack combos'),
     text: T('Lúc khởi đầu, chọn cùng một pack 2, 3 hoặc 5 lần để nhận quà. Chọn 3 hoặc 5 pack khác nhau cùng hệ thì được ấn ký của hệ đó.', 'At the start, take the same pack 2, 3 or 5 times for gifts. Take 3 or 5 different packs of one family for the sigil of that family.'),
     aside: T('Sáu lượt chọn. Ai cũng tiếc lượt thứ tư.', 'Six picks. Everybody regrets the fourth.'),
   },
@@ -183,6 +188,8 @@ export function handFor(run: JourneyRun): string {
     case 'wonder':
     case 'hatch':
       return 'wonder';
+    case 'parcel':
+      return 'parcel';
     case 'crossroads':
       return 'land';
     case 'relic_pick':
@@ -206,4 +213,4 @@ export function handFor(run: JourneyRun): string {
 }
 
 /** Entries that mean something in the run without lands (chapter "classic", old saves). */
-export const handOpen = (run: JourneyRun | null, data: JourneyData | null) => (run && !run.rules && data ? HANDBOOK.filter((e) => !['star', 'ante', 'wonder', 'law', 'power', 'nemesis', 'pact', 'relic'].includes(e.id)) : HANDBOOK);
+export const handOpen = (run: JourneyRun | null, data: JourneyData | null) => (run && !run.rules && data ? HANDBOOK.filter((e) => !['star', 'ante', 'wonder', 'law', 'power', 'nemesis', 'pact', 'relic', 'parcel'].includes(e.id)) : HANDBOOK);

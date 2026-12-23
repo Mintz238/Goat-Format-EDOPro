@@ -10,6 +10,7 @@ import type {
   EventEffect,
   EventOutcome,
   CampResult,
+  ParcelResult,
   FightKind,
   HallEntry,
   JourneyData,
@@ -36,7 +37,7 @@ import type {
   Tier,
 } from './types.ts';
 import { JOURNEY_HISTORY_MAX, RUN_VERSION } from './types.ts';
-import { makeRng } from './rng.ts';
+import { derivedRng, makeRng } from './rng.ts';
 import type { Rng } from './rng.ts';
 import {
   canAddMod,
@@ -62,6 +63,7 @@ import {
 import { findNode, generateMap, lastFloor, makeFloors, nextChoices } from './map.ts';
 import { assignFoes, landEnv, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
 import { SIGNATURE } from './bonds.ts';
+import { KEEP_PRICE, LIGHT_PAY, PARCEL_CHANCE, parcelDef, PARCELS } from './parcels.ts';
 import { GUEST_CHANCE, GUESTS, OFFER_BOND, SIT_BOND, type CampGain } from './camp.ts';
 import { SHADOW_ROUND } from './hall.ts';
 import { hasTwist, twistMutations } from './twists.ts';
@@ -214,7 +216,7 @@ function toMap(run: JourneyRun) {
     next = run.queue?.shift();
   }
   if (run.queue && !run.queue.length) delete run.queue;
-  run.screen = next ?? { type: 'map' };
+  run.screen = next ?? parcelOffer(run) ?? { type: 'map' };
 }
 
 /** Strength of the floor the player is on (its depth in the lands). */
@@ -2036,6 +2038,7 @@ function landVictory(data: JourneyData, run: JourneyRun, s: Extract<RunScreen, {
     if (chapter.lives) run.lives = Math.max(run.lives ?? 0, Math.min(5, (run.lives ?? 0) + 1));
   }
   const screens: RunScreen[] = [];
+  if (enemy.kind === 'boss' && run.post?.now) screens.push({ type: 'parcel', id: run.post.now, at: 'gate' });
   if (enemy.nemesis && run.nemesis) {
     // it has sharpened the first card it took
     const cards = run.nemesis.cards.map(cloneCard);
@@ -2230,7 +2233,7 @@ export function campChoose(src: JourneyRun, data: JourneyData, index: number | n
   return run;
 }
 
-function campGain(data: JourneyData, run: JourneyRun, nodeId: string, g: CampGain, out: Omit<CampResult, 'bond'>, rng: Rng) {
+function campGain(data: JourneyData, run: JourneyRun, nodeId: string, g: CampGain, out: Omit<CampResult, 'bond' | 'choice'>, rng: Rng) {
   const before = { gold: run.gold, lp: run.lp, maxLp: run.maxLp };
   if (g.gold) {
     run.gold += g.gold;
@@ -2272,6 +2275,72 @@ function campGain(data: JourneyData, run: JourneyRun, nodeId: string, g: CampGai
 export function campLeave(src: JourneyRun): JourneyRun {
   const run = clone(src);
   if (!expect(run, 'camp').result) fail('choose something first');
+  toMap(run);
+  return run;
+}
+
+// ---- parcels
+
+/** After the second stop of a land somebody may ask for a favour; never in the last land, where nobody would wait at the gate. */
+function parcelOffer(run: JourneyRun): RunScreen | null {
+  const stage = currentStage(run);
+  const land = run.stages?.length ?? 0;
+  if (!run.rules || !stage || stage.to - stage.from < 5 || currentFloor(run) !== stage.from + 1) return null;
+  if (run.post?.now || run.post?.asked === land || stageAt(chapterDef(run.rules.chapter), land - 1)?.final) return null;
+  const seen = run.post?.seen ?? [];
+  const rng = derivedRng(run.seed, 'parcel', land);
+  run.post = { asked: land, seen };
+  if (rng.next() >= PARCEL_CHANCE) return null;
+  const not = new Set([run.rules.soul, stage.boss, run.nemesis?.id]);
+  const pool = PARCELS.filter((p) => !seen.includes(p.id) && !not.has(p.from) && !not.has(p.to));
+  if (!pool.length) return null;
+  const { id } = rng.pick(pool);
+  run.post.seen = [...seen, id];
+  return { type: 'parcel', id, at: 'road' };
+}
+
+/** On the road: carry it or not. */
+export function parcelTake(src: JourneyRun, data: JourneyData, yes: boolean): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'parcel');
+  if (s.at !== 'road') fail('the parcel is already here');
+  if (yes) {
+    addCards(run, parcelDef(s.id)!.cards.filter((id) => data.cards.has(id)).map((base): RunCard => ({ base, mods: [], parcel: true })));
+    run.post!.now = s.id;
+  }
+  toMap(run);
+  return run;
+}
+
+/** Cards of the parcel that are still in the deck: [left, all]. */
+export const parcelLeft = (run: JourneyRun, id: string): [number, number] => {
+  const all = parcelDef(id)!.cards.length;
+  return [Math.min(all, run.deck.filter((c) => c.parcel).length), all];
+};
+
+/** At the gate: hand it over for the pay, or keep the cards and take the price. */
+export function parcelGive(src: JourneyRun, data: JourneyData, give: boolean): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'parcel');
+  if (s.at !== 'gate' || s.result) fail('no parcel to give');
+  const def = parcelDef(s.id)!;
+  const [left, all] = parcelLeft(run, s.id);
+  const out: ParcelResult = { how: !give ? 'kept' : left < all ? 'light' : 'given', gold: 0, lp: 0, maxLp: 0, shards: 0, modded: [], cards: [], env: [] };
+  if (give) {
+    // copies made on the way stay with the player
+    let n = all;
+    run.deck = run.deck.filter((c) => !c.parcel || n-- <= 0);
+  }
+  for (const c of [...run.deck, ...(run.lost ?? [])]) delete c.parcel;
+  delete run.post!.now;
+  withRng(run, (rng) => campGain(data, run, run.at!, !give ? KEEP_PRICE : left < all ? LIGHT_PAY : def.pay, out, rng));
+  note(run, { k: give ? 'parcel' : 'kept', id: s.id });
+  s.result = out;
+  return run;
+}
+export function parcelLeave(src: JourneyRun): JourneyRun {
+  const run = clone(src);
+  if (!expect(run, 'parcel').result) fail('choose something first');
   toMap(run);
   return run;
 }

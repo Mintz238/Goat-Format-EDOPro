@@ -21,7 +21,7 @@ export function cueFor(screen: AppScreen, run?: JourneyRun | null): Cue {
   // a table with a shadow game or an endgame on it
   if (s.type === 'game') return cue('odd');
   const land = run.rules ? (run.stages?.at(-1)?.region ?? 'journey') : 'road';
-  if (s.type === 'rest' || s.type === 'camp' || s.type === 'hatch') return cue(land, 'camp');
+  if (s.type === 'rest' || s.type === 'camp' || s.type === 'parcel' || s.type === 'hatch') return cue(land, 'camp');
   if (s.type === 'trial') return cue(land, 'fight');
   if (s.type === 'duel' || s.type === 'second_chance' || s.type === 'ransom') {
     const node = findNode(run.map, s.nodeId);

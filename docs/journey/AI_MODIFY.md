@@ -118,6 +118,15 @@ that soul (`GUESTS`, prices and gains as data in `CampGain`), or just sitting to
 (`run.met`, added to `meta.bond` at the end of the run). Offers are texts made from the data, so they cannot say anything else
 than what happens. Tests: `app/test/journey/camp.test.ts`.
 
+## Parcels ("Bưu kiện")
+
+After the second stop of a land (never the last one of a chapter) somebody may ask the player to carry a parcel (`parcels.ts`, chance
+`PARCEL_CHANCE`, at most one per land, no parcel twice in a run, nobody who is the soul, the boss or the nemesis). Its cards go into the deck
+(`RunCard.parcel`) and are drawn like any others; the bag and a 📦 in the deck list show them. When the boss has fallen the receiver waits at
+the gate: hand them over (`pay`, a `CampGain`), hand over what is left (`LIGHT_PAY`), or keep them for a curse (`KEEP_PRICE`).
+The offer is made in `toMap` with random numbers of its own, so the map of a seed does not change. `run.post` is the state. A nemesis never
+takes a card of a parcel. Tests: `test/journey/parcels.test.ts`.
+
 ## Wonders
 
 Every land has one place that exists nowhere else (`app/src/journey/wonders.ts`): one node of kind `wonder` on a middle

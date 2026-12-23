@@ -550,6 +550,8 @@ export interface RunCard {
   mods: ModInst[];
   /** ATK/DEF other cards gave this copy for the whole run */
   grow?: { atk: number; def: number };
+  /** belongs to the parcel that is carried through this land (parcels.ts) */
+  parcel?: true;
 }
 
 export interface MapNode {
@@ -756,6 +758,11 @@ export interface CampResult {
   env: EnvInst[];
 }
 
+/** What became of a parcel (parcels.ts). */
+export interface ParcelResult extends Omit<CampResult, 'bond' | 'choice'> {
+  how: 'given' | 'light' | 'kept';
+}
+
 /** What a wonder did (wonders.ts). */
 export interface WonderResult extends Omit<CampResult, 'bond'> {
   /** cards that left the deck */
@@ -818,6 +825,7 @@ export type RunScreen =
   /** a soul at the campfire (camp.ts): `result` once something was chosen, then the rest site itself */
   | { type: 'camp'; nodeId: string; soul: string; result?: CampResult }
   /** the wonder of a land: `result` once something was done, `times` how often the same thing was done again */
+  | { type: 'parcel'; id: string; at: 'road' | 'gate'; result?: ParcelResult }
   | { type: 'wonder'; nodeId: string; region: string; times: number; result?: WonderResult }
   /** an egg from the Mother Tree hatched */
   | { type: 'hatch'; card: RunCard }
@@ -946,11 +954,13 @@ export interface JourneyRun {
   lost?: RunCard[];
   /** eggs carried along: won duels until each hatches */
   eggs?: number[];
+  /** parcels: the last land where somebody asked, those that were offered, the one that is carried */
+  post?: { asked: number; seen: string[]; now?: string };
 }
 
 /** One thing that happened in a run and may be told later (chronicle.ts). */
 export interface Moment {
-  k: 'first' | 'won' | 'star' | 'ransom' | 'relic' | 'wonder' | 'guest' | 'alone' | 'egg' | 'god' | 'game' | 'endgame' | 'peace' | 'took';
+  k: 'first' | 'won' | 'star' | 'ransom' | 'relic' | 'wonder' | 'guest' | 'alone' | 'egg' | 'god' | 'game' | 'endgame' | 'peace' | 'took' | 'parcel' | 'kept';
   /** floor */
   f: number;
   /** who or what: an enemy, a soul, a relic, the land of a wonder, a board, a kind of game */

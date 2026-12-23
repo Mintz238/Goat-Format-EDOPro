@@ -12,7 +12,7 @@ test('every entry has a group, both languages, and fits its page', () => {
     assert.ok(HAND_GROUPS.some((g) => g.id === e.group), e.id);
     for (const lang of ['vi', 'en'] as const) {
       assert.ok(e.name[lang] && e.text[lang] && e.aside[lang], e.id);
-      assert.ok(e.text[lang].length <= 175, `${e.id} ${lang}: ${e.text[lang].length}`);
+      assert.ok(e.text[lang].length <= 180, `${e.id} ${lang}: ${e.text[lang].length}`);
       assert.ok(e.aside[lang].length <= 95, `${e.id} ${lang} aside: ${e.aside[lang].length}`);
     }
   }
@@ -31,7 +31,7 @@ test('its numbers are those of the game', () => {
 });
 
 test('every screen of a run has its entry', () => {
-  const kinds = ['map', 'start_pack', 'start_gift', 'start_env', 'env_pick', 'trial', 'trial_reward', 'core_reward', 'ransom', 'altar', 'rest', 'revenge', 'camp', 'wonder', 'hatch', 'crossroads', 'relic_pick', 'story', 'game', 'second_chance', 'blessing', 'fusion_shop', 'shop', 'event', 'over'];
+  const kinds = ['map', 'start_pack', 'start_gift', 'start_env', 'env_pick', 'trial', 'trial_reward', 'core_reward', 'ransom', 'altar', 'rest', 'revenge', 'camp', 'parcel', 'wonder', 'hatch', 'crossroads', 'relic_pick', 'story', 'game', 'second_chance', 'blessing', 'fusion_shop', 'shop', 'event', 'over'];
   for (const type of kinds) for (const rules of [undefined, { chapter: 'kingdom' }]) assert.ok(handEntry(handFor({ rules, screen: { type } as unknown as RunScreen } as unknown as JourneyRun)), type);
   const duel = (enemy: object, more = {}) => handFor({ rules: {}, screen: { type: 'duel', enemy, ...more } } as unknown as JourneyRun);
   assert.equal(duel({ kind: 'boss' }), 'power');

@@ -3,7 +3,7 @@
 // Colours and fonts come from the interface (journey-lands.css), the scenery from the land's own card art.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CharacterDef } from '../types';
-import type { ContractPay, EnemyPlan, EnvInst, JourneyData, JourneyRun, RunCard, RunScreen } from '../journey/types';
+import type { CampResult, ContractPay, EnemyPlan, EnvInst, JourneyData, JourneyRun, RunCard, RunScreen } from '../journey/types';
 import { ALLY_PCT, nemesisCopies, nemesisLpPct, nemesisTaunt } from '../journey/nemesis';
 import * as R from '../journey/run';
 import { instText } from '../journey/env';
@@ -17,6 +17,7 @@ import { noteDef, notesNow } from '../journey/notes';
 import { featDef, type JourneyMeta } from '../journey/meta';
 import { knobsOf } from '../journey/tune';
 import { GUESTS, quietLine, SIT_BOND, type CampGain } from '../journey/camp';
+import { KEEP_PRICE, LIGHT, LIGHT_PAY, parcelDef } from '../journey/parcels';
 import { WONDERS } from '../journey/wonders';
 import { BOND_GIFTS, BOND_NAMES, SIGNATURE } from '../journey/bonds';
 import { HIGHLOW_STEPS, MEMORY_MISSES, SLOT_BET, SLOT_FACES } from '../journey/games';
@@ -608,19 +609,132 @@ export function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: s
   return out;
 }
 
+const GainChips: React.FC<{ data: JourneyData; g: CampGain; lang: Lang }> = ({ data, g, lang }) => (
+  <>
+    {gainTexts(data, g, lang).map((x, i) => (
+      <em key={i} className={x.bad ? 'bad' : ''}>
+        {x.text}
+      </em>
+    ))}
+  </>
+);
+/** What a deal of a guest or a parcel really brought. */
+const Got: React.FC<{ r: Omit<CampResult, 'bond' | 'choice'>; data: JourneyData; lang: Lang; sigils?: React.ReactNode; children?: React.ReactNode }> = ({ r, data, lang, sigils, children }) => {
+  const L = say(lang);
+  const modName = (id: string) => (lang === 'vi' ? data.mods.get(id)?.name_vi : data.mods.get(id)?.name_en) ?? id;
+  return (
+    <>
+      <div className="got">
+        {r.lucky !== undefined && <em className={r.lucky ? '' : 'bad'}>{r.lucky ? L('May quá!', 'Lucky!') : L('Hụt rồi', 'No luck')}</em>}
+        {r.gold !== 0 && <em className={r.gold < 0 ? 'bad' : ''}>{r.gold > 0 ? '+' : '−'}{Math.abs(r.gold)} {L('vàng', 'gold')}</em>}
+        {r.maxLp !== 0 && <em className={r.maxLp < 0 ? 'bad' : ''}>{L('LP tối đa', 'Max LP')} {r.maxLp > 0 ? '+' : '−'}{Math.abs(r.maxLp)}</em>}
+        {r.lp !== 0 && <em className={r.lp < 0 ? 'bad' : ''}>LP {r.lp > 0 ? '+' : '−'}{Math.abs(r.lp)}</em>}
+        {r.shards > 0 && <em>+{r.shards} ✦</em>}
+        {children}
+      </div>
+      {(r.cards.length > 0 || r.modded.length > 0) && (
+        <ul className="cards">
+          {[...r.cards, ...r.modded].map((c, i) => (
+            <li key={i} style={{ '--i': i } as React.CSSProperties}>
+              <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} />
+              <span>
+                <b>{cardNameOf(data, c.base, lang)}</b>
+                {c.mods.length ? `+ ${modName(c.mods[c.mods.length - 1].id)}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.env.length > 0 && sigils}
+    </>
+  );
+};
+
+/** A parcel: asked for on the road, handed over (or not) at the gate of the land. */
+export const Parcel: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act; sigils?: React.ReactNode }> = ({ run, data, lang, themed, act, sigils }) => {
+  const s = run.screen as Of<'parcel'>;
+  const L = say(lang);
+  const def = parcelDef(s.id)!;
+  const from = nameOf(data, def.from, lang);
+  const to = nameOf(data, def.to, lang);
+  const r = s.result;
+  const road = s.at === 'road';
+  const [left, all] = road ? [def.cards.length, def.cards.length] : R.parcelLeft(run, s.id);
+  const speaker = road || r?.how === 'kept' ? def.from : def.to;
+  const words = road ? def.ask : r ? (r.how === 'given' ? def.thanks : r.how === 'light' ? LIGHT : def.keep) : null;
+  const names = [...new Set(def.cards)].map((id) => cardNameOf(data, id, lang));
+  const place = regionDef(R.currentStage(run)!.region);
+  return (
+    <Stage kind="parcel" art={place.art} hue={place.hue}>
+      <div className="jl-camp jl-parcel" data-done={r ? r.how : undefined}>
+        <figure key={speaker}>
+          <Face data={data} id={speaker} />
+          <figcaption>{nameOf(data, speaker, lang)}</figcaption>
+        </figure>
+        <div className="talk">
+          <blockquote key={r ? 1 : 0}>
+            {words ? tr(words, lang) : L(`${to} đứng chờ ở cổng, mắt nhìn vào túi của bạn. ${from} chắc đã báo trước.`, `${to} waits at the gate and looks at your bag. ${from} must have sent word.`)}
+          </blockquote>
+          <div className="box">
+            <div className="fan">
+              {def.cards.map((id, i) => (
+                <img key={i} src={`goat://pics/${id}.jpg`} alt="" draggable={false} onError={missingPic} style={{ '--i': i - (all - 1) / 2 } as React.CSSProperties} className={i >= left && !r ? 'gone' : ''} />
+              ))}
+            </div>
+            <p>
+              <b>{names.length === 1 ? `${all}× ${names[0]}` : names.join(', ')}</b>
+              {road
+                ? L(`Gửi cho ${to}, đang chờ ở cổng cuối vùng này.`, `For ${to}, who waits at the far gate of this land.`)
+                : r
+                  ? r.how === 'kept'
+                    ? L('Giờ là bài của bạn.', 'They are your cards now.')
+                    : L('Đã rời bộ bài của bạn.', 'They have left your deck.')
+                  : left < all
+                    ? L(`Bạn chỉ còn ${left} trên ${all} lá.`, `You have only ${left} of the ${all} cards left.`)
+                    : L('Còn đủ cả.', 'All of them are still here.')}
+            </p>
+          </div>
+          {r ? (
+            <>
+              <Got {...{ r, data, lang, sigils }} />
+              <Btn themed={themed} main big dj="parcel-leave" onClick={() => act(() => R.parcelLeave(run), 'click')}>
+                {L('Đi tiếp', 'Move on')}
+              </Btn>
+            </>
+          ) : (
+            <>
+              <button className="deal" data-journey="parcel-yes" style={{ '--i': 0 } as React.CSSProperties} onClick={() => act(() => (road ? R.parcelTake(run, data, true) : R.parcelGive(run, data, true)), 'confirm')}>
+                <b>{road ? L('Mang hộ', 'Carry it') : L(`Đưa cho ${to}`, `Hand it to ${to}`)}</b>
+                <span>
+                  {road && <em className="bad">{L(`+${all} lá vào bộ bài tới hết vùng`, `+${all} cards in your deck until the end of the land`)}</em>}
+                  {road && <i>{L('khi giao', 'when delivered')}</i>}
+                  <GainChips data={data} g={left < all ? LIGHT_PAY : def.pay} lang={lang} />
+                </span>
+              </button>
+              <button className="deal" data-journey="parcel-no" style={{ '--i': 1 } as React.CSSProperties} onClick={() => act(() => (road ? R.parcelTake(run, data, false) : R.parcelGive(run, data, false)), 'click')}>
+                <b>{road ? L('Xin lỗi, tôi đang vội', 'Sorry, I am in a hurry') : L('Gói nào cơ?', 'What parcel?')}</b>
+                {!road && (
+                  <span>
+                    <em>{L(`Giữ luôn ${left} lá`, `Keep the ${left} card${left === 1 ? '' : 's'}`)}</em>
+                    <GainChips data={data} g={KEEP_PRICE} lang={lang} />
+                  </span>
+                )}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </Stage>
+  );
+};
+
 export const Campfire: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act; sigils?: React.ReactNode }> = ({ run, data, lang, themed, act, sigils }) => {
   const s = run.screen as Of<'camp'>;
   const L = say(lang);
   const guest = GUESTS[s.soul];
   const who = nameOf(data, s.soul, lang);
   const r = s.result;
-  const chips = (g: CampGain) =>
-    gainTexts(data, g, lang).map((x, i) => (
-      <em key={i} className={x.bad ? 'bad' : ''}>
-        {x.text}
-      </em>
-    ));
-  const modName = (id: string) => (lang === 'vi' ? data.mods.get(id)?.name_vi : data.mods.get(id)?.name_en) ?? id;
+  const chips = (g: CampGain) => <GainChips data={data} g={g} lang={lang} />;
   return (
     <Stage kind="camp" art={76103675} hue={['#ff9a4a', '#1a0c06']}>
       <div className="jl-camp" data-done={r ? 1 : undefined}>
@@ -632,30 +746,11 @@ export const Campfire: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang
           <blockquote key={r ? 1 : 0}>{tr(r ? (r.choice === null ? quietLine(run.seed + run.path.length) : guest.deals[r.choice].after) : guest.hello, lang)}</blockquote>
           {r ? (
             <>
-              <div className="got">
-                {r.lucky !== undefined && <em className={r.lucky ? '' : 'bad'}>{r.lucky ? L('May quá!', 'Lucky!') : L('Hụt rồi', 'No luck')}</em>}
-                {r.gold !== 0 && <em className={r.gold < 0 ? 'bad' : ''}>{r.gold > 0 ? '+' : '−'}{Math.abs(r.gold)} {L('vàng', 'gold')}</em>}
-                {r.maxLp !== 0 && <em className={r.maxLp < 0 ? 'bad' : ''}>{L('LP tối đa', 'Max LP')} {r.maxLp > 0 ? '+' : '−'}{Math.abs(r.maxLp)}</em>}
-                {r.lp !== 0 && <em className={r.lp < 0 ? 'bad' : ''}>LP {r.lp > 0 ? '+' : '−'}{Math.abs(r.lp)}</em>}
-                {r.shards > 0 && <em>+{r.shards} ✦</em>}
+              <Got {...{ r, data, lang, sigils }}>
                 <em className="love">
                   +{r.bond} ♥ {who}
                 </em>
-              </div>
-              {(r.cards.length > 0 || r.modded.length > 0) && (
-                <ul className="cards">
-                  {[...r.cards, ...r.modded].map((c, i) => (
-                    <li key={i} style={{ '--i': i } as React.CSSProperties}>
-                      <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} />
-                      <span>
-                        <b>{cardNameOf(data, c.base, lang)}</b>
-                        {c.mods.length ? `+ ${modName(c.mods[c.mods.length - 1].id)}` : ''}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {r.env.length > 0 && sigils}
+              </Got>
               <Btn themed={themed} main big dj="camp-leave" onClick={() => act(() => R.campLeave(run), 'click')}>
                 {L('Thêm củi, đi nghỉ', 'Add some wood and rest')}
               </Btn>
@@ -938,6 +1033,15 @@ export const Bag: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyDa
             </div>
           );
         })}
+        {run.post?.now && (
+          <div data-rarity="parcel">
+            <i>📦</i>
+            <span>
+              <b>{L(`Gói bài của ${nameOf(data, parcelDef(run.post.now)!.from, lang)}`, `A parcel from ${nameOf(data, parcelDef(run.post.now)!.from, lang)}`)}</b>
+              {L(`Còn ${R.parcelLeft(run, run.post.now).join('/')} lá. ${nameOf(data, parcelDef(run.post.now)!.to, lang)} chờ ở cổng, sau trùm.`, `${R.parcelLeft(run, run.post.now).join('/')} cards left. ${nameOf(data, parcelDef(run.post.now)!.to, lang)} waits at the gate, behind the boss.`)}
+            </span>
+          </div>
+        )}
         {!run.relics?.length && <p>{L('Chưa có. Tìm rương trên bản đồ, hoặc hạ trùm.', 'None yet. Look for chests on the map, or beat a boss.')}</p>}
       </div>
       {!rules.guest && twistPoints(rules.twists) >= 0 && (

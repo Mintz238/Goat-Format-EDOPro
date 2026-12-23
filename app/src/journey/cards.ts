@@ -351,11 +351,11 @@ export const isPlain = (card: RunCard) => card.mods.length === 0 && !card.grow;
 /** Identity of a variant: same base + same mods in the same order + the same growth. */
 export function variantKey(card: RunCard): string {
   const g = card.grow ? `|${card.grow.atk}/${card.grow.def}` : '';
-  return card.base + '|' + card.mods.map((m) => `${m.id}:${m.lv}${m.n ? `+${m.n}` : ''}`).join(',') + g;
+  return card.base + '|' + card.mods.map((m) => `${m.id}:${m.lv}${m.n ? `+${m.n}` : ''}`).join(',') + g + (card.parcel ? '|parcel' : '');
 }
 
 export function cloneCard(card: RunCard): RunCard {
-  return { base: card.base, mods: card.mods.map((m) => ({ ...m })), ...(card.grow ? { grow: { ...card.grow } } : {}) };
+  return { base: card.base, mods: card.mods.map((m) => ({ ...m })), ...(card.grow ? { grow: { ...card.grow } } : {}), ...(card.parcel ? { parcel: true as const } : {}) };
 }
 
 /** Deck grouped for display: one entry per variant with its copy count and the index of each copy. */

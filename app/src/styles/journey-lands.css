@@ -861,3 +861,30 @@
 [data-journey='hand'] { position: relative; }
 [data-journey='hand'].fresh::after { content: ''; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #ff5a4a; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35); animation: jhDot 1.6s ease-in-out infinite; }
 @keyframes jhDot { 50% { transform: scale(1.35); } }
+
+/* ---------------------------------------------------------------- parcels (Parcel in JourneyLands.tsx) */
+.jl-parcel figure { border-color: #d8a860; box-shadow: 0 0 30px rgba(216, 168, 96, 0.32); animation: jlRise 0.35s backwards; }
+.jl-parcel figure::after { display: none; }
+.jl-parcel .deal:hover:not(:disabled) { border-color: #d8a860; }
+.jl-parcel .box { display: flex; align-items: center; gap: 16px; }
+.jl-parcel .box p { flex: 1; font-size: 13.5px; line-height: 1.35; color: #f3e6cf; text-shadow: 0 1px 3px #000; }
+.jl-parcel .box b { display: block; font-size: 15px; color: #fff; }
+.jl-parcel .fan { position: relative; flex: 0 0 150px; height: 88px; }
+.jl-parcel .fan img { position: absolute; left: 50%; bottom: 2px; width: 56px; margin-left: -28px; border-radius: 3px; box-shadow: 0 3px 9px rgba(0, 0, 0, 0.6); transform: translateX(calc(var(--i) * 26px)) rotate(calc(var(--i) * 7deg)); transform-origin: 50% 130%; animation: jpFan 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.jl-parcel .fan .gone { opacity: 0.25; filter: grayscale(1); }
+.jl-parcel[data-done='given'] .fan img, .jl-parcel[data-done='light'] .fan img { animation: jpGive 0.55s calc(var(--i) * 70ms + 0.15s) cubic-bezier(0.5, -0.3, 0.7, 1) both; }
+.jl-parcel[data-done='kept'] .fan img { animation: jpKeep 0.5s calc(var(--i) * 60ms + 0.1s) both; }
+.jl-parcel[data-done='given'] .fan, .jl-parcel[data-done='light'] .fan { animation: jpShut 0.35s 0.85s ease-in-out forwards; }
+.jl[data-h='short'] .jl-parcel .talk { gap: 6px; }
+.jl[data-h='short'] .jl-parcel blockquote { margin: 0; padding: 8px 13px; font-size: 14.5px; }
+.jl[data-h='short'] .jl-parcel .fan { height: 66px; }
+.jl[data-h='short'] .jl-parcel .fan img { width: 43px; margin-left: -21px; }
+.jl[data-h='short'] .jl-parcel .deal { padding: 6px 12px; gap: 3px; }
+.jl[data-h='short'] .jl-parcel .box p { font-size: 13px; line-height: 1.25; }
+.jl[data-h='short'] .jl-parcel .cards li { padding: 4px 8px; }
+.jl[data-h='short'] .jl-parcel .cards img { width: 36px; }
+@keyframes jpShut { to { flex-basis: 0; height: 34px; margin-right: -16px; } }
+@keyframes jpFan { from { transform: translateX(0) rotate(0) scale(0.8); opacity: 0; } }
+@keyframes jpGive { to { transform: translate(-250px, -30px) rotate(-18deg) scale(0.4); opacity: 0; } }
+@keyframes jpKeep { 40% { transform: translateX(calc(var(--i) * 26px)) translateY(-14px) rotate(calc(var(--i) * 7deg)); filter: brightness(1.5); } }
+.jl-parcelmark { position: absolute; left: -3px; top: -5px; font-style: normal; font-size: 17px; pointer-events: none; filter: drop-shadow(0 1px 2px #000); }

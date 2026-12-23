@@ -31,7 +31,7 @@ export function prizeCard(data: JourneyData, deck: readonly RunCard[], not: read
       return !def || def.kind === 'debuff' ? a : a + 10 + TIERS.indexOf(def.levels[m.lv]?.tier ?? 'C') * 4;
     }, 0) +
     (cardOf(data, c.base).atk ?? 0) / 1000;
-  const list = deck.filter((c) => data.cards.has(c.base) && !isExtraDeck(cardOf(data, c.base)) && !not.includes(c.base));
+  const list = deck.filter((c) => !c.parcel && data.cards.has(c.base) && !isExtraDeck(cardOf(data, c.base)) && !not.includes(c.base));
   let best: RunCard | null = null;
   for (const c of list) if (!best || score(c) > score(best)) best = c;
   return best && cloneCard(best);

@@ -43,6 +43,8 @@ export function step(run: JourneyRun, d: JourneyData, rng: Rng, lose: (run: Jour
       const can = [0, 1].filter((i) => !R.campBlocked(run, i));
       return R.campChoose(run, d, can.length && rng.next() < 0.8 ? rng.pick(can) : null);
     }
+    case 'parcel':
+      return s.at === 'road' ? R.parcelTake(run, d, rng.next() < 0.7) : s.result ? R.parcelLeave(run) : R.parcelGive(run, d, rng.next() < 0.7);
     case 'second_chance':
       return R.secondChance(run);
     case 'duel': {
