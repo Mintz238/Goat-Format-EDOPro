@@ -16,10 +16,13 @@
 //   extra <player> <code> ...        cards of the Extra Deck
 //   rule <player> <code>             environment rule card (outside the field)
 //   lua <file>                       loaded before the cards (their scripts may use it)
-//   mode drive | random <max prompts> | bot <max turns> <max prompts>
+//   mode drive | random <max prompts> | bot <max turns> <max prompts> | puzzle <play-outs> [player]
 //
 // "drive": a test script puts its next action in the description of the driver card's effect (see
 // prelude.lua); this program only carries it out. "random": every prompt gets a random legal answer.
+// "puzzle": plays the duel again and again: the player (0) at random, the other does nothing it need not do. Each
+// play-out the player won prints "LINE <what was done>"; the end is "SOLVED <won> <played>". With a line
+// "script <step> ..." (steps as in LINE, without the "@place") the player does exactly that, once.
 // "bot": both players play with the same simple heuristic AI (see Bot below) and the duel ends with a
 // "RESULT" line. Output lines: "MSG <Debug.Message>", "ERR <script error>", "END <reason>".
 #include <algorithm>
@@ -328,13 +331,42 @@ struct Setup {
 	bool deck_slot;
 };
 
+// "puzzle" mode: what the player did in this play-out, and how the duel ended
+int puzzle_side = 0, puzzle_left = 0, puzzle_won = 0, puzzle_played = 0;
+std::string puzzle_line;
+std::vector<std::string> puzzle_script; // the steps still to be played
+bool scripted = false;
+// is `what:code` the next step? then it is done
+bool next_step(const char* what, uint32_t code = 0) {
+	if(puzzle_script.empty())
+		return false;
+	std::string want = what;
+	if(code)
+		want += ":" + std::to_string(code);
+	if(puzzle_script.front() != want)
+		return false;
+	puzzle_script.erase(puzzle_script.begin());
+	return true;
+}
+void did(const char* what, uint32_t code = 0, int con = -1, int loc = 0, int seq = 0) {
+	char buf[96];
+	if(con >= 0)
+		std::snprintf(buf, sizeof(buf), " %s:%u@%d.%d.%d", what, code, con, loc, seq);
+	else
+		std::snprintf(buf, sizeof(buf), code ? " %s:%u" : " %s", what, code);
+	puzzle_line += buf;
+}
+
 int run_duel(const std::vector<std::string>& lines) {
 	std::vector<Setup> setup;
 	std::vector<std::string> lua_files;
 	OCG_Player players[2] = { { 8000, 0, 1, 0 }, { 8000, 0, 1, 0 } };
 	uint32_t seed = 1, max_prompts = 600, max_turns = 25;
-	bool random = false, bot = false;
+	bool random = false, bot = false, puzzle = false;
 	errors = 0;
+	puzzle_line.clear();
+	puzzle_script.clear();
+	scripted = false;
 	overlay.clear();
 	virtual_scripts.clear();
 	for(const auto& line : lines) {
@@ -384,6 +416,11 @@ int run_duel(const std::vector<std::string>& lines) {
 			std::getline(in >> std::ws, path);
 			if(std::find(script_dirs.begin(), script_dirs.end(), path) == script_dirs.end())
 				script_dirs.push_back(path);
+		} else if(key == "script") {
+			std::string step;
+			while(in >> step)
+				puzzle_script.push_back(step);
+			scripted = true;
 		} else if(key == "seed") {
 			in >> seed;
 		} else if(key == "lp") {
@@ -422,7 +459,15 @@ int run_duel(const std::vector<std::string>& lines) {
 			in >> m;
 			random = m == "random";
 			bot = m == "bot";
-			if(random)
+			puzzle = m == "puzzle";
+			if(puzzle) {
+				int n = 0;
+				puzzle_side = 0;
+				in >> n >> puzzle_side;
+				if(!puzzle_played)
+					puzzle_left = n;
+				max_prompts = 400;
+			} else if(random)
 				in >> max_prompts;
 			else if(bot) {
 				in >> max_turns >> max_prompts;
@@ -430,6 +475,7 @@ int run_duel(const std::vector<std::string>& lines) {
 				max_prompts = 2000;
 		}
 	}
+	seed += puzzle ? puzzle_played : 0;
 	rng.seed(seed);
 
 	OCG_DuelOptions options{};
@@ -555,6 +601,8 @@ int run_duel(const std::vector<std::string>& lines) {
 		const uint8_t player = r.get<uint8_t>();
 		const uint64_t hint = bt.hint;
 		bt.hint = 0;
+		if(puzzle)
+			random = player == puzzle_side;
 		switch(type) {
 		case MSG_SELECT_IDLECMD: {
 			std::vector<Entry> lists[6];
@@ -708,7 +756,31 @@ int run_duel(const std::vector<std::string>& lines) {
 				}
 				if(ep)
 					options_.push_back(7);
-				respond_int(duel, options_.empty() ? 7 : options_[pick(options_.size())]);
+				int32_t answer = options_.empty() ? 7 : options_[pick(options_.size())];
+				if(puzzle) {
+					static const char* const names[] = { "summon", "spsummon", "turn", "setm", "sets", "use", "battle", "end" };
+					if(scripted) {
+						answer = -1;
+						for(int kind = 0; kind < 6 && answer < 0; ++kind)
+							for(size_t i = 0; i < lists[kind].size() && answer < 0; ++i)
+								if(next_step(names[kind], lists[kind][i].code))
+									answer = static_cast<int32_t>((i << 16) | kind);
+						if(answer < 0 && bp && next_step("battle"))
+							answer = 6;
+						if(answer < 0) {
+							reason = puzzle_script.empty() ? "script-over" : "script-stuck";
+							running = false;
+							break;
+						}
+					}
+					const int kind = answer & 0xffff;
+					if(kind < 6) {
+						const Entry& e = lists[kind][answer >> 16];
+						did(names[kind], e.code);
+					} else
+						did(names[kind]);
+				}
+				respond_int(duel, answer);
 				break;
 			}
 			int action = -1;
@@ -786,7 +858,11 @@ int run_duel(const std::vector<std::string>& lines) {
 		}
 		case MSG_SELECT_BATTLECMD: {
 			const auto nact = r.get<uint32_t>();
-			r.skip(nact * 19);
+			std::vector<uint32_t> quick;
+			for(uint32_t i = 0; i < nact; ++i) {
+				quick.push_back(r.get<uint32_t>());
+				r.skip(15);
+			}
 			const auto natk = r.get<uint32_t>();
 			std::vector<Entry> attackers;
 			std::vector<bool> direct;
@@ -855,7 +931,32 @@ int run_duel(const std::vector<std::string>& lines) {
 					options_.push_back(2);
 				if(ep)
 					options_.push_back(3);
-				respond_int(duel, options_.empty() ? leave : options_[pick(options_.size())]);
+				int32_t answer = options_.empty() ? leave : options_[pick(options_.size())];
+				if(puzzle && scripted) {
+					answer = -1;
+					for(uint32_t i = 0; i < natk && answer < 0; ++i)
+						if(next_step("attack", attackers[i].code))
+							answer = static_cast<int32_t>((i << 16) | 1);
+					for(uint32_t i = 0; i < nact && answer < 0; ++i)
+						if(next_step("quick", quick[i]))
+							answer = static_cast<int32_t>(i << 16);
+					if(answer < 0 && m2 && next_step("main2"))
+						answer = 2;
+					if(answer < 0) {
+						reason = puzzle_script.empty() ? "script-over" : "script-stuck";
+						running = false;
+						break;
+					}
+				}
+				if(puzzle) {
+					if((answer & 0xffff) == 1)
+						did("attack", attackers[answer >> 16].code);
+					else if((answer & 0xffff) == 0)
+						did("quick", quick[answer >> 16]);
+					else
+						did((answer & 0xffff) == 2 ? "main2" : "end");
+				}
+				respond_int(duel, answer);
 				break;
 			}
 			// driven battles: every attacker declares once, then leave the Battle Phase
@@ -902,6 +1003,16 @@ int run_duel(const std::vector<std::string>& lines) {
 				choice = forced ? static_cast<int32_t>(pick(n)) : (n && pick(2) ? static_cast<int32_t>(pick(n)) : -1);
 			else
 				choice = forced ? 0 : -1;
+			if(puzzle && random && scripted) {
+				choice = forced ? 0 : -1;
+				for(uint32_t i = 0; i < n; ++i)
+					if(next_step("chain", entries[i].code)) {
+						choice = static_cast<int32_t>(i);
+						break;
+					}
+			}
+			if(puzzle && random && choice >= 0)
+				did("chain", entries[choice].code);
 			respond_int(duel, choice);
 			break;
 		}
@@ -911,13 +1022,24 @@ int run_duel(const std::vector<std::string>& lines) {
 			const bool direct = type == MSG_SELECT_YESNO && r.get<uint64_t>() == 31;
 			if(bot)
 				respond_int(duel, direct || rng() % 100 < 85 ? 1 : 0);
-			else
-				respond_int(duel, random ? static_cast<int32_t>(pick(2)) : (direct ? 1 : 0));
+			else {
+				int32_t answer = random ? static_cast<int32_t>(pick(2)) : (direct ? 1 : 0);
+				if(puzzle && random && scripted)
+					answer = next_step("yes") || (!next_step("no") && direct) ? 1 : 0;
+				if(puzzle && random)
+					did(answer ? "yes" : "no");
+				respond_int(duel, answer);
+			}
 			break;
 		}
 		case MSG_SELECT_OPTION: {
 			const auto n = r.get<uint8_t>();
-			respond_int(duel, random || bot ? static_cast<int32_t>(pick(n)) : 0);
+			int32_t answer = random || bot ? static_cast<int32_t>(pick(n)) : 0;
+			if(puzzle && random && scripted)
+				answer = next_step("option2") ? 1 : next_step("option3") ? 2 : (next_step("option1"), 0);
+			if(puzzle && random)
+				did(answer == 0 ? "option1" : answer == 1 ? "option2" : "option3");
+			respond_int(duel, answer);
 			break;
 		}
 		case MSG_SELECT_CARD:
@@ -1004,6 +1126,38 @@ int run_duel(const std::vector<std::string>& lines) {
 				count = min + pick(max - min + 1);
 			if(count == 0 && n)
 				count = 1;
+			if(puzzle && random) {
+				std::vector<uint32_t> idx(n);
+				std::vector<Pick> picks;
+				for(uint32_t i = 0; i < n; ++i) {
+					Pick p{};
+					p.code = r.get<uint32_t>();
+					p.con = r.get<uint8_t>();
+					p.loc = r.get<uint8_t>();
+					p.seq = static_cast<int>(r.get<uint32_t>());
+					r.skip(type == MSG_SELECT_TRIBUTE ? 1 : 4);
+					picks.push_back(p);
+					idx[i] = i;
+				}
+				for(uint32_t i = 0; i + 1 < n; ++i)
+					std::swap(idx[i], idx[i + pick(n - i)]);
+				idx.resize(std::min(count, n));
+				if(scripted) {
+					std::vector<uint32_t> wanted;
+					for(uint32_t k = 0; k < max && !puzzle_script.empty(); ++k)
+						for(uint32_t i = 0; i < n; ++i)
+							if(std::find(wanted.begin(), wanted.end(), i) == wanted.end() && next_step("pick", picks[i].code)) {
+								wanted.push_back(i);
+								break;
+							}
+					if(wanted.size() >= min && !wanted.empty())
+						idx = wanted;
+				}
+				for(auto i : idx)
+					did("pick", picks[i].code, picks[i].con, picks[i].loc, picks[i].seq);
+				respond_cards(duel, idx);
+				break;
+			}
 			choose_cards(duel, n, count, random);
 			break;
 		}
@@ -1011,6 +1165,35 @@ int run_duel(const std::vector<std::string>& lines) {
 			const bool finishable = r.get<uint8_t>() != 0;
 			r.skip(1 + 8);
 			const auto n = r.get<uint32_t>();
+			if(puzzle && random && n) {
+				uint32_t at = pick(n);
+				bool stop = finishable && pick(2);
+				std::vector<uint32_t> codes;
+				for(uint32_t i = 0; i < n; ++i) {
+					codes.push_back(r.get<uint32_t>());
+					r.skip(10);
+				}
+				if(scripted) {
+					stop = finishable;
+					at = 0;
+					for(uint32_t i = 0; i < n; ++i)
+						if(next_step("pick", codes[i])) {
+							stop = false;
+							at = i;
+							break;
+						}
+				}
+				if(stop) {
+					respond_int(duel, -1);
+					break;
+				}
+				did("pick", codes[at]);
+				std::vector<uint8_t> out;
+				put<int32_t>(out, 1);
+				put<int32_t>(out, static_cast<int32_t>(at));
+				respond(duel, out);
+				break;
+			}
 			if(finishable || n == 0) {
 				respond_int(duel, -1);
 				break;
@@ -1060,7 +1243,10 @@ int run_duel(const std::vector<std::string>& lines) {
 				respond_int(duel, attack ? POS_FACEUP_ATTACK : POS_FACEUP_DEFENSE);
 				break;
 			}
-			respond_int(duel, allowed.empty() ? 1 : allowed[random ? pick(allowed.size()) : 0]);
+			const int32_t answer = allowed.empty() ? 1 : allowed[random && !scripted ? pick(allowed.size()) : 0];
+			if(puzzle && random)
+				did(answer == POS_FACEUP_ATTACK ? "atk" : answer == POS_FACEUP_DEFENSE ? "def" : "facedown");
+			respond_int(duel, answer);
 			break;
 		}
 		case MSG_SORT_CHAIN:
@@ -1155,7 +1341,16 @@ int run_duel(const std::vector<std::string>& lines) {
 			winner = snap.lp[0] > snap.lp[1] ? 0 : snap.lp[1] > snap.lp[0] ? 1 : 2;
 		std::printf("RESULT winner=%d how=%s turns=%u lp0=%d lp1=%d prompts=%u errors=%d\n", winner, reason, turns, snap.lp[0], snap.lp[1], prompts, errors);
 	}
-	std::printf("END %s errors=%d prompts=%u\n", reason, errors, prompts);
+	if(puzzle) {
+		++puzzle_played;
+		--puzzle_left;
+		if(winner == puzzle_side) {
+			++puzzle_won;
+			std::printf("LINE%s\n", puzzle_line.c_str());
+		} else if(std::strcmp(reason, "win") != 0)
+			std::printf("ERR play-out ended with %s:%s\n", reason, puzzle_line.c_str());
+	} else
+		std::printf("END %s errors=%d prompts=%u\n", reason, errors, prompts);
 	OCG_DestroyDuel(duel);
 	return 0;
 }
@@ -1224,9 +1419,14 @@ int main(int argc, char** argv) {
 	for(size_t i = 0; i < sections.size(); ++i) {
 		if(batch || sections.size() > 1)
 			std::printf("=== %zu\n", i);
-		arm(60);
-		status |= run_duel(sections[i]);
-		arm(0);
+		puzzle_left = puzzle_won = puzzle_played = 0;
+		do {
+			arm(60);
+			status |= run_duel(sections[i]);
+			arm(0);
+		} while(puzzle_left > 0);
+		if(puzzle_played)
+			std::printf("SOLVED %d %d\n", puzzle_won, puzzle_played);
 	}
 	return status;
 }

@@ -25,6 +25,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Hall and arena | `hall.ts` | decks of won runs are kept; one of them can fight boss after boss |
 | Written pages | `twists.ts` | rules the player switches on for a run, and codes to share a run |
 | Guests | `camp.ts` | another soul may sit at a rest site with two offers of its own |
+| Endgames | `puzzles.ts` | 24 boards that must be won in one turn, with the real engine (tab "Cờ thế") |
 | Bonds | `bonds.ts` | travelling with a soul opens talks and puts its favourite card into the starting deck |
 | Story | `story.ts` | scenes, boss lines, epilogues |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
@@ -132,3 +133,22 @@ from events: many change the land itself.
 
 `meta.wonders` remembers the lands whose wonder was visited (feats Sightseer and The Sixteen Wonders).
 The arena has 2-floor lands and no wonders. Tests: `test/journey/wonders.test.ts`.
+
+## Endgames ("Cờ thế")
+
+A tab of the hub: a board is laid out, the player has this one turn to win. No run is needed and none is touched.
+
+- `puzzles.ts` holds the 24 puzzles (LP, hands, fields, Graveyard, deck from the top, Extra Deck), a hint, the solution as steps the
+  simulator can play (`line`) and why it works. `puzzlePayload` makes a Journey duel of it: decks and opening hands of one card, one rule
+  card `PUZZLE` whose data is the board, `MAXLP` as system rule. The rule card is shown in the duel's panel, so the task and the hint can
+  be read there.
+- `RULES.PUZZLE` (journey_realm.lua): the foe's turn is skipped when it won the toss, the player's first turn has no draw and a Battle
+  Phase. In the Standby Phase hands and decks are put away and the board is laid (no summon happens, so nothing triggers; Set cards may be
+  used at once). In that turn's End Phase the player's LP become 0.
+- The foe never has anything to answer with: only face-up cards, no hand, no Set cards. What is on the board is all there is to know.
+- One star is open from the start, two stars after 4 solved, three after 10. Shards 6/10/16 the first time; the solution can be read after
+  2 tries, for half of them. `meta.puzzles` keeps tries; the feats `puzzles8` and `puzzles24` are given at once by `puzzleTried`.
+- Checking them: `GOAT_SIM_LOCAL=1 python tools/journey_sim/puzzles.py` plays every written solution (moving first and second);
+  `-n 6000 -v Q05` plays at random and lists the other ways to win. Do both after changing a board: random play found a trivial win in the
+  first version of Q05 and a second solution of Q15. Needs journey_sim built with `build_win.py`.
+- To add one: append to `PUZZLES` (ids are saved, never reuse one), keep to cards of the pool that are not forbidden.

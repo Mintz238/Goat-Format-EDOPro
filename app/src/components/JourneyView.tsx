@@ -18,6 +18,7 @@ import { Icon, Portrait } from '../ui/icons';
 import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } from '../ui/JourneyThemed';
 import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
+import type { PuzzleOutcome } from '../ui/JourneyPuzzles';
 import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
@@ -1451,9 +1452,10 @@ interface Props {
   /** progress between runs changed (perks, souls, scenes read) */
   onMeta: (meta: JourneyMeta) => void;
   onStartDuel: () => void;
+  onPuzzle: (id: string) => Promise<PuzzleOutcome>;
 }
 
-export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, characters, duelBusy, onCommit, onMeta, onStartDuel }) => {
+export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, characters, duelBusy, onCommit, onMeta, onStartDuel, onPuzzle }) => {
   const lang = profile.settings.language;
   const t = TX[lang];
   const themed = useUi() !== 'classic';
@@ -1538,7 +1540,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         playerName={profile.name}
         lang={lang}
         themed={themed}
+        busy={duelBusy}
         onMeta={onMeta}
+        onPuzzle={onPuzzle}
         onStart={(r) =>
           act(
             () =>

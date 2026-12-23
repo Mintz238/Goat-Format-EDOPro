@@ -7,6 +7,7 @@ import { soulDef, soulName, SOULS } from '../../journey/heroes';
 import { RELICS } from '../../journey/relics';
 import { emptyMeta, FEATS, soulAwake } from '../../journey/meta';
 import { PAGES, pageFound } from '../../journey/story';
+import { PUZZLES, puzzlesWon } from '../../journey/puzzles';
 import { formatShortDate } from '../../utils/playerStats';
 import { moddedEntry, NODE_ICON, RunCardTile, TIER_COLOR } from '../JourneyView';
 import { missingPic } from '../../utils/missingPic';
@@ -250,6 +251,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
           <Stat icon="👻" label={L(lang, 'Linh hồn', 'Souls')} value={`${SOULS.filter((x) => soulAwake(meta, x.id)).length}/${SOULS.length}`} color="#d9c4ff" />
           <Stat icon="🗺" label={L(lang, 'Vùng đất đã qua', 'Lands seen')} value={`${meta.regions.length}/${REGIONS.length}`} color={MODE_COLOR.journey} />
           <Stat icon="🗿" label={L(lang, 'Kỳ quan đã ghé', 'Wonders seen')} value={`${meta.wonders?.length ?? 0}/${REGIONS.length}`} color="#e8d28a" />
+          <Stat icon="♟" label={L(lang, 'Cờ thế đã giải', 'Endgames solved')} value={`${puzzlesWon(meta)}/${PUZZLES.length}`} color="#a8e0b4" />
           <Stat icon="🎒" label={L(lang, 'Cổ vật đã gặp', 'Relics found')} value={`${meta.relics.length}/${RELICS.length}`} color="#ffb23e" />
           <Stat icon="✍" label={L(lang, 'Trang nhật ký', 'Diary pages')} value={`${PAGES.filter((p) => pageFound(meta, p.region)).length}/${PAGES.length}`} color="#f3e7c6" />
           <Stat icon="🏅" label={L(lang, 'Thành tích', 'Feats')} value={`${meta.feats.length}/${FEATS.length}`} color="#ffe07d" />

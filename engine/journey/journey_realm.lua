@@ -750,3 +750,62 @@ RULES.S33=function(c,p,v) stats(c,p,function() return v*monsters(1-p) end,true,f
 RULES.S34=function(c,p,v) attack_bonus(c,p,v,true,false,function() return Duel.GetAttacker():IsLevelAbove(7) end) end
 --Yugi the Master: Spellcasters.
 RULES.S35=function(c,p,v) stats(c,p,v,true,false,function(e,tc) return tc:IsRace(RACE_SPELLCASTER) end) end
+
+---------------------------------------------------------------- the puzzles
+
+--PUZZLE: "win this turn". The board of data/journey/puzzles.json is laid out in front of p, who has this one
+--turn; when it ends the duel is lost. data: {owner (0 = p), code, location, position} of every card, a deck from
+--its top down. The opening hands and the decks the duel started with are put away first. Whoever won the toss,
+--p's turn is the first one that is played, with a Battle Phase and without a draw.
+RULES.PUZZLE=function(c,p,v,data)
+	local mine=0 --the turn of the puzzle; 0 until it came
+	local function player_effect(code,who,con)
+		local e=Effect.CreateEffect(c)
+		e:SetType(EFFECT_TYPE_FIELD)
+		e:SetCode(code)
+		e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+		e:SetTargetRange(1,0)
+		if con then e:SetCondition(con) end
+		Duel.RegisterEffect(e,who)
+	end
+	local function before() return mine==0 end
+	player_effect(EFFECT_SKIP_TURN,1-p,before)
+	player_effect(EFFECT_SKIP_DP,p,before)
+	player_effect(EFFECT_BP_FIRST_TURN,p)
+	local function lay()
+		Duel.SendtoDeck(Duel.GetFieldGroup(p,LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA,LOCATION_HAND+LOCATION_DECK+LOCATION_EXTRA),nil,-2,REASON_RULE)
+		local used={}
+		for i=1,#data,4 do
+			local who=data[i]==0 and p or 1-p
+			local tc=Duel.CreateToken(who,data[i+1])
+			local loc,pos=data[i+2],data[i+3]
+			if loc==LOCATION_MZONE or loc==LOCATION_SZONE then
+				--the middle zone first, then outwards; Field Spells have a zone of their own
+				local key=who*256+loc
+				used[key]=(used[key] or 0)+1
+				local zone=({4,2,8,1,16})[used[key]]
+				if loc==LOCATION_SZONE and tc:IsType(TYPE_FIELD) then
+					zone=32
+					used[key]=used[key]-1
+				end
+				Duel.MoveToField(tc,who,who,loc,pos,true,zone)
+			elseif loc==LOCATION_HAND then
+				Duel.SendtoHand(tc,who,REASON_RULE)
+			elseif loc==LOCATION_GRAVE then
+				Duel.SendtoGrave(tc,REASON_RULE)
+			else
+				Duel.SendtoDeck(tc,who,loc==LOCATION_DECK and SEQ_DECKBOTTOM or SEQ_DECKSHUFFLE,REASON_RULE)
+			end
+		end
+	end
+	each_turn(c,p,PHASE_STANDBY,p,function()
+		if mine>0 then return end
+		mine=Duel.GetTurnCount()
+		E.quiet=true
+		lay()
+		E.quiet=false
+	end)
+	each_turn(c,p,PHASE_END,p,function()
+		if Duel.GetTurnCount()==mine then Duel.SetLP(p,0) end
+	end)
+end

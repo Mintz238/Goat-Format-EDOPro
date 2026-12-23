@@ -59,7 +59,8 @@ import { HomeThemed } from './ui/HomeThemed';
 import { CampaignThemed } from './ui/CampaignThemed';
 import { getJourneyData } from './journey/data';
 import { runData as journeyRunData } from './journey/tune';
-import type { JourneyMeta } from './journey/meta';
+import { emptyMeta, type JourneyMeta } from './journey/meta';
+import { puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
 import type { JourneyRun } from './journey/types';
 import { RUN_VERSION as JOURNEY_RUN_VERSION } from './journey/types';
 import {
@@ -324,6 +325,54 @@ export const App: React.FC = () => {
         },
       });
       if (!isLaunchFailure(result)) audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
+    } finally {
+      duelLock.current = false;
+      setDuelBusy(false);
+      setLaunchingDuel(null);
+      audio.resumeBgm();
+    }
+  };
+
+  /** An endgame (journey/puzzles.ts): a duel without a run. Resolves with what it brought, null when it did not start. */
+  const handlePuzzle = async (id: string): Promise<{ won: boolean; gain: PuzzleGain } | null> => {
+    const p = puzzleDef(id);
+    if (!activeProfile || !staticData || !p || duelBusy || duelLock.current) return null;
+    duelLock.current = true;
+    try {
+      const lang = activeProfile.settings.language;
+      const enemy = journeyData?.enemies.enemies.find((e) => e.id === p.by);
+      const character = staticData.campaign.characters.find((c) => c.id === p.by);
+      setDuelBusy(true);
+      if (character) setLaunchingDuel({ character, deckName: lang === 'vi' ? 'Cờ thế' : 'Endgame', matchMode: false });
+      audio.pauseBgm();
+      const result = await window.goatAPI.launchDuel({
+        ...puzzlePayload(p, {
+          slot: activeProfile.slot,
+          language: lang,
+          playerName: activeProfile.name,
+          botName: (lang === 'vi' ? enemy?.name_vi : enemy?.name_en) ?? 'Duelist',
+          duelMat: uiOf(activeProfile) === 'classic' ? activeProfile.settings.duelMat : '',
+        }),
+        duelId: `puzzle-${Date.now().toString(36)}`,
+        ui: duelUiOf(activeProfile),
+        autoStandby: activeProfile.settings.autoStandby ?? true,
+        autoPlace: activeProfile.settings.autoPlace ?? false,
+      });
+      if (isLaunchFailure(result)) return null;
+      const won = result.winner === 'player';
+      const journey = activeProfile.journey ?? emptyJourneyProfile();
+      const { meta, gain } = puzzleTried({ ...emptyMeta(), ...(journey.meta ?? {}) }, id, won);
+      await saveProfileNow({
+        ...activeProfile,
+        journey: { ...journey, meta },
+        settings: {
+          ...activeProfile.settings,
+          autoStandby: result.auto_standby ?? activeProfile.settings.autoStandby,
+          autoPlace: result.auto_place ?? activeProfile.settings.autoPlace,
+        },
+      });
+      audio.playSfx(won ? 'victory' : 'defeat');
+      return { won, gain };
     } finally {
       duelLock.current = false;
       setDuelBusy(false);
@@ -784,6 +833,7 @@ export const App: React.FC = () => {
             onCommit={commitJourney}
             onMeta={commitJourneyMeta}
             onStartDuel={() => void handleJourneyDuel()}
+            onPuzzle={handlePuzzle}
           />
         )}
         {page === 'free_duel' && (

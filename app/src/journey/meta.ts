@@ -5,6 +5,7 @@ import { CHAPTERS, chapterDef, MAX_DARKNESS, type Text } from './world.ts';
 import { SOULS } from './heroes.ts';
 import { bondLevelOf, bondPoints, BOND_STEPS, runBond } from './bonds.ts';
 import { hallEntry, hallOf, keepInHall } from './hall.ts';
+import type { PuzzleState } from './puzzles.ts';
 import { twistPoints } from './twists.ts';
 import { grudgeAfter } from './nemesis.ts';
 import { fusionPrices, goldGain, raiseTiers, shopPrices, type RelicTune } from './relics.ts';
@@ -51,6 +52,8 @@ export interface JourneyMeta {
   bond?: Record<string, number>;
   /** lands whose wonder was visited (wonders.ts) */
   wonders?: string[];
+  /** endgames tried (puzzles.ts) */
+  puzzles?: Record<string, PuzzleState>;
 }
 
 export interface RunGains {
@@ -212,6 +215,9 @@ export const FEATS: FeatDef[] = [
   { id: 'circle', icon: '⭕', shards: 100, name: T('Vòng Tròn Bạn Bè', 'A Circle of Friends'), text: T('Làm bạn đường với 8 linh hồn.', 'Become companions with 8 souls.'), got: (_, m) => Object.values(m.bond ?? {}).filter((n) => n >= BOND_STEPS[1]).length >= 8 },
   { id: 'wonders6', icon: '🗿', shards: 40, name: T('Khách Phương Xa', 'Sightseer'), text: T('Ghé 6 kỳ quan khác nhau.', 'Visit 6 different wonders.'), got: (_, m) => (m.wonders?.length ?? 0) >= 6 },
   { id: 'wonders16', icon: '🌠', shards: 150, name: T('Mười Sáu Kỳ Quan', 'The Sixteen Wonders'), text: T('Ghé đủ 16 kỳ quan.', 'Visit all 16 wonders.'), got: (_, m) => (m.wonders?.length ?? 0) >= 16 },
+  // given by puzzleTried (puzzles.ts) at once: a run has nothing to do with them
+  { id: 'puzzles8', icon: '♟️', shards: 40, name: T('Kỳ Thủ', 'Endgame Player'), text: T('Giải 8 thế cờ.', 'Solve 8 endgames.'), got: () => false },
+  { id: 'puzzles24', icon: '♚', shards: 200, name: T('Không Thế Nào Bí', 'Always a Way'), text: T('Giải mọi thế cờ.', 'Solve every endgame.'), got: () => false },
   { id: 'grudge3', icon: '🔗', shards: 100, name: T('Dứt Mối Thù', 'The Feud Ends'), text: T('Thắng một kẻ thù truyền kiếp từng hạ bạn 3 lần.', 'Beat a nemesis that had ended 3 of your runs.'), got: (r) => !!r.nemesis?.done && r.nemesis.wins >= 3 },
   { id: 'veteran', icon: '🎖️', shards: 100, name: T('Lão Làng', 'Old Hand'), text: T('Chơi 25 lượt Hành Trình.', 'Play 25 runs.'), got: (_r, _m, c) => c.runs >= 25 },
 ];

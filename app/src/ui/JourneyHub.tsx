@@ -17,10 +17,11 @@ import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon, type IconName } from './icons';
+import { PuzzleTab, type PuzzleOutcome } from './JourneyPuzzles';
 import { Art } from './JourneyRooms';
 import { Btn, cardNameOf, Face, hueVars, nameOf, say, StoryScene, tr, twistText, useRoom, type Lang } from './JourneyLands';
 
-type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily' | 'write';
+type Tab = 'go' | 'souls' | 'tree' | 'book' | 'daily' | 'write' | 'puzzles';
 
 export interface StartRequest {
   /** null: the classic journey */
@@ -42,7 +43,9 @@ export const JourneyHub: React.FC<{
   themed: boolean;
   onMeta: (m: JourneyMeta) => void;
   onStart: (r: StartRequest) => void;
-}> = ({ data, meta, records, characters, playerName, lang, themed, onMeta, onStart }) => {
+  busy: boolean;
+  onPuzzle: (id: string) => Promise<PuzzleOutcome>;
+}> = ({ data, meta, records, characters, playerName, lang, themed, onMeta, onStart, busy, onPuzzle }) => {
   const L = say(lang);
   const room = useRoom<HTMLElement>(356, 880);
   const [tab, setTab] = useState<Tab>('go');
@@ -58,9 +61,10 @@ export const JourneyHub: React.FC<{
   const tabs: { id: Tab; icon: IconName; name: string; dot?: boolean }[] = [
     { id: 'go', icon: 'compass', name: L('Lên đường', 'Set out') },
     { id: 'souls', icon: 'ghost', name: L('Linh hồn', 'Souls'), dot: SOULS.some((s) => soulAwake(meta, s.id) && newTalk(meta, s.id)) },
-    { id: 'tree', icon: 'star', name: L('Cây ký ức', 'Memory tree'), dot: PERKS.some((p) => perkState(meta, p).can) },
-    { id: 'book', icon: 'book', name: L('Cuốn sách', 'The book') },
+    { id: 'tree', icon: 'star', name: L('Ký ức', 'Memory'), dot: PERKS.some((p) => perkState(meta, p).can) },
+    { id: 'book', icon: 'book', name: L('Cuốn sách', 'Book') },
     { id: 'daily', icon: 'hourglass', name: L('Hôm nay', 'Today'), dot: !meta.daily?.[dayKey()] },
+    { id: 'puzzles', icon: 'pawn', name: L('Cờ thế', 'Endgames') },
     { id: 'write', icon: 'pen', name: L('Tự viết', 'Write') },
   ];
   const pickTab = (id: Tab) => {
@@ -150,6 +154,7 @@ export const JourneyHub: React.FC<{
       {tab === 'tree' && <TreeTab {...{ meta, lang, themed, onMeta }} />}
       {tab === 'book' && <BookTab {...{ data, meta, lang, onScene: setScene }} />}
       {tab === 'write' && <WriteTab {...{ data, meta, lang, themed, chapter, level, soul, onMeta, onStart }} onChange={() => pickTab('go')} />}
+      {tab === 'puzzles' && <PuzzleTab {...{ data, meta, lang, themed, busy, onMeta }} onPlay={onPuzzle} />}
       {tab === 'daily' && <DailyTab {...{ data, meta, lang, themed }} onStart={onStart} />}
     </section>
   );
