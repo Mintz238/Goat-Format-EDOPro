@@ -376,7 +376,11 @@ export async function launchDuel(host: DuelHost, payload: Json): Promise<DuelRes
     }
     const rules = ['playerRules', 'botRules', 'systemRules'].map((k) => optArray(p, k));
     const ruled = !journey && rules.some((r) => r && r.length > 0);
-    if (ruled) await prepareJourneyDuel(host, goatDir, p, lang, journeyDir, null);
+    // a Free Duel against a deck that is no file (the draft table)
+    const own = !journey ? optObject(p, 'botDeckIds') : null;
+    if (own) botDeck = `${journeyDir}/bot.ydk`;
+    if (ruled) await prepareJourneyDuel(host, goatDir, p, lang, journeyDir, own ? botDeck : null);
+    else if (own) await host.writeText(botDeck, ydkText('#created by Goat Pro', optArray(own, 'main'), optArray(own, 'extra'), null));
 
     const launchCfg: Json = {};
     launchCfg.language = lang;

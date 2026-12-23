@@ -157,6 +157,26 @@ The arena has 2-floor lands and no wonders. Tests: `test/journey/wonders.test.ts
   of one's own (not a daily one, not a friend's page); `commitRun` then clears it.
 - Bot against bot (`_aimod/raidrun.py`, 40 duels): a lent deck takes about half of a face per duel, 0 script errors.
 
+## The draft table ("Bàn draft")
+
+A mode of its own under "Đấu", no part of a run. Eight duelists open a pack of 16, take 2 cards and pass the rest on; after three packs
+everybody has 48 cards, builds a deck of at least 40, and the eight fight a knockout cup with exactly those decks.
+
+- `draft/cup.ts` is pure and holds the whole cup (`DraftCup`, saved in `profile.draft.cup`). `seed` and the player's picks decide everything
+  except the player's duels. Packs go left, right, left; seat 1 gets what the player passes on and may be the semi-final. `loadCup` drops
+  a saved cup with a card that is no longer in the cube.
+- `data/draft/cube.json` is written by `tools/build_draft_cube.py` (`--show` prints it): 379 cards that need no other card by name, each
+  with a worth (by hand for the good ones, from the stats for the rest) and the number of copies a cup may hold, and what every duelist of
+  the campaign likes, read from their own decks. The four groups must hold enough for 24 packs of 7/2/4/3; a test checks it.
+- The others pick by worth + taste + what their pool lacks + noise (`LEVELS[].noise`: 26, 12, 4). `hint` is the same without taste or noise.
+- Everybody has the same Extra Deck (Metamorphosis only; Polymerization is not in the cube).
+- `talk.ts`: they complain when the player takes the card they wanted most (`cup.sore` keeps it, they bring it up before the duel), thank
+  for gifts, brag. Before a duel the player sees the cards of that deck that went through their own hands (`seenIn`).
+- The duel is a Free Duel with `botDeckIds` (`duelLaunch.ts` writes `journey/bot.ydk`); replays work. A draw or a duel that did not open is
+  played again. The duels of the others are decided by deck strength and campaign rank (`odds`).
+- Prizes: DP and cards of the draft for the collection (`LEVELS`), up to rarity A / SS / any by table.
+- Checked with real bots: 40 quarter-finals, no Lua errors, 15.5 turns on average, the stronger deck won 24.
+
 ## Lands in a Free Duel
 
 - `journey/landDuel.ts`: the settings `duelLand` ('' | 'random' | land id) and `duelPower` become rule cards (`landDuelRules`): the law of

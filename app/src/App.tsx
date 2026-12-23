@@ -22,7 +22,7 @@ import { checkUpdatesUnified, formatBytes, getFallbackInstalledInfo, getInstalle
 import { computeDuelDpBreakdown } from './utils/duelRewards';
 import { applyGyroFoilSetting } from './utils/gyro';
 import { useViewportScale } from './utils/viewportScale';
-import { buildCatalogIndex, invKey, validateDeck } from './utils/deckRules';
+import { buildCatalogIndex, getOwnedCountForArtId, invKey, validateDeck } from './utils/deckRules';
 import { commitPrizeCardsToInventory, previewDuelRewardCards } from './utils/gacha';
 import { computeAchievements, computeSignatureCard, createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
 import {
@@ -62,6 +62,10 @@ import { runData as journeyRunData } from './journey/tune';
 import { emptyMeta, type JourneyMeta } from './journey/meta';
 import { faceOpen, facesOf, raidDecks, raidHit, raidRecall, raidResume, raidRun, raidSend, raidState, type RaidGain } from './journey/raid';
 import { landChoice, landDuelRules, landOf } from './journey/landDuel';
+import { getCube } from './draft/data';
+import { closeCup, deckOf, emptyStats, LEVELS, loadCup, myMatch, newCup, prizeOf, settleMatch, type CupLevel, type DraftCup } from './draft/cup';
+import { newSeed } from './journey/rng';
+import { DraftTable } from './ui/DraftTable';
 import { puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
 import type { GameAction } from './journey/games';
 import type { JourneyRun } from './journey/types';
@@ -460,6 +464,75 @@ export const App: React.FC = () => {
       setLaunchingDuel(null);
       audio.resumeBgm();
     }
+  };
+
+  // ---- the draft table (draft/cup.ts)
+  const cube = useMemo(() => (staticData ? getCube(staticData.catalog.cards) : null), [staticData]);
+  const draftCup = cube ? loadCup(activeProfile?.draft?.cup, cube) : null;
+  const saveCup = (cup: DraftCup | null, fee = 0) =>
+    updateActiveProfile((p) => ({ ...p, dp: p.dp - fee, draft: { stats: p.draft?.stats ?? emptyStats(), cup } }));
+  const handleSit = (level: CupLevel) => {
+    const { fee } = LEVELS[level];
+    if (!cube || !staticData || !activeProfile || activeProfile.dp < fee || draftCup) return;
+    const foes = staticData.campaign.characters.filter((c) => !c.is_mystery_boss).map((c) => ({ id: c.id, rank: c.rank }));
+    saveCup(newCup(cube, { seed: newSeed(), level, now: new Date().toISOString(), foes }), fee);
+  };
+  const handleDraftDuel = async () => {
+    const at = draftCup && myMatch(draftCup);
+    if (!activeProfile || !staticData || !cube || !draftCup || !at || duelBusy || duelLock.current) return;
+    const character = staticData.campaign.characters.find((c) => c.id === draftCup.seats[at.foe].id);
+    if (!character) return;
+    duelLock.current = true;
+    setDuelBusy(true);
+    const lang = activeProfile.settings.language;
+    setLaunchingDuel({ character, deckName: lang === 'vi' ? 'Bộ bài draft' : 'Draft deck', matchMode: false });
+    audio.pauseBgm();
+    try {
+      const arena = activeProfile.settings.duelArena ?? 'theme';
+      const result = await window.goatAPI.launchDuel({
+        slot: activeProfile.slot,
+        language: lang,
+        playerName: activeProfile.name,
+        mainIds: deckOf(draftCup, cube, 0),
+        extraIds: cube.extra,
+        sideIds: [],
+        botName: lang === 'vi' ? character.name_vi : character.name_en,
+        botDeck: '',
+        botDeckIds: { main: deckOf(draftCup, cube, at.foe), extra: cube.extra },
+        botAi: character.bot_ai,
+        botDifficulty: LEVELS[draftCup.level].difficulty,
+        matchMode: false,
+        allowForbidden: false,
+        duelMat: uiOf(activeProfile) !== 'classic' ? (arena === 'theme' ? '' : arena) : activeProfile.settings.duelMat || 'classic_stone',
+        ui: duelUiOf(activeProfile),
+        autoSaveReplay: activeProfile.settings.autoSaveReplay ?? true,
+        autoStandby: activeProfile.settings.autoStandby ?? true,
+        autoPlace: activeProfile.settings.autoPlace ?? false,
+      });
+      // a duel that never started and a draw are played again
+      if (isLaunchFailure(result)) return;
+      const won = result.winner === 'player';
+      updateActiveProfile((p) => ({
+        ...p,
+        settings: { ...p.settings, autoStandby: result.auto_standby ?? p.settings.autoStandby, autoPlace: result.auto_place ?? p.settings.autoPlace },
+        draft: { stats: p.draft?.stats ?? emptyStats(), cup: result.winner === 'draw' ? draftCup : settleMatch(draftCup, cube, won, result.turns ?? 0) },
+      }));
+      audio.playSfx(won ? 'victory' : 'defeat');
+    } finally {
+      duelLock.current = false;
+      setDuelBusy(false);
+      setLaunchingDuel(null);
+      audio.resumeBgm();
+    }
+  };
+  const handleDraftPrize = (keep: number[]) => {
+    if (!draftCup || draftCup.phase !== 'over') return;
+    const { dp, keep: most } = prizeOf(draftCup);
+    updateActiveProfile((p) => {
+      const inventory = { ...p.inventory };
+      for (const id of keep.slice(0, most)) inventory[invKey(id, 'normal')] = (inventory[invKey(id, 'normal')] || 0) + 1;
+      return { ...p, dp: p.dp + dp, inventory, draft: closeCup({ stats: p.draft?.stats ?? emptyStats(), cup: draftCup }) };
+    });
   };
 
   const handleCreateProfile = async (slot: 1 | 2 | 3, name: string, starter: StarterDef) => {
@@ -945,6 +1018,25 @@ export const App: React.FC = () => {
             onSelectDeckId={(deckId) => updateActiveProfile((p) => ({ ...p, activeDeckId: deckId }))}
             onSelectArena={(patch) => handleUpdateSettings(patch)}
             onChallenge={(ch, mm, tier, mysteryId) => void handleChallenge(ch, mm, 'free_duel', tier, mysteryId)}
+          />
+        )}
+        {page === 'draft' && cube && (
+          <DraftTable
+            cube={cube}
+            idx={idx}
+            characters={staticData.campaign.characters}
+            cup={draftCup}
+            stats={activeProfile.draft?.stats ?? emptyStats()}
+            lang={activeProfile.settings.language}
+            themed={uiOf(activeProfile) !== 'classic'}
+            busy={duelBusy}
+            me={activeProfile.name}
+            dp={activeProfile.dp}
+            owned={(id) => getOwnedCountForArtId(id, activeProfile.inventory)}
+            onSit={handleSit}
+            onCup={(cup) => saveCup(cup)}
+            onDuel={() => void handleDraftDuel()}
+            onPrize={handleDraftPrize}
           />
         )}
         {page === 'shop' && (

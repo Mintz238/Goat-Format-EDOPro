@@ -17,7 +17,7 @@ interface Group {
 
 const GROUPS: Group[] = [
   { key: 'home', icon: 'home', vi: 'Trang chủ', en: 'Home', screens: ['home'] },
-  { key: 'duel', icon: 'sword', vi: 'Đấu', en: 'Duel', screens: ['campaign', 'free_duel'] },
+  { key: 'duel', icon: 'sword', vi: 'Đấu', en: 'Duel', screens: ['campaign', 'free_duel', 'draft'] },
   { key: 'journey', icon: 'compass', vi: 'Hành Trình', en: 'Journey', screens: ['journey'] },
   { key: 'deck', icon: 'cards', vi: 'Bộ bài', en: 'Cards', screens: ['deck_builder', 'album'] },
   { key: 'shop', icon: 'shop', vi: 'Cửa hàng', en: 'Shop', screens: ['shop', 'trader'] },
@@ -41,6 +41,7 @@ export const ThemedShell: React.FC<{
   const label: Partial<Record<AppScreen, string>> = {
     campaign: t.navCampaign,
     free_duel: t.navFreeDuel,
+    draft: t.navDraft,
     deck_builder: t.navDeckBuilder,
     album: t.navAlbum,
     shop: t.navShop,
