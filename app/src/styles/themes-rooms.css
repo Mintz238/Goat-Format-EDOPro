@@ -123,7 +123,9 @@
 .ur-packs small strong { color: var(--u-gold); }
 .ur-packs .chips { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 40px; justify-content: center; }
 .ur-packs .u-cta { width: 100%; min-height: 38px; padding: 0 6px; font-size: 15px; }
-[data-canvas='low'] .ur-packs .see { min-height: 92px; }
+/* the picture gives way first: the button under it must stay in sight */
+.ur-packs .see { min-height: 30px; }
+.ur-packs article > :not(.see) { flex-shrink: 0; }
 
 /* ================================================================ 1. Pharaoh's Tomb: the scene seen through an arch of the tomb */
 [data-ui='pharaoh'] .ur-room { background: linear-gradient(90deg, rgba(12, 26, 33, 0) 0, #12262e 34%); padding: 4px 14px 6px 6px; }

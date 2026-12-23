@@ -284,25 +284,23 @@ export const MailDot: React.FC<{ mail?: MailState }> = ({ mail }) => {
   return n ? <em className="u-dot">{n}</em> : newCount(mail) ? <em className="u-dot" /> : null;
 };
 
-/** Slides in after a duel that finished a letter. */
-export const MailFlash: React.FC<{ lang: Lang; ids: string[]; names: (id: string) => string; onOpen: () => void; onGone: () => void }> = ({ lang, ids, names, onOpen, onGone }) => {
+/** Slides in after a duel that finished a letter: a note beside the mail button, over texts only. Touches go through it. */
+export const MailFlash: React.FC<{ lang: Lang; ids: string[]; names: (id: string) => string; onGone: () => void }> = ({ lang, ids, names, onGone }) => {
   const L = say(lang);
   useEffect(() => {
     audio.playSfx('rare_pull');
-    const t = setTimeout(onGone, 7000);
+    const t = setTimeout(onGone, 5000);
     return () => clearTimeout(t);
   }, [ids.join()]);
   const from = ids.map((id) => id.split(':')[0]);
   return (
-    <button className="ml-flash" data-mail="flash" onClick={onOpen}>
-      {from.map((id) => (
+    <div className="ml-flash" data-mail="flash" role="status">
+      {from.slice(0, 2).map((id) => (
         <Portrait key={id} id={id} />
       ))}
       <span>
-        <b>{L('Có thư trả lời!', 'A reply has come!')}</b>
-        <small>{from.map(names).join(', ')}</small>
+        <b>{L('Có thư trả lời!', 'A reply has come!')}</b> {from.map(names).join(', ')}
       </span>
-      <Icon name="mail" size={24} />
-    </button>
+    </div>
   );
 };

@@ -42,6 +42,7 @@ void DrawSheet();                           // over everything
 struct Target {
 	std::string name;
 	irr::core::vector2di at;
+	irr::core::recti box;
 };
 std::vector<Target> Targets();              // what can be touched now, for the debug bridge
 

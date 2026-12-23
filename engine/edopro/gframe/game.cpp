@@ -3522,6 +3522,34 @@ int Game::GetMasterRule(uint64_t param, uint32_t forbidden, int* truerule) {
 	else
 		return 2;
 }
+// The Cancel / Finish button of a choice. It takes the first two places of the phase bar, which are not needed meanwhile
+// (true), the middle of the field when that bar stands at the side, or the place under a list of cards that is open.
+// Its old place was under the card panel, where nobody could see it.
+bool Game::PlaceCancelButton() {
+	if(!(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) || !btnCancelOrFinish->isVisible())
+		return false;
+	const auto middle = Resize(585, 296, 745, 344);
+	irr::gui::IGUIElement* dialogs[]{ wCardSelect, wOptions, wQuery };
+	for(auto* dialog : dialogs) {
+		if(!dialog->isVisible())
+			continue;
+		const auto box = dialog->getAbsolutePosition();
+		const int x = box.getCenter().X - middle.getWidth() / 2;
+		const int y = std::min<int>(box.LowerRightCorner.Y + Scale(8), window_size.Height - middle.getHeight() - Scale(4));
+		btnCancelOrFinish->setRelativePosition(irr::core::recti(x, y, x + middle.getWidth(), y + middle.getHeight()));
+		return false;
+	}
+	auto slots = btnDP->getAbsolutePosition();
+	const auto second = btnSP->getAbsolutePosition();
+	if(!wPhase->isVisible() || second.UpperLeftCorner.Y >= slots.LowerRightCorner.Y) {
+		btnCancelOrFinish->setRelativePosition(middle);
+		return false;
+	}
+	slots.addInternalPoint(second.UpperLeftCorner);
+	slots.addInternalPoint(second.LowerRightCorner);
+	btnCancelOrFinish->setRelativePosition(irr::core::recti(slots.UpperLeftCorner.X, slots.UpperLeftCorner.Y - Scale(2), slots.LowerRightCorner.X, slots.LowerRightCorner.Y + Scale(2)));
+	return true;
+}
 void Game::ResizePhaseButtons() {
 	if(DuelTheme::Active()) {
 		const auto& box = DuelTheme::Layout().phaseBox;
@@ -4061,6 +4089,10 @@ void Game::OnResize() {
 
 	ShowCardInfo(showingcard, true);
 
+	// The card panel (and the sigil list drawn on it) follows the new width even while no card is shown.
+	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly())
+		RefreshCardInfoTextPositions();
+
 	tabSystem->setRelativePosition({ {}, tabSystem->getParent()->getAbsolutePosition().getSize() });
 	auto repos_with_min_x = [x=std::min(tabSystem->getSubpanel()->getRelativePosition().getWidth() - 21, Scale(300))](irr::gui::IGUIElement* elem) {
 		auto cur_pos = elem->getRelativePosition();
@@ -4147,6 +4179,10 @@ irr::core::recti Game::ResizeWin(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y
 	}
 	x = (x + sx / 2) * window_scale.X - sx / 2;
 	y = (y + sy / 2) * window_scale.Y - sy / 2;
+	// a window keeps its size: on a narrow screen the widest ones would hang over the right edge
+	const auto room = static_cast<irr::s32>(1024 * window_scale.X) - sx - 3;
+	if(CampaignMode::IsActive() && x > room)
+		x = std::max(0, room);
 	x2 = sx + x;
 	y2 = sy + y;
 	return Scale(x, y, x2, y2);

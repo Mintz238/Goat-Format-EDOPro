@@ -65,6 +65,32 @@ export function useRoom<E extends HTMLElement>(low = 356, slim = 800) {
   );
 }
 
+/** For a box whose text may be longer than its room: raises data-tight on it step by step (1 to `steps`), and the styles
+    drop something at every step, until the part that scrolls (`.say`, or the box itself) needs no scrolling. */
+export function useFit<E extends HTMLElement>(steps = 2, part = '.say') {
+  const seen = useRef<ResizeObserver | null>(null);
+  return useCallback(
+    (el: E | null) => {
+      seen.current?.disconnect();
+      seen.current = null;
+      if (!el) return;
+      const look = () => {
+        const inner = el.querySelector<HTMLElement>(part) ?? el;
+        for (let i = 0; i <= steps; i++) {
+          el.dataset.tight = i ? String(i) : '';
+          if (inner.scrollHeight <= inner.clientHeight + 1) break;
+        }
+      };
+      look();
+      document.fonts?.ready.then(() => el.isConnected && look());
+      if (typeof ResizeObserver === 'undefined') return;
+      seen.current = new ResizeObserver(look);
+      seen.current.observe(el);
+    },
+    [steps, part],
+  );
+}
+
 /** A scene that fills the panel: art in the colours of a land, title on it, the content under it. */
 export const Stage: React.FC<{
   kind: string;
@@ -139,6 +165,38 @@ export const LandLaw: React.FC<{ data: JourneyData; law: EnvInst; lang: Lang }> 
   );
 };
 
+/** One land to choose. The button stays at the foot of the card; what does not fit above it goes away or scrolls. */
+const LandCard: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; id: string; k: number; from: number; go: boolean; children: React.ReactNode }> = ({ run, data, lang, id, k, from, go, children }) => {
+  const L = say(lang);
+  const fit = useFit<HTMLElement>(3);
+  const r = regionDef(id);
+  const bosses = R.landBosses(run, id);
+  return (
+    <article ref={fit} className={`jl-land ${go ? 'go' : ''}`} style={hueVars(r.hue, { '--i': k })} data-land={id}>
+      <div className="pic">
+        <Art id={r.art} />
+        <span className="ico">{r.icon}</span>
+        {!chapterDef(run.rules!.chapter).arena && WONDERS[id] && <span className="won">🗿 {tr(WONDERS[id].name, lang)}</span>}
+      </div>
+      <div className="boss">
+        {bosses.map((b) => (
+          <Face key={b} data={data} id={b} />
+        ))}
+        <span>
+          {L('Trùm', 'Boss')}
+          <b>{bosses.map((b) => nameOf(data, b, lang)).join(L(' hoặc ', ' or '))}</b>
+        </span>
+      </div>
+      <div className="say">
+        <h2>{tr(r.name, lang)}</h2>
+        <p className="tale">{tr(r.text, lang)}</p>
+        <LandLaw data={data} law={R.lawFor(run, id, from)} lang={lang} />
+      </div>
+      {children}
+    </article>
+  );
+};
+
 export const Crossroads: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act }> = ({ run, data, lang, themed, act }) => {
   const s = run.screen as Of<'crossroads'>;
   const L = say(lang);
@@ -163,35 +221,13 @@ export const Crossroads: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
     >
       <Trail run={run} lang={lang} />
       <div className="jl-lands" data-n={s.offers.length} data-gone={gone === null ? undefined : 1}>
-        {s.offers.map((id, k) => {
-          const r = regionDef(id);
-          const law = R.lawFor(run, id, from);
-          const bosses = R.landBosses(run, id);
-          return (
-            <article key={id} className={`jl-land ${gone === k ? 'go' : ''}`} style={hueVars(r.hue, { '--i': k })} data-land={id}>
-              <div className="pic">
-                <Art id={r.art} />
-                <span className="ico">{r.icon}</span>
-                {!ch.arena && WONDERS[id] && <span className="won">🗿 {tr(WONDERS[id].name, lang)}</span>}
-              </div>
-              <div className="boss">
-                {bosses.map((b) => (
-                  <Face key={b} data={data} id={b} />
-                ))}
-                <span>
-                  {L('Trùm', 'Boss')}
-                  <b>{bosses.map((b) => nameOf(data, b, lang)).join(L(' hoặc ', ' or '))}</b>
-                </span>
-              </div>
-              <h2>{tr(r.name, lang)}</h2>
-              <p className="tale">{tr(r.text, lang)}</p>
-              <LandLaw data={data} law={law} lang={lang} />
-              <Btn themed={themed} main dj={`land-${k}`} disabled={gone !== null} onClick={() => go(k)}>
-                {L('Bước vào', 'Step in')}
-              </Btn>
-            </article>
-          );
-        })}
+        {s.offers.map((id, k) => (
+          <LandCard key={id} run={run} data={data} lang={lang} id={id} k={k} from={from} go={gone === k}>
+            <Btn themed={themed} main dj={`land-${k}`} disabled={gone !== null} onClick={() => go(k)}>
+              {L('Bước vào', 'Step in')}
+            </Btn>
+          </LandCard>
+        ))}
       </div>
     </Stage>
   );

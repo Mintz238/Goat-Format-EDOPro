@@ -542,7 +542,7 @@ public:
 	void DrawCard(ClientCard* pcard);
 	void DrawMisc();
 	void DrawThemedHud();
-	void DrawThemedPhases();
+	void DrawThemedPhases(int first = 0);
 	void DrawReplayBar();
 	void DrawDamageNumber();
 	void DrawStatus(ClientCard* pcard);
@@ -593,6 +593,7 @@ public:
 	void UpdateExtraRules(bool set = false);
 	int GetMasterRule(uint64_t param, uint32_t forbidden = 0, int* truerule = 0);
 	void ResizePhaseButtons();
+	bool PlaceCancelButton();
 	void SetPhaseButtons(bool visibility = false);
 	void SetMessageWindow();
 	void PlaceFirstWindow(); // "go first or second": under the tossed coin when there is one

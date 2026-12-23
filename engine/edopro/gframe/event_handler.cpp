@@ -903,6 +903,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				int sel = mainGame->lstANCard->getSelected();
 				if(sel != -1) {
 					mainGame->ShowCardInfo(ancard[sel]);
+					mainGame->btnANCardOK->setEnabled(true);
 				}
 				break;
 			}
@@ -2896,7 +2897,8 @@ void ClientField::ShowCancelOrFinishButton(int buttonOp) {
 			break;
 		case 2:
 			mainGame->btnCancelOrFinish->setText(gDataManager->GetSysString(1296).data());
-			mainGame->btnCancelOrFinish->setVisible(true);
+			// an open list of cards has this button inside
+			mainGame->btnCancelOrFinish->setVisible(!(CampaignMode::IsActive() && mainGame->wCardSelect->isVisible() && mainGame->btnSelectOK->isVisible()));
 			break;
 		case 0:
 		default:

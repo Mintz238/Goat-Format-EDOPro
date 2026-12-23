@@ -67,6 +67,7 @@
 .jl-land .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.55)); }
 .jl-land .won { position: absolute; z-index: 1; left: 10px; top: 9px; max-width: calc(100% - 60px); padding: 2px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: #fff3cf; background: rgba(12, 8, 4, 0.72); border-radius: 9px; }
 .jl-land .ico { position: absolute; z-index: 1; right: 12px; top: 8px; font-size: 26px; filter: drop-shadow(0 2px 4px #000); }
+.jl-land .boss { flex: none; }
 .jl-land .boss { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; margin-top: -30px; }
 .jl-land .boss .u-face { width: 50px; height: 50px; border-radius: 50%; border: 3px solid var(--c1); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6); }
 .jl-land .boss .u-face + .u-face { margin-left: -22px; }
@@ -77,13 +78,28 @@
 .jl-law { padding: 6px 9px; background: var(--well); border-left: 4px solid var(--c1, var(--acc)); border-radius: 3px; font-size: 12.5px; line-height: 1.3; }
 .jl-law b { display: block; font-size: 13px; }
 .jl-law p { margin: 0; }
-.jl-land .jl-btn { margin-top: auto; width: 100%; }
+.jl-land .say { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
+.jl-land .say > * { flex-shrink: 0; }
+.jl-land .jl-btn { flex: none; margin-top: auto; width: 100%; }
+.jl-land[data-tight='1'] .tale, .jl-land[data-tight='2'] .tale, .jl-land[data-tight='3'] .tale { display: none; }
+.jl-land[data-tight='2'] .pic { min-height: 44px; }
+.jl-land[data-tight='3'] .pic { min-height: 30px; }
+.jl-land:is([data-tight='2'], [data-tight='3']) .won, .jl-land:is([data-tight='2'], [data-tight='3']) .ico { display: none; }
+.jl-land[data-tight='3'] h2 { font-size: 17px; }
+.jl-land[data-tight='3'] .boss .u-face { width: 40px; height: 40px; }
+.jl-land[data-tight='3'] .jl-law { font-size: 11.5px; line-height: 1.18; padding: 3px 8px; }
 @media (hover: hover) { .jl-land:hover { transform: translateY(-5px); } }
 .jl-lands[data-gone] .jl-land:not(.go) { opacity: 0; filter: blur(3px); transform: scale(0.9); }
 .jl-lands[data-gone] .go { transform: scale(1.12); opacity: 0; filter: brightness(2.2); transition: transform 0.42s ease-in, opacity 0.42s ease-in, filter 0.42s; }
-[data-canvas='low'] .jl-land .pic { min-height: 58px; }
+[data-canvas='low'] .jl-land:not([data-tight='2'], [data-tight='3']) .pic { min-height: 58px; }
 [data-canvas='low'] .jl-land { gap: 4px; }
 [data-canvas='low'] .jl-land .jl-btn { min-height: 36px; }
+
+/* the packs at the start of a run, classic look */
+.jp-body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.jp-body > * { flex-shrink: 0; }
+[data-canvas='low'] .jp-art { zoom: 0.62; }
+[data-canvas='low'] .jp-body { gap: 3px; }
 
 /* a land's name over the map */
 .jl-banner { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; overflow: hidden; background: var(--c2); color: #fff; text-align: center; animation: jlBanner 2.6s ease both; }
@@ -248,6 +264,7 @@
 /* ---------------------------------------------------------------- the end of a run */
 .jl-gains { display: flex; flex-direction: column; gap: 9px; font-family: var(--u-font, inherit); text-align: left; }
 .jl-gains .sum { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 7px 13px; background: var(--u-well, rgba(0, 0, 0, 0.35)); border-radius: var(--u-radius, 8px); }
+.jl-gains, .jl-gains > * { flex-shrink: 0; }
 .jl-gains strong { font-size: 27px; line-height: 1.1; color: var(--u-accent2, #c9a6ff); }
 .jl-gains dl { margin: 0 0 0 auto; display: flex; gap: 13px; }
 .jl-gains dl div { text-align: center; }
@@ -432,6 +449,8 @@
 .jl-book .tales .list small { font-size: 11.5px; color: #75592f; }
 .jl-book .tales .jl-tale { flex: 1; min-width: 0; overflow-y: auto; }
 .jl-tale { padding: 16px 30px 18px 36px; color: #33230f; font-family: 'Alegreya Sans', var(--u-font, inherit); background: linear-gradient(90deg, rgba(120, 80, 30, 0.28), transparent 7%), #f6ecd0; box-shadow: inset 0 0 40px rgba(150, 110, 50, 0.35); }
+/* in its own window after a run: the window does not scroll, the page does */
+.jl-tale.fresh { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
 .jl-tale > small { font-size: 13px; color: #85652f; }
 .jl-tale h1 { margin: 1px 0 6px; font-family: var(--u-title, var(--font-display)); font-size: 27px; line-height: 1.12; color: #4a2410; text-shadow: none; }
 .jl-tale p { margin: 0; font-size: 16.5px; line-height: 1.42; }

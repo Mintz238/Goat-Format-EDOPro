@@ -505,6 +505,28 @@ void WalkGui(irr::gui::IGUIElement* e, json& out) {
 				j["disabled"] = true;
 			j["rect"] = { r.UpperLeftCorner.X, r.UpperLeftCorner.Y, r.LowerRightCorner.X, r.LowerRightCorner.Y };
 			j["tap"] = { r.getCenter().X, r.getCenter().Y };
+			const auto full = e->getAbsolutePosition(); // larger than rect: part of it is cut off
+			if(full != r)
+				j["full"] = { full.UpperLeftCorner.X, full.UpperLeftCorner.Y, full.LowerRightCorner.X, full.LowerRightCorner.Y };
+			if(auto* top = mainGame->env->getRootGUIElement()->getElementFromPoint(r.getCenter())) {
+				bool own = false;
+				for(auto* q = top; q && !own; q = q->getParent())
+					own = q == e;
+				if(!own) {
+					const char* n = IdName(top->getID());
+					j["under"] = n ? std::string(n) : std::string(top->getTypeName()) + "#" + std::to_string(top->getID());
+				}
+			}
+			// the card panel is painted by hand over the widgets below it
+			if(mainGame->cardInfoBg && mainGame->wInfos->isVisible() && !j.count("under")) {
+				bool own = false;
+				for(auto* q = e; q && !own; q = q->getParent())
+					own = q == mainGame->wInfos;
+				auto shared = mainGame->cardInfoBg->getAbsolutePosition();
+				shared.clipAgainst(r);
+				if(!own && shared.isValid() && shared.getArea() * 4 > r.getArea())
+					j["under"] = "the card panel";
+			}
 			if(type == EGUIET_LIST_BOX) {
 				auto* lb = static_cast<IGUIListBox*>(e);
 				j["items"] = lb->getItemCount();
@@ -548,7 +570,8 @@ json UiJson() {
 	j["elements"] = elems;
 	json own = json::array(); // buttons drawn by duel_qol
 	for(const auto& target : DuelQol::Targets())
-		own.push_back({ { "name", target.name }, { "tap", { target.at.X, target.at.Y } } });
+		own.push_back({ { "name", target.name }, { "tap", { target.at.X, target.at.Y } },
+			{ "rect", { target.box.UpperLeftCorner.X, target.box.UpperLeftCorner.Y, target.box.LowerRightCorner.X, target.box.LowerRightCorner.Y } } });
 	j["qol"] = own;
 	// Card selection dialog: which card each of the 5 picture buttons shows.
 	if(mainGame->wCardSelect && mainGame->wCardSelect->isVisible()) {

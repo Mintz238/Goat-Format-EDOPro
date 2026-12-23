@@ -65,12 +65,11 @@
 .ml-card { position: absolute; right: 26px; top: 28px; width: 180px; border-radius: 6px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 34px rgba(255, 200, 80, 0.6); animation: mlCard 0.7s 0.35s both cubic-bezier(0.2, 1.3, 0.4, 1); transform: rotate(4deg); }
 @keyframes mlCard { from { opacity: 0; transform: rotate(-22deg) translateY(90px) scale(0.5); } }
 
-.ml-flash { position: absolute; z-index: 60; top: 8px; left: 50%; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 18px 6px 10px; color: var(--pen); background: var(--paper); border: 0; border-top: 5px solid var(--post); border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); font-family: 'Be Vietnam Pro', sans-serif; text-align: left; cursor: pointer; transform: translateX(-50%); animation: mlFly 0.5s both cubic-bezier(0.2, 1.2, 0.4, 1); }
-.ml-flash .u-face { width: 38px; height: 38px; border-radius: 50%; }
-.ml-flash b, .ml-flash small { display: block; line-height: 1.25; }
-.ml-flash b { font-size: 14.5px; }
-.ml-flash small { font-size: 12.5px; color: var(--pen2); }
-@keyframes mlFly { from { opacity: 0; transform: translate(-50%, -80px); } }
+.ml-flash { position: absolute; z-index: 60; top: 4px; right: 104px; max-width: 290px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 5px; color: var(--pen); background: var(--paper); border-left: 4px solid var(--post); border-radius: 4px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); font-family: 'Be Vietnam Pro', sans-serif; pointer-events: none; animation: mlFly 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+[data-ui='manga'] .ml-flash { right: 188px; }
+.ml-flash .u-face { flex: none; width: 28px; height: 28px; border-radius: 50%; }
+.ml-flash span { min-width: 0; font-size: 13px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes mlFly { from { opacity: 0; transform: translateY(-60px); } }
 .ml-top { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 34px; min-width: 40px; }
 .ml-top .u-dot { position: absolute; top: -3px; right: -4px; font-style: normal; background: #c62828; }
 @media (prefers-reduced-motion: reduce) { .ml-paper, .ml-open, .ml-sheet, .ml-card, .ml-flash { animation: none !important; } }

@@ -29,11 +29,11 @@
 .uf-kick i { font-style: normal; color: var(--u-muted); }
 .uf-info h1 { font-size: 30px; }
 .uf-info p { font-size: 14px; line-height: 1.3; color: var(--u-muted); }
-.uf-tiers { display: flex; align-items: center; gap: 6px; }
-.uf-tiers button { --k: 38px; flex: 0 1 var(--k); min-width: 0; aspect-ratio: 1; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #14181d; background: var(--c); border-radius: 50%; transition: transform 0.16s cubic-bezier(0.2, 1.7, 0.4, 1); }
+.uf-tiers { --k: 38px; display: grid; grid-template-columns: repeat(5, minmax(0, var(--k))); align-items: center; gap: 6px; }
+.uf-tiers button { min-width: 0; aspect-ratio: 1; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #14181d; background: var(--c); border-radius: 50%; transition: transform 0.16s cubic-bezier(0.2, 1.7, 0.4, 1); }
 .uf-tiers button.off { background: transparent; color: var(--u-muted); box-shadow: inset 0 0 0 2px var(--u-line); }
 .uf-tiers button.on { transform: scale(1.14); box-shadow: 0 0 0 3px var(--u-panel), 0 0 0 5px var(--u-ink); }
-.uf-tiers em { margin-left: 7px; font-style: normal; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+.uf-tiers em { grid-column: 1 / -1; font-style: normal; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
 .uf-phantom { height: 38px; font-size: 13.5px; }
 .uf-go { display: flex; gap: 8px; }
 .uf-go > :first-child { flex: 1; min-width: 0; }
@@ -72,7 +72,8 @@
 [data-ui='battle'] .uf-info { justify-content: center; padding: 8px 6px 8px 18px; z-index: 1; animation-name: ux-left; }
 [data-ui='battle'] .uf-info h1 { font-size: 44px; line-height: 0.92; text-transform: uppercase; }
 [data-ui='battle'] .uf-info p { color: #dbe2ff; margin-top: 3px; }
-[data-ui='battle'] .uf-tiers button { --k: 32px; border-radius: 0; transform: skewX(-12deg); }
+[data-ui='battle'] .uf-tiers { --k: 32px; }
+[data-ui='battle'] .uf-tiers button { border-radius: 0; transform: skewX(-12deg); }
 [data-ui='battle'] .uf-tiers button.on { transform: skewX(-12deg) scale(1.16); }
 [data-ui='battle'] .uf-arena { display: none; }
 [data-ui='battle'] .uf-arenas { grid-area: arenas; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -103,10 +104,10 @@
 [data-ui='map'] .uf-info h1 { text-align: center; font-size: 29px; color: #8f2612; }
 [data-ui='map'] .uf-info p { text-align: center; font-size: 16px; }
 [data-ui='map'] .uf-kick { justify-content: center; font-size: 15px; }
-[data-ui='map'] .uf-tiers { justify-content: center; }
-[data-ui='map'] .uf-tiers button { --k: 34px; box-shadow: inset 0 0 0 1.5px rgba(43, 26, 16, 0.6); }
+[data-ui='map'] .uf-tiers { --k: 34px; grid-template-columns: repeat(5, minmax(0, var(--k))) auto; justify-content: center; }
+[data-ui='map'] .uf-tiers button { box-shadow: inset 0 0 0 1.5px rgba(43, 26, 16, 0.6); }
 [data-ui='map'] .uf-tiers button.on { box-shadow: 0 0 0 2px #fbf0d0, 0 0 0 4.5px #8f2612; }
-[data-ui='map'] .uf-tiers em { font-size: 16px; }
+[data-ui='map'] .uf-tiers em { grid-column: auto; margin-left: 7px; font-size: 16px; }
 [data-ui='map'] .uf-roster { gap: 10px 11px; padding: 6px 8px 4px 4px; }
 [data-ui='map'] .uf-roster button { padding: 5px 5px 3px; background: #fbf0d0; box-shadow: 0 2px 6px rgba(70, 38, 8, 0.35); }
 [data-ui='map'] .uf-roster button:nth-child(3n) { transform: rotate(-1.6deg); }
@@ -154,7 +155,8 @@
 [data-ui='manga'] .uf-tiers button.off { background: #fff; color: #0a0a0a; }
 [data-ui='manga'] .uf-tiers button.on { box-shadow: inset 0 0 0 3px #0a0a0a, 0 0 0 4px #e6002d; }
 [data-ui='manga'] .uf-tiers em { background: #fff; padding: 1px 5px; }
-[data-ui='manga'] .uf-tiers button { --k: 34px; }
+[data-ui='manga'] .uf-tiers { --k: 34px; }
+[data-ui='manga'] .uf-tiers em { justify-self: start; }
 [data-ui='manga'] .uf-roster { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
 [data-ui='manga'] .uf-roster button { border: 3px solid #0a0a0a; background: #fff; }
 [data-ui='manga'] .uf-roster button:nth-child(7n + 1) { grid-column: span 2; }
@@ -353,7 +355,7 @@
 @media (prefers-reduced-motion: reduce) { .uf *, .us *, .ut * { animation: none !important; } }
 /* 4:3: the stalls are narrower than tall, so the width sets the card size */
 [data-ui] [data-canvas='xtall'] .ut-stall > .card-tile { width: calc(100% - 10px) !important; height: auto; }
-[data-ui='battle'] [data-canvas='xtall'] .uf-tiers button { --k: 28px; }
+[data-ui='battle'] [data-canvas='xtall'] .uf-tiers { --k: 28px; }
 [data-ui] [data-canvas='xtall'] .ut-clock i { display: none; }
 [data-ui] [data-canvas='xtall'] .ut-head { gap: 8px; padding: 0 5px 0 12px; }
-[data-ui='battle'] [data-canvas='tall'] .uf-tiers button { --k: 28px; }
+[data-ui='battle'] [data-canvas='tall'] .uf-tiers { --k: 28px; }

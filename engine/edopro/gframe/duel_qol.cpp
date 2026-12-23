@@ -1535,7 +1535,7 @@ std::vector<Target> Targets() {
 	std::vector<Target> out;
 	for(const auto& hit : s_hits) {
 		if(hit.id != OUTSIDE && hit.id != SHEET_BOX)
-			out.push_back({ std::string(ID_NAMES[hit.id]) + (hit.arg ? ":" + std::to_string(hit.arg) : ""), hit.box.getCenter() });
+			out.push_back({ std::string(ID_NAMES[hit.id]) + (hit.arg ? ":" + std::to_string(hit.arg) : ""), hit.box.getCenter(), hit.box });
 	}
 	return out;
 }

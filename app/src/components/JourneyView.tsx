@@ -1904,7 +1904,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </div>
           )}
           {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>}
-          <div style={{ display: 'flex', gap: 7, justifyContent: 'center', alignItems: 'stretch', flex: 1, padding: '4px 0' }}>
+          <div style={{ display: 'flex', gap: 7, justifyContent: 'center', alignItems: 'stretch', flex: 1, minHeight: 190, padding: '4px 0' }}>
             {packs.map((p, i) => {
               const monsters = p.cards.filter(isMonster).length;
               const opened = R.packCounts(run).get(p.id) ?? 0;
@@ -1917,6 +1917,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                     flex: '1 1 0',
                     maxWidth: 180,
                     minWidth: 0,
+                    minHeight: 0,
                     padding: 6,
                     display: 'flex',
                     flexDirection: 'column',
@@ -1924,6 +1925,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                     background: 'linear-gradient(165deg, rgba(42, 31, 20, 0.96), rgba(14, 10, 8, 0.98))',
                   }}
                 >
+                  {/* this part scrolls when it is too long: the button under it is always there */}
+                  <div className="jp-body">
                   <div
                     data-journey={`pack-view-${i}`}
                     onClick={() => {
@@ -1963,7 +1966,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                     >
                       ⓘ
                     </span>
-                    <PackArt pack={p} cover={cover(p)} name={packName(p)} width={66} />
+                    <div className="jp-art">
+                      <PackArt pack={p} cover={cover(p)} name={packName(p)} width={66} />
+                    </div>
                     {opened > 0 && (
                       <span
                         style={{
@@ -1999,7 +2004,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                         ))}
                     </div>
                   </div>
-                  <button className="btn-gold" data-journey={`pack-open-${i}`} style={{ fontSize: 13, marginTop: 'auto' }} onClick={() => openPack(i)}>
+                  </div>
+                  <button className="btn-gold" data-journey={`pack-open-${i}`} style={{ fontSize: 13, marginTop: 'auto', flexShrink: 0 }} onClick={() => openPack(i)}>
                     {t.packOpen}
                   </button>
                 </div>

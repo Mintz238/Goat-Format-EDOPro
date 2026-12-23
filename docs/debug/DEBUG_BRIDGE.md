@@ -92,7 +92,7 @@ và trận mở ra không có biến thể.
 | Lệnh | Cho biết |
 |---|---|
 | `state` | LP, lượt, phase, mọi lá nhìn thấy (ATK/DEF hiện tại và gốc, cấp, tư thế, lệnh khả dụng, biến thể Journey) |
-| `ui` | Cửa sổ đang mở, gợi ý, hộp chọn lá, lá chọn được trên sân, ô chọn được, lựa chọn hiệu ứng, mọi nút |
+| `ui` | Cửa sổ đang mở, gợi ý, hộp chọn lá, lá chọn được trên sân, ô chọn được, lựa chọn hiệu ứng, mọi nút. Mỗi nút có `rect` (phần nhìn thấy); thêm `full` khi nút bị cắt và `under` khi có thứ khác nằm đè lên nút |
 | `log [-n N] [-f]` | Diễn biến: rút bài, di chuyển, triệu hồi, kích hoạt, chuỗi, sát thương, hồi LP, tấn công, thắng thua, lỗi Lua |
 | `peek [hand deck ...]` | Bài úp: tay của bot, thứ tự deck hai bên |
 | `card <code>` | Dữ liệu và chữ trên lá (kể cả dòng `MODIFY:` của biến thể) |

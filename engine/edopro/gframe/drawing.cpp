@@ -1060,7 +1060,7 @@ void Game::DrawThemedHud() {
 	T::DrawFit({ adFont }, isVi ? L"LƯỢT" : L"TURN", fit(hud.turnLabel), T::Get(T::TURN_LABEL));
 	T::DrawFit({ titleFont, numFont }, epro::to_wstring(std::max(0, dInfo.turn)), fit(hud.turnValue), T::Get(T::TURN_TEXT));
 }
-void Game::DrawThemedPhases() {
+void Game::DrawThemedPhases(int first) {
 	namespace T = DuelTheme;
 	const auto& hud = T::Layout();
 	if(hud.phaseBg.getWidth() > 0)
@@ -1075,7 +1075,7 @@ void Game::DrawThemedPhases() {
 		{ L"Rút", L"Chờ", L"Chính 1", L"Chiến đấu", L"Chính 2", L"Kết thúc" },
 	};
 	const bool lowSlots = buttons[0]->getAbsolutePosition().getHeight() < Scale(34);
-	for(int i = 0; i < 6; i++) {
+	for(int i = first; i < 6; i++) {
 		auto* b = buttons[i];
 		const bool shuffle = i == 0 && canShuffle;
 		const bool visible = b->isVisible();
@@ -1258,6 +1258,10 @@ void Game::DrawReplayBar() {
 	const bool themed = DuelTheme::Active();
 	const bool paused = btnReplayStart->isVisible();
 	env->getRootGUIElement()->bringToFront(wReplayControl); // a tap on the card panel raises its window
+	for(auto* button : { btnReplaySwap, btnReplayUndo, btnReplayStart, btnReplayPause, btnReplayStep, btnReplayExit }) {
+		if(*button->getText()) // the widget's own words would show beside a slanted button
+			button->setText(L"");
+	}
 	const struct {
 		irr::gui::IGUIButton* button;
 		const wchar_t* text;
@@ -1433,6 +1437,7 @@ void Game::DrawGUI() {
 			fit = fadingList.erase(fthis);
 		}
 	}
+	const bool cancelOnPhases = PlaceCancelButton();
 	env->drawAll();
 	journeyEnvVisible = false;
 	const bool themed = DuelTheme::Active();
@@ -1993,13 +1998,13 @@ void Game::DrawGUI() {
 	DuelQol::DrawHud();
 	const bool inCustomDuel = (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel;
 	if(inCustomDuel && wPhase && wPhase->isVisible() && themed)
-		DrawThemedPhases();
+		DrawThemedPhases(cancelOnPhases ? 2 : 0);
 	else if(inCustomDuel && wPhase && wPhase->isVisible()) {
 		const bool isMyTurn = (dInfo.turn <= 0) ? dInfo.isFirst : (dInfo.isFirst == ((dInfo.turn % 2) == 1));
 		irr::gui::IGUIButton* slot0Btn = (btnShuffle && btnShuffle->isVisible()) ? btnShuffle : btnDP;
 		irr::gui::IGUIButton* slotBtns[6] = { slot0Btn, btnSP, btnM1, btnBP, btnM2, btnEP };
 		const wchar_t* slotFallback[6] = { L"DP", L"SP", L"M1", L"BP", L"M2", L"EP" };
-		for(int si = 0; si < 6; ++si) {
+		for(int si = cancelOnPhases ? 2 : 0; si < 6; ++si) {
 			auto* pb = slotBtns[si];
 			if(!pb)
 				continue;
@@ -2249,6 +2254,8 @@ void Game::DrawGUI() {
 			}
 		}
 	}
+	if(inCustomDuel && btnCancelOrFinish->isVisible()) // over everything the panels above have painted
+		drawStyledActionBtn(btnCancelOrFinish, gDataManager->GetSysString(1296) == btnCancelOrFinish->getText() ? 1 : 0);
 	if(cmdVisible) {
 		const auto popRect = wCmdMenu->getAbsolutePosition();
 		auto cd = gDataManager->GetCardData(showingcard);

@@ -1259,13 +1259,17 @@ size_t ClientField::UpdateDeclarableList(bool refresh) {
 					mainGame->lstANCard->setSelected(idx);
 			}
 		}
-		if(ancard.size() > 0)
+		if(ancard.size() > 0) {
+			mainGame->btnANCardOK->setEnabled(mainGame->lstANCard->getSelected() != -1);
 			return ancard.size();
+		}
 	}
 	if(check_code(BufferIO::GetVal(ptext))) {
 		mainGame->lstANCard->clear();
 		mainGame->lstANCard->addItem(cd->GetStrings().name.data());
 		ancard = { cd->_data.code };
+		mainGame->lstANCard->setSelected(0);
+		mainGame->btnANCardOK->setEnabled(true);
 		return ancard.size();
 	}
 	const auto pname = Utils::ToUpperNoAccents(ptext);
@@ -1286,6 +1290,10 @@ size_t ClientField::UpdateDeclarableList(bool refresh) {
 			}
 		}
 	}
+	// a typed name picks the first card it finds; without a pick the button would do nothing, so it is off
+	if(!pname.empty() && !ancard.empty())
+		mainGame->lstANCard->setSelected(0);
+	mainGame->btnANCardOK->setEnabled(mainGame->lstANCard->getSelected() != -1);
 	return ancard.size();
 }
 void ChainInfo::UpdateDrawCoordinates() {

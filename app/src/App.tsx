@@ -1405,17 +1405,14 @@ export const App: React.FC = () => {
           onClose={() => setMailOpen(false)}
         />
       )}
-      {mailFlash.length > 0 && !mailOpen && !duelBusy && !postDuel && (
+      {/* it waits while a run is on: there the buttons of the run's bar are under it */}
+      {mailFlash.length > 0 && !mailOpen && !duelBusy && !postDuel && !(screen === 'journey' && activeProfile?.journey?.run) && (
         <MailFlash
           lang={lang}
           ids={mailFlash}
           names={(id) => {
             const c = staticData.campaign.characters.find((x) => x.id === id);
             return (lang === 'vi' ? c?.name_vi : c?.name_en) ?? id;
-          }}
-          onOpen={() => {
-            setMailFlash([]);
-            setMailOpen(true);
           }}
           onGone={() => setMailFlash([])}
         />

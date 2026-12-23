@@ -294,6 +294,8 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         ws.setAllowUniversalAccessFromFileURLs(true);
         ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        // the lobby is laid out for fixed canvases: the phone's own text size would push buttons off the screen
+        ws.setTextZoom(100);
 
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {

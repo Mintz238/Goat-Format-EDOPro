@@ -756,6 +756,13 @@
   font-size: 11.5px;
   line-height: 1.22;
 }
+/* four or five on the low canvases: no line of text, so that every button is in sight */
+[data-canvas='low']:not([data-ui='battle']) .uj-map:is([data-n='4'], [data-n='5']) .uj-road { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+[data-canvas='low']:not([data-ui='battle']) .uj-map:is([data-n='4'], [data-n='5']) .uj-road p { display: none; }
+[data-canvas='low']:not([data-ui='battle']) .uj-map:is([data-n='4'], [data-n='5']) .uj-road .u-face { width: 40px; height: 40px; }
+[data-canvas='low']:not([data-ui='battle']) .uj-map:is([data-n='4'], [data-n='5']) .act { gap: 3px; }
+[data-canvas='low']:not([data-ui='battle']) .uj-map:is([data-n='4'], [data-n='5']) .act .u-btn { min-height: 26px; }
+[data-canvas='low']:not([data-ui='battle']) .uj-map:is([data-n='4'], [data-n='5']) .act .u-cta { min-height: 32px; }
 
 .uj-duel {
   flex: 1;
