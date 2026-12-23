@@ -71,7 +71,7 @@ export function step(run: JourneyRun, d: JourneyData, rng: Rng, lose: (run: Jour
     case 'trial_reward':
       return R.trialTake(run, d, 'env');
     case 'rest': {
-      if (run.deck.length > 24 && rng.next() < 0.3 && !s.done?.includes('remove')) return R.restRemove(run, d, rng.int(0, run.deck.length - 1));
+      if (run.rules && run.deck.length > 24 && rng.next() < 0.3 && !s.done?.includes('remove')) return R.restRemove(run, d, rng.int(0, run.deck.length - 1));
       if (s.done?.includes('heal')) return R.leaveNode(run);
       return R.restHeal(run, d);
     }
@@ -98,6 +98,7 @@ export function step(run: JourneyRun, d: JourneyData, rng: Rng, lose: (run: Jour
       if (g.over) return R.gameLeave(run, g.prize?.length ? 0 : null);
       if (g.kind === 'memory') return R.gameAct(run, d, { flip: rng.pick(g.cards.map((_, i) => i).filter((i) => !g.open.includes(i) && !(g.last?.length === 1 && g.last.includes(i)))) });
       if (g.kind === 'highlow') return R.gameAct(run, d, rng.next() < 0.3 ? { stop: true } : { guess: rng.next() < 0.5 ? 'high' : 'low' });
+      if (g.kind === 'endgame') return R.gameAct(run, d, g.playing ? { played: rng.pick([true, false, false, null]) } : g.lives > 0 && rng.next() < 0.8 ? { sit: true } : { stop: true });
       if (g.kind === 'guess') return R.gameAct(run, d, { answer: rng.int(0, 3) });
       return R.gameAct(run, d, run.gold >= 20 && rng.next() < 0.7 ? { spin: true } : { stop: true });
     }

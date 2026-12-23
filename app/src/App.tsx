@@ -61,6 +61,7 @@ import { getJourneyData } from './journey/data';
 import { runData as journeyRunData } from './journey/tune';
 import { emptyMeta, type JourneyMeta } from './journey/meta';
 import { puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
+import type { GameAction } from './journey/games';
 import type { JourneyRun } from './journey/types';
 import { RUN_VERSION as JOURNEY_RUN_VERSION } from './journey/types';
 import {
@@ -69,6 +70,7 @@ import {
   cancelDuelStart as cancelJourneyDuelStart,
   commitRun as commitJourneyRun,
   emptyJourneyProfile,
+  gameAct as journeyGameAct,
   isLaunchFailure,
   loadRun as loadJourneyRun,
   markDuelStarted as markJourneyDuelStarted,
@@ -333,12 +335,20 @@ export const App: React.FC = () => {
     }
   };
 
-  /** An endgame (journey/puzzles.ts): a duel without a run. Resolves with what it brought, null when it did not start. */
-  const handlePuzzle = async (id: string): Promise<{ won: boolean; gain: PuzzleGain } | null> => {
+  /**
+   * An endgame (journey/puzzles.ts): a duel of its own. Resolves with what it brought, null when it did not start.
+   * `atTable`: it is the shadow game the run stands on. The try is spent (and saved) before the duel opens.
+   */
+  const handlePuzzle = async (id: string, atTable = false): Promise<{ won: boolean; gain: PuzzleGain } | null> => {
     const p = puzzleDef(id);
     if (!activeProfile || !staticData || !p || duelBusy || duelLock.current) return null;
+    const run = atTable ? activeProfile.journey?.run : null;
+    if (atTable && (!run || !journeyData)) return null;
+    const table = (r: JourneyRun, action: GameAction) => journeyGameAct(r, journeyRunData(journeyData!, r), action);
     duelLock.current = true;
     try {
+      const sat = run ? table(run, { sit: true }) : null;
+      const prof = sat ? await saveProfileNow({ ...activeProfile, journey: commitJourneyRun(activeProfile.journey, sat) }) : activeProfile;
       const lang = activeProfile.settings.language;
       const enemy = journeyData?.enemies.enemies.find((e) => e.id === p.by);
       const character = staticData.campaign.characters.find((c) => c.id === p.by);
@@ -358,17 +368,20 @@ export const App: React.FC = () => {
         autoStandby: activeProfile.settings.autoStandby ?? true,
         autoPlace: activeProfile.settings.autoPlace ?? false,
       });
-      if (isLaunchFailure(result)) return null;
+      if (isLaunchFailure(result)) {
+        if (sat) await saveProfileNow({ ...prof, journey: commitJourneyRun(prof.journey, table(sat, { played: null })) });
+        return null;
+      }
       const won = result.winner === 'player';
-      const journey = activeProfile.journey ?? emptyJourneyProfile();
+      const journey = (sat ? commitJourneyRun(prof.journey, table(sat, { played: won })) : prof.journey) ?? emptyJourneyProfile();
       const { meta, gain } = puzzleTried({ ...emptyMeta(), ...(journey.meta ?? {}) }, id, won);
       await saveProfileNow({
-        ...activeProfile,
+        ...prof,
         journey: { ...journey, meta },
         settings: {
-          ...activeProfile.settings,
-          autoStandby: result.auto_standby ?? activeProfile.settings.autoStandby,
-          autoPlace: result.auto_place ?? activeProfile.settings.autoPlace,
+          ...prof.settings,
+          autoStandby: result.auto_standby ?? prof.settings.autoStandby,
+          autoPlace: result.auto_place ?? prof.settings.autoPlace,
         },
       });
       audio.playSfx(won ? 'victory' : 'defeat');

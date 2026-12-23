@@ -1,12 +1,14 @@
 // "Cờ thế" (journey/puzzles.ts): the board as it will stand in the duel, a hint, and the solution for those who gave up.
 import React, { useMemo, useState } from 'react';
-import type { JourneyData } from '../journey/types';
+import type { JourneyData, JourneyRun } from '../journey/types';
+import { ENDGAME_POT, ENDGAME_TRIES } from '../journey/games';
+import { gameAct, gameLeave } from '../journey/run';
 import { featDef, type JourneyMeta } from '../journey/meta';
-import { canRead, isSheep, PUZZLES, PUZZLE_GATE, puzzleLock, puzzlesWon, puzzleWorth, readSolution, solutionSteps, TRIES_FOR_SOLUTION, type Place, type PuzzleDef, type PuzzleGain, type Spot } from '../journey/puzzles';
+import { canRead, isSheep, puzzleDef, PUZZLES, PUZZLE_GATE, puzzleLock, puzzlesWon, puzzleWorth, readSolution, solutionSteps, TRIES_FOR_SOLUTION, type Place, type PuzzleDef, type PuzzleGain, type Spot } from '../journey/puzzles';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Icon } from './icons';
-import { Btn, cardNameOf, Face, nameOf, say, tr, useRoom, type Lang } from './JourneyLands';
+import { Btn, cardNameOf, Face, nameOf, say, Stage, tr, useRoom, type Act, type Lang } from './JourneyLands';
 
 export type PuzzleOutcome = { won: boolean; gain: PuzzleGain } | null;
 
@@ -51,12 +53,6 @@ export const PuzzleTab: React.FC<{
     audio.playSfx('click');
     setCard(card === code ? null : code);
   };
-  const pic = { data, lang, at: card, onLook: look };
-  const mates: [string, number[]][] = [
-    [L('Mộ bài', 'Graveyard'), p.grave ?? []],
-    [L('Bộ bài, từ trên xuống', 'Deck, from the top'), p.deck ?? []],
-    [L('Extra Deck', 'Extra Deck'), p.extra ?? []],
-  ];
   return (
     <div ref={room} className="jl-puz">
       <nav>
@@ -84,34 +80,7 @@ export const PuzzleTab: React.FC<{
           );
         })}
       </nav>
-      <div className="table" key={id}>
-        <div className="side foe">
-          <Lp name={nameOf(data, p.by, lang)} lp={p.lp[1]} />
-          <Row {...pic} spots={p.foe} />
-          <Row {...pic} spots={p.foeBack} spell />
-          {!p.foe?.length && !p.foeBack?.length && <em>{L('Sân trống', 'Nothing here')}</em>}
-        </div>
-        <div className="side mine">
-          <Lp name={L('Bạn', 'You')} lp={p.lp[0]} />
-          <Row {...pic} spots={p.mine} />
-          <Row {...pic} spots={p.back?.map((c) => [c, 'set'] as [number, Place])} spell />
-          {!p.mine?.length && !p.back?.length && <em>{L('Sân trống', 'Nothing here')}</em>}
-        </div>
-        <div className="side hand">
-          <small>{L('Trên tay', 'In hand')}</small>
-          <Row {...pic} spots={p.hand} />
-          {!p.hand.length && <em>{L('Tay trống', 'Empty')}</em>}
-          {mates.map(
-            ([name, codes]) =>
-              codes.length > 0 && (
-                <span key={name} className="pile" style={{ '--n': codes.length } as React.CSSProperties}>
-                  <small>{name}</small>
-                  <Row {...pic} spots={codes} />
-                </span>
-              ),
-          )}
-        </div>
-      </div>
+      <Board data={data} p={p} lang={lang} at={card} onLook={look} key={id} />
       <aside>
         <header>
           <Face data={data} id={p.by} />
@@ -160,6 +129,145 @@ export const PuzzleTab: React.FC<{
           )}
         </div>
       </aside>
+    </div>
+  );
+};
+
+/** The endgame of a shadow game: two tries, no solution to read, and the run stands still until it is over. */
+export const EndgameTable: React.FC<{
+  run: JourneyRun;
+  data: JourneyData;
+  lang: Lang;
+  themed: boolean;
+  act: Act;
+  busy: boolean;
+  onPlay: (id: string) => Promise<PuzzleOutcome>;
+}> = ({ run, data, lang, themed, act, busy, onPlay }) => {
+  const L = say(lang);
+  const g = (run.screen as Extract<JourneyRun['screen'], { type: 'game' }>).game;
+  const p = puzzleDef(g.puzzle ?? '') ?? PUZZLES[0];
+  const [card, setCard] = useState<number | null>(null);
+  const [last, setLast] = useState<PuzzleOutcome>(null);
+  const look = (code: number) => {
+    audio.playSfx('click');
+    setCard(card === code ? null : code);
+  };
+  const play = async () => {
+    setLast(null);
+    const r = await onPlay(p.id);
+    setCard(null);
+    setLast(r);
+  };
+  // the last try went down with the app: nothing more to win here
+  const spent = !g.over && g.lives <= 0;
+  return (
+    <Stage
+      kind="endgame"
+      art={p.hand[0] ?? 32274490}
+      hue={['#5fae8c', '#0b1f1a']}
+      title={`${L('Cờ thế:', 'Endgame:')} ${tr(p, lang)}`}
+      text={L('Thắng ngay trong lượt này. Hết lượt là thua thế cờ, không phải thua hành trình.', 'Win in this very turn. When the turn ends the endgame is lost, not your journey.')}
+      foot={
+        <>
+          <span className="jl-steps" aria-label={L('Số lần thử còn lại', 'Tries left')}>
+            {Array.from({ length: ENDGAME_TRIES }, (_, i) => (
+              <i key={i} className={i < g.lives ? 'on' : ''} />
+            ))}
+          </span>
+          <span className="jl-tip">
+            {g.over || spent ? '' : L(`Còn ${g.lives} lần thử`, `${g.lives} ${g.lives === 1 ? 'try' : 'tries'} left`)}
+          </span>
+          {g.over ? (
+            <Btn themed={themed} main big dj="game-leave" onClick={() => act(() => gameLeave(run), 'click')}>
+              {g.pot > 0 ? L(`Lấy ${g.pot} vàng và đi tiếp`, `Take ${g.pot} gold and go on`) : L('Đi tiếp', 'Go on')}
+            </Btn>
+          ) : (
+            <>
+              {!spent && (
+                <Btn themed={themed} main big dj="puzzle-play" disabled={busy} onClick={() => void play()}>
+                  <Icon name="pawn" size={20} /> {g.step ? L('Thử lại', 'Try again') : L('Vào thế cờ', 'Sit down')}
+                </Btn>
+              )}
+              <Btn themed={themed} main={spent} dj="game-stop" disabled={busy} onClick={() => act(() => gameLeave(gameAct(run, data, { stop: true })), 'click')}>
+                {spent ? L('Đi tiếp', 'Go on') : L('Bỏ qua', 'Walk past')}
+              </Btn>
+            </>
+          )}
+        </>
+      }
+    >
+      <div className="jl-puz at-table">
+        <Board data={data} p={p} lang={lang} at={card} onLook={look} />
+        <aside>
+          <header>
+            <Face data={data} id={p.by} />
+            <span>
+              <h1>{nameOf(data, p.by, lang)}</h1>
+              <small>
+                {'★'.repeat(p.stars)} · 💰 {ENDGAME_POT[p.stars]} {p.stars === 3 && L('và 1 cổ vật', 'and a relic')}
+              </small>
+            </span>
+          </header>
+          <div className="say">
+            {card !== null ? (
+              <CardText data={data} code={card} lang={lang} />
+            ) : g.over && g.ok ? (
+              <Solution data={data} p={p} lang={lang} last={last ?? { won: true, gain: { shards: 0, feats: [] } }} />
+            ) : (
+              <>
+                {g.ok === false && <strong className="miss">{g.over ? L('Bàn cờ được dọn đi.', 'The board is cleared away.') : L('Chưa được. Còn một lần nữa.', 'Not yet. One more try.')}</strong>}
+                <q>{lang === 'vi' ? p.hint_vi : p.hint_en}</q>
+                <p>
+                  {g.over
+                    ? L('Thế cờ này cũng nằm trong mục Cờ thế ở sảnh Hành Trình.', 'This board also stands under Endgames in the hall of the Journey.')
+                    : L('Đối thủ không có gì để đáp trả. Chạm một lá để đọc.', 'The foe has nothing to answer with. Tap a card to read it.')}
+                </p>
+              </>
+            )}
+          </div>
+        </aside>
+      </div>
+    </Stage>
+  );
+};
+
+/** Both sides of the board; a card is read by touching it. */
+const Board: React.FC<{ data: JourneyData; p: PuzzleDef; lang: Lang; at: number | null; onLook: (code: number) => void }> = ({ data, p, lang, at, onLook }) => {
+  const L = say(lang);
+  const pic = { data, lang, at, onLook };
+  const mates: [string, number[]][] = [
+    [L('Mộ bài', 'Graveyard'), p.grave ?? []],
+    [L('Bộ bài, từ trên xuống', 'Deck, from the top'), p.deck ?? []],
+    [L('Extra Deck', 'Extra Deck'), p.extra ?? []],
+  ];
+  return (
+    <div className="table">
+      <div className="side foe">
+        <Lp name={nameOf(data, p.by, lang)} lp={p.lp[1]} />
+        <Row {...pic} spots={p.foe} />
+        <Row {...pic} spots={p.foeBack} spell />
+        {!p.foe?.length && !p.foeBack?.length && <em>{L('Sân trống', 'Nothing here')}</em>}
+      </div>
+      <div className="side mine">
+        <Lp name={L('Bạn', 'You')} lp={p.lp[0]} />
+        <Row {...pic} spots={p.mine} />
+        <Row {...pic} spots={p.back?.map((c) => [c, 'set'] as [number, Place])} spell />
+        {!p.mine?.length && !p.back?.length && <em>{L('Sân trống', 'Nothing here')}</em>}
+      </div>
+      <div className="side hand">
+        <small>{L('Trên tay', 'In hand')}</small>
+        <Row {...pic} spots={p.hand} />
+        {!p.hand.length && <em>{L('Tay trống', 'Empty')}</em>}
+        {mates.map(
+          ([name, codes]) =>
+            codes.length > 0 && (
+              <span key={name} className="pile" style={{ '--n': codes.length } as React.CSSProperties}>
+                <small>{name}</small>
+                <Row {...pic} spots={codes} />
+              </span>
+            ),
+        )}
+      </div>
     </div>
   );
 };

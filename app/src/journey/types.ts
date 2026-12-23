@@ -936,6 +936,8 @@ export interface JourneyRun {
   stolen?: RunCard;
   /** lands whose wonder was visited */
   wonders?: string[];
+  /** endgames solved before this run or asked in it: the next one should be another */
+  puzzles?: string[];
   /** the last cards thrown away (the Fresh Grave gives one back) */
   lost?: RunCard[];
   /** eggs carried along: won duels until each hatches */
@@ -944,7 +946,7 @@ export interface JourneyRun {
 
 /** State of a shadow game, kept in the save so closing the app changes nothing. */
 export interface GameState {
-  kind: 'memory' | 'highlow' | 'guess' | 'slots';
+  kind: 'memory' | 'highlow' | 'guess' | 'slots' | 'endgame';
   /** cards of the game (memory: 12 in order; highlow: the row; guess: the answer first asked) */
   cards: number[];
   /** memory: found pairs' places; highlow: how many were guessed; guess: right answers; slots: spins done */
@@ -961,6 +963,9 @@ export interface GameState {
   over?: boolean;
   /** a card the winner may take */
   prize?: number[];
+  /** endgame: which board (puzzles.ts); `playing` from sitting down until the duel reports back */
+  puzzle?: string;
+  playing?: boolean;
 }
 
 export interface DuelGold {

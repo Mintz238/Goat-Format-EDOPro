@@ -20,7 +20,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Relics | `relics.ts` | 40 or so run-long items |
 | Shards, tree, achievements | `meta.ts` | progress between runs |
 | Contracts | `contracts.ts` | optional conditions of a duel for more reward |
-| Shadow games | `games.ts` | small games on `game` nodes |
+| Shadow games | `games.ts` | small games on `game` nodes; one of them is an endgame from `puzzles.ts` |
 | Nemesis | `nemesis.ts` | who ended the last run comes back with the player's best card |
 | Hall and arena | `hall.ts` | decks of won runs are kept; one of them can fight boss after boss |
 | Written pages | `twists.ts` | rules the player switches on for a run, and codes to share a run |
@@ -148,6 +148,10 @@ A tab of the hub: a board is laid out, the player has this one turn to win. No r
 - The foe never has anything to answer with: only face-up cards, no hand, no Set cards. What is on the board is all there is to know.
 - One star is open from the start, two stars after 4 solved, three after 10. Shards 6/10/16 the first time; the solution can be read after
   2 tries, for half of them. `meta.puzzles` keeps tries; the feats `puzzles8` and `puzzles24` are given at once by `puzzleTried`.
+- In a run: the shadow game `endgame` (`EndgameTable`) asks one board, by depth (one star first, three from floor 14 on) and not one that was
+  solved before or asked in this run (`run.puzzles`). Two tries, 90/140/200 gold, three stars also a relic. `gameAct({sit})` spends the try and
+  is saved before the duel opens, `{played}` reports back (`null`: it did not open); `App.handlePuzzle(id, true)` does both. A lost endgame
+  never touches the run's LP. The first win also counts for the hub.
 - Checking them: `GOAT_SIM_LOCAL=1 python tools/journey_sim/puzzles.py` plays every written solution (moving first and second);
   `-n 6000 -v Q05` plays at random and lists the other ways to win. Do both after changing a board: random play found a trivial win in the
   first version of Q05 and a second solution of Q15. Needs journey_sim built with `build_win.py`.

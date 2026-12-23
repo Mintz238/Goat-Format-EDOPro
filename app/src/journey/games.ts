@@ -2,16 +2,20 @@
 
 import type { GameState, JourneyData, RunCard } from './types.ts';
 import type { Rng } from './rng.ts';
+import { puzzleDef, PUZZLES } from './puzzles.ts';
 
 export type GameKind = GameState['kind'];
-export type GameAction = { flip: number } | { guess: 'high' | 'low' } | { answer: number } | { spin: true } | { stop: true };
+export type GameAction = { flip: number } | { guess: 'high' | 'low' } | { answer: number } | { spin: true } | { stop: true } | { sit: true } | { played: boolean | null };
 
-export const GAME_KINDS: GameKind[] = ['memory', 'highlow', 'guess', 'slots'];
+export const GAME_KINDS: GameKind[] = ['memory', 'highlow', 'guess', 'slots', 'endgame'];
 export const MEMORY_MISSES = 6;
 export const HIGHLOW_STEPS = 5;
 export const GUESS_ROUNDS = 3;
 export const SLOT_BET = 20;
 export const SLOT_SPINS = 5;
+/** an endgame at the table of a run: tries, and gold by stars (three stars also give a relic) */
+export const ENDGAME_TRIES = 2;
+export const ENDGAME_POT = [0, 90, 140, 200];
 /** 0 sword, 1 shield, 2 star, 3 gem, 4 skull */
 export const SLOT_FACES = ['🗡️', '🛡️', '⭐', '💎', '💀'];
 
@@ -30,7 +34,16 @@ function gameCards(data: JourneyData, deck: readonly RunCard[], n: number, rng: 
   return rng.shuffle(out);
 }
 
-export function newGame(kind: GameKind, data: JourneyData, deck: readonly RunCard[], rng: Rng): GameState {
+/** The board a run asks at this depth; one that was not seen before (`met`) as long as there is one. */
+export function endgameFor(rng: Rng, depth: number, met: readonly string[] = []): string {
+  const stars = depth < 7 ? [1] : depth < 14 ? [1, 2] : depth < 22 ? [2, 2, 3] : [2, 3];
+  const n = rng.pick(stars);
+  const fits = PUZZLES.filter((p) => p.stars === n);
+  const fresh = fits.filter((p) => !met.includes(p.id));
+  return rng.pick(fresh.length ? fresh : fits).id;
+}
+
+export function newGame(kind: GameKind, data: JourneyData, deck: readonly RunCard[], rng: Rng, o: { depth?: number; met?: readonly string[] } = {}): GameState {
   const base = { kind, open: [], step: 0, pot: 0 };
   if (kind === 'memory') {
     const ids = gameCards(data, deck, 6, rng, () => true);
@@ -53,6 +66,7 @@ export function newGame(kind: GameKind, data: JourneyData, deck: readonly RunCar
     const options = cards.map((id) => rng.shuffle([id, ...gameCards(data, deck, 12, rng, (x) => x !== id && isMonster(data, x) === isMonster(data, id)).slice(0, 3)]));
     return { ...base, cards, options, lives: 1 };
   }
+  if (kind === 'endgame') return { ...base, cards: [], lives: ENDGAME_TRIES, puzzle: endgameFor(rng, o.depth ?? 1, o.met) };
   return { ...base, cards: [], lives: SLOT_SPINS };
 }
 
@@ -71,7 +85,7 @@ export function playGame(src: GameState, data: JourneyData, action: GameAction, 
   const g: GameState = { ...src, open: [...src.open], last: src.last ? [...src.last] : undefined };
   if (g.over) throw new Error('Journey: the game is over');
   if ('stop' in action) {
-    if (g.kind !== 'highlow' && g.kind !== 'slots') throw new Error('Journey: this game cannot be left early');
+    if (g.kind !== 'highlow' && g.kind !== 'slots' && g.kind !== 'endgame') throw new Error('Journey: this game cannot be left early');
     g.over = true;
     return { game: g };
   }
@@ -150,6 +164,34 @@ export function playGame(src: GameState, data: JourneyData, action: GameAction, 
     } else if (same === 2 && face !== 4) g.pot += face === 3 ? 50 : 30;
     if (g.lives <= 0) g.over = true;
     return out;
+  }
+  // a try is spent when the duel opens, so closing the app in the middle of it does not give it back
+  if (g.kind === 'endgame' && 'sit' in action) {
+    if (g.lives <= 0) throw new Error('Journey: no tries left');
+    g.lives--;
+    g.step++;
+    g.playing = true;
+    g.ok = undefined;
+    return { game: g };
+  }
+  if (g.kind === 'endgame' && 'played' in action) {
+    if (!g.playing) throw new Error('Journey: nobody sat down');
+    g.playing = undefined;
+    if (action.played === null) {
+      // the duel did not open
+      g.lives++;
+      g.step--;
+      return { game: g };
+    }
+    g.ok = action.played;
+    if (g.ok) {
+      const stars = puzzleDef(g.puzzle ?? '')?.stars ?? 1;
+      g.pot = ENDGAME_POT[stars];
+      g.over = true;
+      return { game: g, relic: stars === 3 };
+    }
+    if (g.lives <= 0) g.over = true;
+    return { game: g };
   }
   throw new Error('Journey: this move does not belong to the game');
 }

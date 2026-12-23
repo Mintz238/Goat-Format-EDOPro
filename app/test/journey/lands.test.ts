@@ -7,7 +7,8 @@ import { SOULS } from '../../src/journey/heroes.ts';
 import { RELICS } from '../../src/journey/relics.ts';
 import { runData } from '../../src/journey/tune.ts';
 import { commitRun, emptyJourneyProfile } from '../../src/journey/run.ts';
-import { newGame, playGame } from '../../src/journey/games.ts';
+import { endgameFor, ENDGAME_POT, newGame, playGame } from '../../src/journey/games.ts';
+import { puzzleDef } from '../../src/journey/puzzles.ts';
 import { dailyOf } from '../../src/journey/daily.ts';
 import { byeOf, helloOf, PAGES, SCENES, sceneDef } from '../../src/journey/story.ts';
 import { buyPerk, emptyMeta, PERKS, perkState, resetPerks } from '../../src/journey/meta.ts';
@@ -166,6 +167,43 @@ test('shadow games: the tables are set right and pay what they say', () => {
       assert.ok(o.includes(guess.cards[i]));
     });
   }
+});
+
+test('shadow games: an endgame costs a try when it opens and pays when it is won', () => {
+  const rng = makeRng(4);
+  // easy ones first, never one that was met before while there are others
+  const stars = (depth: number) => new Set(Array.from({ length: 80 }, () => puzzleDef(endgameFor(rng, depth))!.stars));
+  assert.deepEqual([...stars(1)], [1]);
+  assert.ok(!stars(12).has(3) && stars(30).has(3) && !stars(30).has(1));
+  const met: string[] = [];
+  for (let i = 0; i < 8; i++) met.push(endgameFor(rng, 1, met));
+  assert.equal(new Set(met).size, 8);
+  assert.ok(met.includes(endgameFor(rng, 1, met)), 'all seen: an old one again');
+  const go = (g: ReturnType<typeof newGame>, a: Parameters<typeof playGame>[2]) => playGame(g, plain, a, rng);
+  const g = newGame('endgame', plain, [], rng, { depth: 30, met: [] });
+  assert.throws(() => go(g, { played: true }), 'nobody sat down');
+  const sat = go(g, { sit: true }).game;
+  assert.deepEqual([sat.lives, sat.playing], [1, true]);
+  assert.equal(JSON.stringify(go(sat, { played: null }).game), JSON.stringify(g), 'a duel that did not open costs nothing');
+  const again = go(sat, { sit: true }).game; // the app was closed in the middle of the duel
+  assert.equal(again.lives, 0);
+  assert.throws(() => go(again, { sit: true }), 'no tries left');
+  const lost = go(again, { played: false }).game;
+  assert.ok(lost.over && lost.pot === 0);
+  const won = go(sat, { played: true });
+  assert.ok(won.game.over && won.game.pot === ENDGAME_POT[puzzleDef(g.puzzle!)!.stars]);
+  assert.equal(won.relic, puzzleDef(g.puzzle!)!.stars === 3);
+  assert.equal(go(again, { stop: true }).game.pot, 0);
+  // the run remembers which ones were asked, and starts with those solved before
+  const seen = new Set<string>();
+  for (let seed = 1; seed < 40; seed++) {
+    const end = play(R.newRun(plain, seed, NOW, { rules: rules({ twists: ['casino'] }), solved: ['Q01'] }), seed);
+    assert.equal(end.puzzles![0], 'Q01');
+    assert.equal(new Set(end.puzzles).size, end.puzzles!.length);
+    end.puzzles!.forEach((p) => seen.add(p));
+  }
+  assert.ok(seen.size > 8, `${seen.size} different boards`);
+  assert.equal(R.newRun(plain, 1, NOW, { rules: rules({ daily: '2026-12-24' }), solved: ['Q01'] }).puzzles, undefined);
 });
 
 test('the page of the day is the same for everyone and changes with the date', () => {

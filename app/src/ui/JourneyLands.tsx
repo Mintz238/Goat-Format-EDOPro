@@ -498,7 +498,7 @@ export const ShadowGame: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
         {g.over && close}
       </>
     );
-  } else {
+  } else if (g.kind === 'slots') {
     title = L('Máy Kéo Bóng Tối', 'The Shadow Machine');
     text = L(`Mỗi lần kéo ${SLOT_BET} vàng. Ba 💎 ra cổ vật. Ba 💀 thì mất máu.`, `${SLOT_BET} gold a pull. Three 💎 give a relic. Three 💀 cost blood.`);
     const faces = g.last ?? [2, 3, 0];
@@ -541,7 +541,7 @@ export const ShadowGame: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
     );
   }
   return (
-    <Stage kind="game" art={{ memory: 4206964, highlow: 74137509, guess: 17653779, slots: 37313786 }[g.kind]} hue={['#a06fe0', '#140a24']} title={title} text={text} foot={foot}>
+    <Stage kind="game" art={{ memory: 4206964, highlow: 74137509, guess: 17653779, slots: 37313786, endgame: 32274490 }[g.kind]} hue={['#a06fe0', '#140a24']} title={title} text={text} foot={foot}>
       {body}
     </Stage>
   );

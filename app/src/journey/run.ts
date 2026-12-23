@@ -246,6 +246,8 @@ export interface NewRunOptions {
   hall?: HallEntry;
   /** scenes to open with */
   scenes?: string[];
+  /** endgames solved before (not in a daily run) */
+  solved?: string[];
 }
 
 export function newRun(plain: JourneyData, seed: number, now = new Date().toISOString(), opts: NewRunOptions = {}): JourneyRun {
@@ -346,6 +348,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
     queue: [],
     lives: (hasTwist(rules, 'nine') ? 9 : (chapter.lives ?? 0)) + ((rules.perks.will ?? 0) > 0 ? 1 : 0),
     ...(opts.shadow ? { shadow: clone(opts.shadow) } : {}),
+    ...(opts.solved?.length && !rules.daily ? { puzzles: [...opts.solved] } : {}),
     ...(grudge?.length ? { nemesis: { ...clone(opts.nemesis!), cards: grudge } } : {}),
     screen: { type: 'start_pack', round: 1, offers: packOffers(data, rng), opened: null },
     pendingDuel: false,
@@ -1250,7 +1253,8 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
         break;
       }
       case 'game':
-        run.screen = { type: 'game', nodeId: node.id, game: newGame(rng.pick(GAME_KINDS), data, run.deck, rng) };
+        run.screen = { type: 'game', nodeId: node.id, game: newGame(rng.pick(GAME_KINDS), data, run.deck, rng, { depth: node.depth, met: run.puzzles }) };
+        if (run.screen.game.puzzle) run.puzzles = [...(run.puzzles ?? []), run.screen.game.puzzle];
         break;
       case 'fusion_shop':
         run.screen = { type: 'fusion_shop', nodeId: node.id, bundles: bundleStock(data, rng) };

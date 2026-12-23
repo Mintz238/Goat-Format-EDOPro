@@ -18,7 +18,7 @@ import { Icon, Portrait } from '../ui/icons';
 import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } from '../ui/JourneyThemed';
 import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
-import type { PuzzleOutcome } from '../ui/JourneyPuzzles';
+import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
 import { Bag, Blessing, Campfire, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
@@ -1452,7 +1452,8 @@ interface Props {
   /** progress between runs changed (perks, souls, scenes read) */
   onMeta: (meta: JourneyMeta) => void;
   onStartDuel: () => void;
-  onPuzzle: (id: string) => Promise<PuzzleOutcome>;
+  /** `atTable`: the endgame of a shadow game, whose tries belong to the run */
+  onPuzzle: (id: string, atTable?: boolean) => Promise<PuzzleOutcome>;
 }
 
 export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, characters, duelBusy, onCommit, onMeta, onStartDuel, onPuzzle }) => {
@@ -1550,7 +1551,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 plain,
                 r.seed ?? newSeed(),
                 undefined,
-                r.rules ? { rules: r.rules, scenes: r.scenes, hall: r.hall, shadow: r.rival ? { deck: r.rival.deck, env: r.rival.env } : meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined, nemesis: meta.nemesis } : {},
+                r.rules ? { rules: r.rules, scenes: r.scenes, hall: r.hall, shadow: r.rival ? { deck: r.rival.deck, env: r.rival.env } : meta.lastWin ? { deck: meta.lastWin.deck, env: meta.lastWin.env } : undefined, nemesis: meta.nemesis, solved: Object.keys(meta.puzzles ?? {}).filter((p) => meta.puzzles![p].won) } : {},
               ),
             'pack_open',
           )
@@ -1658,7 +1659,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
 
   if (s.type === 'crossroads') body = <Crossroads {...ui} />;
   else if (s.type === 'relic_pick') body = <RelicPick {...ui} />;
-  else if (s.type === 'game') body = <ShadowGame {...ui} />;
+  else if (s.type === 'game') body = s.game.kind === 'endgame' ? <EndgameTable {...ui} busy={duelBusy} onPlay={(id) => onPuzzle(id, true)} /> : <ShadowGame {...ui} />;
   else if (s.type === 'second_chance') body = <SecondChance {...ui} />;
   else if (s.type === 'revenge') body = <Revenge {...ui} />;
   else if (s.type === 'camp') body = <Campfire {...ui} sigils={<div className="jl-campenv">{s.result?.env.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />)}</div>} />;

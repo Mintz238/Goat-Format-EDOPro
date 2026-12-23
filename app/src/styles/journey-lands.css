@@ -502,6 +502,8 @@
 .uj-cards[data-n='4'] .head small, .uj-cards[data-n='5'] .head small { display: block; line-height: 1.25; }
 [data-ui='battle'] .uj-hud.lands .lp, [data-ui='battle'] .uj-hud.lands .gold { padding: 0 15px; }
 .uj-hud.lands .lp i { width: 60px; }
+[data-ui='pharaoh'] .viewport-stage:not([data-canvas='low']) .uj-hud.lands { gap: 8px; }
+[data-ui='pharaoh'] .viewport-stage:not([data-canvas='low']) .uj-hud.lands .lp i { width: 44px; }
 .uj-top { display: flex; align-items: center; gap: 14px; }
 .uj-top h1 { flex: 1; min-width: 0; }
 .uj-tools { display: flex; gap: 9px; }
@@ -769,6 +771,10 @@
 .jl-puz .how { min-height: 30px; font-size: 12.5px; cursor: pointer; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: var(--rad); }
 .jl-puz .how:disabled { opacity: 0.6; cursor: default; }
 @keyframes jlDeal { from { opacity: 0; transform: translateY(-14px) scale(1.12); } }
+.jl-puz.at-table header { color: #fff; }
+.jl-puz.at-table header h1 { color: inherit; }
+.jl-puz.at-table header small { color: #d5ddd2; }
+.jl-puz.at-table .say q { font-size: 14.5px; margin-bottom: 5px; }
 .jl-puz[data-w='slim'] nav { flex-basis: 152px; }
 .jl-puz[data-w='slim'] aside { flex-basis: 236px; }
 .jl-puz[data-w='slim'] { gap: 8px; }
