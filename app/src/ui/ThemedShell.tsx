@@ -5,6 +5,7 @@ import type { AppScreen, Language, ProfileData } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { MAX_RANK } from '../utils/rankSystem';
+import { MailDot } from './Mailbox';
 import { Icon, IconName } from './icons';
 
 interface Group {
@@ -33,9 +34,10 @@ export const ThemedShell: React.FC<{
   /** a Journey run is open: its status bar sits in the header */
   hud: boolean;
   onNavigate: (s: AppScreen) => void;
+  onMail: () => void;
   onSwitchProfile: () => void;
   children: React.ReactNode;
-}> = ({ profile, screen, hasUpdate, gifts, hud, onNavigate, onSwitchProfile, children }) => {
+}> = ({ profile, screen, hasUpdate, gifts, hud, onNavigate, onMail, onSwitchProfile, children }) => {
   const lang: Language = profile.settings.language;
   const t = UI_TEXT[lang];
   const label: Partial<Record<AppScreen, string>> = {
@@ -106,6 +108,20 @@ export const ThemedShell: React.FC<{
         <span className="u-dp">
           <b>{profile.dp.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}</b> DP
         </span>
+        {!hud && (
+          <button
+            className="u-gear"
+            data-nav="mail"
+            aria-label={lang === 'vi' ? 'Hộp thư' : 'Letters'}
+            onClick={() => {
+              audio.playSfx('click');
+              onMail();
+            }}
+          >
+            <Icon name="mail" size={21} />
+            <MailDot mail={profile.mail} />
+          </button>
+        )}
         <button className={`u-gear ${group === SYSTEM ? 'on' : ''}`} data-nav="settings" aria-label={t.navSettings} onClick={() => go('settings')}>
           <Icon name="gear" size={21} />
           {hasUpdate && <em className="u-dot" />}

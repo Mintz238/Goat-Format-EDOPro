@@ -3,6 +3,7 @@ import type { JourneyDuelPayload } from './journey/run.ts';
 import type { RuleCard } from './journey/env.ts';
 import type { DraftProfile } from './draft/cup.ts';
 import type { OddState } from './odd/odd.ts';
+import type { MailState } from './mail/mail.ts';
 export type Language = 'vi' | 'en';
 export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
 export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
@@ -371,6 +372,8 @@ export interface ProfileData {
   draft?: DraftProfile;
   /** the odd duel of the day (src/odd/odd.ts) */
   odd?: OddState;
+  /** letters of the duelists (src/mail/mail.ts) */
+  mail?: MailState;
   /** the what's-new window was shown; ids of the doors that were used (ui/Guide.tsx) */
   guide?: string[];
   createdAt: string;

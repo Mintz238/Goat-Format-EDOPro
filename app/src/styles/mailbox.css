@@ -1,0 +1,76 @@
+/* Letters of the duelists (src/ui/Mailbox.tsx). Paper is paper: the sheets look the same in every interface. */
+.ml, .ml-flash { --paper: #f6ecd4; --pen: #2b2014; --pen2: #75614a; --post: #b3271c; --sky: #2d5f8f; }
+.ml { position: relative; }
+.ml-tabs { display: flex; gap: 5px; flex-shrink: 0; }
+.ml-tabs button { min-height: 34px; padding: 0 12px; font-size: 13.5px; white-space: nowrap; }
+.ml-box { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 2px; }
+.ml-paper, .ml-sheet { color: var(--pen); background: linear-gradient(170deg, #fbf4e2, var(--paper) 60%, #ecdcb8); font-family: 'Alegreya Sans', 'Be Vietnam Pro', sans-serif; font-variant-numeric: lining-nums; }
+.ml-paper { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 18px 14px 12px; border-radius: 3px; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.4); animation: mlLand 0.4s calc(var(--i) * 0.08s) both cubic-bezier(0.2, 1.1, 0.4, 1); }
+.ml-paper::before, .ml-sheet::before { content: ''; position: absolute; inset: 0 0 auto; height: 7px; border-radius: 3px 3px 0 0; background: repeating-linear-gradient(115deg, var(--post) 0 12px, var(--paper) 12px 20px, var(--sky) 20px 32px, var(--paper) 32px 40px); }
+@keyframes mlLand { from { opacity: 0; transform: translateY(-26px) rotate(-3deg); } }
+.ml-paper header, .ml-sheet header { display: flex; align-items: center; gap: 9px; flex-shrink: 0; min-width: 0; }
+.ml-paper header .u-face, .ml-sheet header .u-face { width: 48px; height: 48px; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--pen2); }
+.ml-paper header > div:nth-child(2), .ml-sheet header > div:nth-child(2) { flex: 1; min-width: 0; }
+.ml-paper header > div:nth-child(2) { padding-right: 30px; }
+.ml header b { display: block; font-size: 17px; line-height: 1.12; }
+.ml header small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.15; color: var(--pen2); }
+.ml-stamp { position: relative; flex: 0 0 44px; height: 54px; padding: 4px; background: radial-gradient(circle at 4px 4px, transparent 1.6px, #fffdf6 1.9px) -4px -4px / 8px 8px; transform: rotate(4deg); filter: drop-shadow(0 1px 2px rgba(60, 40, 10, 0.5)); }
+.ml-stamp .ur-pic { background: #cfc8b6; position: relative; width: 100%; height: 100%; overflow: hidden; }
+.ml-stamp svg { display: block; width: 100%; height: 100%; }
+.ml-stamp > i { position: absolute; right: 37px; bottom: -8px; width: 38px; height: 38px; display: grid; place-items: center; font: 700 10px/1 'Be Vietnam Pro', sans-serif; color: rgba(45, 32, 80, 0.72); border: 1.6px solid rgba(45, 32, 80, 0.55); border-radius: 50%; box-shadow: inset 0 0 0 2.5px transparent, inset 0 0 0 3.5px rgba(45, 32, 80, 0.4); transform: rotate(-16deg); }
+.ml-stamp[data-dull] .ur-pic { filter: grayscale(1) contrast(0.6) brightness(0.8); }
+.ml-stamp[data-dull] svg { opacity: 0.42; }
+.ml-paper > p { flex: 1; min-height: 0; overflow-y: auto; font-size: 17.5px; line-height: 23px; }
+.ml-task { flex-shrink: 0; padding-top: 8px; border-top: 1.5px dashed rgba(117, 97, 74, 0.55); }
+.ml-task > b { display: block; font-size: 15px; line-height: 1.2; color: var(--sky); }
+.ml-bar { position: relative; display: block; height: 17px; margin-top: 6px; overflow: hidden; border-radius: 9px; background: rgba(43, 32, 20, 0.16); }
+.ml-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #5b95c9, var(--sky)); transition: width 0.4s; }
+.ml-bar em { position: relative; display: block; font: 700 11px/17px 'Be Vietnam Pro', sans-serif; text-align: center; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.ml-paper footer { flex-shrink: 0; display: flex; align-items: center; gap: 9px; min-height: 40px; }
+.ml-paper footer span { flex: 1; font-size: 15px; font-weight: 700; color: #7a5606; white-space: nowrap; }
+.land-win .ml-go, .land-win .ml-open, .land-win .ml-toss { border: 0; cursor: pointer; font-family: 'Be Vietnam Pro', sans-serif; font-weight: 700; }
+.ml-go { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 15px; font-size: 14px; color: #fff; background: var(--sky); border-radius: 20px; }
+.ml-toss { min-height: 40px; padding: 0 4px; font-size: 12.5px; color: var(--pen2); background: none; text-decoration: underline; text-underline-offset: 3px; }
+.ml-toss:disabled { opacity: 0.6; text-decoration: none; cursor: default; }
+.ml-open { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; font-size: 15px; color: #fff; background: linear-gradient(180deg, #cf3d2f, #9d1c12); border-radius: 21px; box-shadow: 0 2px 6px rgba(120, 20, 10, 0.5); }
+.ml-go:active, .ml-open:active { transform: scale(0.95); }
+.ml-paper[data-ready] { box-shadow: 0 0 0 2.5px var(--post), 0 5px 18px rgba(0, 0, 0, 0.45); }
+.ml-paper[data-ready] .ml-open { animation: mlSeal 1.6s infinite ease-in-out; }
+@keyframes mlSeal { 50% { transform: scale(1.035); box-shadow: 0 3px 14px rgba(200, 50, 30, 0.75); } }
+.ml-none { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px; text-align: center; color: var(--muted); border: 2px dashed var(--line); border-radius: 5px; }
+.ml-none p { font-size: 14.5px; line-height: 1.35; }
+
+.ml-friends { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.ml-friends button { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: center; gap: 2px 8px; padding: 3px 7px 4px; text-align: left; color: var(--ink); background: var(--well); border: 0; border-radius: var(--u-radius, 7px); cursor: pointer; }
+.ml-friends .on { outline: 3px solid var(--pick); }
+.ml-friends .ml-stamp { grid-row: 2; width: 34px; height: 100%; max-height: 48px; padding: 3px; transform: none; }
+.ml-friends [data-got] .ml-stamp { transform: rotate(-4deg) scale(1.06); }
+.ml-friends b { grid-row: 1; grid-column: 1 / 3; font-size: 12.5px; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.ml-friends em { grid-row: 2; font-style: normal; font-size: 17px; line-height: 1; letter-spacing: 1px; }
+.ml-friends em i { font-style: normal; opacity: 0.28; }
+.ml-friends em [data-on] { color: #e0483a; opacity: 1; }
+.ml-said { flex-shrink: 0; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 5px 12px; background: var(--well); border-radius: var(--u-radius, 7px); }
+.ml-said .u-face { width: 40px; height: 40px; border-radius: 50%; }
+.ml-said p { font-size: 13.5px; line-height: 1.35; }
+
+.ml-reply { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(0, 0, 0, 0.62); border-radius: inherit; }
+.ml-sheet { position: relative; width: 430px; max-width: 92%; display: flex; flex-direction: column; gap: 12px; padding: 26px 28px 20px; border-radius: 4px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6); animation: mlUnfold 0.45s both cubic-bezier(0.2, 1.1, 0.4, 1); transform-origin: 50% 100%; }
+.ml-sheet[data-card] { width: 620px; padding-right: 232px; min-height: 306px; }
+@keyframes mlUnfold { from { opacity: 0; transform: translateY(60px) scaleY(0.25); } }
+.ml-sheet > p { font-size: 21px; line-height: 28px; }
+.ml-sheet .ml-ps { font-size: 16.5px; line-height: 22px; color: var(--pen2); }
+.ml-pay b { font: 800 24px/1.1 'Be Vietnam Pro', sans-serif; color: #7a5606; }
+.ml-pay small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.25; color: var(--pen2); }
+.ml-sheet .ml-open { flex: none; align-self: flex-start; margin-top: auto; }
+.ml-card { position: absolute; right: 26px; top: 28px; width: 180px; border-radius: 6px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 34px rgba(255, 200, 80, 0.6); animation: mlCard 0.7s 0.35s both cubic-bezier(0.2, 1.3, 0.4, 1); transform: rotate(4deg); }
+@keyframes mlCard { from { opacity: 0; transform: rotate(-22deg) translateY(90px) scale(0.5); } }
+
+.ml-flash { position: absolute; z-index: 60; top: 8px; left: 50%; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 7px 18px 6px 10px; color: var(--pen); background: var(--paper); border: 0; border-top: 5px solid var(--post); border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); font-family: 'Be Vietnam Pro', sans-serif; text-align: left; cursor: pointer; transform: translateX(-50%); animation: mlFly 0.5s both cubic-bezier(0.2, 1.2, 0.4, 1); }
+.ml-flash .u-face { width: 38px; height: 38px; border-radius: 50%; }
+.ml-flash b, .ml-flash small { display: block; line-height: 1.25; }
+.ml-flash b { font-size: 14.5px; }
+.ml-flash small { font-size: 12.5px; color: var(--pen2); }
+@keyframes mlFly { from { opacity: 0; transform: translate(-50%, -80px); } }
+.ml-top { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 34px; min-width: 40px; }
+.ml-top .u-dot { position: absolute; top: -3px; right: -4px; font-style: normal; background: #c62828; }
+@media (prefers-reduced-motion: reduce) { .ml-paper, .ml-open, .ml-sheet, .ml-card, .ml-flash { animation: none !important; } }

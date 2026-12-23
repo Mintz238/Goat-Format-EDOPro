@@ -22,10 +22,11 @@ import { checkUpdatesUnified, formatBytes, getFallbackInstalledInfo, getInstalle
 import { computeDuelDpBreakdown } from './utils/duelRewards';
 import { applyGyroFoilSetting } from './utils/gyro';
 import { useViewportScale } from './utils/viewportScale';
-import { buildCatalogIndex, getOwnedCountForArtId, invKey, validateDeck } from './utils/deckRules';
+import { buildCatalogIndex, getOwnedCountForArtId, getOwnedCountForCard, invKey, validateDeck } from './utils/deckRules';
 import { commitPrizeCardsToInventory, previewDuelRewardCards } from './utils/gacha';
 import { computeAchievements, computeSignatureCard, createEmptyPlayerStats, recordDuelInStats } from './utils/playerStats';
 import {
+  checkCampaignCharacterUnlock,
   computeEloRpDelta,
   getCampaignCharacterTier,
   getMaxClearedTier,
@@ -72,7 +73,10 @@ import { DraftTable } from './ui/DraftTable';
 import { emptyOdd, oddDay, oddDuel, oddOpen, oddPlayed, type OddCtx, type OddGain } from './odd/odd';
 import { OddDuelView } from './ui/OddDuelView';
 import { dayKey } from './journey/daily';
-import { puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
+import { answer as answerLetter, emptyMail, morning, SPARE, tell, toss, type DuelMode, type DuelNews, type MailCtx, type News } from './mail/mail';
+import { Mailbox, MailFlash } from './ui/Mailbox';
+import { hubLink } from './ui/hubLink';
+import { PUZZLES, puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
 import type { GameAction } from './journey/games';
 import type { JourneyRun } from './journey/types';
 import { RUN_VERSION as JOURNEY_RUN_VERSION } from './journey/types';
@@ -81,6 +85,7 @@ import {
   buildDuelPayload as buildJourneyDuelPayload,
   cancelDuelStart as cancelJourneyDuelStart,
   commitRun as commitJourneyRun,
+  currentStage,
   emptyJourneyProfile,
   gameAct as journeyGameAct,
   isLaunchFailure,
@@ -101,6 +106,9 @@ export const App: React.FC = () => {
   const [screen, setScreen] = useState<AppScreen>('home');
   const [duelBusy, setDuelBusy] = useState<boolean>(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [mailOpen, setMailOpen] = useState(false);
+  /** letters finished by the last duel */
+  const [mailFlash, setMailFlash] = useState<string[]>([]);
   // duelBusy only changes at the next render; this blocks a second tap in the same one
   const duelLock = useRef(false);
   const [launchingDuel, setLaunchingDuel] = useState<{
@@ -281,6 +289,65 @@ export const App: React.FC = () => {
     updateActiveProfile((p) => ({ ...p, journey: { ...(p.journey ?? emptyJourneyProfile()), meta } }));
   };
 
+  // ---- letters (mail/mail.ts)
+  const mailCtx = useMemo<MailCtx | null>(() => {
+    if (!activeProfile || !staticData || !idx) return null;
+    const chars = staticData.campaign.characters;
+    const met = (c: CharacterDef) => getMaxClearedTier(activeProfile, c.id) > 0;
+    const solved = Object.values(activeProfile.journey?.meta?.puzzles ?? {}).filter((x) => x.won).length;
+    return {
+      rank: activeProfile.rank,
+      ranks: Object.fromEntries(chars.map((c) => [c.id, c.rank])),
+      open: (id) => chars.some((c) => c.id === id && (met(c) || checkCampaignCharacterUnlock(activeProfile, c, chars).unlocked)),
+      free: chars.some(met),
+      tribe: (race) => {
+        let n = 0;
+        for (const c of staticData.catalog.cards) if (c.type & 1 && c.race === race) n += Math.min(3, getOwnedCountForCard(c, activeProfile.inventory));
+        return n;
+      },
+      puzzles: PUZZLES.length - solved,
+      raid: raidState({ raid: activeProfile.journey?.meta?.raid }).left.reduce((a, n) => a + Math.max(0, n), 0),
+    };
+  }, [activeProfile, staticData, idx]);
+  const mailSeed = activeProfile ? [...`${activeProfile.createdAt}${activeProfile.slot}`].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) : 0;
+  // the postman comes with the first page of the day
+  useEffect(() => {
+    if (!activeProfile || !mailCtx || duelBusy) return;
+    const today = dayKey();
+    if (activeProfile.mail?.day === today) return;
+    updateActiveProfile((p) => ({ ...p, mail: morning(p.mail ?? { ...emptyMail(), packs: p.stats?.packsOpened ?? 0 }, mailCtx, today, mailSeed) }));
+  }, [activeProfile?.slot, activeProfile?.mail?.day, screen, duelBusy, Boolean(mailCtx)]);
+  const tellMail = (news: News, packs?: number) => {
+    const at = activeProfile?.mail;
+    if (!at) return;
+    const { state, ready } = tell(at, news);
+    if (state === at && packs === undefined) return;
+    updateActiveProfile((p) => ({ ...p, mail: packs === undefined ? state : { ...state, packs } }));
+    if (ready.length) setMailFlash(ready);
+  };
+  const tellDuel = (mode: DuelMode, r: DuelResult, more: Partial<DuelNews> = {}) =>
+    tellMail({
+      duel: {
+        mode,
+        won: r.winner === 'player',
+        turns: r.turns,
+        lp: r.player_lp,
+        hit: r.max_single_hit,
+        damage: r.damage_dealt,
+        traps: r.traps_activated,
+        spells: r.spells_activated,
+        slain: r.monsters_destroyed,
+        summoned: r.monsters_summoned,
+        ...more,
+      },
+    });
+  // packs are opened in the shop, which knows nothing of letters
+  useEffect(() => {
+    const now = activeProfile?.stats?.packsOpened ?? 0;
+    const known = activeProfile?.mail?.packs;
+    if (known !== undefined && now > known) tellMail({ packs: now - known }, now);
+  }, [activeProfile?.stats?.packsOpened, activeProfile?.mail?.packs]);
+
   /**
    * Opening a profile: a Journey duel that never reported back was abandoned (spec: run lost),
    * unless it did finish and left its result while the lobby was not running.
@@ -360,7 +427,10 @@ export const App: React.FC = () => {
           autoPlace: result.auto_place ?? prof.settings.autoPlace,
         },
       });
-      if (!isLaunchFailure(result)) audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
+      if (!isLaunchFailure(result)) {
+        audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
+        tellDuel('journey', result, { foe: enemyId, land: currentStage(run)?.region, boss: run.screen.enemy.kind === 'boss' });
+      }
     } finally {
       duelLock.current = false;
       setDuelBusy(false);
@@ -419,6 +489,7 @@ export const App: React.FC = () => {
         },
       });
       audio.playSfx(won ? 'victory' : 'defeat');
+      tellDuel('puzzle', result);
       return { won, gain };
     } finally {
       duelLock.current = false;
@@ -477,6 +548,7 @@ export const App: React.FC = () => {
         },
       });
       audio.playSfx(gain.fell ? 'victory' : 'defeat');
+      tellDuel('raid', result, { damage: gain.dealt });
       return gain;
     } finally {
       duelLock.current = false;
@@ -538,6 +610,7 @@ export const App: React.FC = () => {
         draft: { stats: p.draft?.stats ?? emptyStats(), cup: result.winner === 'draw' ? draftCup : settleMatch(draftCup, cube, won, result.turns ?? 0) },
       }));
       audio.playSfx(won ? 'victory' : 'defeat');
+      tellDuel('draft', result, { foe: character.id });
     } finally {
       duelLock.current = false;
       setDuelBusy(false);
@@ -622,6 +695,7 @@ export const App: React.FC = () => {
         settings: { ...p.settings, autoStandby: result.auto_standby ?? p.settings.autoStandby, autoPlace: result.auto_place ?? p.settings.autoPlace },
       }));
       audio.playSfx(gain.stamp ? 'ultra_pull' : gain.won ? 'victory' : 'defeat');
+      tellDuel('odd', result, { foe: character.id });
       return gain;
     } finally {
       duelLock.current = false;
@@ -919,6 +993,13 @@ export const App: React.FC = () => {
           }),
         };
       });
+
+      const tribe: Record<number, number> = {};
+      for (const c of activeDeck.main) {
+        const card = idx.byId.get(c.id);
+        if (card && card.type & 1) tribe[card.race] = (tribe[card.race] ?? 0) + 1;
+      }
+      tellDuel(source === 'free_duel' ? 'free' : 'campaign', result, { foe: character.id, land: land?.id, tribe });
 
       if (rankedUpTo) {
         audio.playSfx('rank_up');
@@ -1244,6 +1325,7 @@ export const App: React.FC = () => {
             screen={page}
             activeDeckValidation={activeDeckValidation}
             onNavigate={setScreen}
+            onMail={() => setMailOpen(true)}
             onSwitchProfile={() => setActiveProfile(null)}
             onToggleLanguage={(nextLang) => handleUpdateSettings({ language: nextLang })}
           />
@@ -1267,6 +1349,7 @@ export const App: React.FC = () => {
           gifts={unclaimedAchCount}
           hud={page === 'journey' && Boolean(activeProfile.journey?.run)}
           onNavigate={setScreen}
+          onMail={() => setMailOpen(true)}
           onSwitchProfile={() => setActiveProfile(null)}
         >
           {pages}
@@ -1281,9 +1364,57 @@ export const App: React.FC = () => {
           onGo={(id, to) => {
             setGuideOpen(false);
             updateActiveProfile((p) => ({ ...p, guide: [...new Set([...(p.guide ?? []), id])] }));
-            setScreen(to);
+            // letters are a window, not a page
+            if (id === 'mail') setMailOpen(true);
+            else setScreen(to);
           }}
           onClose={() => setGuideOpen(false)}
+        />
+      )}
+
+      {mailOpen && !duelBusy && activeProfile.mail && (
+        <Mailbox
+          lang={lang}
+          mail={activeProfile.mail}
+          today={dayKey()}
+          characters={staticData.campaign.characters}
+          free={mailCtx?.free ?? false}
+          onRead={() => updateActiveProfile((p) => ({ ...p, mail: { ...p.mail!, read: p.mail!.box.map((l) => l.id) } }))}
+          onToss={(id) => mailCtx && updateActiveProfile((p) => ({ ...p, mail: toss(p.mail!, id, mailCtx, dayKey(), mailSeed) }))}
+          onAnswer={(id) => {
+            const { state, reply } = answerLetter(activeProfile.mail!, id);
+            if (!reply) return null;
+            const spare = reply.card !== undefined && getOwnedCountForArtId(reply.card, activeProfile.inventory) >= 3;
+            updateActiveProfile((p) => {
+              const inventory = { ...p.inventory };
+              if (reply.card && !spare) inventory[invKey(reply.card, 'normal')] = (inventory[invKey(reply.card, 'normal')] || 0) + 1;
+              return { ...p, mail: state, inventory, dp: p.dp + reply.dp + (spare ? SPARE : 0) };
+            });
+            return { ...reply, spare };
+          }}
+          onGo={(way) => {
+            setMailOpen(false);
+            hubLink.tab = way.tab;
+            hubLink.shelf = undefined;
+            if (way.land) handleUpdateSettings({ duelLand: way.land });
+            setScreen(way.to);
+          }}
+          onClose={() => setMailOpen(false)}
+        />
+      )}
+      {mailFlash.length > 0 && !mailOpen && !duelBusy && !postDuel && (
+        <MailFlash
+          lang={lang}
+          ids={mailFlash}
+          names={(id) => {
+            const c = staticData.campaign.characters.find((x) => x.id === id);
+            return (lang === 'vi' ? c?.name_vi : c?.name_en) ?? id;
+          }}
+          onOpen={() => {
+            setMailFlash([]);
+            setMailOpen(true);
+          }}
+          onGone={() => setMailFlash([])}
         />
       )}
 

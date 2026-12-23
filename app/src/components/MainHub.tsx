@@ -4,6 +4,8 @@ import { UI_TEXT } from '../i18n';
 import { DeckValidationResult, getCollectionStats } from '../utils/deckRules';
 import { getProfileRp, MAX_RANK } from '../utils/rankSystem';
 import { audio } from '../utils/audio';
+import { Icon } from '../ui/icons';
+import { MailDot } from '../ui/Mailbox';
 
 interface Props {
   profile: ProfileData;
@@ -11,6 +13,7 @@ interface Props {
   screen: AppScreen;
   activeDeckValidation: DeckValidationResult;
   onNavigate: (s: AppScreen) => void;
+  onMail: () => void;
   onSwitchProfile: () => void;
   onToggleLanguage: (lang: Language) => void;
 }
@@ -20,6 +23,7 @@ export const TopStatusBar: React.FC<Props> = ({
   catalog,
   activeDeckValidation,
   onNavigate,
+  onMail,
   onToggleLanguage,
 }) => {
   const lang = profile.settings.language;
@@ -63,6 +67,10 @@ export const TopStatusBar: React.FC<Props> = ({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+        <button className="btn-stone ml-top" data-nav="mail" aria-label={lang === 'vi' ? 'Hộp thư' : 'Letters'} onClick={() => { audio.playSfx('click'); onMail(); }}>
+          <Icon name="mail" size={19} />
+          <MailDot mail={profile.mail} />
+        </button>
         <span className="pill pill-gold" style={{ fontSize: 10.5, padding: '2px 7px' }}>{profile.dp.toLocaleString()} DP</span>
         <span className="pill pill-blue" style={{ fontSize: 10.5, padding: '2px 7px' }}>{stats.unlockedUnique}/{stats.totalUnique} ({stats.pct}%)</span>
         <span

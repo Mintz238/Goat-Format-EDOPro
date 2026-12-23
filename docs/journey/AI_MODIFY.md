@@ -266,3 +266,15 @@ A tab of the hub: a board is laid out, the player has this one turn to win. No r
 `ui/TestHand.tsx` deals hands from a deck, in the deck builder and in the deck window of a run. `utils/openingHand.ts` has the exact chances
 (no simulation). The GOAT duel mode contains `DUEL_1ST_TURN_DRAW`: both players play their first turn with 6 cards, so there is no
 first/second switch. Rules of a land or a soul that change the hand are not counted.
+
+## Letters ("Hộp thư")
+
+Duelists write to the player and ask for things all over the game. The envelope in the header opens the box (`ui/Mailbox.tsx`).
+
+- `mail/letters.ts`: 32 writers with two letters each: the wish (`ask`), the letter, the reply, in both languages (150 characters at most: they
+  have to fit the sheet). `mail/mail.ts`: the rules, pure. `profile.mail` is the state.
+- Up to three letters lie in the box. They never run out; `morning` fills the box once a day, with what the player can do (`possible`) and of
+  duelists about as far as they are. One letter a day may be swapped (`toss`).
+- `App.tellDuel(mode, result, more)` reports every duel of every mode, an effect on `stats.packsOpened` reports packs. An endgame counts for its
+  own letter only. A new mode has to call `tellDuel`; a new wish needs a case in `steps`, `payOf`, `askText` and `wayTo`.
+- Replies pay DP. Both letters of a duelist answered once: their card, or 800 DP when the player has three of it.
