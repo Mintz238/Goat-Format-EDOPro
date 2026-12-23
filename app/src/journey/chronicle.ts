@@ -268,7 +268,7 @@ const ENDS: Record<'won' | 'lost' | 'far' | 'gaveup' | 'stolen' | 'arena', Text[
 // ---------------------------------------------------------------- what is worth telling
 
 const low = (m: Moment) => (m.lp ?? 100) <= 15;
-const fast = (m: Moment) => (m.t ?? 9) <= 3;
+const fast = (m: Moment) => (m.t ?? 9) <= 5;
 const long = (m: Moment) => (m.t ?? 9) >= 25;
 
 /** Is a won duel worth a note at all? (An endless run has hundreds of them.) */

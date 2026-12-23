@@ -1944,6 +1944,10 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     e: s.enemy.nemesis ? 'nemesis' : s.enemy.special ? 'special' : kind,
   };
   if (notable({ ...won, f: 0 }, run.stats.duels === 1)) note(run, won);
+  const tally = (run.tally ??= {});
+  if ((result.turns ?? 99) <= 8) tally.quick = (tally.quick ?? 0) + 1;
+  if (result.damage_taken === 0) tally.clean = (tally.clean ?? 0) + 1;
+  if (won.lp! <= 10) tally.narrow = (tally.narrow ?? 0) + 1;
   if (kind === 'fight') run.stats.fightsWon++;
   else if (kind === 'elite') run.stats.elitesWon++;
   else run.stats.bossesWon++;

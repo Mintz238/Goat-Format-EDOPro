@@ -3441,7 +3441,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </button>
           }
         >
-          <Bag run={run} data={data} lang={lang} />
+          <Bag run={run} meta={meta} data={data} lang={lang} />
         </Modal>
       )}
 

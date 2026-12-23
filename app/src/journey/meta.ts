@@ -7,6 +7,7 @@ import { bondLevelOf, bondPoints, BOND_STEPS, runBond } from './bonds.ts';
 import { hallEntry, hallOf, keepInHall } from './hall.ts';
 import type { PuzzleState } from './puzzles.ts';
 import { keepTale, type Tale } from './chronicle.ts';
+import { settleNotes, type NotesState } from './notes.ts';
 import { twistPoints } from './twists.ts';
 import { grudgeAfter } from './nemesis.ts';
 import { fusionPrices, goldGain, raiseTiers, shopPrices, type RelicTune } from './relics.ts';
@@ -53,6 +54,8 @@ export interface JourneyMeta {
   bond?: Record<string, number>;
   /** lands whose wonder was visited (wonders.ts) */
   wonders?: string[];
+  /** small wishes of the Keeper (notes.ts) */
+  notes?: NotesState;
   /** the last runs, as the book tells them (chronicle.ts) */
   tales?: Tale[];
   /** endgames tried (puzzles.ts) */
@@ -76,6 +79,8 @@ export interface RunGains {
   met?: Record<string, number>;
   /** bosses beaten in the arena */
   arena?: number;
+  /** notes in the margin that this run answered */
+  notes?: string[];
   score: number;
   best: boolean;
 }
@@ -341,7 +346,14 @@ export function settleRun(meta0: JourneyMeta | undefined, run: JourneyRun, recor
     meta.feats = [...meta.feats, f.id];
     gains.feats.push(f.id);
   }
-  gains.shards = parts.reduce((a, p) => a + p.n, 0) + gains.feats.reduce((a, id) => a + featDef(id)!.shards, 0);
+  let wishes = 0;
+  if (counts) {
+    const { notes, gain } = settleNotes(meta, run, won);
+    meta.notes = notes;
+    wishes = gain.shards;
+    if (gain.done.length) gains.notes = gain.done;
+  }
+  gains.shards = parts.reduce((a, p) => a + p.n, 0) + gains.feats.reduce((a, id) => a + featDef(id)!.shards, 0) + wishes;
   meta.shards += gains.shards;
   meta.earned += gains.shards;
   meta.gains = gains;

@@ -239,6 +239,8 @@
 .jl-bag .relics i { font-style: normal; font-size: 25px; }
 .jl-bag .relics b { display: block; font-size: 13.5px; }
 .jl-bag .used { opacity: 0.5; }
+.jl-bag .met { opacity: 0.75; }
+.jl-bag .met b { color: #6fd08a; }
 .jl-bag ul { margin: 0; padding-left: 19px; }
 .jl-bag .jl-law { --c1: var(--u-accent, #ffd86b); background: var(--u-well, rgba(0, 0, 0, 0.3)); }
 
@@ -497,22 +499,30 @@
 .jl-daily .page { position: relative; flex: 1; min-width: 0; overflow: hidden; color: #fff; background: var(--c2); border-radius: 8px; box-shadow: inset 5px 0 0 var(--c1); }
 .jl-daily .page > .ur-pic { position: absolute; inset: 0; opacity: 0.75; }
 .jl-daily .page::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--c2) 25%, transparent); }
-.jl-daily .in { position: relative; z-index: 1; height: 100%; max-width: 480px; display: flex; flex-direction: column; justify-content: center; gap: 9px; padding: 14px 24px; text-shadow: 0 1px 4px #000; }
-.jl-daily h1 { font-size: 30px; }
-.jl-daily .in p { font-size: 15px; line-height: 1.42; }
-.jl-daily ul { margin: 0; padding-left: 18px; font-size: 13.7px; line-height: 1.45; }
+.jl-daily .in { position: relative; z-index: 1; height: 100%; max-width: 520px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 10px 22px; text-shadow: 0 1px 4px #000; }
+.jl-daily .in > small { font-size: 13.5px; }
+.jl-daily .in h1 { font-size: 29px; }
+.jl-daily .in p { font-size: 14.5px; line-height: 1.38; }
+.jl-daily ul { margin: 0; padding-left: 18px; font-size: 13.7px; line-height: 1.42; }
 .jl-daily li::marker { color: var(--c1); }
-.jl-daily aside { flex: 0 0 290px; display: flex; flex-direction: column; gap: 10px; }
-.jl-daily aside > .jl-btn { width: 100%; }
-.jl-daily .soul { display: flex; gap: 11px; padding: 10px; font-size: 12.7px; line-height: 1.32; background: var(--panel); border: var(--edge); border-radius: var(--rad); }
-.jl-daily .soul .u-face { width: 74px; height: 92px; border-radius: 6px; }
-.jl-daily .soul b { display: block; font-size: 17px; }
-.jl-daily .score { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 10px; background: var(--panel); border: var(--edge); border-radius: var(--rad); }
-.jl-daily .score strong { font-family: var(--titlef); font-size: 40px; line-height: 1.1; color: var(--gold); }
-.jl-daily .score dl { margin: 6px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 12.5px; }
-.jl-daily .score dl div { display: flex; gap: 6px; }
-.jl-daily .score dt { color: var(--muted); }
-.jl-daily .score dd { margin: 0; font-weight: 700; }
+.jl-daily .soul { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 1.33; }
+.jl-daily .soul .u-face { flex: 0 0 50px; width: 50px; height: 50px; overflow: hidden; border-radius: 8px; border: 2px solid var(--c1); }
+.jl-daily .go { display: flex; align-items: center; gap: 14px; margin-top: 3px; }
+.jl-daily .go > small { font-size: 12.3px; opacity: 0.85; }
+.jl-daily .best small { display: block; font-size: 12px; }
+.jl-daily .best strong { font-family: var(--titlef); font-size: 25px; line-height: 1; color: #ffe39a; }
+.jl-daily aside { flex: 0 0 330px; min-height: 0; display: flex; flex-direction: column; gap: 9px; }
+.jl-daily h2 { margin: 0; font-family: var(--titlef); font-size: 17.5px; line-height: 1.25; }
+.jl-daily h2 small { font-family: var(--u-font, inherit); font-size: 12.3px; font-weight: 400; color: var(--muted); }
+.jl-daily .note { flex: 1 1 0; min-height: 0; max-height: 124px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 10px 14px 8px; color: #3b2a14; background: #f6e9b8; border-radius: 2px 2px 14px 2px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); }
+.jl-daily .note:nth-of-type(2) { background: #f3dcc2; }
+.jl-daily .note:nth-of-type(3) { background: #dfe8c8; }
+.jl-daily .note p { margin: 0; font-size: 14.3px; line-height: 1.33; }
+.jl-daily .note footer { display: flex; align-items: center; gap: 10px; font-size: 12.7px; }
+.jl-daily .note .bar { flex: 1; height: 7px; overflow: hidden; background: rgba(60, 40, 10, 0.2); border-radius: 4px; }
+.jl-daily .note .bar u { display: block; height: 100%; background: #4f8a4a; }
+.jl-daily .note b { color: #6b3fa0; }
+.jl-daily .note button { padding: 4px 8px; font: 600 12px/1.1 var(--u-font, inherit); cursor: pointer; color: #6d4a1c; background: none; border: 1px solid rgba(110, 75, 30, 0.45); border-radius: 4px; }
 
 /* status bar: stars and the bag */
 .jl-hudstars { display: inline-flex; align-items: baseline; gap: 2px; font-size: 14px; white-space: nowrap; }

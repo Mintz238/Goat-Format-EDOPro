@@ -12,7 +12,8 @@ import { chapterDef, chapterFloors, DARKNESS, regionDef, stageAt, type RegionDef
 import { soulDef, soulName } from '../journey/heroes';
 import { relicDef, type RelicRarity } from '../journey/relics';
 import { contractDef } from '../journey/contracts';
-import { pageCode, twistDef } from '../journey/twists';
+import { pageCode, twistDef, twistPoints } from '../journey/twists';
+import { noteDef, notesNow } from '../journey/notes';
 import { featDef, type JourneyMeta } from '../journey/meta';
 import { knobsOf } from '../journey/tune';
 import { GUESTS, quietLine, SIT_BOND, type CampGain } from '../journey/camp';
@@ -896,7 +897,7 @@ export const PageCode: React.FC<{ run: JourneyRun; lang: Lang }> = ({ run, lang 
   );
 };
 
-export const Bag: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> = ({ run, data, lang }) => {
+export const Bag: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyData; lang: Lang }> = ({ run, meta, data, lang }) => {
   const L = say(lang);
   const rules = run.rules!;
   const soul = soulDef(rules.soul);
@@ -938,6 +939,18 @@ export const Bag: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang }> =
         })}
         {!run.relics?.length && <p>{L('Chưa có. Tìm rương trên bản đồ, hoặc hạ trùm.', 'None yet. Look for chests on the map, or beat a boss.')}</p>}
       </div>
+      {!rules.guest && twistPoints(rules.twists) >= 0 && (
+        <>
+          <h3>📌 {L('Lời nhắn bên lề', 'Notes in the margin')}</h3>
+          <ul>
+            {notesNow(meta, run).map((n) => (
+              <li key={n.id} className={n.n >= n.goal ? 'met' : ''}>
+                {tr(n.text, lang)} <b>{n.n >= n.goal ? '✓' : `${n.n}/${n.goal}`}</b> (✦ {n.shards})
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {st && (
         <>
           <h3>
@@ -1063,7 +1076,8 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
     if (!g) return [];
     return [
       ...g.chapters.map((id) => ({ icon: chapterDef(id).icon, title: L('Chương mới mở', 'New chapter'), text: tr(chapterDef(id).name, lang), face: '' })),
-      ...g.souls.map((id) => ({ icon: '👥', title: L('Linh hồn thức giấc', 'A soul awakens'), text: soulDef(id).name, face: id })),
+      ...(g.notes ?? []).map((id) => ({ icon: '📌', title: L(`Lời nhắn đã xong (+${noteDef(id)?.shards ?? 0} ✦)`, `A note answered (+${noteDef(id)?.shards ?? 0} ✦)`), text: tr(noteDef(id)?.text, lang), face: '' })),
+      ...g.souls.map((id) => ({ icon: '👥', title: L('Linh hồn thức giấc', 'A soul awakens'), text: soulName(soulDef(id), lang), face: id })),
       ...(g.bond
         ? [
             {
@@ -1077,7 +1091,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
             },
           ]
         : []),
-      ...(g.met ? [{ icon: '🔥', title: L('Bên lửa trại', 'By the campfire'), text: Object.entries(g.met).map(([id, n]) => `${soulDef(id).name} +${n} ♥`).join(', '), face: '' }] : []),
+      ...(g.met ? [{ icon: '🔥', title: L('Bên lửa trại', 'By the campfire'), text: Object.entries(g.met).map(([id, n]) => `${soulName(soulDef(id), lang)} +${n} ♥`).join(', '), face: '' }] : []),
       ...(g.level ? [{ icon: '🌑', title: L('Bóng Tối mới', 'New darkness'), text: `${tr(chapterDef(g.level.chapter).name, lang)}: ${g.level.level}`, face: '' }] : []),
       ...(g.nemesis
         ? [

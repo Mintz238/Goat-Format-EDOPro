@@ -12,6 +12,7 @@ import { bondLevel, bondPoints, BOND_GIFTS, BOND_NAMES, BOND_STEPS, newTalk, SIG
 import { acesOf, hallOf, shadowOf } from '../journey/hall';
 import { cleanTwists, readCode, twistPoints, TWISTS } from '../journey/twists';
 import { dailyOf, dayKey } from '../journey/daily';
+import { canCross, crossNote, noteDef, notesOf } from '../journey/notes';
 import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/story';
 import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
@@ -156,7 +157,7 @@ export const JourneyHub: React.FC<{
       {tab === 'book' && <BookTab {...{ data, meta, lang, onScene: setScene }} />}
       {tab === 'write' && <WriteTab {...{ data, meta, lang, themed, chapter, level, soul, onMeta, onStart }} onChange={() => pickTab('go')} />}
       {tab === 'puzzles' && <PuzzleTab {...{ data, meta, lang, themed, busy, onMeta }} onPlay={onPuzzle} />}
-      {tab === 'daily' && <DailyTab {...{ data, meta, lang, themed }} onStart={onStart} />}
+      {tab === 'daily' && <DailyTab {...{ data, meta, lang, themed, onMeta }} onStart={onStart} />}
     </section>
   );
 };
@@ -831,7 +832,7 @@ const WriteTab: React.FC<{
   );
 };
 
-const DailyTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; themed: boolean; onStart: (r: StartRequest) => void }> = ({ data, meta, lang, themed, onStart }) => {
+const DailyTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; themed: boolean; onMeta: (m: JourneyMeta) => void; onStart: (r: StartRequest) => void }> = ({ data, meta, lang, themed, onMeta, onStart }) => {
   const L = say(lang);
   const [day, setDay] = useState(dayKey);
   // a lobby left open over midnight
@@ -847,7 +848,7 @@ const DailyTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
   const past = Object.entries(meta.daily ?? {})
     .filter(([k]) => k !== day)
     .sort((a, b) => (a[0] < b[0] ? 1 : -1))
-    .slice(0, 6);
+    .slice(0, 3);
   const show = (k: string) => k.split('-').reverse().slice(0, 2).join('/');
   return (
     <div className="jl-daily" style={hueVars(ch.hue)}>
@@ -855,22 +856,14 @@ const DailyTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
         <Art id={ch.art} />
         <div className="in">
           <small>
-            {L('Ngày', 'Page of')} {show(day)}
+            {L('Trang ngày', 'Page of')} {show(day)}
+            {d.rules.level > 0 && ` · 🌑 ${L('Bóng Tối', 'Darkness')} ${d.rules.level}`}
           </small>
           <h1>
             {ch.icon} {tr(ch.name, lang)}
           </h1>
-          <p>{L('Hôm nay ai mở cuốn sách cũng gặp đúng trang này: cùng gói bài, cùng bản đồ, cùng đối thủ.', 'Whoever opens the book today finds this very page: same packs, same map, same enemies.')}</p>
+          <p>{L('Hôm nay ai mở sách cũng gặp đúng trang này. Cây ký ức không có tác dụng.', 'Whoever opens the book today finds this very page. The memory tree does not count.')}</p>
           <ul>
-            {ch.notes.slice(0, 1).map((n, i) => (
-              <li key={i}>{tr(n, lang)}</li>
-            ))}
-            <li>{L('Cây ký ức không có tác dụng', 'The memory tree does not count')}</li>
-            {d.rules.level > 0 && (
-              <li>
-                🌑 {L('Bóng Tối', 'Darkness')} {d.rules.level}
-              </li>
-            )}
             {d.rules.mutations!.map((id) => {
               const x = instText(data, { id, tier: 0 }, 'enemy', lang);
               return (
@@ -880,33 +873,62 @@ const DailyTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
               );
             })}
           </ul>
+          <div className="soul">
+            <Face data={data} id={s.id} />
+            <span>
+              <b>{soulName(s, lang)}.</b> {power.text} {tr(s.gift, lang)} {s.cost ? tr(s.cost, lang) : ''}
+            </span>
+          </div>
+          <div className="go">
+            <Btn themed={themed} main big dj="daily-start" onClick={() => onStart({ rules: d.rules, seed: d.seed, scenes: openingScenes(meta, d.rules.chapter, true) })}>
+              <Icon name="hourglass" size={20} /> {best ? L('Đi lại lần nữa', 'Try again') : L('Đi trang hôm nay', "Play today's page")}
+            </Btn>
+            {best ? (
+              <span className="best">
+                <small>{L('Điểm cao nhất', 'Best score')}</small>
+                <strong>{best}</strong>
+              </span>
+            ) : (
+              past.length > 0 && <small>{past.map(([k, v]) => `${show(k)}: ${v}`).join(' · ')}</small>
+            )}
+          </div>
         </div>
       </div>
       <aside>
-        <div className="soul">
-          <Face data={data} id={s.id} />
-          <span>
-            <b>{soulName(s, lang)}</b>
-            <strong>{power.name}.</strong> {power.text} {tr(s.gift, lang)} {s.cost ? tr(s.cost, lang) : ''}
-          </span>
-        </div>
-        <div className="score">
-          <small>{L('Điểm cao nhất hôm nay', 'Best score today')}</small>
-          <strong>{best ?? '—'}</strong>
-          {past.length > 0 && (
-            <dl>
-              {past.map(([k, v]) => (
-                <div key={k}>
-                  <dt>{show(k)}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-        <Btn themed={themed} main big dj="daily-start" onClick={() => onStart({ rules: d.rules, seed: d.seed, scenes: openingScenes(meta, d.rules.chapter, true) })}>
-          <Icon name="hourglass" size={20} /> {best ? L('Đi lại lần nữa', 'Try again') : L('Đi trang hôm nay', "Play today's page")}
-        </Btn>
+        <h2>
+          📌 {L('Lời nhắn bên lề', 'Notes in the margin')} <small>{L(`đã xong ${notesOf(meta).done}`, `${notesOf(meta).done} answered`)}</small>
+        </h2>
+        {notesOf(meta).open.map((o) => {
+          const note = noteDef(o.id);
+          return (
+            note && (
+              <div key={o.id} className="note">
+                <p>{tr(note.text, lang)}</p>
+                <footer>
+                  <span className="bar">
+                    <u style={{ width: `${(100 * o.n) / note.goal}%` }} />
+                  </span>
+                  <span>
+                    {o.n}/{note.goal}
+                  </span>
+                  <b>✦ {note.shards}</b>
+                  {canCross(meta, day) && (
+                    <button
+                      data-journey={`cross-${o.id.split(':')[0]}`}
+                      title={L('Gạch đi, đổi lời nhắn khác (mỗi ngày 1 lần)', 'Cross it out for another one (once a day)')}
+                      onClick={() => {
+                        audio.playSfx('card_flip');
+                        onMeta(crossNote(meta, o.id, day));
+                      }}
+                    >
+                      {L('Gạch đi', 'Cross out')}
+                    </button>
+                  )}
+                </footer>
+              </div>
+            )
+          );
+        })}
       </aside>
     </div>
   );

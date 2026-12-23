@@ -28,6 +28,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Endgames | `puzzles.ts` | 24 boards that must be won in one turn, with the real engine (tab "Cờ thế") |
 | Bonds | `bonds.ts` | travelling with a soul opens talks and puts its favourite card into the starting deck |
 | Story | `story.ts` | scenes, boss lines, epilogues |
+| Notes | `notes.ts` | three small wishes of the Keeper that pay shards (tab "Hôm nay", bag, end of a run) |
 | Tales | `chronicle.ts` | every run is told as a page of the book (Book tab, end of a run) |
 | Tuning | `tune.ts` | `runData(data, run)`: the JourneyData this run really uses |
 
@@ -135,11 +136,19 @@ from events: many change the land itself.
 `meta.wonders` remembers the lands whose wonder was visited (feats Sightseer and The Sixteen Wonders).
 The arena has 2-floor lands and no wonders. Tests: `test/journey/wonders.test.ts`.
 
+## Notes in the margin ("Lời nhắn bên lề")
+
+- `meta.notes`: three open wishes with their progress. The first three (`first: true`) show a new player around: a boss, an endgame, a wonder.
+- A family is `{text, goal, shards, count(run, won, what)}`; `soul`, `land` and `chapter` also have `among`, and are saved as `land:sea`.
+  `count` reads the finished run only (stats, `run.log`, `run.tally`), so the bag can show the same numbers during the run (`notesNow`).
+- `settleNotes` runs in `settleRun` (not for pages of friends or easier rules), `settlePuzzleNotes` when an endgame is solved for the first
+  time. Finished wishes are replaced at once by families that are neither open nor among the last 9. One may be crossed out per day.
+
 ## Tales ("Chuyện của bạn")
 
 The book writes itself, so it also writes about the player.
 
-- `run.ts` notes moments (`note(run, {k, id, ...})` into `run.log`): notable duels only (first, elite and up, 15% LP or less, 3 turns or
+- `run.ts` notes moments (`note(run, {k, id, ...})` into `run.log`): notable duels only (first, elite and up, 15% LP or less, 5 turns or
   less, 25 or more), stars lost, ransom, relics, wonders, guests, eggs, games, endgames, the end of a grudge. The classic journey too.
 - `settleRun` keeps the last 12 as `meta.tales`: the moments with the highest `weight` per land, and every boss. No text is saved.
 - `tellTale(tale, data, lang)` writes the page: title, opening, one paragraph per land, the end. The seed of the run picks the sentences, a

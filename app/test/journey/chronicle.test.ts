@@ -56,7 +56,7 @@ test('every run becomes a tale, won, lost or given up', () => {
 test('every moment can be told', () => {
   const base: Tale = { seed: 1, at: NOW, chapter: 'tower', soul: 'yugi', level: 3, won: false, end: 'duel', floor: 40, foe: 'kaiba', turns: 200, duels: 20, stolen: 46986414, hero: 46986414, lands: [], log: [] };
   const list: Omit<Moment, 'f'>[] = [
-    ...(['fight', 'elite', 'special', 'nemesis'] as const).flatMap((e) => [2, 9, 40].flatMap((t) => [3, 80].map((lp) => ({ k: 'won' as const, id: 'mai', e, t, lp })))),
+    ...(['fight', 'elite', 'special', 'nemesis'] as const).flatMap((e) => [5, 9, 40].flatMap((t) => [3, 80].map((lp) => ({ k: 'won' as const, id: 'mai', e, t, lp })))),
     { k: 'first', id: 'honda', e: 'fight', t: 9, lp: 60 }, { k: 'first', id: 'honda', e: 'fight', t: 2, lp: 5 },
     { k: 'star', id: 'keith' }, { k: 'ransom', id: 'keith', n: 420 }, { k: 'egg', c: 89631139 }, { k: 'god', c: 10000000 }, { k: 'peace', id: 'haga' }, { k: 'took', id: 'haga' },
     { k: 'game', id: 'slots', n: 200 }, { k: 'game', id: 'slots', n: 0 },

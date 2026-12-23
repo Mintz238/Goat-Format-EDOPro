@@ -9,6 +9,7 @@
 
 import { RULE_BASE } from './env.ts';
 import type { JourneyMeta } from './meta.ts';
+import { settlePuzzleNotes } from './notes.ts';
 
 export type Place = 'atk' | 'def' | 'set';
 export type Spot = number | [code: number, place: Place];
@@ -426,6 +427,8 @@ const PUZZLE_FEATS: [id: string, won: number, shards: number][] = [
 export interface PuzzleGain {
   shards: number;
   feats: string[];
+  /** notes in the margin it answered (notes.ts) */
+  notes?: string[];
 }
 /** After a try at puzzle `id`. */
 export function puzzleTried(src: JourneyMeta, id: string, won: boolean): { meta: JourneyMeta; gain: PuzzleGain } {
@@ -439,6 +442,12 @@ export function puzzleTried(src: JourneyMeta, id: string, won: boolean): { meta:
     meta.feats = [...meta.feats, feat];
     gain.feats.push(feat);
     gain.shards += shards;
+  }
+  if (won && !old?.won) {
+    const { notes, gain: wish } = settlePuzzleNotes(meta, id);
+    meta.notes = notes;
+    gain.shards += wish.shards;
+    if (wish.done.length) gain.notes = wish.done;
   }
   meta.shards += gain.shards;
   meta.earned += gain.shards;

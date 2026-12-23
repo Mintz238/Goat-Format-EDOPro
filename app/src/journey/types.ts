@@ -936,6 +936,8 @@ export interface JourneyRun {
   stolen?: RunCard;
   /** lands whose wonder was visited */
   wonders?: string[];
+  /** duels won in 8 turns, without losing LP, with 10% LP or less (notes.ts) */
+  tally?: Partial<Record<'quick' | 'clean' | 'narrow', number>>;
   /** what happened, for the tale of this run (chronicle.ts) */
   log?: Moment[];
   /** endgames solved before this run or asked in it: the next one should be another */

@@ -62,7 +62,8 @@ test('stars open one after the other, and can all be reached', () => {
 
 test('shards once, half after reading the solution, and the feats at once', () => {
   const [a, b] = P.PUZZLES;
-  let meta = emptyMeta();
+  // no note in the margin asks for endgames here (notes.test.ts)
+  let meta = { ...emptyMeta(), notes: { open: ['boss1', 'wonder1', 'egg'].map((id) => ({ id, n: 0 })), done: 0, recent: [] } } as ReturnType<typeof emptyMeta>;
   assert.equal(P.canRead(meta, a), false);
   let r = P.puzzleTried(meta, a.id, false);
   assert.deepEqual([r.gain.shards, r.meta.puzzles![a.id].n, r.meta.shards], [0, 1, 0]);

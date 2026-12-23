@@ -324,6 +324,7 @@ const Solution: React.FC<{ data: JourneyData; p: PuzzleDef; lang: Lang; last: Pu
             const d = featDef(f);
             return d ? ` · ${d.icon} ${tr(d.name, lang)}` : '';
           })}
+          {last.gain.notes?.length ? ` · 📌 ${L('xong một lời nhắn', 'a note answered')}` : ''}
         </strong>
       )}
       <p>{lang === 'vi' ? p.why_vi : p.why_en}</p>
