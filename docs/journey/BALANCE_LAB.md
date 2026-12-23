@@ -86,3 +86,35 @@ Không chỉnh lại từng cái theo số đo của lab: bot dùng deck mẫu n
 ## Nhịp trận (2026-12-13)
 
 Độ dài trận được đo bằng `tools/journey_sim/pace.py` (xem DESIGN.md, mục "Nhịp trận và đốt máu"). Từ ngày này B02, F09, S24 và modify dusk/tithe tính theo % LP lúc vào trận, nên các kết quả cũ của chúng trong `balance_data/` không còn đúng giá trị.
+
+## Cân bằng giữa các bộ (2026-12-24)
+
+Người dùng thấy bộ Hỏa công quá mạnh so với các bộ khác, và các bộ khác quá yếu so với Hành Trình.
+
+`tools/journey_sim/archetypes.py` đo việc này: với mỗi pack khởi đầu, `gen_runs.ts` đi trọn các run lấy đúng bài và ấn ký của pack đó, rồi WindBot đấu WindBot từng trận trên đường.
+
+```
+python tools/journey_sim/archetypes.py run --packs all --runs 5 --duels 1012 --tag thu --parallel 64   # khoảng 5 phút
+python tools/journey_sim/archetypes.py report thu
+```
+
+Người chơi thật thắng nhiều hơn bot, nhất là trước boss. Vì vậy chỉ dùng số đo để so các pack với nhau. Mỗi pack có 46 trận trong một lượt đo, sai số ±7 điểm: gộp vài lượt trước khi kết luận về một pack.
+
+| | Trước | Sau (2 lượt cuối gộp lại) |
+|---|---|---|
+| Tỉ lệ thắng trung bình của 22 pack | 45% | 53% |
+| Hỏa công so với mặt bằng cùng tầng | +11 | −1 |
+| Độ lệch thật giữa các pack (đã trừ nhiễu) | 7,4 điểm | 5,1 điểm |
+| Pack yếu nhất, pack mạnh nhất so với mặt bằng | −16, +14 | −11, +9 |
+
+Số "sau" đo với bot mới của từng kẻ địch và độ khó tăng dần, nên kẻ địch cũng chơi giỏi hơn lúc đo "trước".
+
+Đã đổi:
+
+- LP đầu run 4000 → 5000, lửa trại hồi 40% → 50%.
+- Mọi vùng đất (`lands()` trong `app/src/journey/tune.ts`): kẻ địch bớt cường hoá và ấn ký; hệ số LP của tinh anh 1,35 → 1,1, của boss 1,5 → 1,1 (boss đầu 1 → 0,8), boss cuối thêm 10% thay vì 20%.
+- Boss gọi viện binh khi còn dưới 50% và 25% LP (trước là 66% và 33%).
+- Hỏa công: phần cộng dồn của sát thương hiệu ứng trong một lượt (B82, B141) tối đa bằng 3 lần.
+- Giá trị ấn ký của các pack trong `data/journey/environments.json`. Bảng đầy đủ: [PACK_SIGILS.md](PACK_SIGILS.md).
+
+Còn hơi thấp ở cả ba lượt đo sau khi sửa: Côn trùng & Cây cỏ, Hỗn mang, Pháp sư, Lật úp. Đây là các bộ cần tính trước nhiều lượt, bot chơi kém hơn người, nên chưa tăng thêm.

@@ -1,5 +1,5 @@
 {
- "player_lp_start": 4000,
+ "player_lp_start": 5000,
  "link_chance": 0.2,
  "start_packs": {
   "rounds": 6,
@@ -144,7 +144,7 @@
   "skip_factor": 0.5
  },
  "rest": {
-  "heal_pct": 40,
+  "heal_pct": 50,
   "or_add_mod": true
  },
  "elite_bonus": {

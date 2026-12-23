@@ -28,24 +28,30 @@ function lands(t: Tuned) {
   e.gold.boss = [160, 200];
   e.elite_bonus = { floors: [], lp: 0 };
   e.enemy_lp.max = 1_000_000;
-  e.enemy_lp.boss_mult = 1.5;
-  e.enemy_lp.boss_first = 1;
-  t.knobs.finalLp += 20;
+  e.enemy_lp.elite_mult = 1.1;
+  e.enemy_lp.boss_mult = 1.1;
+  e.enemy_lp.boss_first = 0.8;
+  t.knobs.finalLp += 10;
   t.enemies.mods.boss = [
-    { to_floor: 9, count: [2, 4], tiers: ['B'] },
-    { to_floor: 17, count: [5, 7], tiers: ['B', 'A'], second: 1 },
-    { to_floor: 999, count: [9, 11], tiers: ['B', 'A', 'S'], second: 4, third: 1 },
+    { to_floor: 9, count: [1, 3], tiers: ['B'] },
+    { to_floor: 17, count: [4, 5], tiers: ['B', 'A'], second: 1 },
+    { to_floor: 999, count: [6, 8], tiers: ['B', 'A', 'S'], second: 3, third: 1 },
+  ];
+  t.enemies.mods.elite = [
+    { to_floor: 8, count: [2, 3], tiers: ['B'] },
+    { to_floor: 16, count: [3, 5], tiers: ['C', 'B', 'A'] },
+    { to_floor: 999, count: [4, 6], tiers: ['B', 'A'], second: 1 },
   ];
   t.env.enemy_extra = [
     { to_floor: 8, fight: 0, elite: 1, boss: 0 },
     { to_floor: 16, fight: 1, elite: 1, boss: 1 },
-    { to_floor: 999, fight: 1, elite: 2, boss: 2 },
+    { to_floor: 999, fight: 1, elite: 1, boss: 1 },
   ];
   t.env.enemy_only = [
     { to_floor: 3, fight: 0, elite: 1, boss: 0 },
     { to_floor: 8, fight: 0.5, elite: 1, boss: 1 },
-    { to_floor: 16, fight: 0.7, elite: 1.3, boss: 1 },
-    { to_floor: 999, fight: 1, elite: 1.5, boss: 2 },
+    { to_floor: 16, fight: 0.5, elite: 1, boss: 1 },
+    { to_floor: 999, fight: 0.7, elite: 1, boss: 1 },
   ];
 }
 

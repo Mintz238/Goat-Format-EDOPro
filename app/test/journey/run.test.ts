@@ -50,8 +50,8 @@ test('a new run: empty deck, 6 starting packs of 5 cards (the last one modded), 
     assert.equal(r.stats.cardsAdded, 0);
   }
   const run = plainRun(1, NOW);
-  assert.equal(run.lp, 4000);
-  assert.equal(run.maxLp, 4000);
+  assert.equal(run.lp, d.economy.player_lp_start);
+  assert.equal(run.maxLp, d.economy.player_lp_start);
   assert.equal(run.gold, d.economy.gold.start);
   assert.equal(run.screen.type, 'start_env');
   assert.deepEqual(R.availableNodes(run), []);
@@ -80,7 +80,7 @@ test('winning a fight: LP carried over (capped), gold earned, reward screen', ()
   assert.equal(run.pendingDuel, true);
   const after = R.applyDuelResult(run, d, win(20000), NOW);
   assert.equal(after.pendingDuel, false);
-  assert.equal(after.lp, 4000, 'capped at the max LP of the run');
+  assert.equal(after.lp, d.economy.player_lp_start, 'capped at the max LP of the run');
   const [lo, hi] = d.economy.gold.fight;
   assert.ok(after.gold >= d.economy.gold.start + lo && after.gold <= d.economy.gold.start + hi);
   assert.equal(after.screen.type, 'reward');
@@ -132,8 +132,8 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
   run = R.enterNode(run, d, run.map[0][0].id);
   const p = R.buildDuelPayload(run, d, { slot: 1, language: 'en', playerName: 'P' });
   assert.equal(p.mode, 'journey');
-  assert.equal(p.playerLp, 4000);
-  assert.equal(p.playerLpCap, 4000);
+  assert.equal(p.playerLp, d.economy.player_lp_start);
+  assert.equal(p.playerLpCap, d.economy.player_lp_start);
   assert.ok(run.screen.type === 'duel');
   const foe = d.enemies.enemies.find((e) => e.id === (run.screen.type === 'duel' ? run.screen.enemy.enemyId : ''))!;
   assert.equal(p.botLp, Math.round(buffedLp(d, 'elite', 1, run.screen.enemy.env) * (foe.lp_factor ?? 1)));
@@ -194,10 +194,10 @@ function restOn(seed: number, lp = 9000): JourneyRun {
   return R.enterNode(run, d, '2-0');
 }
 
-test('rest: heal 40% of max LP (capped) or take one of 3 "add a mod" offers', () => {
+test('rest: heal 50% of max LP (capped) or take one of 3 "add a mod" offers', () => {
   const atRest = restOn(9);
   assert.equal(R.restHeal(atRest, d).lp, 10000);
-  assert.equal(R.restHeal(restOn(9, 1000), d).lp, 5000);
+  assert.equal(R.restHeal(restOn(9, 1000), d).lp, 1000 + 100 * d.economy.rest.heal_pct);
   assert.ok(atRest.screen.type === 'rest');
   const offers = atRest.screen.offers;
   assert.equal(offers.length, 3);
@@ -669,11 +669,11 @@ test('a run is reproducible from its seed and the same choices', () => {
   assert.deepEqual(playThrough(77).run, playThrough(77).run);
 });
 
-test('botDifficulty scales from early fights up to 10 on the final boss', () => {
+test('botDifficulty: easy fights at first, the last boss at 10', () => {
   let run = start(42);
   run = R.enterNode(run, d, '1-0');
   const firstPayload = R.buildDuelPayload(run, d, { slot: 0, language: 'en', playerName: 'Tester' });
-  assert.equal(firstPayload.botDifficulty, 4);
+  assert.equal(firstPayload.botDifficulty, 2);
 
   for (let guard = 0; run.screen.type !== 'over'; guard++) {
     assert.ok(guard < 400, `stuck on ${run.screen.type}`);

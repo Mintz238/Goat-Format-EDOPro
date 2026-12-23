@@ -1361,9 +1361,9 @@ KEEPER_DECK = [
 # Not in bot_deck_specs.json: the Keeper of the Book, and the player's Shadow (this deck is only used until the player
 # has won a run; after that the app gives it the deck of the last won run).
 WORLD_SPECS = [
-    {"id": "phantom_duelist", "name_vi": "Người Giữ Sách", "name_en": "The Keeper", "bot_ai": "GoatControl", "ace_card": "Dark Paladin",
+    {"id": "phantom_duelist", "name_vi": "Người Giữ Sách", "name_en": "The Keeper", "bot_ai": "PhantomDuelist", "ace_card": "Dark Paladin",
      "deck_main": KEEPER_DECK, "deck_extra": [["Thousand-Eyes Restrict", 2], ["Dark Balter the Terrible", 1], ["Ryu Senshi", 1]]},
-    {"id": "shadow", "name_vi": "Cái Bóng Của Bạn", "name_en": "Your Shadow", "bot_ai": "GoatControl", "ace_card": "Dark Magician of Chaos",
+    {"id": "shadow", "name_vi": "Cái Bóng Của Bạn", "name_en": "Your Shadow", "bot_ai": "Shadow", "ace_card": "Dark Magician of Chaos",
      "deck_main": KEEPER_DECK, "deck_extra": [["Thousand-Eyes Restrict", 2], ["Dark Balter the Terrible", 1], ["Ryu Senshi", 1]]},
 ]
 
@@ -1434,7 +1434,7 @@ ENEMY_SPECIAL = {"from_floor": 6, "chance": 0.05, "max": 2, "extra_env": 0,
 SPECIAL_ENEMIES = {
     # C01: every coin and die lands on the best result
     "keith_gambler": {
-        "art": "keith", "name_en": "Keith, the Gambler", "name_vi": "Keith Con Bạc", "bot_ai": "GoatMachine",
+        "art": "keith", "name_en": "Keith, the Gambler", "name_vi": "Keith Con Bạc", "bot_ai": "KeithGambler",
         "ace_card": "Barrel Dragon",
         "main": [
             ["Time Wizard", 3], ["Barrel Dragon", 2], ["Blowback Dragon", 2], ["Sasuke Samurai #4", 3],
@@ -1449,7 +1449,7 @@ SPECIAL_ENEMIES = {
     },
     # C02: every 3rd Draw Phase the deepest piece of Exodia in her Deck moves to the top
     "ishizu_oracle": {
-        "art": "ishizu", "name_en": "Ishizu, the Oracle", "name_vi": "Ishizu Nhà Tiên Tri", "bot_ai": "GoatFairy",
+        "art": "ishizu", "name_en": "Ishizu, the Oracle", "name_vi": "Ishizu Nhà Tiên Tri", "bot_ai": "IshizuOracle",
         "ace_card": "Exodia the Forbidden One",
         "main": [
             ["Exodia the Forbidden One", 1], ["Left Arm of the Forbidden One", 1], ["Right Arm of the Forbidden One", 1],
@@ -1464,7 +1464,7 @@ SPECIAL_ENEMIES = {
     },
     # C03: Level 5-7 monsters are summoned without Tributes; the deck has no other monsters
     "ryuzaki_king": {
-        "art": "ryuzaki", "name_en": "Ryuzaki, the Dragon King", "name_vi": "Ryuzaki Long Vương", "bot_ai": "GoatDino",
+        "art": "ryuzaki", "name_en": "Ryuzaki, the Dragon King", "name_vi": "Ryuzaki Long Vương", "bot_ai": "RyuzakiKing",
         "ace_card": "Black Tyranno",
         "main": [
             ["Red-Eyes Black Dragon", 2], ["Black Tyranno", 2], ["Dark Driceratops", 2], ["Luster Dragon #2", 2],
@@ -1479,7 +1479,7 @@ SPECIAL_ENEMIES = {
     },
     # C04: Traps can be activated the turn they are Set; every Trap activated draws a card
     "odion_traps": {
-        "art": "odion", "name_en": "Rishid, the Trap Master", "name_vi": "Rishid Bậc Thầy Bẫy", "bot_ai": "GoatMarik",
+        "art": "odion", "name_en": "Rishid, the Trap Master", "name_vi": "Rishid Bậc Thầy Bẫy", "bot_ai": "OdionTraps",
         "ace_card": "Magic Cylinder",
         "main": [
             ["Breaker the Magical Warrior", 1], ["D.D. Warrior Lady", 2], ["Spirit Reaper", 2], ["Mystic Tomato", 2],
@@ -1494,7 +1494,7 @@ SPECIAL_ENEMIES = {
     },
     # C05: draws 2 cards in every Draw Phase
     "duke_greed": {
-        "art": "duke", "name_en": "Otogi, the Greedy", "name_vi": "Otogi Kẻ Tham Lam", "bot_ai": "GoatControl",
+        "art": "duke", "name_en": "Otogi, the Greedy", "name_vi": "Otogi Kẻ Tham Lam", "bot_ai": "DukeGreed",
         "ace_card": "Black Luster Soldier - Envoy of the Beginning",
         "main": [
             ["Black Luster Soldier - Envoy of the Beginning", 1], ["Chaos Sorcerer", 1],
@@ -1511,7 +1511,7 @@ SPECIAL_ENEMIES = {
     },
     # C06: the first of her monsters destroyed each turn goes back to her hand
     "mai_dance": {
-        "art": "mai", "name_en": "Mai, the Endless Dance", "name_vi": "Mai Vũ Điệu Bất Tận", "bot_ai": "GoatHarpie",
+        "art": "mai", "name_en": "Mai, the Endless Dance", "name_vi": "Mai Vũ Điệu Bất Tận", "bot_ai": "MaiDance",
         "ace_card": "Harpie Lady Sisters",
         "main": [
             ["Harpie Lady", 1], ["Harpie Lady 1", 2], ["Harpie Lady 2", 2], ["Harpie Lady 3", 2],

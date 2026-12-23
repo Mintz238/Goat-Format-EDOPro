@@ -1668,7 +1668,7 @@ RULES.B69=function(c,p,v)
 	end)
 end
 
---B82/B141: the k-th effect damage the owner deals to the opponent within a turn is k*v% stronger.
+--B82/B141: the k-th effect damage the owner deals to the opponent within a turn is k*v% stronger (3*v% at most).
 RULES.B82=function(c,p,v)
 	local turn,n,due=-1,0,false
 	local function sofar()
@@ -1678,7 +1678,7 @@ RULES.B82=function(c,p,v)
 	on_damage(c,p,false,true,function(val,r,re,rp)
 		if val>0 and by_effect(r) and burn_source(rp)==p then
 			due=true
-			return percent(val,100+v*(sofar()+1))
+			return percent(val,100+v*math.min(3,sofar()+1))
 		end
 		return val
 	end)
@@ -2216,7 +2216,7 @@ local function smash_one(p)
 	local g=Duel.GetFieldGroup(p,0,LOCATION_ONFIELD)
 	if #g>0 then Duel.Destroy(g:RandomSelect(p,1),REASON_EFFECT) end
 end
---R01 (elites): below 50%. R02 (bosses): below 66%, then below 33%. data: the cards they call.
+--R01 (elites): below 50%. R02 (bosses): below 50%, then below 25%. data: the cards they call.
 RULES.R01=function(c,p,v,data)
 	below(c,p,50,function()
 		ace_enters(p,data and data[1])
@@ -2225,11 +2225,11 @@ RULES.R01=function(c,p,v,data)
 	end)
 end
 RULES.R02=function(c,p,v,data)
-	below(c,p,66,function()
+	below(c,p,50,function()
 		ace_enters(p,data and data[1])
 		smash_one(p)
 	end)
-	below(c,p,33,function()
+	below(c,p,25,function()
 		ace_enters(p,data and (data[2] or data[1]))
 		draw(p,2)
 		aura(c,p,EFFECT_UPDATE_ATTACK,v,true,false)

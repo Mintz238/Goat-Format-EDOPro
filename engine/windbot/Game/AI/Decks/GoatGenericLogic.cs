@@ -40,23 +40,23 @@ namespace WindBot.Game.AI.Decks
             return NamedCard.Get(card.Id) ?? card.Data;
         }
 
-        private static uint CategoryOf(ClientCard card)
+        protected static uint CategoryOf(ClientCard card)
         {
             NamedCard data = DataOf(card);
             return data == null ? 0u : data.Category;
         }
 
-        private static string TextOf(ClientCard card)
+        protected static string TextOf(ClientCard card)
         {
             NamedCard data = DataOf(card);
             return data == null || data.Description == null ? "" : data.Description.ToLowerInvariant();
         }
 
-        private bool HasOwnExecutor(ClientCard card)
+        protected bool HasOwnExecutor(ClientCard card)
             => Executors.Any(e => e.Type == ExecutorType.Activate && e.CardId == card.Id);
 
         // "Pay 1000 Life Points" -> 1000, "Pay half your Life Points" -> half of the LP, otherwise 0
-        private int LpCost(string text)
+        protected int LpCost(string text)
         {
             int at = text.IndexOf("pay ", StringComparison.Ordinal);
             if (at < 0) return 0;
@@ -68,26 +68,24 @@ namespace WindBot.Game.AI.Decks
         }
 
         // how much a card is worth to its owner (to choose what to throw away and what to take)
-        private int CardValue(ClientCard c)
+        protected int CardValue(ClientCard c)
         {
             if (c.IsFacedown() && c.Controller == 1)
                 return c.Location == CardLocation.MonsterZone ? 1500 : 1800;
             if (c.IsMonster())
             {
                 int v = Math.Max(c.Attack, c.Defense / 2);
-                if (Smart)
-                {
-                    if (v > GoodAttack) v = GoodAttack + (v - GoodAttack) / 2;
-                    v += ModWorth(c);
-                }
+                if (v > GoodAttack) v = GoodAttack + (v - GoodAttack) / 2;
+                v += ModWorth(c);
                 if (c.Attack < 0) v = 0;
+                if (c.Controller == 0) v += Worth(c);
                 if (c.HasType(CardType.Effect)) v += 150;
                 if (c.Level >= 7) v += 300;
                 if (c.HasType(CardType.Fusion) || c.HasType(CardType.Ritual)) v += 300;
                 return v;
             }
             uint cat = CategoryOf(c);
-            int s = 1200 + (Smart ? ModWorth(c) : 0);
+            int s = 1200 + ModWorth(c) + (c.Controller == 0 ? Worth(c) : 0);
             if ((cat & (CatDraw | CatSearch | CatDestroyMonster | CatDestroySpell | CatNegate | CatControl | CatSpSummon)) != 0) s += 800;
             if (c.HasType(CardType.Continuous) || c.HasType(CardType.Field)) s += 100;
             return s;
@@ -95,7 +93,7 @@ namespace WindBot.Game.AI.Decks
 
         // ---- activation decisions ---------------------------------------------------------------------------
 
-        private int GenericUses(ClientCard card)
+        protected int GenericUses(ClientCard card)
         {
             if (_genericTurn != Duel.Turn)
             {
@@ -106,9 +104,9 @@ namespace WindBot.Game.AI.Decks
             return _genericUses.TryGetValue(card, out n) ? n : 0;
         }
 
-        private void GenericUsed(ClientCard card) => _genericUses[card] = GenericUses(card) + 1;
+        protected void GenericUsed(ClientCard card) => _genericUses[card] = GenericUses(card) + 1;
 
-        private bool EnemyHasTargetFor(uint cat)
+        protected bool EnemyHasTargetFor(uint cat)
         {
             bool required = false, ok = false;
             if ((cat & (CatDestroyMonster | CatControl)) != 0)
@@ -130,7 +128,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // would the effect do more good than harm to me, in this position?
-        private bool GenericBeneficial(ClientCard c)
+        protected bool GenericBeneficial(ClientCard c)
         {
             uint cat = CategoryOf(c);
             string text = TextOf(c);
@@ -145,11 +143,11 @@ namespace WindBot.Game.AI.Decks
             // a cost that needs another card in hand
             if (text.Contains("discard 1 card") && Bot.Hand.Count <= 1) return false;
             // burn that would finish me first
-            if ((cat & CatDamage) != 0 && text.Contains("inflict") && text.Contains("to you")) return false;
+            if ((cat & CatDamage) != 0 && text.Contains("inflict") && HurtsMeToo(text) && Bot.LifePoints <= 1200) return false;
             return true;
         }
 
-        private bool GenericActivate(bool earlyOnly)
+        protected bool GenericActivate(bool earlyOnly)
         {
             if (Card == null || Card.Controller != 0 || HasOwnExecutor(Card)) return false;
             uint cat = CategoryOf(Card);
@@ -159,6 +157,8 @@ namespace WindBot.Game.AI.Decks
 
             bool reactive = Card.IsTrap() || Card.HasType(CardType.QuickPlay) || Card.Location == CardLocation.Hand && Card.IsMonster()
                 || Card.IsMonster() && Context == SelectContext.Chain && Duel.CurrentChain.Count > 0;
+            if (IsBurnSpell(Card))
+                return GenericUses(Card) < 1 && GenericBeneficial(Card) && BurnSpellNow();
             if (Context == SelectContext.Idle)
             {
                 if (Card.IsTrap() && Card.IsFacedown() && Card.Location == CardLocation.SpellZone && !GenericTrapFreeTiming(cat)) return false;
@@ -182,15 +182,15 @@ namespace WindBot.Game.AI.Decks
             return go;
         }
 
-        private bool GenericTrapFreeTiming(uint cat)
+        protected bool GenericTrapFreeTiming(uint cat)
             => (cat & (CatGain | CatDamage)) != 0 && (cat & CatNegate) == 0;
 
         // the card the effect should land on, when the engine asks for one
-        private bool GenericPickTargets(ClientCard c, uint cat)
+        protected bool GenericPickTargets(ClientCard c, uint cat)
         {
             if (c.HasType(CardType.Equip) && c.IsSpell())
             {
-                ClientCard best = Bot.GetMonsters().Where(m => m.IsFaceup()).OrderByDescending(m => m.Attack).FirstOrDefault();
+                ClientCard best = EquipTarget();
                 if (best == null) return false;
                 AI.SelectCard(best);
                 return true;
@@ -200,7 +200,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool GenericThreatened(out ClientCard attacker)
+        protected bool GenericThreatened(out ClientCard attacker)
         {
             attacker = Enemy.BattlingMonster;
             if (Duel.Player != 1 || attacker == null || !InBattlePhase()) return false;
@@ -210,7 +210,7 @@ namespace WindBot.Game.AI.Decks
                 || attacker.Attack >= Bot.LifePoints / 2;
         }
 
-        private bool GenericOpponentSummoned()
+        protected bool GenericOpponentSummoned()
         {
             if (Duel.Player != 1 || Duel.LastSummonPlayer != 1) return false;
             ClientCard summoned = Duel.SummoningCards.FirstOrDefault() ?? Duel.LastSummonedCards.FirstOrDefault();
@@ -220,7 +220,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // a trap or quick-play spell (or a discard-from-hand monster) answering what just happened
-        private bool GenericReactive(ClientCard c, uint cat)
+        protected bool GenericReactive(ClientCard c, uint cat)
         {
             string text = TextOf(c);
             bool oppChain = Duel.LastChainPlayer == 1 && Duel.CurrentChain.Count > 0;
@@ -246,7 +246,7 @@ namespace WindBot.Game.AI.Decks
                 && (Util.GetLastChainCard().IsSpell() || Util.GetLastChainCard().IsTrap());
         }
 
-        private bool GenericSpSummon()
+        protected bool GenericSpSummon()
         {
             if (Card == null || Card.Controller != 0 || HasOwnExecutor(Card) && Executors.Any(e => e.Type == ExecutorType.SpSummon && e.CardId == Card.Id)) return false;
             if (Bot.GetMonsterCount() >= 5) return false;
@@ -256,9 +256,9 @@ namespace WindBot.Game.AI.Decks
                 || Bot.GetMonsterCount() == 0 && Card.Attack >= 1000;
         }
 
-        private bool GenericFlipReposition()
+        protected bool GenericFlipReposition()
         {
-            if (Smart || Card == null || !Card.IsFacedown() || !Card.HasType(CardType.Flip) || SetPreferredMonsters.Contains(Card.Id)) return false;
+            if (SmartAt("repos") || Card == null || !Card.IsFacedown() || !Card.HasType(CardType.Flip) || SetPreferredMonsters.Contains(Card.Id)) return false;
             return Enemy.GetMonsterCount() > 0 || (CategoryOf(Card) & CatGain) != 0 || Duel.Phase == DuelPhase.Main2;
         }
 
@@ -295,7 +295,7 @@ namespace WindBot.Game.AI.Decks
             {
                 if (mine.Count > 0)
                 {
-                    pick = mine.OrderBy(c => Smart ? SacrificeCost(c, false) : CardValue(c)).ToList();
+                    pick = mine.OrderBy(c => SacrificeCost(c, false)).ToList();
                     count = min;
                 }
             }
@@ -332,13 +332,14 @@ namespace WindBot.Game.AI.Decks
         // ---- registration (called from the constructor, lowest priority) ----------------------------------
 
         // draw/search/revive effects go before the Normal Summon, the rest after it
-        private void AddEarlyGenericExecutors()
+        protected void AddEarlyGenericExecutors()
         {
             AddExecutor(ExecutorType.Activate, () => GenericActivate(true));
         }
 
-        private void AddLateGenericExecutors()
+        protected void AddLateGenericExecutors()
         {
+            PlaceRules();
             AddExecutor(ExecutorType.Activate, () => GenericActivate(false));
             AddExecutor(ExecutorType.SpSummon, GenericSpSummon);
             AddExecutor(ExecutorType.Repos, GenericFlipReposition);

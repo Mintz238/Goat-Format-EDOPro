@@ -81,7 +81,7 @@ namespace WindBot.Game.AI.Decks
         // GOAT_BOT_TRACE=1 prints the board and every decision (windbot_arena.py run --trace --keep-logs)
         private static readonly bool Trace = Environment.GetEnvironmentVariable("GOAT_BOT_TRACE") == "1";
 
-        private static string Show(ClientCard c)
+        protected static string Show(ClientCard c)
         {
             if (c == null) return "-";
             string mods = string.Join(",", JourneyInfo.ModsOf(c).Select(m => m.Key + "=" + m.Value));
@@ -89,9 +89,9 @@ namespace WindBot.Game.AI.Decks
                 + (c.Name ?? "?") + (c.IsMonster() ? " " + c.Attack + "/" + c.Defense : "") + (mods == "" ? "" : " {" + mods + "}");
         }
 
-        private void Say(string text) { if (Trace) Console.WriteLine("T " + text); }
+        protected void Say(string text) { if (Trace) Console.WriteLine("T " + text); }
 
-        private void ShowBoard(string title)
+        protected void ShowBoard(string title)
         {
             if (!Trace) return;
             Say("== " + title + " LP " + Bot.LifePoints + " vs " + Enemy.LifePoints);
@@ -110,31 +110,31 @@ namespace WindBot.Game.AI.Decks
         public override void OnChaining(int player, ClientCard card)
         {
             base.OnChaining(player, card);
+            if (player == 0) NoteBurn(card);
             Say((player == 0 ? "  I activate " : "  they activate ") + Show(card));
         }
 
         // GOAT_BOT_OFF=battle,summon,... switches parts off, to measure each one in the arena
         private static readonly string Off = Environment.GetEnvironmentVariable("GOAT_BOT_OFF") ?? "";
-        protected static bool SmartAt(string part) { return Smart && !Off.Contains(part); }
+        // the Easy mode keeps the planner only for its Summons
+        protected static bool SmartAt(string part) { return (Combos || part == "summon" || part == "position") && !Off.Contains(part); }
 
         // the ATK beyond this counts less: a card is a card, a trap takes a big monster as easily as a small one
         private const int GoodAttack = 1800;
         private const int UnknownDefense = 1400; // what a face-down monster is taken for
 
-        protected static bool Smart { get { return JourneyInfo.Active; } }
-
-        private static int Mod(ClientCard card, string id)
+        protected static int Mod(ClientCard card, string id)
         {
             int v;
             return JourneyInfo.ModsOf(card).TryGetValue(id, out v) ? v : 0;
         }
 
-        private static int Sigil(int side, string id) { return JourneyInfo.Sigil(side, id); }
+        protected static int Sigil(int side, string id) { return JourneyInfo.Sigil(side, id); }
 
         // ---- values -----------------------------------------------------------------------------------------
 
         // what the mods of a card in my hand/field are worth beyond its ATK (positive = keep it)
-        private int ModWorth(ClientCard c)
+        protected int ModWorth(ClientCard c)
         {
             int s = 0;
             foreach (KeyValuePair<string, int> m in JourneyInfo.ModsOf(c))
@@ -163,7 +163,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // cards that like to go to the Graveyard are the first to be discarded or Tributed
-        private int SacrificeCost(ClientCard c, bool tribute)
+        protected int SacrificeCost(ClientCard c, bool tribute)
         {
             int s = CardValue(c) - 600 * Mod(c, "legacy") - 200 * Mod(c, "brittle") / 1000;
             if (tribute)
@@ -182,7 +182,7 @@ namespace WindBot.Game.AI.Decks
             return s;
         }
 
-        private double LpWeight(int side)
+        protected double LpWeight(int side)
         {
             int lp = Math.Max(1, side == 0 ? Bot.LifePoints : Enemy.LifePoints);
             return 0.45 * Math.Min(2.2, Math.Max(0.6, 4000.0 / lp));
@@ -190,10 +190,10 @@ namespace WindBot.Game.AI.Decks
 
         // ---- stats ------------------------------------------------------------------------------------------
 
-        private static bool Low(ClientCard c) { return c.Level <= 4; }
+        protected static bool Low(ClientCard c) { return c.Level <= 4; }
 
         // ATK a card of mine will have once it is on the field: sigils and conditional mods do not count in the hand
-        private int FieldAttack(ClientCard c)
+        protected int FieldAttack(ClientCard c)
         {
             int atk = Math.Max(0, c.Attack);
             if (c.Location == CardLocation.MonsterZone && c.IsFaceup()) return atk;
@@ -213,7 +213,7 @@ namespace WindBot.Game.AI.Decks
             return Math.Max(0, atk);
         }
 
-        private int FieldDefense(ClientCard c)
+        protected int FieldDefense(ClientCard c)
         {
             int def = Math.Max(0, c.Defense);
             if (c.Location == CardLocation.MonsterZone && c.IsFaceup()) return def;
@@ -222,22 +222,22 @@ namespace WindBot.Game.AI.Decks
 
         // ---- sigils of one Attribute or Type (rules in journey_env.lua, reworked in v1.22) --------------------------
 
-        private static bool IsBeast(ClientCard c) { return c.HasRace(CardRace.Beast) || c.HasRace(CardRace.BeastWarrior); }
-        private static bool IsSea(ClientCard c) { return c.HasRace(CardRace.Aqua) || c.HasRace(CardRace.Fish) || c.HasRace(CardRace.SeaSerpent); }
-        private static bool IsSwarm(ClientCard c) { return c.HasRace(CardRace.Insect) || c.HasRace(CardRace.Plant) || c.HasRace(CardRace.Reptile); }
-        private static bool IsSky(ClientCard c) { return c.HasRace(CardRace.WindBeast) || c.HasRace(CardRace.Thunder); }
-        private static bool IsEarthen(ClientCard c) { return c.HasRace(CardRace.Rock) || c.HasRace(CardRace.Pyro) || c.HasRace(CardRace.Dinosaur); }
+        protected static bool IsBeast(ClientCard c) { return c.HasRace(CardRace.Beast) || c.HasRace(CardRace.BeastWarrior); }
+        protected static bool IsSea(ClientCard c) { return c.HasRace(CardRace.Aqua) || c.HasRace(CardRace.Fish) || c.HasRace(CardRace.SeaSerpent); }
+        protected static bool IsSwarm(ClientCard c) { return c.HasRace(CardRace.Insect) || c.HasRace(CardRace.Plant) || c.HasRace(CardRace.Reptile); }
+        protected static bool IsSky(ClientCard c) { return c.HasRace(CardRace.WindBeast) || c.HasRace(CardRace.Thunder); }
+        protected static bool IsEarthen(ClientCard c) { return c.HasRace(CardRace.Rock) || c.HasRace(CardRace.Pyro) || c.HasRace(CardRace.Dinosaur); }
 
         // LP that a share of the max LP stands for: the most LP seen on that side is close enough
         private readonly int[] _mostLp = new int[2];
-        private int Share(int side, int percent)
+        protected int Share(int side, int percent)
         {
             _mostLp[side] = Math.Max(_mostLp[side], side == 0 ? Bot.LifePoints : Enemy.LifePoints);
             return _mostLp[side] * percent / 100;
         }
 
         // ATK that only counts while this monster attacks: other Machines add a share of theirs
-        private int AttackBonus(ClientCard attacker, int side)
+        protected int AttackBonus(ClientCard attacker, int side)
         {
             int v = attacker.HasRace(CardRace.Machine) ? Sigil(side, "B44") : 0;
             if (v == 0) return 0;
@@ -245,7 +245,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // what destroying a monster with theirAtk by battle brings on top
-        private double KillBonus(ClientCard attacker, int side, int theirAtk, double hurt)
+        protected double KillBonus(ClientCard attacker, int side, int theirAtk, double hurt)
         {
             double s = 0;
             if (attacker.HasAttribute(CardAttribute.Dark)) s += theirAtk * Sigil(side, "B34") / 100 * 0.6;
@@ -256,14 +256,14 @@ namespace WindBot.Game.AI.Decks
             return s;
         }
 
-        private static bool FightsInDefense(ClientCard c, int side)
+        protected static bool FightsInDefense(ClientCard c, int side)
         {
             return Mod(c, "shield_bash") > 0 || Sigil(side, "B58") > 0;
         }
 
         // ---- one battle ---------------------------------------------------------------------------------------
 
-        private struct Clash
+        protected struct Clash
         {
             public double Value;       // for the attacking side
             public int Damage;         // battle damage to the defending side
@@ -271,7 +271,7 @@ namespace WindBot.Game.AI.Decks
             public bool Kills, Dies;
         }
 
-        private static bool SurvivesBattle(ClientCard c, int side, ClientCard foe, bool inDefense)
+        protected static bool SurvivesBattle(ClientCard c, int side, ClientCard foe, bool inDefense)
         {
             if (Mod(c, "unyielding") > 0 || inDefense && Mod(c, "stand_firm") > 0) return true;
             if (Mod(c, "stoic") > 0 && foe != null && foe.HasType(CardType.Effect)) return true;
@@ -281,7 +281,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // side = who attacks (0 = me). baseAtk < 0: the card's own current power. defender null = direct attack.
-        private Clash Fight(ClientCard attacker, int side, int baseAtk, ClientCard defender)
+        protected Clash Fight(ClientCard attacker, int side, int baseAtk, ClientCard defender)
         {
             Clash r = new Clash();
             int other = 1 - side;
@@ -290,6 +290,11 @@ namespace WindBot.Game.AI.Decks
             atk += AttackBonus(attacker, side) - Mod(attacker, "hesitant") + Sigil(side, "B07") - Sigil(side, "H12");
             bool noDamageToThem = Sigil(other, "B22") > 0 && Duel.Turn <= Sigil(other, "B22") * 2;
             bool noDamageToUs = Sigil(side, "B22") > 0 && Duel.Turn <= Sigil(side, "B22") * 2 || Mod(attacker, "shield_bearer") > 0;
+            if (SanctuaryUp())
+            {
+                noDamageToUs |= attacker.HasRace(CardRace.Fairy);
+                noDamageToThem |= defender != null && defender.HasRace(CardRace.Fairy);
+            }
             double hurt = LpWeight(other), pain = LpWeight(side);
             if (defender == null)
             {
@@ -339,6 +344,8 @@ namespace WindBot.Game.AI.Decks
             r.Damage = Reduced(r.Damage, other);
             r.SelfDamage = noDamageToUs ? 0 : Reduced(r.SelfDamage, side);
             r.SelfDamage *= Mod(attacker, "reckless") > 0 ? 2 : 1;
+            if (attacker.IsCode(C.AmazonessSwordsWoman)) { r.Damage += r.SelfDamage; r.SelfDamage = 0; } // the other side takes it
+            if (defender.IsCode(C.AmazonessSwordsWoman)) { r.SelfDamage += r.Damage; r.Damage = 0; }
             // paid just for attacking
             int toll = Mod(defender, "thorns") + (hidden ? Sigil(other, "B107") : 0);
             r.SelfDamage += toll;
@@ -358,6 +365,7 @@ namespace WindBot.Game.AI.Decks
             {
                 r.Value -= worthMine - Mod(attacker, "legacy") * 400 - (Mod(attacker, "revenge") > 0 && !r.Kills ? worthTheirs : 0);
                 if (ComesBack(attacker, side)) r.Value += worthMine * 0.5;
+                if (side == 0) r.Value += CrashBonus(attacker);
             }
             else if (Mod(attacker, "glass") + Mod(attacker, "glass_blade") > 0) r.Value -= worthMine;
             if (hidden && other == 1) r.Value -= 150; // it may be a Flip monster
@@ -367,7 +375,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // what attacking brings by itself: FIRE burns, LIGHT drains, growth on damage
-        private double AttackExtras(ClientCard attacker, int side, int atk, int damage, double hurt, double pain)
+        protected double AttackExtras(ClientCard attacker, int side, int atk, int damage, double hurt, double pain)
         {
             double s = damage * Mod(attacker, "bloodlust") / 100 * 0.6;
             if (attacker.HasAttribute(CardAttribute.Fire)) s += Math.Max(0, atk) * Sigil(side, "B36") / 100 * hurt;
@@ -376,12 +384,12 @@ namespace WindBot.Game.AI.Decks
         }
 
         // a destroyed monster that is not really gone
-        private static bool ComesBack(ClientCard c, int side)
+        protected static bool ComesBack(ClientCard c, int side)
         {
-            return Mod(c, "returner") > 0 || Mod(c, "phoenix") > 0 || c.HasRace(CardRace.Zombie) && c.Level <= Sigil(side, "B46");
+            return Mod(c, "returner") > 0 || Mod(c, "phoenix") > 0 || c.HasRace(CardRace.Zombie) && c.Level <= Sigil(side, "B46") || Recruiters.Contains(c.Id);
         }
 
-        private static int Reduced(int damage, int side)
+        protected static int Reduced(int damage, int side)
         {
             int cut = Math.Min(95, Sigil(side, "B03"));
             damage = damage * (100 - cut) / 100 * (100 + Sigil(side, "H03")) / 100;
@@ -389,7 +397,7 @@ namespace WindBot.Game.AI.Decks
             return Sigil(side, "B149") > 0 ? damage * 3 / 2 : damage; // ...and takes half more
         }
 
-        private static int HitBonus(ClientCard attacker, int damage)
+        protected static int HitBonus(ClientCard attacker, int damage)
         {
             if (damage <= 0) return 0;
             return (Mod(attacker, "plunder") > 0 ? 450 : 0) + (Mod(attacker, "pickpocket") > 0 ? 350 : 0) + (Mod(attacker, "sunder") > 0 ? 300 : 0);
@@ -397,14 +405,14 @@ namespace WindBot.Game.AI.Decks
 
         // ---- the whole Battle Phase -----------------------------------------------------------------------------
 
-        private class Fighter
+        protected class Fighter
         {
             public ClientCard Card;
             public int Attack = -1;        // -1: read it from the card
             public bool Direct;
         }
 
-        private class BattlePlan
+        protected class BattlePlan
         {
             public double Value;
             public int Damage;
@@ -416,7 +424,7 @@ namespace WindBot.Game.AI.Decks
 
         // Best order of attacks, by trying them all (each attacker once; a defender leaves when it is destroyed).
         // byDamage: only the total damage counts (is there a win this turn?).
-        private BattlePlan PlanBattle(List<Fighter> mine, List<ClientCard> foes, bool byDamage, int side = 0)
+        protected BattlePlan PlanBattle(List<Fighter> mine, List<ClientCard> foes, bool byDamage, int side = 0)
         {
             if (mine.Count > 7) mine = mine.Take(7).ToList();
             if (foes.Count > 5) foes = foes.Take(5).ToList();
@@ -428,7 +436,7 @@ namespace WindBot.Game.AI.Decks
             return PlanFrom(mine, foes, table, (1 << mine.Count) - 1, (1 << foes.Count) - 1, byDamage, side, memo);
         }
 
-        private BattlePlan PlanFrom(List<Fighter> mine, List<ClientCard> foes, Clash[,] table, int left, int alive, bool byDamage, int side, Dictionary<int, BattlePlan> memo)
+        protected BattlePlan PlanFrom(List<Fighter> mine, List<ClientCard> foes, Clash[,] table, int left, int alive, bool byDamage, int side, Dictionary<int, BattlePlan> memo)
         {
             int key = left << 5 | alive;
             BattlePlan best;
@@ -474,7 +482,7 @@ namespace WindBot.Game.AI.Decks
         private readonly Dictionary<ClientCard, int> _attacks = new Dictionary<ClientCard, int>();
         private int _attackTurn = -1;
 
-        private int AttacksDone(ClientCard c)
+        protected int AttacksDone(ClientCard c)
         {
             if (_attackTurn != Duel.Turn)
             {
@@ -485,11 +493,6 @@ namespace WindBot.Game.AI.Decks
             return _attacks.TryGetValue(c, out n) ? n : 0;
         }
 
-        private static bool HasSecondAttack(ClientCard c)
-        {
-            return Mod(c, "double_attack") > 0 || c.EquipCards.Any(e => Mod(e, "twin_blades") > 0);
-        }
-
         public override BattlePhaseAction OnBattle(IList<ClientCard> attackers, IList<ClientCard> defenders)
         {
             if (!SmartAt("battle") || attackers.Count == 0) return base.OnBattle(attackers, defenders);
@@ -498,8 +501,7 @@ namespace WindBot.Game.AI.Decks
             foreach (ClientCard c in attackers.OrderBy(c => c.Attack))
             {
                 Fighter f = new Fighter { Card = c, Direct = c.CanDirectAttack };
-                mine.Add(f);
-                if (HasSecondAttack(c) && AttacksDone(c) == 0) mine.Add(f);
+                for (int k = Math.Max(1, Attacks(c) - AttacksDone(c)); k > 0; k--) mine.Add(f);
             }
             List<ClientCard> foes = defenders.ToList();
             BattlePlan plan = PlanBattle(mine, foes, true);
@@ -520,7 +522,7 @@ namespace WindBot.Game.AI.Decks
 
         // ---- what the opponent can do to a monster of mine ------------------------------------------------------
 
-        private int ThreatPower()
+        protected int ThreatPower()
         {
             int best = 0;
             foreach (ClientCard e in Enemy.GetMonsters())
@@ -535,27 +537,27 @@ namespace WindBot.Game.AI.Decks
 
         // ---- Main Phase: which monster, and how -------------------------------------------------------------------
 
-        private bool BattleAhead()
+        protected bool BattleAhead()
         {
             return Duel.Player == 0 && Duel.Phase == DuelPhase.Main1 && Duel.MainPhase != null && Duel.MainPhase.CanBattlePhase
                 && !(Sigil(0, "H09") > 0 && Duel.Turn <= Sigil(0, "H09") * 2);
         }
 
-        private List<Fighter> ReadyFighters(ICollection<ClientCard> without)
+        protected List<Fighter> ReadyFighters(ICollection<ClientCard> without)
         {
             List<Fighter> list = new List<Fighter>();
             foreach (ClientCard m in Bot.GetMonsters())
             {
                 if (without != null && without.Contains(m) || m.IsFacedown()) continue;
-                if ((m.IsAttack() || FightsInDefense(m, 0)) && MayAttack(m, 0)) list.Add(new Fighter { Card = m });
+                if ((m.IsAttack() || FightsInDefense(m, 0)) && MayAttack(m, 0)) list.Add(new Fighter { Card = m, Direct = HitsDirect(m) });
             }
             return list;
         }
 
-        private bool CanFight(ClientCard m) { return m.IsAttack() || m.IsFaceup() && FightsInDefense(m, 0); }
+        protected bool CanFight(ClientCard m) { return m.IsAttack() || m.IsFaceup() && FightsInDefense(m, 0); }
 
         // Swords of Revealing Light, Gravity Bind and the like
-        private bool MayAttack(ClientCard c, int side)
+        protected bool MayAttack(ClientCard c, int side)
         {
             ClientField foe = side == 0 ? Enemy : Bot;
             if (foe.GetSpells().Any(s => s.IsFaceup() && s.IsCode(GoatCardId.SwordsOfRevealingLight))) return false;
@@ -571,7 +573,7 @@ namespace WindBot.Game.AI.Decks
 
         // How good this board of mine is: my best battle now (if there is one), minus the best battle the
         // opponent then has against what is left of it. The monsters may be Posed copies.
-        private double Outlook(List<ClientCard> mine, bool battle)
+        protected double Outlook(List<ClientCard> mine, bool battle)
         {
             List<ClientCard> foes = Enemy.GetMonsters();
             double value = 0;
@@ -581,9 +583,8 @@ namespace WindBot.Game.AI.Decks
                 foreach (ClientCard m in mine.OrderBy(m => m.Attack))
                 {
                     if (!CanFight(m) || !MayAttack(m, 0) || Mod(m, "sluggish") > 0 && !Bot.GetMonsters().Contains(m)) continue;
-                    Fighter f = new Fighter { Card = m };
-                    fighters.Add(f);
-                    if (HasSecondAttack(m)) fighters.Add(f);
+                    Fighter f = new Fighter { Card = m, Direct = HitsDirect(m) };
+                    for (int k = Attacks(m); k > 0; k--) fighters.Add(f);
                 }
                 if (PlanBattle(fighters, foes, true).Damage >= Enemy.LifePoints) return 20000;
                 BattlePlan plan = PlanBattle(fighters, foes, false);
@@ -591,11 +592,11 @@ namespace WindBot.Game.AI.Decks
                 foes = foes.Where((f, j) => j >= 5 || (plan.FoesLeft & 1 << j) != 0).ToList();
                 if (plan.Lost != null) mine = mine.Where(m => !plan.Lost.Contains(m)).ToList();
             }
-            return value - NextTurn(mine, foes);
+            return value - Fear * Caution[(int)Mode] * NextTurn(mine, foes);
         }
 
         // The opponent's next Battle Phase. What they have now is certain; what they Summon is a guess (1700 ATK).
-        private double NextTurn(List<ClientCard> mine, List<ClientCard> foes)
+        protected double NextTurn(List<ClientCard> mine, List<ClientCard> foes)
         {
             List<Fighter> threats = new List<Fighter>();
             foreach (ClientCard e in foes)
@@ -614,14 +615,14 @@ namespace WindBot.Game.AI.Decks
             return now * (1 - chance) + LossTo(threats, mine) * chance;
         }
 
-        private double LossTo(List<Fighter> threats, List<ClientCard> mine)
+        protected double LossTo(List<Fighter> threats, List<ClientCard> mine)
         {
             if (threats.Count == 0) return 0;
             if (PlanBattle(threats, mine, true, 1).Damage >= Bot.LifePoints) return 6000;
             return PlanBattle(threats, mine, false, 1).Value;
         }
 
-        private double BattleValue(List<Fighter> mine)
+        protected double BattleValue(List<Fighter> mine)
         {
             List<ClientCard> foes = Enemy.GetMonsters();
             BattlePlan win = PlanBattle(mine, foes, true);
@@ -630,7 +631,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // one-off effects of the mods when the card enters the field this way
-        private double EntryBonus(ClientCard c, bool set, bool tributed)
+        protected double EntryBonus(ClientCard c, bool set, bool tributed)
         {
             double s = 0;
             foreach (KeyValuePair<string, int> m in JourneyInfo.ModsOf(c))
@@ -682,7 +683,7 @@ namespace WindBot.Game.AI.Decks
             return s;
         }
 
-        private class SummonPlan
+        protected class SummonPlan
         {
             public ClientCard Card;
             public bool Set;
@@ -721,57 +722,67 @@ namespace WindBot.Game.AI.Decks
                 if (tributes.Count > 0) score += CardValue(c) * 0.75;
                 // a Flip monster wastes its effect face-up
                 if (SetPreferredMonsters.Contains(c.Id) || IsSetFlip(c)) score -= 500;
+                score += SummonWish(c, false);
                 Offer(c, false, score);
             }
             foreach (ClientCard c in main.MonsterSetableCards)
             {
-                if (!c.IsMonster() || c.Level > 4) continue;
+                // with a Tribute only what the deck's plan wants to lie face-down
+                if (!c.IsMonster() || c.Level > 4 && SummonWish(c, true) <= 0) continue;
+                List<ClientCard> tributes = TributesFor(c);
                 int atk = FieldAttack(c), def = FieldDefense(c);
-                List<ClientCard> after = new List<ClientCard>(board);
+                List<ClientCard> after = board.Where(m => !tributes.Contains(m)).ToList();
                 after.Add(c.Posed(CardPosition.FaceDownDefence, atk, def));
                 double score = 0.12 * Math.Max(atk, def) + EntryBonus(c, true, false) + crowded + Outlook(after, battle) - before;
+                foreach (ClientCard t in tributes) score -= Math.Max(0, SacrificeCost(t, true)) * 0.75;
+                if (tributes.Count > 0) score += CardValue(c) * 0.75;
                 if (SetPreferredMonsters.Contains(c.Id) || IsSetFlip(c)) score += 550;
+                score += SummonWish(c, true);
                 Offer(c, true, score);
             }
             if (_plan.Score <= 0) _plan = new SummonPlan();
             return _plan;
         }
 
-        private void Offer(ClientCard c, bool set, double score)
+        protected void Offer(ClientCard c, bool set, double score)
         {
+            if (score > No / 2) score += Hesitate();
             Say("    " + (set ? "set " : "summon ") + Show(c) + " = " + (int)score);
             if (_plan.Card == null || score > _plan.Score)
                 _plan = new SummonPlan { Card = c, Set = set, Score = score };
         }
 
         // the monsters that would be Tributed, null when there are not enough worth less than the new one
-        private List<ClientCard> TributesFor(ClientCard c)
+        protected List<ClientCard> TributesFor(ClientCard c)
         {
             int level = c.Level;
             NamedCard data = NamedCard.Get(c.Id);
             // sigils that lower Levels in the hand, unless the card already shows it
             if (data != null && level == data.Level) level -= Sigil(0, "B151") * (level >= 5 ? 1 : 0) + (c.HasRace(CardRace.Dragon) ? Sigil(0, "B42") : 0);
-            int need = level <= 4 ? 0 : level <= 6 ? 1 : 2;
+            int need = level <= 4 ? 0 : c.IsCode(C.ObeliskTheTormentor, C.SliferTheSkyDragon, C.TheWingedDragonOfRa) ? 3 : level <= 6 ? 1 : 2;
             if (need == 0) return new List<ClientCard>();
-            List<ClientCard> all = Bot.GetMonsters().OrderBy(m => SacrificeCost(m, true)).ToList();
+            ClientCard horse = need == 2 && c.HasAttribute(CardAttribute.Light) ? Bot.GetMonsters().FirstOrDefault(m => m.IsFaceup() && m.IsCode(C.KaiserSeaHorse)) : null;
+            if (horse != null) return new List<ClientCard> { horse }; // counts as two Tributes
+            List<ClientCard> all = Bot.GetMonsters().Where(m => !m.IsCode(73915052)).OrderBy( // Sheep Tokens cannot be Tributed
+                m => SacrificeCost(m, true)).ToList();
             // offered with fewer monsters than its Level asks for: it needs no Tribute (Fusilier Dragon, a sigil...)
             return all.Count < need ? new List<ClientCard>() : all.Take(need).ToList();
         }
 
         // Fusilier Dragon and the like halve their stats when they are Normal Summoned without a Tribute
-        private bool ComesHalved(ClientCard c, int tributes)
+        protected bool ComesHalved(ClientCard c, int tributes)
         {
             return c.Level >= 5 && tributes == 0 && TextOf(c).Contains("halved");
         }
 
-        private bool SmartSummon()
+        protected bool SmartSummon()
         {
             if (!SmartAt("summon")) return false;
             SummonPlan p = BestSummon();
             return p.Card == Card && !p.Set;
         }
 
-        private bool SmartSet()
+        protected bool SmartSet()
         {
             if (!SmartAt("summon")) return false;
             SummonPlan p = BestSummon();
@@ -780,7 +791,7 @@ namespace WindBot.Game.AI.Decks
 
         // ---- positions ----------------------------------------------------------------------------------------------
 
-        private bool SmartRepos()
+        protected bool SmartRepos()
         {
             bool battle = BattleAhead();
             int atk = Card.IsFacedown() ? FieldAttack(Card) : Card.Attack;
@@ -796,14 +807,18 @@ namespace WindBot.Game.AI.Decks
             return Outlook(turned, battle) > Outlook(now, battle) + 50;
         }
 
-        private bool SmartFlip()
+        protected bool SmartFlip()
         {
+            Func<bool> own;
+            if (_flips.TryGetValue(Card.Id, out own)) return own();
             if (Card.IsCode(GoatCardId.ManEaterBug) || Card.IsCode(GoatCardId.OldVindictiveMagician) || Mod(Card, "flip_destroy") > 0 || Mod(Card, "flip_bounce") > 0)
                 return Enemy.GetMonsterCount() > 0;
             if (Card.IsCode(GoatCardId.MagicianOfFaith)) return Bot.Graveyard.Any(g => g.IsSpell());
             if (Card.IsCode(GoatCardId.CyberJar)) return Enemy.GetMonsterCount() > Bot.GetMonsterCount();
             if (Card.IsCode(GoatCardId.MorphingJar)) return Bot.Hand.Count <= 2 && Bot.Hand.Count <= Enemy.Hand.Count;
             if (Mod(Card, "flip_draw") > 0 || Mod(Card, "flip_burn") > 0 || Mod(Card, "flip_heal") > 0 || Mod(Card, "flip_salvage") > 0) return true;
+            if (Card.IsCode(GoatCardId.StealthBird)) return true;
+            if (Card.IsCode(GoatCardId.DesKoala)) return Enemy.Hand.Count >= 2 || Enemy.LifePoints <= Enemy.Hand.Count * 400;
             return (CategoryOf(Card) & CatGain) != 0 || Enemy.GetMonsterCount() > 0 && (CategoryOf(Card) & CatRemoval) != 0;
         }
 
@@ -825,23 +840,23 @@ namespace WindBot.Game.AI.Decks
         }
 
         // attackers that fight from Defense Position do not make GameAI enter the Battle Phase by itself
-        private bool DefensiveAttackersReady()
+        protected bool DefensiveAttackersReady()
         {
-            return Smart && BattleAhead() && ReadyFighters(null).Any(f => f.Card.IsDefense()) && BattleValue(ReadyFighters(null)) > 0;
+            return SmartAt("battle") && BattleAhead() && ReadyFighters(null).Any(f => f.Card.IsDefense()) && BattleValue(ReadyFighters(null)) > 0;
         }
 
         // ---- choices --------------------------------------------------------------------------------------------------
 
         public override IList<ClientCard> OnSelectCard(IList<ClientCard> cards, int min, int max, long hint, bool cancelable)
         {
-            if (Smart && (hint == HintMsg.Release || hint == HintMsg.Tribute) && min > 0 && cards.Count > min
+            if ((hint == HintMsg.Release || hint == HintMsg.Tribute) && min > 0 && cards.Count > min
                 && cards.All(c => c.Controller == 0 && c.Location == CardLocation.MonsterZone))
                 return cards.OrderBy(c => SacrificeCost(c, true)).Take(min).ToList();
-            return base.OnSelectCard(cards, min, max, hint, cancelable);
+            return PickFusion(cards, min) ?? PickFetch(cards, min, max, hint) ?? base.OnSelectCard(cards, min, max, hint, cancelable);
         }
 
         // LP that activating the card costs because of its mods and the sigils
-        private int ActivationCost(ClientCard c)
+        protected int ActivationCost(ClientCard c)
         {
             int lp = Mod(c, "backlash");
             if (c.IsSpell()) lp += Sigil(1, "B30") + Sigil(1, "B117") + Sigil(0, "H06");
@@ -852,20 +867,18 @@ namespace WindBot.Game.AI.Decks
 
         public override bool OnPreActivate(ClientCard card)
         {
-            if (Smart)
-            {
-                int cost = ActivationCost(card);
-                if (cost > 0 && cost >= Bot.LifePoints) return false;
-                // one answer per attack or Summon: my own trap is already on the chain
-                if (Duel.Player == 1 && Duel.LastChainPlayer == 0 && (card.IsTrap() || card.HasType(CardType.QuickPlay))
-                    && Duel.CurrentChain.Any(c => c.Controller == 0 && (c.IsTrap() || c.HasType(CardType.QuickPlay)))
-                    && (CategoryOf(card) & (CatRemoval | CatPosition | CatChangeStat | CatSendHand | CatDamage)) != 0) return false;
-            }
+            int cost = ActivationCost(card);
+            if (cost > 0 && cost >= Bot.LifePoints) return false;
+            if (Overlooks(card)) return false;
+            // one answer per attack or Summon: my own trap is already on the chain
+            if (Duel.Player == 1 && Duel.LastChainPlayer == 0 && (card.IsTrap() || card.HasType(CardType.QuickPlay))
+                && Duel.CurrentChain.Any(c => c.Controller == 0 && (c.IsTrap() || c.HasType(CardType.QuickPlay)))
+                && (CategoryOf(card) & (CatRemoval | CatPosition | CatChangeStat | CatSendHand | CatDamage)) != 0) return false;
             return base.OnPreActivate(card);
         }
 
         // Is the attack that was just declared worth a trap?
-        private bool WorthStopping(ClientCard attacker)
+        protected bool WorthStopping(ClientCard attacker)
         {
             if (attacker == null) return false;
             Clash c = Fight(attacker, 1, -1, Bot.BattlingMonster);
@@ -875,7 +888,7 @@ namespace WindBot.Game.AI.Decks
             return c.Value >= 500 || CardValue(attacker) >= 1800;
         }
 
-        private bool SmartReborn()
+        protected bool SmartReborn()
         {
             ClientCard best = Bot.Graveyard.Concat(Enemy.Graveyard).Where(c => c.IsCanRevive()).OrderByDescending(CardValue).FirstOrDefault();
             if (best == null || best.Attack < 1000 && Bot.GetMonsterCount() > 0) return false;
@@ -884,7 +897,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // The best battle this turn against these monsters, counting the monster I could still Summon
-        private double BestTurn(List<ClientCard> foes)
+        protected double BestTurn(List<ClientCard> foes)
         {
             if (!BattleAhead()) return 0;
             List<Fighter> ready = ReadyFighters(null);
@@ -901,7 +914,7 @@ namespace WindBot.Game.AI.Decks
             return best;
         }
 
-        private double TurnValue(List<Fighter> mine, List<ClientCard> foes)
+        protected double TurnValue(List<Fighter> mine, List<ClientCard> foes)
         {
             if (PlanBattle(mine, foes, true).Damage >= Enemy.LifePoints) return 20000;
             return PlanBattle(mine, foes, false).Value;
@@ -909,7 +922,7 @@ namespace WindBot.Game.AI.Decks
 
         // What removing these monsters is worth: their value, plus the damage it lets through, minus what my
         // attacks would have done to them anyway. A removal card should buy more than itself.
-        private double RemovalGain(List<ClientCard> gone)
+        protected double RemovalGain(List<ClientCard> gone)
         {
             List<ClientCard> foes = Enemy.GetMonsters();
             double before = BestTurn(foes);
@@ -917,13 +930,13 @@ namespace WindBot.Game.AI.Decks
             return after - before + gone.Sum(g => g.IsFacedown() ? 1100 : CardValue(g));
         }
 
-        private bool Pressed()
+        protected bool Pressed()
         {
             int all = Enemy.GetMonsters().Where(m => m.IsAttack()).Sum(m => m.Attack);
             return all >= Bot.LifePoints || all * 2 >= Bot.LifePoints && Bot.GetMonsterCount() == 0;
         }
 
-        private bool SmartSweep(bool mineToo)
+        protected bool SmartSweep(bool mineToo)
         {
             List<ClientCard> foes = Enemy.GetMonsters();
             if (foes.Count == 0) return false;
@@ -933,20 +946,20 @@ namespace WindBot.Game.AI.Decks
         }
 
         // one Set card is enough when my attack depends on it
-        private bool SmartDuster()
+        protected bool SmartDuster()
         {
             int cards = Enemy.GetSpellCount();
             return cards >= 2 || cards == 1 && BestTurn(Enemy.GetMonsters()) >= 700;
         }
 
-        private bool SmartDestroyOne(ClientCard target)
+        protected bool SmartDestroyOne(ClientCard target)
         {
             if (target == null) return false;
             return RemovalGain(new List<ClientCard> { target }) + Math.Max(0, ModWorth(Card)) >= (Pressed() ? 900 : 1500);
         }
 
         // Book of Moon / Enemy Controller: turn the attacker down, or open a way for my own attack
-        private bool SmartTurnDown()
+        protected bool SmartTurnDown()
         {
             if (Duel.CurrentChain.Any(c => c.Controller == 0)) return false;
             if (Duel.Player == 1)
@@ -964,7 +977,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool SmartCallOfTheHaunted()
+        protected bool SmartCallOfTheHaunted()
         {
             if (Bot.GetMonsterCount() >= 5) return false;
             ClientCard best = Bot.Graveyard.Where(c => c.IsCanRevive()).OrderByDescending(CardValue).FirstOrDefault();
@@ -980,7 +993,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // half my LP: only against something that decides the duel
-        private bool SmartSolemn()
+        protected bool SmartSolemn()
         {
             ClientCard chained = Util.GetLastChainCard();
             if (Duel.CurrentChain.Count > 0)
@@ -995,7 +1008,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // Change of Heart and Brain Control give the monster back in the End Phase: only for an attack
-        private bool SmartTakeControl(bool forGood)
+        protected bool SmartTakeControl(bool forGood)
         {
             ClientCard best = Enemy.GetMonsters().Where(m => m.IsFaceup() && !m.IsShouldNotBeTarget()).OrderByDescending(CardValue).FirstOrDefault();
             if (best == null || Bot.GetMonsterCount() >= 5) return false;
@@ -1020,15 +1033,15 @@ namespace WindBot.Game.AI.Decks
         }
 
         // the opponent's sigil that makes strong monsters ignore my traps
-        private bool IgnoresMyTraps(ClientCard c)
+        protected bool IgnoresMyTraps(ClientCard c)
         {
             return Mod(c, "holy_ward") > 0 || Sigil(1, "B104") > 0 && c.BaseAttack >= Sigil(1, "B104");
         }
 
         // A Spell whose mods alone make it worth playing, when its own rule sees no use for it
-        private bool PlayForMods()
+        protected bool PlayForMods()
         {
-            if (!Smart || !Card.IsSpell() || Context != SelectContext.Idle) return false;
+            if (!Card.IsSpell() || Context != SelectContext.Idle) return false;
             if (Card.HasType(CardType.Equip) || (CategoryOf(Card) & (CatRemoval | CatNegate)) != 0) return false;
             if (GenericUses(Card) >= 1 || !GenericBeneficial(Card)) return false;
             if (ModWorth(Card) - ActivationCost(Card) * LpWeight(0) < 500) return false;

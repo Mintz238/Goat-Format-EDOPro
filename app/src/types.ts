@@ -5,6 +5,7 @@ import type { DraftProfile } from './draft/cup.ts';
 import type { OddState } from './odd/odd.ts';
 import type { MailState } from './mail/mail.ts';
 export type Language = 'vi' | 'en';
+import type { BotModeSetting } from './utils/botMode.ts';
 export type Finish = 'normal' | 'foil' | 'gold' | 'prismatic' | 'millennium';
 export type Rarity = 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
 export type ColorTier = 1 | 2 | 3 | 4 | 5;
@@ -186,6 +187,8 @@ export interface SettingsData {
   autoStandby?: boolean;
   /** cards go to the first free zone from the left without asking */
   autoPlace?: boolean;
+  /** how well the bots play (utils/botMode.ts); missing = 'auto', from easy to hard */
+  botMode?: BotModeSetting;
   /** set once the "ON by default" change has been applied to this profile */
   autoStandbyDefaulted?: boolean;
   autoCheckUpdate?: boolean;

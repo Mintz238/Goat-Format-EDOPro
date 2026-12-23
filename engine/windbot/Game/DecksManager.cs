@@ -99,12 +99,9 @@ namespace WindBot.Game
             }
             else
             {
-                do
-                {
-                    infos = _list[_rand.Next(_list.Count)];
-                }
-                while (infos.Level != "Normal");
-                Logger.WriteLine("Deck not found, loading random: " + infos.Deck);
+                // every opponent has a bot of its own; a name from an old save gets the one that knows every deck
+                if (!_decks.TryGetValue("Shadow", out infos)) infos = _list[_rand.Next(_list.Count)];
+                Logger.WriteLine("Deck '" + deck + "' not found, loading " + infos.Deck);
             }
 
             Executor executor = (Executor)Activator.CreateInstance(infos.Type, ai, duel);

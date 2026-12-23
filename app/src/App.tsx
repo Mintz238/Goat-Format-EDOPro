@@ -94,6 +94,7 @@ import {
   resolvePendingDuel as resolvePendingJourneyDuel,
   sanitizeRun as sanitizeJourneyRun,
 } from './journey/run';
+import { botDifficulty } from './utils/botMode';
 
 const duelUiOf = (p: ProfileData): DuelUi => ({ theme: uiOf(p), fxLevel: p.settings.fxLevel ?? 2 });
 const uiOf = (p: ProfileData | null | undefined): UiThemeId => (isUiTheme(p?.settings.uiTheme) ? p!.settings.uiTheme! : 'classic');
@@ -398,6 +399,7 @@ export const App: React.FC = () => {
         playerName: activeProfile.name,
         // a new interface brings its own background
         duelMat: uiOf(activeProfile) === 'classic' ? activeProfile.settings.duelMat : '',
+        botMode: activeProfile.settings.botMode,
       });
       const duelId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       const started = markJourneyDuelStarted(run, duelId);
@@ -591,7 +593,7 @@ export const App: React.FC = () => {
         botName: lang === 'vi' ? character.name_vi : character.name_en,
         botDeck: '',
         botDeckIds: { main: deckOf(draftCup, cube, at.foe), extra: cube.extra },
-        botAi: character.bot_ai,
+        botAi: 'Shadow', // the bot that plays any deck
         botDifficulty: LEVELS[draftCup.level].difficulty,
         matchMode: false,
         allowForbidden: false,
@@ -670,8 +672,8 @@ export const App: React.FC = () => {
         botName: lang === 'vi' ? character.name_vi : character.name_en,
         botDeck: '',
         botDeckIds: duel.foe,
-        botAi: character.bot_ai,
-        botDifficulty: 9,
+        botAi: 'Shadow',
+        botDifficulty: botDifficulty(activeProfile.settings.botMode, 9),
         playerLp: duel.lp,
         botLp: duel.lp,
         playerHandBonus: duel.hand,
@@ -855,7 +857,7 @@ export const App: React.FC = () => {
         botName: activeProfile.settings.language === 'vi' ? character.name_vi : character.name_en,
         botDeck: resolvedBot.botDeck,
         botAi: resolvedBot.botAi,
-        botDifficulty: resolvedBot.botDifficulty,
+        botDifficulty: botDifficulty(activeProfile.settings.botMode, resolvedBot.botDifficulty),
         matchMode,
         allowForbidden: activeProfile.settings.allowForbidden,
         duelMat: resolvedMat,

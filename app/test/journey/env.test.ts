@@ -172,11 +172,11 @@ test('elites give a buff instead of a card; the two forced ones also raise max L
   const won = R.applyDuelResult(eliteOn(8), d, win(3000), NOW);
   assert.ok(won.screen.type === 'env_pick' && won.screen.source === 'elite');
   assert.equal(won.screen.offers.length, 3);
-  assert.deepEqual([won.maxLp, won.lp], [6000, 5000]);
+  assert.deepEqual([won.maxLp, won.lp], [d.economy.player_lp_start + d.economy.elite_bonus.lp, 3000 + d.economy.elite_bonus.lp]);
   assert.deepEqual(R.pickEnv(won, 2).env, [won.screen.offers[2]]);
   assert.deepEqual(R.pickEnv(won, null).env, []);
   const other = R.applyDuelResult(eliteOn(11), d, win(3000), NOW);
-  assert.deepEqual([other.maxLp, other.lp], [4000, 3000]);
+  assert.deepEqual([other.maxLp, other.lp], [d.economy.player_lp_start, 3000]);
 });
 
 test('copies: 3 on floors 1-8, 2 later, 1 if the card is already in the deck', () => {
@@ -205,7 +205,7 @@ test('shop: max LP once per visit with a rising price, and a rare buff for sale'
   let run: JourneyRun = { ...start(9), at: '4-0', gold: 1000, lp: 3000, screen: shop({ envOffer: { env: inst('B07', 2), price: 320, sold: false } }) };
   assert.deepEqual(R.lpOffer(run, d), { lp: 2000, price: 80 });
   run = R.shopBuyLp(run, d);
-  assert.deepEqual([run.maxLp, run.lp, run.gold], [6000, 5000, 920]);
+  assert.deepEqual([run.maxLp, run.lp, run.gold], [d.economy.player_lp_start + 2000, 5000, 920]);
   assert.throws(() => R.shopBuyLp(run, d), /already/);
   run = { ...run, at: '12-0', screen: shop({ envOffer: { env: inst('B07', 2), price: 320, sold: false } }) };
   assert.deepEqual(R.lpOffer(run, d), { lp: 2500, price: 120 });
@@ -276,7 +276,7 @@ test('altar: the curse gives both buffs; the challenge is an elite with one more
   const won = R.applyDuelResult(fight, d, win(2000), NOW);
   assert.ok(won.screen.type === 'env_pick' && won.screen.source === 'altar');
   assert.ok(won.screen.offers.every((o) => o.tier >= 2));
-  assert.equal(won.maxLp, 4000);
+  assert.equal(won.maxLp, d.economy.player_lp_start);
   assert.deepEqual(R.applyDuelResult(fight, d, { winner: 'bot', player_lp: 0 }, NOW).screen, { type: 'over', won: false });
 });
 

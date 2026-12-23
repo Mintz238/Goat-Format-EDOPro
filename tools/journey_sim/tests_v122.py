@@ -136,7 +136,7 @@ case("E25 sentence", "E25", 1, PASS + e("marked", N(1, "MZONE"), 2) + NEXT_TURN 
      + e("the strongest", "T.n(1,LOCATION_REMOVED,%d)" % GEMINI, 1), [field(1, GEMINI), field(1, MOKEY)])
 BEWD, BEUD = 89631139, 11901678
 case("R01 rage", "R01", 500, damage(0, 4500) + e("the ace", atk(0, BEWD), 3500) + e("destroyed one", N(1, "MZONE"), 0) + damage(0, 100) + e("once", N(0, "MZONE"), 1), [field(1, GEMINI)], data=[BEWD])
-case("R02 two rages", "R02", 500, damage(0, 3000) + e("first ace", atk(0, BEWD), 3000) + SAVE + damage(0, 3000) + e("second ace", atk(0, BEUD), 3700) + e("drew 2", DELTA, 2), [field(1, GEMINI)], data=[BEWD, BEUD])
+case("R02 two rages", "R02", 500, damage(0, 3000) + e("5000 LP: calm", N(0, "MZONE"), 0) + damage(0, 1500) + e("first ace", atk(0, BEWD), 3000) + SAVE + damage(0, 2000) + e("second ace", atk(0, BEUD), 3700) + e("drew 2", DELTA, 2), [field(1, GEMINI)], data=[BEWD, BEUD])
 case("R02 both at once", "R02", 500, damage(0, 7000) + e("two aces", N(0, "MZONE"), 2), data=[BEWD, BEUD])
 
 OBELISK, RA, SLIFER = 10000000, 10000010, 10000020

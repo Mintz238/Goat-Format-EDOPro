@@ -30,7 +30,7 @@ test('rules in numbers', () => {
   assert.equal(start(['giants']).maxLp, plain.player_lp_start * 2);
   assert.equal(eco(['giants']).enemy_lp.base, plain.enemy_lp.base * 2);
   assert.equal(eco(['flash']).enemy_lp.per_floor, plain.enemy_lp.per_floor / 2);
-  assert.equal(start(['glass', 'flash']).maxLp, plain.player_lp_start / 4);
+  assert.equal(start(['glass', 'flash']).maxLp, Math.round(plain.player_lp_start / 400) * 100);
   assert.deepEqual(eco(['broke']).gold.elite, [0, 0]);
   assert.equal(eco(['onecard']).reward_choices, 1);
   assert.equal(start(['rich']).gold, start([]).gold + 800);

@@ -1,6 +1,8 @@
 // Plays whole Journey runs on autopilot (every duel counts as won) and writes the payload of every duel met
-// on the way as JSON, for pace.py:  node tools/journey_sim/gen_runs.ts <runs> [seed] [chapter[:darkness]] > duels.json
+// on the way as JSON, for pace.py:  node tools/journey_sim/gen_runs.ts <runs> [seed] [chapter[:darkness]|-] [pack] > duels.json
 // With a chapter the runs are runs of the lands (souls in turn, no perks), else the classic journey.
+// With a pack (data/journey/packs.json) the player opens that pack six times and takes the cards and sigils that go
+// with it, for archetypes.py.
 // The player's deck, mods, sigils, LP and max LP grow the way a real run grows them: rewards are picked at
 // random, rests heal when low (else add a mod), shops buy max LP and a mod when affordable.
 import { loadData } from '../../app/test/journey/helper.ts';
@@ -15,10 +17,24 @@ import type { JourneyRun } from '../../app/src/journey/types.ts';
 
 const plain = loadData();
 let d = plain;
-const [chapter, level] = (process.argv[4] ?? '').split(':');
+const [chapter, level] = (process.argv[4] ?? '-').replace(/^-$/, '').split(':');
 const runs = Number(process.argv[2] ?? 10);
 const seed0 = Number(process.argv[3] ?? 1);
 const out: unknown[] = [];
+const pack = process.argv[5] ? plain.packs.find((p) => p.id === process.argv[5]) : undefined;
+if (process.argv[5] && !pack) throw new Error(`no pack ${process.argv[5]}`);
+const packRace = pack?.sigil ? plain.envDefs.get(pack.sigil)?.race ?? 0 : 0;
+const ownSigils = new Set<string>(pack ? [...(pack.sigils ?? []), ...(pack.sigil ? [pack.sigil] : []), ...plain.traits.filter((t) => pack.traits.includes(t.id)).map((t) => t.sigil)] : []);
+/** How well a card goes with the pack (0-3), and its tier: what a player who builds this deck takes. */
+const cardFit = (o: { card: { base: number }; tier: string }) => {
+  const c = plain.cards.get(o.card.base);
+  const own = pack!.cards.includes(o.card.base) || (packRace && c && c.type & 1 && c.race & packRace);
+  return (own ? 3 : 0) + ['C', 'B', 'A', 'S'].indexOf(o.tier) * 0.9;
+};
+const best = <T>(xs: T[], fit: (x: T) => number, r: () => number): number => {
+  const v = xs.map((x) => fit(x) + r() * 0.5);
+  return v.indexOf(Math.max(...v));
+};
 const FIGHTS = new Set(['fight', 'elite', 'boss']);
 const PREFER = ['fight', 'elite', 'boss', 'rest', 'shop'];
 
@@ -54,9 +70,12 @@ for (let n = 0; n < runs; n++) {
   const rng = makeRng(seed * 977 + 5);
   let run = chapter ? R.newRun(plain, seed, NOW, { rules: { chapter, level: Number(level ?? 0), soul: SOULS[n % SOULS.length].id, perks: {} } }) : R.newRun(plain, seed);
   d = runData(plain, run);
-  while (run.screen.type === 'start_pack') run = R.packNext(R.packOpen(run, d, rng.int(0, run.screen.offers.length - 1)), d);
+  while (run.screen.type === 'start_pack') {
+    if (pack && !run.screen.offers.includes(pack.id)) run.screen.offers[0] = pack.id; // round 1 can be rolled until it shows up
+    run = R.packNext(R.packOpen(run, d, pack ? run.screen.offers.indexOf(pack.id) : rng.int(0, run.screen.offers.length - 1)), d);
+  }
   while (run.screen.type === 'start_gift') run = R.giftPick(run, d, rng.int(0, run.screen.combos[run.screen.index].options.length - 1));
-  run = R.startPick(run, rng.int(0, 2));
+  if (run.screen.type === 'start_env') run = R.startPick(run, pack ? best(run.screen.slots, (x) => (ownSigils.has(x.env.id) ? 1 : 0), rng.next) : rng.int(0, 2));
   for (let step = 0; step < 400 && run.screen.type !== 'over'; step++) {
     d = runData(plain, run);
     const s = run.screen;
@@ -82,6 +101,7 @@ for (let n = 0; n < runs; n++) {
         const p = R.buildDuelPayload(run, d, { slot: 0, language: 'en', playerName: 'P' });
         out.push({
           run: seed,
+          pack: pack?.id,
           floor: s.enemy.floor,
           kind: s.enemy.kind,
           final: !!s.enemy.final,
@@ -113,10 +133,10 @@ for (let n = 0; n < runs; n++) {
         break;
       }
       case 'reward':
-        run = R.takeReward(run, d, rng.int(0, s.offers.length - 1));
+        run = R.takeReward(run, d, pack ? best(s.offers, cardFit, rng.next) : rng.int(0, s.offers.length - 1));
         break;
       case 'env_pick':
-        run = R.pickEnv(run, s.offers.length ? rng.int(0, s.offers.length - 1) : null);
+        run = R.pickEnv(run, s.offers.length ? (pack ? best(s.offers, (e) => (ownSigils.has(e.id) ? 1 : 0), rng.next) : rng.int(0, s.offers.length - 1)) : null);
         break;
       case 'core_reward':
         run = R.coreTake(run);
@@ -131,6 +151,10 @@ for (let n = 0; n < runs; n++) {
       case 'shop':
         run = tryDo(run, (r) => R.shopBuyLp(r, d));
         run = tryDo(run, (r) => R.shopAddMod(r, d, 0));
+        if (pack) {
+          run = tryDo(run, (r) => R.shopBuyCard(r, d, best((r.screen as typeof s).cards, (o) => (o.sold ? -9 : cardFit(o)), rng.next)));
+          run = tryDo(run, (r) => R.shopBuyEnv(r, d));
+        }
         run = R.leaveNode(run);
         break;
       case 'event': {
@@ -151,9 +175,12 @@ for (let n = 0; n < runs; n++) {
         run = R.ransomContinue(run);
         break;
       default:
-        run = tryDo(run, R.leaveNode);
+        run = tryDo(run, (r) => walk(r, d, rng)); // parcels, guests, wonders, revenge ...: at random
     }
-    if (run === before && run.screen.type !== 'over') break; // stuck: give up on this run
+    if (run === before && run.screen.type !== 'over') {
+      console.error('stuck', seed, run.screen.type); // give up on this run
+      break;
+    }
   }
 }
 console.log(JSON.stringify(out));

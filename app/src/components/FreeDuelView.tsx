@@ -90,7 +90,7 @@ export const FreeDuelView: React.FC<Props> = ({
   if (themed) {
     return (
       <>
-        <FreeDuelThemed
+        <FreeDuelThemed botMode={profile.settings.botMode}
           lang={lang}
           foes={campaign.characters.map((ch) => ({ ch, cleared: getMaxClearedTier(profile, ch.id), wins: profile.characterWins[ch.id] || 0 }))}
           decks={profile.decks}
@@ -115,6 +115,7 @@ export const FreeDuelView: React.FC<Props> = ({
         />
         {inspectState && (
           <OpponentInspectModal
+            botMode={profile.settings.botMode}
             character={inspectState.ch}
             allowForbidden={profile.settings.allowForbidden}
             language={lang}
@@ -386,6 +387,7 @@ export const FreeDuelView: React.FC<Props> = ({
 
       {inspectState && (
         <OpponentInspectModal
+            botMode={profile.settings.botMode}
           character={inspectState.ch}
           allowForbidden={profile.settings.allowForbidden}
           language={lang}

@@ -7,6 +7,9 @@ import { GiftcodeBar } from './GiftcodeBar';
 import { UI_THEMES } from '../ui/themes';
 import { useUi } from '../ui/context';
 import { SettingPage, SettingsThemed } from '../ui/LobbyThemed';
+import { BOT_MODE_NAMES, type BotModeSetting } from '../utils/botMode';
+
+const BOT_LEVELS: BotModeSetting[] = ['auto', 'easy', 'normal', 'hard'];
 
 interface Props {
   profile: ProfileData;
@@ -104,6 +107,7 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
             note: L('Đầy đủ có rung màn hình, tia lửa và khựng hình. Nhẹ cho máy yếu.', 'Full has screen shake, sparks and hit pauses. Light suits weak devices.'),
             options: ([[2, 'Đầy đủ', 'Full'], [1, 'Nhẹ', 'Light'], [0, 'Tắt', 'Off']] as const).map(([v, vi, en]) => ({ on: (s.fxLevel ?? 2) === v, label: L(vi, en), set: () => onUpdateSettings({ fxLevel: v }) })),
           },
+          { name: t.botModeLabel, note: t.botModeDesc, options: BOT_LEVELS.map((m) => ({ on: (s.botMode ?? 'auto') === m, label: BOT_MODE_NAMES[m][lang], set: () => onUpdateSettings({ botMode: m }) })) },
           { name: t.autoStandbyLabel, note: t.autoStandbyDesc, options: onOff(s.autoStandby ?? true, 'autoStandby') },
           { name: t.autoPlaceLabel, note: t.autoPlaceDesc, options: onOff(s.autoPlace ?? false, 'autoPlace') },
           {
@@ -395,6 +399,24 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
             >
               ON
             </button>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
+          <div>
+            <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{t.botModeLabel}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>{t.botModeDesc}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+            {BOT_LEVELS.map((m) => (
+              <button
+                key={m}
+                className={(s.botMode ?? 'auto') === m ? 'btn-gold' : 'btn-stone'}
+                onClick={() => { audio.playSfx('confirm'); onUpdateSettings({ botMode: m }); }}
+              >
+                {BOT_MODE_NAMES[m][lang]}
+              </button>
+            ))}
           </div>
         </div>
 

@@ -108,7 +108,7 @@ def alloc_port():
 
 
 def play(deck_a, deck_b, seed=1, difficulty=4, executor="GoatControl", executor_b=None, keep=False, timeout=150,
-         maxturns=60, extra_cdbs=(), scenario_extra=(), think=20, bot_b=None, journey=0):
+         maxturns=60, extra_cdbs=(), scenario_extra=(), think=20, bot_b=None, journey=0, difficulty_a=None, bot_a=None):
     """One game. Returns a dict (see module doc). journey > 0: that share (percent) of each deck's distinct
     main-deck cards become Journey variants with random modifiers (see make_variants)."""
     port = alloc_port()
@@ -135,9 +135,10 @@ def play(deck_a, deck_b, seed=1, difficulty=4, executor="GoatControl", executor_
     dbs = "|".join([CDB, *extra_cdbs])
     bots = []
     for i, (deck, ex) in enumerate(((deck_a, executor), (deck_b, executor_b or executor))):
-        exe = BOT if i == 0 or not bot_b else os.path.join(bot_b, "WindBotAndroid.exe")
+        folder = bot_a if i == 0 else bot_b  # another build, None: the current one
+        exe = os.path.join(folder, "WindBotAndroid.exe") if folder else BOT
         args = [exe, "HostInfo=", f"Deck={ex}", f"Port={port}", f"Version={40 | 1 << 8 | 10 << 16}", f"Name=Bot{i}", "Chat=false",
-                "Hand=0", f"Difficulty={difficulty}", "Debug=false", f"DbPath={dbs.replace(chr(123) + chr(125), str(i))}", f"AssetPath={os.path.join(RUNTIME, 'WindBot')}",
+                "Hand=0", f"Difficulty={difficulty_a if i == 0 and difficulty_a else difficulty}", "Debug=false", f"DbPath={dbs.replace(chr(123) + chr(125), str(i))}", f"AssetPath={os.path.join(RUNTIME, 'WindBot')}",
                 f"DeckFile={os.path.abspath(deck)}"]
         out = open(os.path.join(tmp, f"bot{i}.log"), "w", encoding="utf8", errors="replace")
         bots.append((subprocess.Popen(args, stdout=out, stderr=subprocess.STDOUT, cwd=tmp), out))

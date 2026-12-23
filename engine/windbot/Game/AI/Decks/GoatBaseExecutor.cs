@@ -10,7 +10,6 @@ namespace WindBot.Game.AI.Decks
 {
     public abstract partial class GoatBaseExecutor : DefaultExecutor
     {
-        protected int Difficulty { get; }
 
         protected static class GoatCardId
         {
@@ -273,7 +272,10 @@ namespace WindBot.Game.AI.Decks
 
         protected GoatBaseExecutor(GameAI ai, Duel duel) : base(ai, duel)
         {
-            Difficulty = Math.Clamp(Program.BotDifficulty, 1, 10);
+            // the plan of this bot's own deck comes first; the shared rules below only fill what it leaves open
+            _planning = true;
+            Plan();
+            _planning = false;
 
             // 0. Only legal as the first action of Main Phase 1
             AddExecutor(ExecutorType.Activate, GoatCardId.ColdWave, () => Enemy.GetSpellCount() >= 2 && Bot.GetMonsterCount() > 0);
@@ -523,7 +525,7 @@ namespace WindBot.Game.AI.Decks
         // --- Helpers ---
         // Only the bot's own monsters are offered as targets of a buff: with none, the engine
         // could still allow the card on an opponent's monster.
-        private bool SelectOwn(Func<ClientCard, bool> filter)
+        protected bool SelectOwn(Func<ClientCard, bool> filter)
         {
             List<ClientCard> targets = Bot.GetMonsters().Where(m => m.IsFaceup() && filter(m))
                 .OrderByDescending(m => m.Attack).ToList();
@@ -532,19 +534,19 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool EquipRace(CardRace race) => SelectOwn(m => m.HasRace(race));
+        protected bool EquipRace(CardRace race) => SelectOwn(m => m.HasRace(race));
 
         // continuous cards: a second face-up copy adds nothing
-        private bool FirstCopy() => Card.Location == CardLocation.SpellZone && Card.IsFaceup()
+        protected bool FirstCopy() => Card.Location == CardLocation.SpellZone && Card.IsFaceup()
             || !Bot.GetSpells().Any(c => c.IsFaceup() && c.IsCode(Card.Id));
 
-        private bool RaceField(params CardRace[] races) => Bot.SpellZone[5] == null
+        protected bool RaceField(params CardRace[] races) => Bot.SpellZone[5] == null
             && Bot.GetMonsters().Concat(Bot.Hand).Any(c => c.IsMonster() && races.Any(r => c.HasRace(r)));
 
-        private bool InBattlePhase() => Duel.Phase >= DuelPhase.BattleStart && Duel.Phase <= DuelPhase.Battle;
+        protected bool InBattlePhase() => Duel.Phase >= DuelPhase.BattleStart && Duel.Phase <= DuelPhase.Battle;
 
         // only when the bonus turns a lost battle into a won (attack) or survived (defense) one
-        private bool BattleBoost(int atk, int def)
+        protected bool BattleBoost(int atk, int def)
         {
             ClientCard mine = Bot.BattlingMonster, foe = Enemy.BattlingMonster;
             if (mine == null || foe == null || !InBattlePhase()) return false;
@@ -556,14 +558,14 @@ namespace WindBot.Game.AI.Decks
             return helps;
         }
 
-        private bool BindAttacker()
+        protected bool BindAttacker()
         {
             if (Duel.Player != 1 || Enemy.BattlingMonster == null) return false;
             AI.SelectCard(Enemy.BattlingMonster);
             return true;
         }
 
-        private bool DeSpellEffect()
+        protected bool DeSpellEffect()
         {
             ClientCard target = Util.GetBestEnemySpell();
             if (target == null) return false;
@@ -571,10 +573,10 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool StampingDestructionEffect()
+        protected bool StampingDestructionEffect()
             => Bot.GetMonsters().Any(m => m.IsFaceup() && m.HasRace(CardRace.Dragon)) && DeSpellEffect();
 
-        private bool ThousandKnivesEffect()
+        protected bool ThousandKnivesEffect()
         {
             ClientCard target = Util.GetBestEnemyMonster(false, true);
             if (target == null) return false;
@@ -582,7 +584,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool BookOfLifeEffect()
+        protected bool BookOfLifeEffect()
         {
             ClientCard zombie = Bot.Graveyard.Where(c => c.IsMonster() && c.HasRace(CardRace.Zombie))
                 .OrderByDescending(c => c.Attack).FirstOrDefault();
@@ -594,7 +596,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool CallOfTheMummyEffect()
+        protected bool CallOfTheMummyEffect()
         {
             ClientCard zombie = Bot.Hand.Where(c => c.IsMonster() && c.HasRace(CardRace.Zombie))
                 .OrderByDescending(c => c.Attack).FirstOrDefault();
@@ -603,7 +605,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool EvolutionPillEffect()
+        protected bool EvolutionPillEffect()
         {
             ClientCard reptile = Bot.GetMonsters().Where(m => m.HasRace(CardRace.Reptile))
                 .OrderBy(m => m.Attack).FirstOrDefault();
@@ -616,7 +618,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // with no monster to tribute, make a Level 5-6 in hand summonable
-        private bool CostDownEffect()
+        protected bool CostDownEffect()
         {
             ClientCard big = Bot.Hand.Where(c => c.IsMonster() && (c.Level == 5 || c.Level == 6))
                 .OrderByDescending(c => c.Attack).FirstOrDefault();
@@ -627,14 +629,14 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool SoulReleaseEffect()
+        protected bool SoulReleaseEffect()
         {
             if (Enemy.Graveyard.Count < 3) return false;
             AI.SelectCard(Enemy.Graveyard.ToList());
             return true;
         }
 
-        private bool RiryokuEffect()
+        protected bool RiryokuEffect()
         {
             ClientCard mine = Bot.GetMonsters().Where(m => m.IsAttack()).OrderByDescending(m => m.Attack).FirstOrDefault();
             ClientCard foe = Enemy.GetMonsters().Where(m => m.IsFaceup()).OrderByDescending(m => m.Attack).FirstOrDefault();
@@ -644,7 +646,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool ThreateningRoarEffect()
+        protected bool ThreateningRoarEffect()
         {
             if (Duel.Player != 1 || !InBattlePhase()) return false;
             List<ClientCard> attackers = Enemy.GetMonsters().Where(m => m.IsAttack()).ToList();
@@ -653,7 +655,7 @@ namespace WindBot.Game.AI.Decks
         }
 
         // in answer to the opponent (their removal would take the cards anyway) or when low on LP
-        private bool EmergencyProvisionsEffect()
+        protected bool EmergencyProvisionsEffect()
         {
             List<ClientCard> others = Bot.GetSpells().Where(c => c != Card).ToList();
             bool answer = Duel.LastChainPlayer == 1 && others.Count >= 2;
@@ -662,7 +664,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool MystikWokEffect()
+        protected bool MystikWokEffect()
         {
             ClientCard mine = Bot.BattlingMonster, foe = Enemy.BattlingMonster;
             if (Duel.Player != 1 || mine == null || foe == null || foe.Attack <= mine.Attack) return false;
@@ -670,7 +672,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool ZeroGravityEffect()
+        protected bool ZeroGravityEffect()
         {
             ClientCard foe = Enemy.BattlingMonster;
             if (Duel.Player != 1 || foe == null) return false;
@@ -678,137 +680,121 @@ namespace WindBot.Game.AI.Decks
             return best == null || foe.Attack > best.Attack;
         }
 
-        private bool GracefulCharityEffect()
+        protected bool GracefulCharityEffect()
         {
             if (Bot.Hand.Count < 1) return false;
             return true;
         }
 
-        private bool DelinquentDuoEffect() => Bot.LifePoints > 1500 && Enemy.Hand.Count >= 2;
-        private bool HandPeekEffect() => Bot.LifePoints > 1500 && Enemy.Hand.Count >= 1;
-        private bool CardDestructionEffect() => Bot.Hand.Count >= 2 && Enemy.Hand.Count >= 3;
+        protected bool DelinquentDuoEffect() => Bot.LifePoints > 1500 && Enemy.Hand.Count >= 2;
+        protected bool HandPeekEffect() => Bot.LifePoints > 1500 && Enemy.Hand.Count >= 1;
+        protected bool CardDestructionEffect() => Bot.Hand.Count >= 2 && Enemy.Hand.Count >= 3;
 
-        private bool FieldSpellEffect()
+        protected bool FieldSpellEffect()
         {
             // my own copy that lies face-down in the Field Zone can be turned up
             if (Card.Location == CardLocation.SpellZone && Card.IsFacedown()) return true;
             if (Bot.HasInSpellZone(Card.Id, false, true)) return false;
-            return DefaultField() || Smart && Bot.SpellZone[5].IsFacedown();
+            return DefaultField() || Bot.SpellZone[5].IsFacedown();
         }
 
-        private bool ToonWorldEffect()
+        protected bool ToonWorldEffect()
         {
             if (Bot.HasInSpellZone(GoatCardId.ToonWorld) || Bot.LifePoints <= 1500) return false;
             return true;
         }
 
-        private bool FissureEffect() => SmartAt("spell")
+        protected bool FissureEffect() => SmartAt("spell")
             ? SmartDestroyOne(Enemy.GetMonsters().Where(m => m.IsFaceup()).OrderBy(m => m.Attack).FirstOrDefault())
             : Enemy.GetMonsters().Any(m => m.IsFaceup());
-        private bool NoblemanEffect() => Enemy.GetMonsters().Any(m => m.IsFacedown());
-        private bool BurstStreamEffect() => Bot.HasInMonstersZone(GoatCardId.BlueEyesWhiteDragon, true) && Enemy.GetMonsterCount() > 0;
+        protected bool NoblemanEffect() => Enemy.GetMonsters().Any(m => m.IsFacedown());
+        protected bool BurstStreamEffect() => Bot.HasInMonstersZone(GoatCardId.BlueEyesWhiteDragon, true) && Enemy.GetMonsterCount() > 0;
 
-        private bool TakeControlEffect()
+        protected bool TakeControlEffect()
         {
-            if (Smart) return SmartTakeControl(Card.IsCode(GoatCardId.SnatchSteal));
-            ClientCard best = Util.GetBestEnemyMonster(true, true);
-            return best != null && best.Attack >= 1400;
+            return SmartTakeControl(Card.IsCode(GoatCardId.SnatchSteal));
         }
 
-        private bool CreatureSwapEffect()
+        protected bool CreatureSwapEffect()
         {
             ClientCard worstBot = Util.GetWorstBotMonster();
             ClientCard bestEnemy = Util.GetBestEnemyMonster(true);
             return worstBot != null && bestEnemy != null && bestEnemy.Attack > worstBot.Attack + 400;
         }
 
-        private bool ReviveEffect()
+        protected bool ReviveEffect()
         {
-            if (Smart && Card.IsCode(GoatCardId.MonsterReborn)) return SmartReborn();
+            if (Card.IsCode(GoatCardId.MonsterReborn)) return SmartReborn();
             ClientCard best = Bot.Graveyard.GetMatchingCards(c => c.IsCanRevive()).OrderByDescending(c => c.Attack).FirstOrDefault();
             if (best == null) return false;
             AI.SelectCard(best);
             return true;
         }
 
-        private bool PrematureBurialEffect()
+        protected bool PrematureBurialEffect()
         {
             if (Bot.LifePoints <= 1200) return false;
             return ReviveEffect();
         }
 
-        private bool FluteEffect()
+        protected bool FluteEffect()
         {
             return Bot.HasInMonstersZone(GoatCardId.LordOfD, true)
                 && Bot.Hand.Any(c => c.IsMonster() && (c.Race & (int)CardRace.Dragon) != 0);
         }
 
-        private bool ElegantEgotistEffect() => Bot.GetMonsterCount() < 5 && Enemy.GetMonsterCount() >= 0;
+        protected bool ElegantEgotistEffect() => Bot.GetMonsterCount() < 5 && Enemy.GetMonsterCount() >= 0;
 
-        private bool MetamorphosisEffect()
+        protected bool MetamorphosisEffect()
         {
-            if (Bot.HasInMonstersZone(73915052, false) || Bot.GetMonsters().Any(m => m.Level == 1))
+            // which Fusion Monster comes out is decided in OnSelectCard (BotKit: PickFusion)
+            ClientCard small = Bot.GetMonsters().Where(m => m.Level == 1).OrderBy(m => SacrificeCost(m, true)).FirstOrDefault();
+            if (small != null && Bot.ExtraDeck.Any(e => e.IsCode(GoatCardId.ThousandEyesRestrict)))
             {
-                AI.SelectCard(Bot.GetMonsters().FirstOrDefault(m => m.Level == 1));
-                AI.SelectCard(GoatCardId.ThousandEyesRestrict);
+                AI.SelectCard(small);
                 return true;
             }
-            if (Difficulty >= 6)
+            if (Sharp)
             {
                 var lv5 = Bot.GetMonsters().FirstOrDefault(m => m.Level == 5 && m.Attack < 2000);
                 if (lv5 != null)
                 {
                     AI.SelectCard(lv5);
-                    AI.SelectCard(GoatCardId.DarkBalterTheTerrible, GoatCardId.ReaperOnTheNightmare);
                     return true;
                 }
                 var lv6 = Bot.GetMonsters().FirstOrDefault(m => m.Level == 6 && m.Attack < 2200);
                 if (lv6 != null)
                 {
                     AI.SelectCard(lv6);
-                    AI.SelectCard(GoatCardId.RyuSenshi, GoatCardId.FiendSkullDragon);
                     return true;
                 }
                 var lv7 = Bot.GetMonsters().FirstOrDefault(m => m.Level == 7 && m.Attack < 2400);
                 if (lv7 != null)
                 {
                     AI.SelectCard(lv7);
-                    AI.SelectCard(GoatCardId.KingDragun);
                     return true;
                 }
             }
             return false;
         }
 
-        private bool ThunderDragonEffect() => Card.Location == CardLocation.Hand && Difficulty >= 3;
-        private bool RoyalTributeEffect() => Bot.HasInSpellZone(GoatCardId.Necrovalley, true) && Enemy.Hand.Count >= 2;
-        private bool KingOfTheSwampEffect() => Card.Location == CardLocation.Hand && !Bot.HasInHand(GoatCardId.Polymerization);
+        protected bool ThunderDragonEffect() => Card.Location == CardLocation.Hand && Combos;
+        protected bool RoyalTributeEffect() => Bot.HasInSpellZone(GoatCardId.Necrovalley, true) && Enemy.Hand.Count >= 2;
+        protected bool KingOfTheSwampEffect() => Card.Location == CardLocation.Hand && !Bot.HasInHand(GoatCardId.Polymerization);
 
-        private bool SmartHeavyStormEffect()
+        protected bool SmartHeavyStormEffect()
         {
-            if (Difficulty >= 7)
-            {
-                // Avoid blowing up our own critical floodgates/field engines
-                if (Bot.HasInSpellZone(GoatCardId.SkillDrain, true)
-                    || Bot.HasInSpellZone(GoatCardId.Necrovalley, true)
-                    || Bot.HasInSpellZone(GoatCardId.MessengerOfPeace, true)
-                    || Bot.HasInSpellZone(GoatCardId.GravityBind, true)
-                    || Bot.HasInSpellZone(GoatCardId.LevelLimitAreaB, true))
-                {
-                    return false;
-                }
-            }
-            return DefaultHeavyStorm();
+            return StormNow();
         }
 
-        private bool GiantTrunadeEffect()
+        protected bool GiantTrunadeEffect()
         {
             return Enemy.GetSpellCount() >= 2 || (Enemy.GetSpellCount() >= 1 && Bot.GetMonsterCount() >= 2);
         }
 
-        private bool SmartMstEffect()
+        protected bool SmartMstEffect()
         {
-            if (Difficulty >= 7 && Card.Location == CardLocation.SpellZone && Duel.Player == 1 && Duel.Phase != DuelPhase.End && !Util.IsChainTarget(Card))
+            if (Sharp && Card.Location == CardLocation.SpellZone && Duel.Player == 1 && Duel.Phase != DuelPhase.End && !Util.IsChainTarget(Card))
             {
                 // Hold set MST for End Phase or chainable face-up threats
                 bool hasFaceupThreat = Enemy.GetSpells().Any(s => s.IsFaceup() && (s.HasType(CardType.Continuous) || s.HasType(CardType.Field) || s.HasType(CardType.Equip)));
@@ -817,26 +803,26 @@ namespace WindBot.Game.AI.Decks
             return DefaultMysticalSpaceTyphoon();
         }
 
-        private bool MonsterGateEffect()
+        protected bool MonsterGateEffect()
         {
             return Bot.GetMonsterCount() > 0 && (Bot.GetMonsters().Any(m => m.Attack <= 1400 || m.Level <= 3));
         }
 
-        private bool DimensionFusionEffect()
+        protected bool DimensionFusionEffect()
         {
             if (Bot.LifePoints <= 2200) return false;
             int myBanished = Bot.Banished.Count(c => c.IsMonster());
             return myBanished >= 2;
         }
 
-        private bool ReturnDimensionEffect()
+        protected bool ReturnDimensionEffect()
         {
             if (Bot.LifePoints <= 1000) return false;
             int myBanished = Bot.Banished.Count(c => c.IsMonster());
             return myBanished >= 2 && (Duel.Player == 0 || Duel.Phase == DuelPhase.BattleStart);
         }
 
-        private bool BookOfTaiyouEffect()
+        protected bool BookOfTaiyouEffect()
         {
             var jar = Bot.GetMonsters().FirstOrDefault(m => m.IsFacedown() && (m.IsCode(GoatCardId.MorphingJar) || m.IsCode(GoatCardId.CyberJar)));
             if (jar != null)
@@ -847,26 +833,26 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        private bool ShallowGraveEffect()
+        protected bool ShallowGraveEffect()
         {
             return Bot.Graveyard.Any(g => g.IsMonster() && g.IsCanRevive()) && Bot.GetMonsterCount() < 5;
         }
 
-        private bool BrainControlEffect()
+        protected bool BrainControlEffect()
         {
             if (Bot.LifePoints <= 1200) return false;
             return TakeControlEffect();
         }
 
-        private bool SoulExchangeEffect()
+        protected bool SoulExchangeEffect()
         {
             return Enemy.GetMonsterCount() > 0 && Bot.Hand.Any(c => c.IsMonster() && c.Level >= 5);
         }
 
-        private bool ChaosSorcererEffect()
+        protected bool ChaosSorcererEffect()
         {
             ClientCard target = Util.GetProblematicEnemyMonster(0, true) ?? Util.GetBestEnemyMonster(true, true);
-            if (target != null && (Difficulty >= 6 || target.Attack >= 1700))
+            if (target != null && (Sharp || target.Attack >= 1700))
             {
                 AI.SelectCard(target);
                 return true;
@@ -874,64 +860,63 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        private bool RescueCatEffect() => Bot.GetMonsterCount() <= 4;
+        protected bool RescueCatEffect() => Bot.GetMonsterCount() <= 4;
 
-        private bool BazooEffect()
+        protected bool BazooEffect()
         {
             return Bot.Graveyard.Count(c => c.IsMonster()) >= 2;
         }
 
-        private bool StrikeNinjaEffect()
+        protected bool StrikeNinjaEffect()
         {
-            if (Difficulty < 6) return false;
+            if (!Combos) return false;
             return Util.IsChainTarget(Card) || (Duel.Player == 1 && Duel.Phase == DuelPhase.BattleStart && Util.IsOneEnemyBetter(true));
         }
 
-        private bool ArmedDragonEffect()
+        protected bool ArmedDragonEffect()
         {
             ClientCard target = Util.GetBestEnemyMonster(true, true);
             return target != null && Bot.Hand.Any(c => c.IsMonster());
         }
 
-        private bool SkillDrainEffect()
+        protected bool SkillDrainEffect()
         {
             if (Bot.LifePoints <= 1500) return false;
             return Enemy.GetMonsters().Any(m => m.IsFaceup() && m.HasType(CardType.Effect)) || Bot.GetMonsterCount() > 0;
         }
 
-        private bool RoyalDecreeEffect()
+        protected bool RoyalDecreeEffect()
         {
             return Duel.LastChainPlayer == 1 || Enemy.GetSpellCount() >= 2;
         }
 
-        private bool BurnTrapEffect()
+        protected bool BurnTrapEffect()
         {
-            if (Enemy.LifePoints <= 1500) return true;
-            return (Enemy.GetMonsterCount() + Enemy.GetSpellCount() + Enemy.Hand.Count) >= 5;
+            return BurnTrap();
         }
 
-        private bool DrawPhaseTrapEffect()
+        protected bool DrawPhaseTrapEffect()
         {
             return Duel.Player == 1 && (Duel.Phase == DuelPhase.Draw || Duel.Phase == DuelPhase.Standby);
         }
 
-        private bool LavaGolemEffect()
+        protected bool LavaGolemEffect()
         {
             return Enemy.GetMonsterCount() >= 2;
         }
 
-        private bool BlsEffect()
+        protected bool BlsEffect()
         {
+            if (Context != SelectContext.Idle) return true; // attack once more
             ClientCard target = Util.GetProblematicEnemyMonster(0, true) ?? Util.GetBestEnemyMonster(false, true);
-            if (target != null && (Difficulty >= 4 || target.Attack >= 1800))
-            {
-                AI.SelectCard(target);
-                return true;
-            }
-            return false;
+            if (target == null) return false;
+            // banishing costs its attack: only what it cannot run over
+            if (Combos && BattleAhead() && Card.IsAttack() && MayAttack(Card, 0) && !Enemy.GetMonsters().Any(m => m.IsFaceup() && m.GetDefensePower() >= Card.Attack || m.IsMonsterDangerous()))
+                return false;
+            return Pick(target);
         }
 
-        private bool CedEffect()
+        protected bool CedEffect()
         {
             if (Bot.LifePoints <= 1500) return false;
             int enemyTotal = Enemy.GetMonsterCount() + Enemy.GetSpellCount() + Enemy.Hand.Count;
@@ -939,7 +924,7 @@ namespace WindBot.Game.AI.Decks
             return enemyTotal >= botTotal && Enemy.LifePoints <= (enemyTotal + botTotal) * 300 + 1500;
         }
 
-        private bool RelinquishedEffect()
+        protected bool RelinquishedEffect()
         {
             ClientCard best = Util.GetBestEnemyMonster(false, true);
             if (best == null) return false;
@@ -947,7 +932,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool BreakerEffect()
+        protected bool BreakerEffect()
         {
             ClientCard st = Util.GetBestEnemySpell();
             if (st == null) return false;
@@ -955,14 +940,14 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool TribeEffect()
+        protected bool TribeEffect()
         {
             if (Bot.Hand.Count == 0) return false;
             ClientCard best = Util.GetBestEnemyMonster(true);
             return best != null && !Bot.GetMonsters().Any(m => m.Race == best.Race);
         }
 
-        private bool ExiledForceEffect()
+        protected bool ExiledForceEffect()
         {
             ClientCard best = Util.GetBestEnemyMonster(false, true);
             if (best == null) return false;
@@ -974,7 +959,7 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        private bool AbyssSoldierEffect()
+        protected bool AbyssSoldierEffect()
         {
             ClientCard target = Util.GetBestEnemyMonster(false, true) ?? Util.GetBestEnemySpell();
             if (target == null || !Bot.Hand.Any(c => (c.Attribute & (int)CardAttribute.Water) != 0)) return false;
@@ -982,12 +967,12 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool DaedalusEffect()
+        protected bool DaedalusEffect()
         {
             return Enemy.GetMonsterCount() + Enemy.GetSpellCount() >= 2;
         }
 
-        private bool GunDragonEffect()
+        protected bool GunDragonEffect()
         {
             ClientCard target = Util.GetBestEnemyCard(false, true);
             if (target == null) return false;
@@ -995,10 +980,10 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool TsukuyomiEffect()
+        protected bool TsukuyomiEffect()
         {
             // High-tier Goat Control signature lock: flip own Thousand-Eyes Restrict face-down to reset its absorb!
-            if (Difficulty >= 8)
+            if (Sharp)
             {
                 ClientCard ter = Bot.GetMonsters().FirstOrDefault(m => m.IsFaceup() && m.IsCode(GoatCardId.ThousandEyesRestrict));
                 if (ter != null && Enemy.GetMonsterCount() > 0)
@@ -1014,7 +999,7 @@ namespace WindBot.Game.AI.Decks
                 return true;
             }
             ClientCard mof = Bot.GetMonsters().FirstOrDefault(m => m.IsFaceup() && (m.IsCode(GoatCardId.MagicianOfFaith) || m.IsCode(GoatCardId.Dekoichi) || m.IsCode(GoatCardId.MaskOfDarkness)));
-            if (mof != null && Difficulty >= 5)
+            if (mof != null && Combos)
             {
                 AI.SelectCard(mof);
                 return true;
@@ -1022,7 +1007,7 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        private bool MagicianOfFaithEffect()
+        protected bool MagicianOfFaithEffect()
         {
             int[] priority = {
                 GoatCardId.PotOfGreed, GoatCardId.GracefulCharity, GoatCardId.MonsterReborn,
@@ -1048,7 +1033,7 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        private bool ScarabsEffect()
+        protected bool ScarabsEffect()
         {
             ClientCard target = Util.GetBestEnemyMonster(false, true);
             if (target == null) return false;
@@ -1056,7 +1041,7 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool LocustsEffect()
+        protected bool LocustsEffect()
         {
             ClientCard target = Util.GetBestEnemySpell();
             if (target == null) return false;
@@ -1064,15 +1049,17 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool LilyEffect()
+        protected bool LilyEffect()
         {
             return Bot.LifePoints > 2500 && (Duel.Phase == DuelPhase.Battle || Duel.Phase == DuelPhase.BattleStart);
         }
 
-        private bool FlipSetCheck()
+        protected bool FlipSetCheck()
         {
             if (SmartAt("summon")) return false;
-            if (Difficulty <= 1 && !Card.IsCode(GoatCardId.ManEaterBug)) return false;
+            if (SummonWish(Card, true) <= -5000) return false;
+            if (SummonWish(Card, true) >= 300) return true;
+            if (!Combos && !Card.IsCode(GoatCardId.ManEaterBug)) return false;
             if (SetPreferredMonsters.Contains(Card.Id)) return true;
             // every other Flip monster (its FLIP effect, or a Journey "when flipped" mod) is Set too, so it can happen
             if (IsSetFlip(Card)) return true;
@@ -1080,17 +1067,17 @@ namespace WindBot.Game.AI.Decks
         }
 
         /// <summary>A Flip monster that needs no Tribute: worth Setting rather than Normal Summoning face-up.</summary>
-        private static bool IsSetFlip(ClientCard card)
+        protected static bool IsSetFlip(ClientCard card)
         {
             return card != null && card.HasType(CardType.Flip) && card.Level <= 4;
         }
 
-        private bool GenericGoatSummon()
+        protected bool GenericGoatSummon()
         {
-            if (SmartAt("summon")) return false;
-            if (SetPreferredMonsters.Contains(Card.Id) && Difficulty >= 2)
+            if (SmartAt("summon") || SummonWish(Card, false) <= -5000) return false;
+            if (SetPreferredMonsters.Contains(Card.Id) && Combos)
                 return false;
-            if (IsSetFlip(Card) && Difficulty >= 2)
+            if (IsSetFlip(Card) && Combos)
                 return false;
             if (Card.Level <= 4)
                 return true;
@@ -1106,48 +1093,46 @@ namespace WindBot.Game.AI.Decks
             return DefaultMonsterSummon();
         }
 
-        private bool GenericGoatDefenseSet()
+        protected bool GenericGoatDefenseSet()
         {
             if (SmartAt("summon")) return false;
             if (Card.Level > 4) return false;
             return Card.Defense > Card.Attack && Card.Attack < 1400;
         }
 
-        private bool EquipBestBotMonster()
+        protected bool EquipBestBotMonster()
         {
-            ClientCard best = Util.GetBestBotMonster(true);
+            ClientCard best = EquipTarget();
             if (best == null) return false;
             AI.SelectCard(best);
             return true;
         }
 
-        private bool WaveMotionEffect()
+        protected bool WaveMotionEffect()
         {
             if (Card.Location == CardLocation.SpellZone)
             {
-                // Fire Wave-Motion Cannon if it wins the game or has >= 3000 burn
-                int counters = Card.Overlays?.Count ?? 0;
-                return Enemy.LifePoints <= 2000 || Duel.Turn >= 8;
+                return CannonNow();
             }
             return true;
         }
 
-        private bool FloodgateEffect()
+        protected bool FloodgateEffect()
         {
             return Util.IsOneEnemyBetter(true) || Enemy.GetMonsterCount() > Bot.GetMonsterCount();
         }
 
-        private bool SwordsEffect()
+        protected bool SwordsEffect()
         {
             return !Bot.HasInSpellZone(GoatCardId.SwordsOfRevealingLight) && Enemy.GetMonsterCount() > 0;
         }
 
-        private bool LimiterRemovalEffect()
+        protected bool LimiterRemovalEffect()
         {
             return Duel.Phase == DuelPhase.BattleStart && Bot.GetMonsters().Any(m => m.IsFaceup() && (m.Race & (int)CardRace.Machine) != 0);
         }
 
-        private bool EnemyControllerEffect()
+        protected bool EnemyControllerEffect()
         {
             if (SmartAt("spell")) return SmartTurnDown();
             if (Duel.Player == 1 && Duel.Phase == DuelPhase.BattleStart)
@@ -1162,22 +1147,22 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        private bool GoatScapegoatEffect()
+        protected bool GoatScapegoatEffect()
         {
-            if (Difficulty >= 6)
+            if (Sharp)
                 return DefaultScapegoat();
             return Duel.Player == 1 && (Duel.Phase == DuelPhase.End || Enemy.GetMonsterCount() > 0);
         }
 
-        private bool BattleTrickEffect()
+        protected bool BattleTrickEffect()
         {
             return Duel.Phase >= DuelPhase.BattleStart && Duel.Phase <= DuelPhase.Battle;
         }
 
-        private bool GoatMonsterRepos()
+        protected bool GoatMonsterRepos()
         {
             if (SmartAt("repos")) return SmartRepos();
-            if (SetPreferredMonsters.Contains(Card.Id) && Card.IsFacedown() && Difficulty >= 3)
+            if (SetPreferredMonsters.Contains(Card.Id) && Card.IsFacedown() && Combos)
             {
                 // Flip summon Flip monsters when safe or useful
                 if (Card.IsCode(GoatCardId.ManEaterBug) || Card.IsCode(GoatCardId.OldVindictiveMagician))
@@ -1190,20 +1175,20 @@ namespace WindBot.Game.AI.Decks
             return DefaultMonsterRepos();
         }
 
-        private bool GoatSpellSet()
+        protected bool GoatSpellSet()
         {
             if (Card.IsTrap() || Card.HasType(CardType.QuickPlay))
             {
-                int maxSet = Difficulty <= 2 ? 2 : (Difficulty <= 5 ? 3 : 4);
-                return Bot.GetSpellCountWithoutField() < maxSet;
+                if (!SetsSpell(Card)) return false;
+                return Bot.GetSpellCountWithoutField() < SetCap();
             }
             return false;
         }
 
-        private bool MirrorForceEffect()
+        protected bool MirrorForceEffect()
         {
             if (Duel.Player == 0) return false;
-            if (Difficulty >= 7)
+            if (Sharp)
             {
                 int enemyAtkCount = Enemy.GetMonsters().Count(m => m.IsAttack());
                 return enemyAtkCount >= 2 || Util.GetTotalAttackingMonsterAttack(1) >= Bot.LifePoints || (Enemy.BattlingMonster?.Attack ?? 0) >= 1900;
@@ -1211,14 +1196,14 @@ namespace WindBot.Game.AI.Decks
             return DefaultTrap();
         }
 
-        private bool TorrentialEffect()
+        protected bool TorrentialEffect()
         {
-            if (Difficulty >= 6)
+            if (Sharp)
                 return DefaultTorrentialTribute();
             return Enemy.GetMonsterCount() > Bot.GetMonsterCount();
         }
 
-        private bool RingOfDestructionEffect()
+        protected bool RingOfDestructionEffect()
         {
             ClientCard best = Util.GetBestEnemyMonster(true, true);
             if (best == null) return false;
@@ -1235,24 +1220,24 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        private bool AttackResponseTrap()
+        protected bool AttackResponseTrap()
         {
             if (Duel.Player == 0) return false;
             ClientCard atk = Enemy.BattlingMonster;
             if (atk == null) return false;
             if (SmartAt("trap")) return !IgnoresMyTraps(atk) && WorthStopping(atk);
-            if (Difficulty >= 4)
+            if (Combos)
                 return atk.Attack >= 1400 || Util.GetTotalAttackingMonsterAttack(1) >= Bot.LifePoints || Bot.GetMonsterCount() == 0;
             return true;
         }
 
-        private bool SummonTrapEffect()
+        protected bool SummonTrapEffect()
         {
-            if (Duel.Player == 0) return false;
-            return Difficulty <= 3 || Enemy.GetMonsters().Any(m => m.Attack >= 1500);
+            // the game only offers it for monsters the opponent Summons, in their turn or in mine
+            return !Combos ? Duel.Player == 1 : Enemy.GetMonsters().Any(m => m.Attack >= 1500);
         }
 
-        private bool DustTornadoEffect()
+        protected bool DustTornadoEffect()
         {
             if (Duel.Player == 1 && (Duel.Phase == DuelPhase.End || Util.IsChainTarget(Card)))
             {
@@ -1266,35 +1251,35 @@ namespace WindBot.Game.AI.Decks
             return false;
         }
 
-        private bool ImperialOrderEffect()
+        protected bool ImperialOrderEffect()
         {
             return Duel.LastChainPlayer == 1 && Bot.LifePoints > 1400;
         }
 
-        private bool SolemnJudgmentEffect()
+        protected bool SolemnJudgmentEffect()
         {
             if (Bot.LifePoints <= 1200) return false;
             if (SmartAt("trap")) return SmartSolemn();
-            if (Difficulty >= 7)
+            if (Sharp)
                 return Duel.LastChainPlayer == 1 && DefaultSolemnJudgment();
             return Duel.LastChainPlayer == 1;
         }
 
-        private bool WabokuEffect()
+        protected bool WabokuEffect()
         {
             return Duel.Player == 1 && Duel.Phase == DuelPhase.BattleStart && Enemy.GetMonsterCount() > 0 && Util.IsOneEnemyBetter(true);
         }
 
-        private bool CeasefireEffect()
+        protected bool CeasefireEffect()
         {
             int effCount = Bot.GetMonsters().Count(m => m.IsFaceup() && m.HasType(CardType.Effect))
                          + Enemy.GetMonsters().Count(m => m.HasType(CardType.Effect) || m.IsFacedown());
             return effCount >= 2;
         }
 
-        private bool OjamaTrioEffect() => Enemy.GetMonsterCount() <= 2;
+        protected bool OjamaTrioEffect() => Enemy.GetMonsterCount() <= 2;
 
-        private bool NightmareWheelEffect()
+        protected bool NightmareWheelEffect()
         {
             ClientCard target = Util.GetBestEnemyMonster(true, true);
             if (target == null || target.Attack < 1200) return false;
@@ -1302,9 +1287,9 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool TornadoWallEffect() => Bot.HasInSpellZone(GoatCardId.Umi, true) || Bot.HasInSpellZone(GoatCardId.ALegendaryOcean, true);
+        protected bool TornadoWallEffect() => Bot.HasInSpellZone(GoatCardId.Umi, true) || Bot.HasInSpellZone(GoatCardId.ALegendaryOcean, true);
 
-        private bool EquipTrapEffect()
+        protected bool EquipTrapEffect()
         {
             if (Duel.Phase != DuelPhase.BattleStart && Duel.Phase != DuelPhase.Damage) return false;
             ClientCard best = Util.GetBestBotMonster(true);
@@ -1313,45 +1298,6 @@ namespace WindBot.Game.AI.Decks
             return true;
         }
 
-        private bool MagicJammerEffect() => Duel.LastChainPlayer == 1 && Bot.Hand.Count > 0;
+        protected bool MagicJammerEffect() => Duel.LastChainPlayer == 1 && Bot.Hand.Count > 0;
     }
-
-    [Deck("GoatFairy", "anzu_strict", "Easy")]
-    public class GoatFairyExecutor : GoatBaseExecutor { public GoatFairyExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatDino", "ryuzaki_strict", "Easy")]
-    public class GoatDinoExecutor : GoatBaseExecutor { public GoatDinoExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatInsect", "haga_strict", "Normal")]
-    public class GoatInsectExecutor : GoatBaseExecutor { public GoatInsectExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatWater", "kajiki_strict", "Normal")]
-    public class GoatWaterExecutor : GoatBaseExecutor { public GoatWaterExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatHarpie", "mai_strict", "Normal")]
-    public class GoatHarpieExecutor : GoatBaseExecutor { public GoatHarpieExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatMachine", "keith_strict", "Normal")]
-    public class GoatMachineExecutor : GoatBaseExecutor { public GoatMachineExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatJonouchi", "jonouchi_strict", "Normal")]
-    public class GoatJonouchiExecutor : GoatBaseExecutor { public GoatJonouchiExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatPegasus", "pegasus_strict", "Normal")]
-    public class GoatPegasusExecutor : GoatBaseExecutor { public GoatPegasusExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatBakura", "bakura_strict", "Hard")]
-    public class GoatBakuraExecutor : GoatBaseExecutor { public GoatBakuraExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatMarik", "marik_strict", "Hard")]
-    public class GoatMarikExecutor : GoatBaseExecutor { public GoatMarikExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatKaiba", "kaiba_strict", "Hard")]
-    public class GoatKaibaExecutor : GoatBaseExecutor { public GoatKaibaExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatYugi", "yugi_strict", "Hard")]
-    public class GoatYugiExecutor : GoatBaseExecutor { public GoatYugiExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
-
-    [Deck("GoatControl", "yugi_master_strict", "Hard")]
-    public class GoatControlExecutor : GoatBaseExecutor { public GoatControlExecutor(GameAI ai, Duel duel) : base(ai, duel) { } }
 }

@@ -62,7 +62,7 @@ Buff đầu hành trình: 55 / 30 / 12 / 3.
 
 ### LP và vàng của người chơi
 
-- **Trần LP** (LP tối đa) lúc bắt đầu là **4000**. Hồi máu, kể cả từ buff trong trận, không vượt trần.
+- **Trần LP** (LP tối đa) lúc bắt đầu là **5000** (4000 trước 2026-12-24). Hồi máu, kể cả từ buff trong trận, không vượt trần.
 - Shop bán thêm trần. Số lần mua không giới hạn, chỉ giới hạn bằng vàng và số shop ghé được.
 - Mục tiêu: tới boss cuối có khoảng **16000** LP tối đa mà vẫn đủ vàng mua thẻ và buff.
 - Chỉ mua trần ở **shop** (không ở chỗ nghỉ). Mua thì trần và LP hiện có cùng tăng.
@@ -82,7 +82,7 @@ Mô phỏng 20000 bản đồ (chưa tính vàng từ sự kiện), mua LP mỗi
 
 | Chỗ | Mức |
 |---|---|
-| Hồi ở chỗ nghỉ | 40% |
+| Hồi ở chỗ nghỉ | 50% |
 | Mua máu ở shop (60 vàng) | 25% |
 | Suối hồi phục / Nấm mộ bị lãng quên | 25% / 12% |
 | Khế ước máu / Hồn đấu sĩ (mất LP) | 15% / 8% |

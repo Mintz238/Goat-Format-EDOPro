@@ -73,6 +73,7 @@ import type { LandFoes } from './enemies.ts';
 import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, POWER_OF, regionDef, REGIONS, stageAt, stageFloors } from './world.ts';
 import { knobsOf, runData } from './tune.ts';
 import { soulDef } from './heroes.ts';
+import { botDifficulty, journeyDifficulty, type BotModeSetting } from '../utils/botMode.ts';
 import { RELICS, relicDef } from './relics.ts';
 import type { RelicRarity } from './relics.ts';
 import { contractDef, rollContracts } from './contracts.ts';
@@ -1567,7 +1568,8 @@ export interface DuelPayloadOptions {
   language: Lang;
   playerName: string;
   duelMat?: string;
-  botDifficulty?: number;
+  /** the player's setting; missing = from easy to hard, land by land */
+  botMode?: BotModeSetting;
 }
 
 export interface JourneyVariant {
@@ -1731,13 +1733,6 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     },
   ];
   const def = enemyDef(data, enemy.enemyId);
-  const progress = Math.max(0, Math.min(1, enemy.depth !== undefined ? (enemy.depth - 1) / 23 : (enemy.floor - 1) / Math.max(1, lastFloor(run.map) - 1)));
-  const autoDifficulty =
-    enemy.kind === 'boss'
-      ? 10
-      : enemy.kind === 'elite'
-        ? Math.min(10, Math.round(6 + progress * 4))
-        : Math.min(10, Math.round(4 + progress * 5));
   return {
     mode: 'journey' as const,
     slot: opts.slot,
@@ -1745,7 +1740,7 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
     playerName: opts.playerName,
     botName: opts.language === 'en' ? def.name_en : def.name_vi,
     botAi: def.bot_ai,
-    botDifficulty: opts.botDifficulty ?? autoDifficulty,
+    botDifficulty: botDifficulty(opts.botMode, journeyDifficulty(enemy.kind, enemy.depth ?? enemy.floor)),
     ...(opts.duelMat !== undefined ? { duelMat: opts.duelMat } : {}),
     matchMode: false,
     mainIds: player.main,

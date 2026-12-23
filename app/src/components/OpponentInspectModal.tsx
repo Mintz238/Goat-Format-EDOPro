@@ -5,6 +5,7 @@ import { getCardKindTag, getCardVisualBadge, normalizeRarity, RARITY_DESC } from
 import { COLOR_TIERS } from '../utils/rankSystem';
 import { CardTile } from './CardTile';
 import { audio } from '../utils/audio';
+import { botLabel, type BotModeSetting } from '../utils/botMode';
 
 interface Props {
   character: CharacterDef;
@@ -14,6 +15,7 @@ interface Props {
   colorTier?: ColorTier;
   mysteryDeck?: MysteryDeckDef | null;
   hideMysteryDeck?: boolean;
+  botMode?: BotModeSetting;
   onClose: () => void;
 }
 
@@ -25,6 +27,7 @@ export const OpponentInspectModal: React.FC<Props> = ({
   colorTier = 1,
   mysteryDeck = null,
   hideMysteryDeck = false,
+  botMode,
   onClose,
 }) => {
   const [tab, setTab] = useState<'deck' | 'drops'>('deck');
@@ -120,7 +123,7 @@ export const OpponentInspectModal: React.FC<Props> = ({
                 ) : (
                   <>
                     <span style={{ color: tierStyle.accentText, fontWeight: 700 }}>
-                      {language === 'vi' ? tierStyle.name_vi : tierStyle.name_en} (AI Lv.{tierStyle.difficulty})
+                      {language === 'vi' ? tierStyle.name_vi : tierStyle.name_en} ({botLabel(botMode, tierStyle.difficulty, language)})
                     </span>
                     {' • '}
                     {language === 'vi' ? character.archetype_vi : character.archetype_en}

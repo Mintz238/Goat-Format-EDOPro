@@ -137,7 +137,7 @@ Số ấn ký loại này mỗi kẻ địch nhận, theo tầng (`enemy_only`):
 | id | Tên | Tác dụng | Giá trị C/B/A/S |
 |---|---|---|---|
 | R01 | Tung hết sức | Khi LP của địch xuống dưới 50%: địch gọi {c1} ra sân, phá 1 lá của bạn, quái của địch thêm {v} công đến hết trận. | 200 / 300 / 400 / 600 |
-| R02 | Nổi cơn thịnh nộ | LP của địch dưới 66%: gọi {c1}, phá 1 lá của bạn. Dưới 33%: gọi {c2}, rút 2 lá, quái của địch thêm {v} công và lượt đó không bị phá bởi hiệu ứng. | 500 / 700 / 1000 / 1400 |
+| R02 | Nổi cơn thịnh nộ | LP của địch dưới 50%: gọi {c1}, phá 1 lá của bạn. Dưới 25%: gọi {c2}, rút 2 lá, quái của địch thêm {v} công và lượt đó không bị phá bởi hiệu ứng. | 500 / 700 / 1000 / 1400 |
 
 | Kẻ địch | Lá gọi ra |
 |---|---|

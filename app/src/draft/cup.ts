@@ -99,13 +99,14 @@ export interface LevelDef {
   rarity: 'A' | 'SS' | 'SSS';
   /** how much the opponents miss while drafting */
   noise: number;
+  /** the three tables are the three modes of the bots (utils/botMode.ts) */
   difficulty: number;
   /** campaign ranks that sit at this table */
   ranks: [number, number];
 }
 export const LEVELS: LevelDef[] = [
-  { id: 0, fee: 0, dp: [30, 120, 250, 500], keep: [0, 1, 2, 3], rarity: 'A', noise: 26, difficulty: 4, ranks: [1, 5] },
-  { id: 1, fee: 250, dp: [60, 300, 650, 1300], keep: [0, 1, 2, 4], rarity: 'SS', noise: 12, difficulty: 7, ranks: [2, 8] },
+  { id: 0, fee: 0, dp: [30, 120, 250, 500], keep: [0, 1, 2, 3], rarity: 'A', noise: 26, difficulty: 2, ranks: [1, 5] },
+  { id: 1, fee: 250, dp: [60, 300, 650, 1300], keep: [0, 1, 2, 4], rarity: 'SS', noise: 12, difficulty: 6, ranks: [2, 8] },
   { id: 2, fee: 600, dp: [100, 600, 1400, 3000], keep: [0, 1, 3, 5], rarity: 'SSS', noise: 4, difficulty: 10, ranks: [4, 99] },
 ];
 

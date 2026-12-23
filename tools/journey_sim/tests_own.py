@@ -58,6 +58,7 @@ case("B82 + B17 on both sides stops", None, 0, BURN(0, 1000) + e("took 1000", LP
      rules0=[("B82", 25), ("B17", 50)], rules1=[("B82", 25), ("B17", 50)])
 case("B82 grows within the turn", "B82", 10, "T.use(%d)\n" % OOKAZI * 3 + e("880 + 960 + 1040", LP1, 5120)
      + "T.pass()\nT.pass()\nT.use(%d)\n" % OOKAZI + e("a new turn starts again: 880", LP1, 4240), [hand(0, OOKAZI)] * 4)
+case("B82 builds up 3 times at most", "B82", 10, "T.use(%d)\n" % OOKAZI * 5 + e("880 + 960 + 3 x 1040", LP1, 3040), [hand(0, OOKAZI)] * 5)
 case("B82 + F01", None, 0, "T.use(%d)\n" % OOKAZI + e("1000, then 25% of it once, no loop", LP1, 6750),
      [hand(0, OOKAZI)], rules0=[("F01", 25), ("B82", 25)])
 case("B82 damage blocked to 0", None, 0, "T.use(%d)\n" % OOKAZI + e("nothing", LP1, 8000), [hand(0, OOKAZI)],

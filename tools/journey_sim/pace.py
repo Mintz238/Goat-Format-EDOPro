@@ -31,8 +31,8 @@ OUT = os.path.join(HERE, "pace_data")
 STAGES = ((1, 5, "tầng 1-5"), (6, 12, "tầng 6-12"), (13, 19, "tầng 13-19"), (20, 24, "tầng 20-24"))
 
 
-def gen(runs, seed, tree=ROOT, chapter=None):
-    raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_runs.ts"), str(runs), str(seed), *([chapter] if chapter else [])], cwd=tree,
+def gen(runs, seed, tree=ROOT, chapter=None, pack=None):
+    raw = subprocess.run(["node", os.path.join("tools", "journey_sim", "gen_runs.ts"), str(runs), str(seed), chapter or "-", *([pack] if pack else [])], cwd=tree,
                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
     return json.loads(raw[raw.index("["):])
 
@@ -117,13 +117,13 @@ def build(duel, tmp):
     return decks, (os.path.join(tmp, "run{}.cdb"),), scen
 
 
-def play_one(duel, idx, player_ai, maxturns):
+def play_one(duel, idx, player_ai, maxturns, player_difficulty=None, player_bot=None):
     tmp = tempfile.mkdtemp(prefix="pace_")
     decks, cdbs, scen = build(duel, tmp)
     r = wa.play(decks[0], decks[1], seed=idx + 1, difficulty=duel["difficulty"], executor=player_ai, executor_b=duel["botAi"],
-                timeout=400, maxturns=maxturns, extra_cdbs=cdbs, scenario_extra=scen, think=20)
+                timeout=400, maxturns=maxturns, extra_cdbs=cdbs, scenario_extra=scen, think=20, difficulty_a=player_difficulty, bot_a=player_bot)
     shutil.rmtree(tmp, ignore_errors=True)
-    keep = {k: duel.get(k) for k in ("run", "floor", "kind", "special", "enemy", "playerLp", "playerCap", "botLp", "final", "chapter", "soul", "depth")}
+    keep = {k: duel.get(k) for k in ("run", "pack", "floor", "kind", "special", "enemy", "playerLp", "playerCap", "botLp", "final", "chapter", "soul", "depth")}
     keep["env0"] = [e["id"] for e in duel["env0"]]
     keep["env1"] = [e["id"] for e in duel["env1"]]
     keep.update({k: r.get(k) for k in ("winner", "reason", "turns", "lp0", "lp1", "first", "retry", "lua_errors", "stats", "secs")})

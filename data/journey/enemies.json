@@ -195,7 +195,7 @@
    "kind": "fight",
    "name_en": "Anzu Mazaki",
    "name_vi": "Anzu Mazaki",
-   "bot_ai": "GoatFairy",
+   "bot_ai": "Anzu",
    "ace_card": 18036057,
    "decks": {
     "easy": [
@@ -352,7 +352,7 @@
    "kind": "fight",
    "name_en": "Dinosaur Ryuzaki",
    "name_vi": "Dinosaur Ryuzaki",
-   "bot_ai": "GoatDino",
+   "bot_ai": "Ryuzaki",
    "ace_card": 94568601,
    "decks": {
     "easy": [
@@ -513,7 +513,7 @@
    "kind": "fight",
    "name_en": "Hiroto Honda",
    "name_vi": "Hiroto Honda",
-   "bot_ai": "GoatJonouchi",
+   "bot_ai": "Honda",
    "ace_card": 423705,
    "decks": {
     "easy": [
@@ -670,7 +670,7 @@
    "kind": "fight",
    "name_en": "Mokuba Kaiba",
    "name_vi": "Mokuba Kaiba",
-   "bot_ai": "GoatDino",
+   "bot_ai": "Mokuba",
    "ace_card": 67724379,
    "decks": {
     "easy": [
@@ -827,7 +827,7 @@
    "kind": "fight",
    "name_en": "Insector Haga",
    "name_vi": "Insector Haga",
-   "bot_ai": "GoatInsect",
+   "bot_ai": "Haga",
    "ace_card": 91512835,
    "decks": {
     "easy": [
@@ -988,7 +988,7 @@
    "kind": "fight",
    "name_en": "Ryota Kajiki",
    "name_vi": "Ryota Kajiki",
-   "bot_ai": "GoatWater",
+   "bot_ai": "Kajiki",
    "ace_card": 37721209,
    "decks": {
     "easy": [
@@ -1149,7 +1149,7 @@
    "kind": "fight",
    "name_en": "Ghost Kotsuzuka",
    "name_vi": "Ghost Kotsuzuka",
-   "bot_ai": "GoatBakura",
+   "bot_ai": "Bonz",
    "ace_card": 29155212,
    "decks": {
     "easy": [
@@ -1306,7 +1306,7 @@
    "kind": "fight",
    "name_en": "PaniK",
    "name_vi": "PaniK",
-   "bot_ai": "GoatBakura",
+   "bot_ai": "Panik",
    "ace_card": 69455834,
    "decks": {
     "easy": [
@@ -1463,7 +1463,7 @@
    "kind": "fight",
    "name_en": "Mai Kujaku",
    "name_vi": "Mai Kujaku",
-   "bot_ai": "GoatHarpie",
+   "bot_ai": "Mai",
    "ace_card": 52040216,
    "decks": {
     "easy": [
@@ -1624,7 +1624,7 @@
    "kind": "fight",
    "name_en": "Keith Howard",
    "name_vi": "Keith Howard",
-   "bot_ai": "GoatMachine",
+   "bot_ai": "Keith",
    "ace_card": 81480460,
    "decks": {
     "easy": [
@@ -1785,7 +1785,7 @@
    "kind": "fight",
    "name_en": "Rebecca Hawkins",
    "name_vi": "Rebecca Hawkins",
-   "bot_ai": "GoatMarik",
+   "bot_ai": "Rebecca",
    "ace_card": 64752646,
    "decks": {
     "easy": [
@@ -1942,7 +1942,7 @@
    "kind": "fight",
    "name_en": "Ryuji Otogi",
    "name_vi": "Ryuji Otogi",
-   "bot_ai": "GoatControl",
+   "bot_ai": "Duke",
    "ace_card": 41006930,
    "decks": {
     "easy": [
@@ -2103,7 +2103,7 @@
    "kind": "elite",
    "name_en": "Katsuya Jonouchi",
    "name_vi": "Katsuya Jonouchi",
-   "bot_ai": "GoatJonouchi",
+   "bot_ai": "Jonouchi",
    "ace_card": 74677422,
    "decks": {
     "full": [
@@ -2207,7 +2207,7 @@
    "kind": "elite",
    "name_en": "Espa Roba",
    "name_vi": "Espa Roba",
-   "bot_ai": "GoatMachine",
+   "bot_ai": "EspaRoba",
    "ace_card": 77585513,
    "decks": {
     "full": [
@@ -2306,7 +2306,7 @@
    "kind": "elite",
    "name_en": "Yami Bakura",
    "name_vi": "Yami Bakura",
-   "bot_ai": "GoatBakura",
+   "bot_ai": "Bakura",
    "ace_card": 31829185,
    "decks": {
     "full": [
@@ -2405,7 +2405,7 @@
    "kind": "elite",
    "name_en": "Strings",
    "name_vi": "Strings",
-   "bot_ai": "GoatWater",
+   "bot_ai": "Strings",
    "ace_card": 31709826,
    "decks": {
     "full": [
@@ -2509,7 +2509,7 @@
    "kind": "elite",
    "name_en": "Rishid",
    "name_vi": "Rishid",
-   "bot_ai": "GoatMarik",
+   "bot_ai": "Odion",
    "ace_card": 40659562,
    "decks": {
     "full": [
@@ -2608,7 +2608,7 @@
    "kind": "elite",
    "name_en": "Ishizu Ishtar",
    "name_vi": "Ishizu Ishtar",
-   "bot_ai": "GoatFairy",
+   "bot_ai": "Ishizu",
    "ace_card": 82108372,
    "decks": {
     "full": [
@@ -2707,7 +2707,7 @@
    "kind": "elite",
    "name_en": "Pandora",
    "name_vi": "Pandora",
-   "bot_ai": "GoatYugi",
+   "bot_ai": "Arkana",
    "ace_card": 46986414,
    "decks": {
     "full": [
@@ -2806,7 +2806,7 @@
    "kind": "elite",
    "name_en": "Paradox Brothers",
    "name_vi": "Paradox Brothers",
-   "bot_ai": "GoatDino",
+   "bot_ai": "Paradox",
    "ace_card": 25833572,
    "decks": {
     "full": [
@@ -2905,7 +2905,7 @@
    "kind": "boss",
    "name_en": "Seto Kaiba",
    "name_vi": "Seto Kaiba",
-   "bot_ai": "GoatKaiba",
+   "bot_ai": "Kaiba",
    "ace_card": 89631139,
    "decks": {
     "full": [
@@ -2965,7 +2965,7 @@
    "kind": "boss",
    "name_en": "Yami Yugi",
    "name_vi": "Yami Yugi",
-   "bot_ai": "GoatYugi",
+   "bot_ai": "Yugi",
    "ace_card": 46986414,
    "decks": {
     "full": [
@@ -3031,7 +3031,7 @@
    "kind": "boss",
    "name_en": "Pegasus J. Crawford",
    "name_vi": "Pegasus J. Crawford",
-   "bot_ai": "GoatPegasus",
+   "bot_ai": "Pegasus",
    "ace_card": 64631466,
    "decks": {
     "full": [
@@ -3101,7 +3101,7 @@
    "kind": "boss",
    "name_en": "Yami Marik",
    "name_vi": "Yami Marik",
-   "bot_ai": "GoatMarik",
+   "bot_ai": "Marik",
    "ace_card": 102380,
    "decks": {
     "full": [
@@ -3164,7 +3164,7 @@
    "kind": "fight",
    "name_en": "Daichi Misawa",
    "name_vi": "Misawa Daichi",
-   "bot_ai": "GoatKaiba",
+   "bot_ai": "Misawa",
    "ace_card": 48229808,
    "decks": {
     "easy": [
@@ -3283,7 +3283,7 @@
    "kind": "fight",
    "name_en": "Jun Manjoume",
    "name_vi": "Manjoume Jun",
-   "bot_ai": "GoatKaiba",
+   "bot_ai": "Manjoume",
    "ace_card": 73879377,
    "decks": {
     "easy": [
@@ -3407,7 +3407,7 @@
    "kind": "fight",
    "name_en": "Sugoroku Muto",
    "name_vi": "Sugoroku Muto",
-   "bot_ai": "GoatControl",
+   "bot_ai": "Solomon",
    "ace_card": 33396948,
    "decks": {
     "easy": [
@@ -3526,7 +3526,7 @@
    "kind": "fight",
    "name_en": "Lumis & Umbra",
    "name_vi": "Lumis & Umbra",
-   "bot_ai": "GoatBakura",
+   "bot_ai": "Lumis",
    "ace_card": 53982768,
    "decks": {
     "easy": [
@@ -3645,7 +3645,7 @@
    "kind": "elite",
    "name_en": "Chronos de Medici",
    "name_vi": "Giáo Sư Chronos",
-   "bot_ai": "GoatMachine",
+   "bot_ai": "Chronos",
    "ace_card": 83104731,
    "decks": {
     "full": [
@@ -3702,7 +3702,7 @@
    "kind": "elite",
    "name_en": "Judai Yuki",
    "name_vi": "Judai Yuki",
-   "bot_ai": "GoatJonouchi",
+   "bot_ai": "Judai",
    "ace_card": 35809262,
    "decks": {
     "full": [
@@ -3766,7 +3766,7 @@
    "kind": "elite",
    "name_en": "Shadi",
    "name_vi": "Shadi",
-   "bot_ai": "GoatControl",
+   "bot_ai": "Shadi",
    "ace_card": 72989439,
    "decks": {
     "full": [
@@ -3830,7 +3830,7 @@
    "kind": "boss",
    "name_en": "Seto Kaiba (Battle City Final)",
    "name_vi": "Seto Kaiba (Battle City Final)",
-   "bot_ai": "GoatKaiba",
+   "bot_ai": "KaibaMaster",
    "ace_card": 89631139,
    "decks": {
     "full": [
@@ -3895,7 +3895,7 @@
    "kind": "boss",
    "name_en": "Yami Yugi (Goat Control)",
    "name_vi": "Yami Yugi (Goat Control)",
-   "bot_ai": "GoatControl",
+   "bot_ai": "YugiMaster",
    "ace_card": 63519819,
    "decks": {
     "full": [
@@ -3964,7 +3964,7 @@
    "kind": "boss",
    "name_en": "The Keeper",
    "name_vi": "Người Giữ Sách",
-   "bot_ai": "GoatControl",
+   "bot_ai": "PhantomDuelist",
    "ace_card": 98502113,
    "decks": {
     "full": [
@@ -4026,7 +4026,7 @@
    "kind": "boss",
    "name_en": "Your Shadow",
    "name_vi": "Cái Bóng Của Bạn",
-   "bot_ai": "GoatControl",
+   "bot_ai": "Shadow",
    "ace_card": 40737112,
    "decks": {
     "full": [
@@ -4090,7 +4090,7 @@
    "art": "keith",
    "name_en": "Keith, the Gambler",
    "name_vi": "Keith Con Bạc",
-   "bot_ai": "GoatMachine",
+   "bot_ai": "KeithGambler",
    "ace_card": 81480460,
    "decks": {
     "full": [
@@ -4145,7 +4145,7 @@
    "art": "ishizu",
    "name_en": "Ishizu, the Oracle",
    "name_vi": "Ishizu Nhà Tiên Tri",
-   "bot_ai": "GoatFairy",
+   "bot_ai": "IshizuOracle",
    "ace_card": 33396948,
    "decks": {
     "full": [
@@ -4200,7 +4200,7 @@
    "art": "ryuzaki",
    "name_en": "Ryuzaki, the Dragon King",
    "name_vi": "Ryuzaki Long Vương",
-   "bot_ai": "GoatDino",
+   "bot_ai": "RyuzakiKing",
    "ace_card": 38670435,
    "decks": {
     "full": [
@@ -4255,7 +4255,7 @@
    "art": "odion",
    "name_en": "Rishid, the Trap Master",
    "name_vi": "Rishid Bậc Thầy Bẫy",
-   "bot_ai": "GoatMarik",
+   "bot_ai": "OdionTraps",
    "ace_card": 62279055,
    "decks": {
     "full": [
@@ -4310,7 +4310,7 @@
    "art": "duke",
    "name_en": "Otogi, the Greedy",
    "name_vi": "Otogi Kẻ Tham Lam",
-   "bot_ai": "GoatControl",
+   "bot_ai": "DukeGreed",
    "ace_card": 72989439,
    "decks": {
     "full": [
@@ -4367,7 +4367,7 @@
    "art": "mai",
    "name_en": "Mai, the Endless Dance",
    "name_vi": "Mai Vũ Điệu Bất Tận",
-   "bot_ai": "GoatHarpie",
+   "bot_ai": "MaiDance",
    "ace_card": 12206212,
    "decks": {
     "full": [

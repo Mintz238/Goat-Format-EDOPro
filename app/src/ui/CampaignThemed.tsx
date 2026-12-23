@@ -16,6 +16,7 @@ import {
 import { OpponentInspectModal } from '../components/OpponentInspectModal';
 import { Icon, Portrait } from './icons';
 import { nextFoe } from './homeModel';
+import { botLabel } from '../utils/botMode';
 
 export const CampaignThemed: React.FC<{
   profile: ProfileData;
@@ -62,7 +63,7 @@ export const CampaignThemed: React.FC<{
       <section className="uc-hero">
         <Portrait id={cur.id} className={lock ? 'locked' : ''} />
         <div className="uc-info">
-          <div className="uc-kick">{cur.is_mystery_boss ? 'APEX BOSS' : `${L('Độ khó', 'Level')} ${tier}/5 (${lang === 'vi' ? ts.short_vi : ts.short_en})`}</div>
+          <div className="uc-kick">{cur.is_mystery_boss ? 'APEX BOSS' : `${L('Độ khó', 'Level')} ${tier}/5 (${lang === 'vi' ? ts.short_vi : ts.short_en}) · ${botLabel(profile.settings.botMode, ts.difficulty, lang)}`}</div>
           <h1>{name(cur)}</h1>
           <div className="uc-deck">{lang === 'vi' ? cur.archetype_vi : cur.archetype_en}</div>
           <p className="uc-quote">“{lang === 'vi' ? cur.quote_vi : cur.quote_en}”</p>
@@ -192,6 +193,7 @@ export const CampaignThemed: React.FC<{
       </div>
       {inspect && (
         <OpponentInspectModal
+          botMode={profile.settings.botMode}
           character={inspect.ch}
           allowForbidden={profile.settings.allowForbidden}
           language={lang}

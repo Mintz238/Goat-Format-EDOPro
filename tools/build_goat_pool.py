@@ -3,6 +3,8 @@ import os
 import shutil
 import sqlite3
 
+import patch_scripts
+
 ROOT = r"c:\Users\Mintz\Downloads\New folder (5)\goat-pro"
 RAW = os.path.join(ROOT, "data", "raw")
 RUNTIME = os.path.join(ROOT, "engine", "runtime")
@@ -180,7 +182,7 @@ def main():
         )
     """)
 
-    # Prepare runtime script dir
+    # Prepare runtime script dir (patched at the end, see patch_scripts.py)
     script_dir = os.path.join(RUNTIME, "script")
     if os.path.exists(script_dir):
         shutil.rmtree(script_dir)
@@ -303,6 +305,7 @@ def main():
     shutil.copy2(out_cdb_en, os.path.join(RUNTIME, "cards_en.cdb"))
 
     print(f"Built cards_en.cdb with {len(manifest)} base cards + {sum(len(m['alt_ids']) for m in manifest)} alt arts.")
+    patch_scripts.patch(script_dir)
     print(f"Missing non-vanilla scripts: {len(missing_scripts)} {missing_scripts[:10]}")
 
 if __name__ == "__main__":

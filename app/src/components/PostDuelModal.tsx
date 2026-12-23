@@ -10,6 +10,7 @@ import { ResultThemed } from '../ui/DuelFlowThemed';
 import { STARTER_ART } from '../ui/LobbyThemed';
 import { CardTile } from './CardTile';
 import { missingPic } from '../utils/missingPic';
+import { botLabel } from '../utils/botMode';
 
 export interface DpBreakdownLine {
   label_vi: string;
@@ -385,8 +386,8 @@ export const PostDuelModal: React.FC<Props> = ({
             }}
           >
             ⬆ {lang === 'vi'
-              ? `${character.name_vi} đã tiến hóa lên bậc ${COLOR_TIERS[evolvedToTier].name_vi} (AI Lv.${COLOR_TIERS[evolvedToTier].difficulty}) và mở khóa bậc trước trong Đấu Tự Do!`
-              : `${character.name_en} evolved to ${COLOR_TIERS[evolvedToTier].name_en} (AI Lv.${COLOR_TIERS[evolvedToTier].difficulty}) and unlocked the previous tier in Free Duel!`}
+              ? `${character.name_vi} đã tiến hóa lên bậc ${COLOR_TIERS[evolvedToTier].name_vi} (${botLabel(profile.settings.botMode, COLOR_TIERS[evolvedToTier].difficulty, lang)}) và mở khóa bậc trước trong Đấu Tự Do!`
+              : `${character.name_en} evolved to ${COLOR_TIERS[evolvedToTier].name_en} (${botLabel(profile.settings.botMode, COLOR_TIERS[evolvedToTier].difficulty, lang)}) and unlocked the previous tier in Free Duel!`}
           </div>
         )}
 

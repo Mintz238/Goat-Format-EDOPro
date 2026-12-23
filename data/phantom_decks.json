@@ -52,7 +52,7 @@
     "id": "chaos_turbo",
     "name_en": "Chaos Turbo",
     "name_vi": "Chaos Turbo (Đỉnh Cao Meta)",
-    "bot_ai": "GoatControl",
+    "bot_ai": "ChaosTurbo",
     "main": [
       ["Black Luster Soldier - Envoy of the Beginning", 1],
       ["Chaos Sorcerer", 3],
@@ -97,7 +97,7 @@
     "id": "chaos_control",
     "name_en": "Chaos Control",
     "name_vi": "Chaos Control (Kiểm Soát Hỗn Mang)",
-    "bot_ai": "GoatControl",
+    "bot_ai": "ChaosControl",
     "main": [
       ["Black Luster Soldier - Envoy of the Beginning", 1],
       ["Chaos Sorcerer", 2],
@@ -144,7 +144,7 @@
     "id": "reasoning_gate",
     "name_en": "Reasoning Gate Turbo",
     "name_vi": "Reasoning Gate Turbo (Bùng Nổ)",
-    "bot_ai": "GoatControl",
+    "bot_ai": "ReasoningGate",
     "main": [
       ["Dark Magician of Chaos", 1],
       ["Black Luster Soldier - Envoy of the Beginning", 1],
@@ -190,7 +190,7 @@
     "id": "anti_meta_warriors",
     "name_en": "Anti-Meta Warriors",
     "name_vi": "Chiến Binh Khắc Chế Meta",
-    "bot_ai": "GoatJonouchi",
+    "bot_ai": "AntiMetaWarriors",
     "main": [
       ["Black Luster Soldier - Envoy of the Beginning", 1],
       ["Don Zaloog", 2],
@@ -229,7 +229,7 @@
     "id": "earth_aggro",
     "name_en": "Earth Aggro",
     "name_vi": "Đất Công Phá (Earth Aggro)",
-    "bot_ai": "GoatDino",
+    "bot_ai": "EarthAggro",
     "main": [
       ["Giant Rat", 3],
       ["Berserk Gorilla", 3],
@@ -266,7 +266,7 @@
     "id": "pacman",
     "name_en": "PACMAN Control",
     "name_vi": "PACMAN (Khóa Sân & Lợi Thế Bài)",
-    "bot_ai": "GoatMarik",
+    "bot_ai": "Pacman",
     "main": [
       ["Des Lacooda", 3],
       ["Stealth Bird", 3],
@@ -300,7 +300,7 @@
     "id": "stall_burn",
     "name_en": "Stall / Chain Burn",
     "name_vi": "Đốt Máu Kiên Cố (Stall Burn)",
-    "bot_ai": "GoatMarik",
+    "bot_ai": "StallBurn",
     "main": [
       ["Lava Golem", 3],
       ["Stealth Bird", 3],
@@ -332,7 +332,7 @@
     "id": "empty_jar",
     "name_en": "Empty Jar OTK",
     "name_vi": "Empty Jar (Cạn Bộ Bài OTK)",
-    "bot_ai": "GoatControl",
+    "bot_ai": "EmptyJar",
     "main": [
       ["Morphing Jar", 1],
       ["Cyber Jar", 1],
@@ -366,7 +366,7 @@
     "id": "monarch_soul_control",
     "name_en": "Monarch Soul Control",
     "name_vi": "Quân Chủ & Đoạt Hồn (Soul Control)",
-    "bot_ai": "GoatControl",
+    "bot_ai": "MonarchControl",
     "main": [
       ["Zaborg the Thunder Monarch", 3],
       ["Mobius the Frost Monarch", 2],
@@ -405,7 +405,7 @@
     "id": "rescue_cat_otk",
     "name_en": "Rescue Cat OTK",
     "name_vi": "Mèo Cứu Hộ OTK (Rescue Cat)",
-    "bot_ai": "GoatDino",
+    "bot_ai": "RescueCat",
     "main": [
       ["Rescue Cat", 3],
       ["Gyaku-Gire Panda", 2],
@@ -440,7 +440,7 @@
     "id": "library_exodia",
     "name_en": "Library Exodia FTK",
     "name_vi": "Thư Viện Pháp Thuật Exodia",
-    "bot_ai": "GoatControl",
+    "bot_ai": "LibraryExodia",
     "main": [
       ["Exodia the Forbidden One", 1],
       ["Right Arm of the Forbidden One", 1],
@@ -474,7 +474,7 @@
     "id": "ben_kei_otk",
     "name_en": "Ben Kei OTK",
     "name_vi": "Kiếm Sĩ Ben Kei OTK",
-    "bot_ai": "GoatJonouchi",
+    "bot_ai": "BenKei",
     "main": [
       ["Armed Samurai - Ben Kei", 3],
       ["Mataza the Zapper", 2],
@@ -510,7 +510,7 @@
     "id": "skill_drain_beatdown",
     "name_en": "Skill Drain Beatdown",
     "name_vi": "Hút Kỹ Năng (Skill Drain Beatdown)",
-    "bot_ai": "GoatBakura",
+    "bot_ai": "SkillDrain",
     "main": [
       ["Fusilier Dragon, the Dual-Mode Beast", 3],
       ["Goblin Attack Force", 3],
@@ -545,7 +545,7 @@
     "id": "gravekeepers",
     "name_en": "Gravekeeper's Control",
     "name_vi": "Thủ Mộ Cổ Đại (Gravekeeper's)",
-    "bot_ai": "GoatBakura",
+    "bot_ai": "Gravekeepers",
     "main": [
       ["Gravekeeper's Spy", 3],
       ["Gravekeeper's Assailant", 3],
@@ -580,7 +580,7 @@
     "id": "zoo_beastdown",
     "name_en": "Zoo / Beast Beatdown",
     "name_vi": "Bầy Thú Hoang Dã (Beastdown)",
-    "bot_ai": "GoatDino",
+    "bot_ai": "ZooBeastdown",
     "main": [
       ["Bazoo the Soul-Eater", 3],
       ["Berserk Gorilla", 3],
@@ -616,7 +616,7 @@
     "id": "flip_control",
     "name_en": "Flip Control / Tsukuyomi Lock",
     "name_vi": "Lật Bài Khóa Tay (Flip Control)",
-    "bot_ai": "GoatControl",
+    "bot_ai": "FlipControl",
     "main": [
       ["Black Luster Soldier - Envoy of the Beginning", 1],
       ["Chaos Sorcerer", 1],
@@ -659,7 +659,7 @@
     "id": "strike_ninja_shift",
     "name_en": "Strike Ninja Dark Shift",
     "name_vi": "Ninja Bóng Đêm (Dark Shift)",
-    "bot_ai": "GoatControl",
+    "bot_ai": "NinjaShift",
     "main": [
       ["Black Luster Soldier - Envoy of the Beginning", 1],
       ["Strike Ninja", 3],
@@ -696,7 +696,7 @@
     "id": "dimension_fusion_chaos",
     "name_en": "Dimension Fusion Chaos",
     "name_vi": "Dung Hợp Thứ Nguyên (Dimension Chaos)",
-    "bot_ai": "GoatControl",
+    "bot_ai": "DimensionChaos",
     "main": [
       ["Black Luster Soldier - Envoy of the Beginning", 1],
       ["Chaos Sorcerer", 3],
@@ -733,7 +733,7 @@
     "id": "relinquished_ritual_chaos",
     "name_en": "Relinquished Ritual Chaos",
     "name_vi": "Nghi Thức Thôn Phệ (Relinquished Chaos)",
-    "bot_ai": "GoatPegasus",
+    "bot_ai": "RitualChaos",
     "main": [
       ["Black Luster Soldier - Envoy of the Beginning", 1],
       ["Chaos Sorcerer", 1],

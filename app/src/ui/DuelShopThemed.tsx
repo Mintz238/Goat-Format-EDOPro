@@ -6,6 +6,7 @@ import { audio } from '../utils/audio';
 import { clampColorTier, COLOR_TIERS } from '../utils/rankSystem';
 import { Art } from './JourneyRooms';
 import { Icon, Portrait } from './icons';
+import { botLabel, type BotModeSetting } from '../utils/botMode';
 
 const click = () => audio.playSfx('click');
 const step = (i: number) => ({ '--i': Math.min(i, 14) }) as React.CSSProperties;
@@ -21,6 +22,7 @@ export interface Foe {
 
 export const FreeDuelThemed: React.FC<{
   lang: Language;
+  botMode?: BotModeSetting;
   foes: Foe[];
   decks: { id: string; name: string }[];
   deckId: string;
@@ -106,7 +108,9 @@ export const FreeDuelThemed: React.FC<{
                   {n > cleared ? <Icon name="lock" size={15} width={2.4} /> : n}
                 </button>
               ))}
-              <em>{p.lang === 'vi' ? ts.short_vi : ts.short_en}</em>
+              <em>
+                {p.lang === 'vi' ? ts.short_vi : ts.short_en} · {botLabel(p.botMode, ts.difficulty, p.lang)}
+              </em>
             </div>
           )}
           <div className="uf-go">

@@ -22,6 +22,7 @@ namespace WindBot.Game
 
         // record activated count to prevent infinite actions
         private Dictionary<int, int> _activatedCards;
+        private readonly HashSet<ClientCard> _called = new HashSet<ClientCard>(); // Special Summons tried this turn
 
         public void Log(LogLevel level, string message)
         {
@@ -115,6 +116,7 @@ namespace WindBot.Game
         public void OnNewTurn()
         {
             _activatedCards.Clear();
+            _called.Clear();
             Executor.OnNewTurn();
         }
 
@@ -524,8 +526,10 @@ namespace WindBot.Game
                 }
                 foreach (ClientCard card in main.SpecialSummonableCards)
                 {
-                    if (ShouldExecute(exec, card, ExecutorType.SpSummon))
+                    // a card that is offered again did not reach the field: asking for it forever would stop the duel
+                    if (!_called.Contains(card) && ShouldExecute(exec, card, ExecutorType.SpSummon))
                     {
+                        _called.Add(card);
                         _dialogs.SendSummon(card.Name);
                         return new MainPhaseAction(MainPhaseAction.MainAction.SpSummon, card.ActionIndex);
                     }

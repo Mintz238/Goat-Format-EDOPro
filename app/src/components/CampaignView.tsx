@@ -13,6 +13,7 @@ import {
 } from '../utils/rankSystem';
 import { OpponentInspectModal } from './OpponentInspectModal';
 import { audio } from '../utils/audio';
+import { botLabel } from '../utils/botMode';
 
 interface Props {
   profile: ProfileData;
@@ -244,7 +245,7 @@ export const CampaignView: React.FC<Props> = ({
                           color: tierStyle.badgeText,
                         }}
                       >
-                        {lang === 'vi' ? tierStyle.short_vi : tierStyle.short_en} • Lv.{tierStyle.difficulty}
+                        {lang === 'vi' ? tierStyle.short_vi : tierStyle.short_en} • {botLabel(profile.settings.botMode, tierStyle.difficulty, lang)}
                       </div>
                     )}
                   </div>
@@ -359,6 +360,7 @@ export const CampaignView: React.FC<Props> = ({
 
       {inspectState && (
         <OpponentInspectModal
+          botMode={profile.settings.botMode}
           character={inspectState.ch}
           allowForbidden={profile.settings.allowForbidden}
           language={lang}
