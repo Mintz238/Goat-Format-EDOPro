@@ -16,6 +16,10 @@ import {
   RecentMatchEntry,
 } from '../types';
 import type { JourneyRecords } from '../journey/types';
+import { REGIONS } from '../journey/world';
+import { answeredCount } from '../mail/mail';
+import { WRITERS } from '../mail/letters';
+import { ODDS } from '../odd/odd';
 import {
   CatalogIndex,
   FINISH_ORDER,
@@ -935,7 +939,7 @@ export function computeCollectionBreakdown(
   };
 }
 
-export type AchievementCategory = 'combat' | 'tactics' | 'campaign' | 'journey' | 'collection' | 'economy';
+export type AchievementCategory = 'combat' | 'tactics' | 'campaign' | 'journey' | 'collection' | 'economy' | 'worlds';
 export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'millennium';
 
 export interface AchievementItem {
@@ -965,6 +969,12 @@ export function computeAchievements(
   const winRate = totalDuels > 0 ? (profile.totalWins / totalDuels) * 100 : 0;
   const claimedSet = new Set(profile.claimedAchievements || []);
   const jr: JourneyRecords = profile.journey?.records ?? { runs: 0, wins: 0, losses: 0, bestFloor: 0, bestWinLp: 0, mostFightsWon: 0 };
+
+  const meta = profile.journey?.meta;
+  const chaptersWon = Object.entries(meta?.wins ?? {}).reduce((a, [id, n]) => a + (id === 'classic' ? 0 : n), 0);
+  const endgames = Object.values(meta?.puzzles ?? {}).filter((x) => x.won).length;
+  const letters = profile.mail ? answeredCount(profile.mail) : 0;
+  const cups = profile.draft?.stats.won ?? [0, 0, 0];
 
   const byId = new Map<number, CardEntry>();
   let uniqueSssOwned = 0;
@@ -1115,6 +1125,23 @@ export function computeAchievements(
     mk('trader_regular', 'economy', 'silver', 400, '⚖', 'Khách Quen Đổi Bài Lẻ', 'Card Trader Patron', 'Mua 10 lá bài từ Bàn Trao Đổi Bài Lẻ', 'Purchase 10 singles from the Card Trader', s.traderPurchases, 10),
     mk('dp_tycoon', 'economy', 'gold', 800, '🤑', 'Tỉ Phú Duel Points (50K)', 'DP Millionaire (50K)', 'Kiếm tích lũy tổng cộng 50,000 DP', 'Earn 50,000 cumulative DP', s.totalDpEarned, 50000),
     mk('deck_architect', 'economy', 'bronze', 250, '🗂', 'Kiến Trúc Sư Bộ Bài', 'Deck Architect', 'Xây dựng và lưu ít nhất 5 bộ bài trong hồ sơ', 'Build and save at least 5 decks in your profile', profile.decks.length, 5),
+
+    // === WORLDS: the torn book, the letters, the draft table, the odd duel (15) ===
+    mk('w_lands_4', 'worlds', 'bronze', 250, '🗺', 'Người Đi Lạc', 'Pleasantly Lost', 'Đặt chân tới 4 vùng đất', 'Set foot in 4 lands', meta?.regions.length ?? 0, 4),
+    mk('w_lands_16', 'worlds', 'gold', 1000, '🌍', 'Đi Hết Tấm Bản Đồ', 'Off the Map', 'Đặt chân tới cả 16 vùng đất', 'Set foot in all 16 lands', meta?.regions.length ?? 0, REGIONS.length),
+    mk('w_chapter', 'worlds', 'silver', 600, '📖', 'Lật Trang', 'Turning the Page', 'Thắng 1 chương của Cuốn sách rách', 'Win 1 chapter of the Torn Book', chaptersWon, 1),
+    mk('w_chapter_10', 'worlds', 'millennium', 2000, '🖋', 'Đồng Tác Giả', 'Co-Author', 'Thắng 10 chương của Cuốn sách rách', 'Win 10 chapters of the Torn Book', chaptersWon, 10),
+    mk('w_relics_20', 'worlds', 'gold', 800, '🏺', 'Túi Thần Kỳ', 'Deep Pockets', 'Tìm thấy 20 cổ vật khác nhau', 'Find 20 different relics', meta?.relics.length ?? 0, 20),
+    mk('w_endgames_8', 'worlds', 'silver', 500, '♟', 'Nghĩ Trước Một Nước', 'One Move Ahead', 'Giải 8 ván Cờ thế', 'Solve 8 Endgames', endgames, 8),
+    mk('w_endgames_24', 'worlds', 'millennium', 1600, '♚', 'Nghĩ Trước Mọi Nước', 'Every Move Ahead', 'Giải cả 24 ván Cờ thế', 'Solve all 24 Endgames', endgames, 24),
+    mk('w_raid', 'worlds', 'gold', 1000, '💀', 'Khó Tiêu', 'Indigestible', 'Hạ cả 5 mặt của Kẻ Nuốt Trang trong một tuần', 'Bring down all 5 faces of the Page Eater in one week', meta?.raidWins ?? 0, 1),
+    mk('w_letters_5', 'worlds', 'bronze', 300, '✉', 'Chữ Đẹp', 'Good Handwriting', 'Trả lời 5 lá thư', 'Answer 5 letters', letters, 5),
+    mk('w_letters_30', 'worlds', 'silver', 800, '📮', 'Quen Mặt Bưu Tá', 'On First Names with the Postman', 'Trả lời 30 lá thư', 'Answer 30 letters', letters, 30),
+    mk('w_friends_8', 'worlds', 'gold', 1000, '💌', 'Bạn Bốn Phương', 'Friends Everywhere', 'Nhận bài tặng của 8 bạn thư', 'Receive the cards of 8 pen friends', profile.mail?.gifts.length ?? 0, 8),
+    mk('w_friends_32', 'worlds', 'millennium', 3000, '📬', 'Ai Cũng Quý', 'Everybody Writes Back', 'Nhận bài tặng của cả 32 bạn thư', 'Receive the cards of all 32 pen friends', profile.mail?.gifts.length ?? 0, WRITERS.length),
+    mk('w_odd_all', 'worlds', 'gold', 1200, '🎲', 'Luật Là Để Đọc', 'Read the Rules', 'Sưu tập đủ tem của mọi Trò Lạ', 'Collect the stamp of every Odd Duel', profile.odd?.stamps.length ?? 0, ODDS.length),
+    mk('w_cup', 'worlds', 'gold', 900, '🏆', 'Nhặt Là Trúng', 'Good Picks', 'Vô địch 1 cúp ở Bàn draft', 'Win a cup at the Draft Table', cups[0] + cups[1] + cups[2], 1),
+    mk('w_cup_top', 'worlds', 'millennium', 1800, '🥇', 'Bàn Của Các Cao Thủ', 'The High Table', 'Vô địch cúp ở bàn khó nhất', 'Win a cup at the hardest table', cups[2], 1),
 
     // === JOURNEY (14) ===
     mk('j_first_run', 'journey', 'bronze', 150, '🧭', 'Bước Chân Lữ Khách', 'First Steps', 'Hoàn thành (thắng hoặc thua) 1 Hành Trình', 'Finish (win or lose) 1 Journey', jr.runs, 1),

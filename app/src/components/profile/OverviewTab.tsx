@@ -108,6 +108,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
     { id: 'journey', icon: '🧭', vi: 'Hành trình', en: 'Journey' },
     { id: 'collection', icon: '📖', vi: 'Sưu tập', en: 'Collection' },
     { id: 'economy', icon: '💰', vi: 'Kinh tế', en: 'Economy' },
+    { id: 'worlds', icon: '🌍', vi: 'Thế giới', en: 'Worlds' },
   ];
 
   const modeCards: {

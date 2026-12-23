@@ -67,6 +67,7 @@ export const BadgesTab: React.FC<
                       { id: 'journey', vi: '🧭 Hành Trình', en: '🧭 Journey' },
                       { id: 'collection', vi: '📖 Sưu Tập', en: '📖 Collection' },
                       { id: 'economy', vi: '💰 Kinh Tế', en: '💰 Economy' },
+                      { id: 'worlds', vi: '🌍 Thế Giới', en: '🌍 Worlds' },
                     ] as const
                   ).map((cat) => {
                     const cnt = cat.id === 'all'
