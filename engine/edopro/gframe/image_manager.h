@@ -128,7 +128,6 @@ public:
 	A(tChainTarget)
 	A(tLim)
 	A(tOT)
-	A(tHand[3])
 	A(tBackGround)
 	A(tBackGround_menu)
 	A(tBackGround_deck)

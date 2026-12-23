@@ -22,6 +22,7 @@
 #include "custom_skin_enum.h"
 #include "Base64.h"
 #include "duel_fx.h"
+#include "duel_scene.h"
 #include "duel_theme.h"
 #include "duel_qol.h"
 #include <IrrlichtDevice.h>
@@ -72,16 +73,10 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 		switch(event.GUIEvent.EventType) {
 		case irr::gui::EGET_BUTTON_CLICKED: {
 			switch(id) {
-			case BUTTON_HAND1:
-			case BUTTON_HAND2:
-			case BUTTON_HAND3: {
-				mainGame->wHand->setVisible(false);
-				SendRPSResult(id - BUTTON_HAND1 + 1);
-				break;
-			}
 			case BUTTON_FIRST:
 			case BUTTON_SECOND: {
 				mainGame->HideElement(mainGame->wFTSelect);
+				DuelScene::CoinEnd();
 				CTOS_TPResult cstr;
 				cstr.res = BUTTON_SECOND - id;
 				DuelClient::SendPacketToServer(CTOS_TP_RESULT, cstr);
@@ -1610,7 +1605,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				if(hovered_card) {
 					if(hovered_card->location == LOCATION_HAND && !mainGame->dInfo.is_shuffling && mainGame->dInfo.curMsg != MSG_SHUFFLE_HAND) {
 						hovered_card->is_hovered = false;
-						MoveCard(hovered_card, 5);
+						MoveCard(hovered_card, 5 * DuelFx::PACE);
 						if(hovered_controler == 0)
 							mainGame->hideChat = false;
 					}
@@ -1621,7 +1616,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					// it closes on a click outside it (see the left-click handler), not on hover.
 					if(hovered_location == LOCATION_HAND) {
 						mcard->is_hovered = true;
-						MoveCard(mcard, 5);
+						MoveCard(mcard, 5 * DuelFx::PACE);
 						if(hovered_controler == 0)
 							mainGame->hideChat = true;
 					}
@@ -2459,8 +2454,8 @@ bool ClientField::OnCommonEvent(const irr::SEvent& event, bool& stopPropagation)
 		auto cursor = mainGame->device->getCursorControl();
 		auto pos = cursor->getRelativePosition();
 		if(!irr::core::equals(moveHorizontal, 0.f) || !irr::core::equals(moveVertical, 0.f)) {
-			pos.X += MOVEMENT_SPEED * mainGame->delta_time * moveHorizontal;
-			pos.Y += MOVEMENT_SPEED * mainGame->delta_time * moveVertical;
+			pos.X += MOVEMENT_SPEED * DuelFx::RealStep() * moveHorizontal;
+			pos.Y += MOVEMENT_SPEED * DuelFx::RealStep() * moveVertical;
 			auto clamp = [](auto& val) { val = (val < 0.f) ? 0.f : (1.f < val) ? 1.f : val;	};
 			clamp(pos.X);
 			clamp(pos.Y);
@@ -3220,19 +3215,6 @@ void ClientField::ShowPileDisplayCards(int location, int player) {
 	if(display_cards.size()) {
 		mainGame->wCardDisplay->setText(epro::format(L"{}({})", gDataManager->GetSysString(loc_id), display_cards.size()).data());
 		ShowLocationCard();
-	}
-}
-void ClientField::SendRPSResult(uint8_t i) {
-	assert((1 <= i) && (i <= 3));
-	if(mainGame->dInfo.curMsg == MSG_ROCK_PAPER_SCISSORS) {
-		DuelClient::SetResponseI(i);
-		DuelClient::SendResponse();
-	} else {
-		mainGame->stHintMsg->setText(L"");
-		mainGame->stHintMsg->setVisible(true);
-		CTOS_HandResult cshr;
-		cshr.res = i;
-		DuelClient::SendPacketToServer(CTOS_HAND_RESULT, cshr);
 	}
 }
 }

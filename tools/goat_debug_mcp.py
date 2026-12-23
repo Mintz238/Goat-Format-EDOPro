@@ -223,7 +223,7 @@ def t_stop():
 # ---------------------------------------------------------------- launching duels
 
 @tool("duel_test", "Start a test duel through the lobby's launchDuel with the debug bridge on. "
-      "Then answer rock-paper-scissors (duel_rps) and first/second (duel_go).",
+      "A coin is tossed first: after heads answer first/second (duel_go), after tails the bot chooses.",
       {"main": S("Main deck codes, e.g. '46986414x3,55144522'"),
        "extra": S("Extra deck codes", default=""),
        "bot_deck": S("Bot deck path inside GoatPro/", default="bot_decks/anzu_strict.ydk"),
@@ -386,13 +386,7 @@ def t_tap(x, y, native=False, wait_seconds=0):
     return act(wait_seconds, g.cmd_tap, x=x, y=y, native=native)
 
 
-@tool("duel_rps", "Rock-paper-scissors at the start of a duel.",
-      {"hand": S("Hand", ["rock", "paper", "scissors"]), "wait_seconds": WAIT}, ["hand"])
-def t_rps(hand, wait_seconds=10):
-    return act(wait_seconds, g.cmd_rps, hand=hand)
-
-
-@tool("duel_go", "Choose to go first or second (after winning rock-paper-scissors).",
+@tool("duel_go", "Choose to go first or second (after the coin showed heads).",
       {"order": S("Order", ["first", "second"]), "wait_seconds": WAIT}, ["order"])
 def t_go(order, wait_seconds=10):
     return act(wait_seconds, g.cmd_go, order=order)
@@ -524,7 +518,7 @@ def handle(req):
         return {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
                 "capabilities": {"tools": {}}, "serverInfo": SERVER,
                 "instructions": "Drives the Goat Pro debug APK on an Android device/emulator over adb. "
-                                "Typical flow: app_start, duel_test or duel_journey, duel_rps, duel_go, then "
+                                "Typical flow: app_start, duel_test or duel_journey, duel_go (when the coin shows heads), then "
                                 "act with duel_card_command / duel_attack / duel_phase and read with "
                                 "duel_state. Action tools return new log lines and the next open choice."}
     if method == "tools/list":

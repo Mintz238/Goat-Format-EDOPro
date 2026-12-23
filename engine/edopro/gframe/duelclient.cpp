@@ -71,6 +71,14 @@ static int ScreenOrder(const ClientCard* card) {
 }
 RNG::mt19937 DuelClient::rnd;
 
+// a window that folds shut (Game::HideElement) is gone after this many frames of the duel
+static constexpr int WINDOW_FRAMES = 6;
+// until the tossed coin has told what it has to
+static void WaitForCoin(std::unique_lock<epro::mutex>& lock) {
+	for(int i = 0; i < 1000 && DuelScene::CoinBusy(); ++i) // the limit: no wait happens any more while the game closes
+		mainGame->WaitFrameSignal(1, lock);
+}
+
 ReplayStream DuelClient::replay_stream;
 Replay DuelClient::last_replay;
 bool DuelClient::is_swapping = false;
@@ -661,31 +669,20 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 		}
 		break;
 	}
-	case STOC_SELECT_HAND: {
-		std::lock_guard lock(mainGame->gMutex);
-		if(mainGame->gSettings.chkAutoRPS->isChecked()) {
-			mainGame->dField.SendRPSResult(std::uniform_int_distribution<>(1, 3)(rnd));
-		} else {
-			mainGame->wHand->setVisible(true);
-		}
-		break;
-	}
 	case STOC_SELECT_TP: {
 		std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+		mainGame->PlaceFirstWindow();
 		mainGame->PopupElement(mainGame->wFTSelect);
 		break;
 	}
-	case STOC_HAND_RESULT: {
+	case STOC_COIN_RESULT: {
 		if(mainGame->dInfo.isCatchingUp)
 			break;
-		auto pkt = BufferIO::getStruct<STOC_HandResult>(pdata, len);
+		const auto pkt = BufferIO::getStruct<STOC_CoinResult>(pdata, len);
 		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
-		mainGame->stHintMsg->setVisible(false);
-		mainGame->showcardcode = (pkt.res1 - 1) + ((pkt.res2 - 1) << 16);
-		mainGame->showcarddif = 50;
-		mainGame->showcardp = 0;
-		mainGame->showcard = 100;
-		mainGame->WaitFrameSignal(60, lock);
+		const auto& foe = mainGame->dInfo.isTeam1 ? mainGame->dInfo.opponames : mainGame->dInfo.selfnames;
+		DuelScene::CoinToss(pkt.heads != 0, foe.empty() ? std::wstring{} : foe.front());
+		WaitForCoin(lock);
 		break;
 	}
 	case STOC_TP_RESULT: {
@@ -1037,7 +1034,7 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 		mainGame->HideElement(mainGame->gBot.window);
 		mainGame->HideElement(mainGame->wHostPrepareL);
 		mainGame->HideElement(mainGame->wHostPrepareR);
-		mainGame->WaitFrameSignal(11, lock);
+		mainGame->WaitFrameSignal(WINDOW_FRAMES, lock);
 		mainGame->dField.Clear();
 		mainGame->dInfo.isInLobby = false;
 		mainGame->is_siding = false;
@@ -1523,7 +1520,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->stHintMsg->setVisible(false);
 		if(mainGame->wCardSelect->isVisible()) {
 			mainGame->HideElement(mainGame->wCardSelect);
-			mainGame->WaitFrameSignal(11, lock);
+			mainGame->WaitFrameSignal(WINDOW_FRAMES, lock);
 		}
 		/*if(mainGame->wCardDisplay->isVisible()) {
 			mainGame->HideElement(mainGame->wCardDisplay);
@@ -1531,7 +1528,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		}*/
 		if(mainGame->wOptions->isVisible()) {
 			mainGame->HideElement(mainGame->wOptions);
-			mainGame->WaitFrameSignal(11, lock);
+			mainGame->WaitFrameSignal(WINDOW_FRAMES, lock);
 		}
 	}
 	if(mainGame->dInfo.time_player == 1)
@@ -1898,6 +1895,10 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		auto lock = LockIf();
 		mainGame->wPhase->setVisible(true);
 		if(!mainGame->dInfo.isCatchingUp) {
+			// the opponent won the toss: say what it chose
+			if(DuelScene::CoinVerdict(!(playertype & 0xf)))
+				WaitForCoin(lock);
+			DuelScene::CoinEnd();
 			mainGame->showcardcode = 11;
 			mainGame->showcarddif = 30;
 			mainGame->showcardp = 0;
@@ -4239,32 +4240,15 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->WaitFrameSignal(40, lock);
 		return true;
 	}
-	case MSG_ROCK_PAPER_SCISSORS: {
+	case MSG_ROCK_PAPER_SCISSORS: { // asked by no card of this game's pool: any hand will do
 		if(mainGame->dInfo.isCatchingUp)
 			return true;
-		/*const auto player = mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));*/
-		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
-		mainGame->wHand->setVisible(true);
-		return false;
+		SetResponseI(std::uniform_int_distribution<>(1, 3)(rnd));
+		SendResponse();
+		return true;
 	}
-	case MSG_HAND_RES: {
-		if(mainGame->dInfo.isCatchingUp)
-			return true;
-		const auto res = BufferIO::Read<uint8_t>(pbuf);
-		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
-		mainGame->stHintMsg->setVisible(false);
-		uint8_t res1 = (res & 0x3) - 1;
-		uint8_t res2 = ((res >> 2) & 0x3) - 1;
-		if(mainGame->dInfo.isFirst)
-			mainGame->showcardcode = res1 + (res2 << 16);
-		else
-			mainGame->showcardcode = res2 + (res1 << 16);
-		mainGame->showcarddif = 50;
-		mainGame->showcardp = 0;
-		mainGame->showcard = 100;
-		mainGame->WaitFrameSignal(60, lock);
-		return false;
-	}
+	case MSG_HAND_RES:
+		return true;
 	case MSG_ANNOUNCE_RACE: {
 		/*const auto player = */mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));
 		mainGame->dField.announce_count = BufferIO::Read<uint8_t>(pbuf);

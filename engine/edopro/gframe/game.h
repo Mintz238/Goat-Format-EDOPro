@@ -409,10 +409,7 @@ struct server_lobby_page_elements {
 };
 
 struct game_field_elements {
-	//hand
-	irr::gui::IGUIWindow* wHand;
-	irr::gui::CGUIImageButton* btnHand[3];
-	//
+	//who goes first
 	irr::gui::IGUIWindow* wFTSelect;
 	irr::gui::IGUIButton* btnFirst;
 	irr::gui::IGUIButton* btnSecond;
@@ -598,6 +595,7 @@ public:
 	void ResizePhaseButtons();
 	void SetPhaseButtons(bool visibility = false);
 	void SetMessageWindow();
+	void PlaceFirstWindow(); // "go first or second": under the tossed coin when there is one
 	void ResizeCardinfoWindow(bool keep_ratio);
 
 	bool HasFocus(irr::gui::EGUI_ELEMENT_TYPE type) const;
@@ -705,6 +703,7 @@ public:
 	irr::core::vector3df atk_t;
 	float atkdy;
 	int lpframe;
+	float lpclock{ 0 }; // the part of a frame the rolling LP still wait for
 	float lpd;
 	int lpplayer;
 	int lpccolor;

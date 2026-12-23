@@ -152,18 +152,6 @@ bool ImageManager::Initial() {
 	ASSERT_TEXTURE_LOADED(tOT, "ot");
 	ASSIGN_DEFAULT(tOT);
 
-	tHand[0] = loadTextureFixedSize(EPRO_TEXT("f1"sv), 89, 128);
-	ASSERT_TEXTURE_LOADED(tHand[0], "f1");
-	ASSIGN_DEFAULT(tHand[0]);
-
-	tHand[1] = loadTextureFixedSize(EPRO_TEXT("f2"sv), 89, 128);
-	ASSERT_TEXTURE_LOADED(tHand[1], "f2");
-	ASSIGN_DEFAULT(tHand[1]);
-
-	tHand[2] = loadTextureFixedSize(EPRO_TEXT("f3"sv), 89, 128);
-	ASSERT_TEXTURE_LOADED(tHand[2], "f3");
-	ASSIGN_DEFAULT(tHand[2]);
-
 	tBackGround = loadTextureAnySize(EPRO_TEXT("bg"sv));
 	ASSERT_TEXTURE_LOADED(tBackGround, "bg");
 	ASSIGN_DEFAULT(tBackGround);
@@ -299,9 +287,6 @@ void ImageManager::ChangeTextures(epro::path_stringview _path) {
 	REPLACE_TEXTURE_ANY_SIZE(tChainTarget, "chaintarget");
 	REPLACE_TEXTURE_ANY_SIZE(tLim, "lim");
 	REPLACE_TEXTURE_ANY_SIZE(tOT, "ot");
-	REPLACE_TEXTURE_WITH_FIXED_SIZE(tHand[0], "f1", 89, 128);
-	REPLACE_TEXTURE_WITH_FIXED_SIZE(tHand[1], "f2", 89, 128);
-	REPLACE_TEXTURE_WITH_FIXED_SIZE(tHand[2], "f3", 89, 128);
 	REPLACE_TEXTURE_ANY_SIZE(tBackGround, "bg");
 	REPLACE_TEXTURE_ANY_SIZE(tBackGround_menu, "bg_menu");
 	REPLACE_TEXTURE_ANY_SIZE(tBackGround_deck, "bg_deck");

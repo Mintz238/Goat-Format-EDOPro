@@ -25,18 +25,18 @@ Cùng chức năng với CLI bên dưới, nhưng là các tool MCP (stdio, khô
 File `.mcp.json` ở gốc repo đã đăng ký server tên `goat-debug`. Lần đầu mở Claude Code trong repo phải duyệt server này.
 
 Khác với CLI:
-- Mỗi thao tác (`duel_card_command`, `duel_attack`, `duel_phase`, `duel_pick`, `duel_answer`, `duel_rps`...)
+- Mỗi thao tác (`duel_card_command`, `duel_attack`, `duel_phase`, `duel_pick`, `duel_answer`, `duel_go`...)
   tự chờ tới khi game ổn định, rồi trả về các dòng log mới từ lần báo trước, trạng thái và lựa chọn đang mở
   (hộp chọn lá, ô, option, nút). Không cần gọi `wait` / `log` / `ui` sau mỗi bước.
   Có thể đổi thời gian chờ bằng `wait_seconds`, đặt `0` để trả về ngay.
-- `duel_test` / `duel_journey` chờ tới hộp oẳn tù tì. `duel_journey` nhận payload trực tiếp hoặc `payload_file`.
+- `duel_test` / `duel_journey` chờ tung đồng xu xong: mặt ngửa thì hiện hộp đi trước/đi sau (`duel_go`), mặt úp thì bot chọn và trận bắt đầu luôn. `duel_journey` nhận payload trực tiếp hoặc `payload_file`.
 - `screenshot` trả về ảnh.
 - Khi cổng chưa forward (khởi động lại adb hoặc giả lập), cả CLI và server tự forward lại.
 
 Danh sách tool: `app_start/stop`, `device_install`, `duel_test`, `duel_journey`, `duel_status`, `duel_wait`,
 `duel_state`, `duel_ui`, `duel_log`, `duel_peek`, `card_info`, `duel_card_command`, `duel_attack`, `duel_pick`,
 `duel_zone`, `duel_phase`, `duel_answer`, `duel_option`, `duel_press`, `duel_click`, `duel_pile`, `duel_tap`,
-`duel_rps`, `duel_go`, `duel_respond`, `duel_lua`, `duel_give`, `duel_set_lp`, `duel_end`, `lobby_view`,
+`duel_go`, `duel_respond`, `duel_lua`, `duel_give`, `duel_set_lp`, `duel_end`, `lobby_view`,
 `lobby_click`, `lobby_js`, `screenshot`, `logcat`, `bridge_raw`.
 
 ## Chơi Hành Trình bằng bridge
@@ -64,7 +64,8 @@ python tools/goat_debug.py start
 python tools/goat_debug.py testduel --main 5053103x8,55144522x6 --lp 8000 --bot-lp 3000 \
         [--bot-deck bot_decks/x.ydk] [--extra-cdb ... --extra-script-dir ...]
 python tools/goat_debug.py wait          # chờ tới lúc mình phải thao tác
-python tools/goat_debug.py rps rock      # oẳn tù tì;  go first | go second
+python tools/goat_debug.py go first      # khi đồng xu ngửa;  go first | go second
+python tools/goat_debug.py raw coin heads  # diễn lại cảnh tung đồng xu: heads | tails | first | second | end
 ```
 
 **Trận Journey thật**: `journeyduel` gửi một payload `launchDuel` (định dạng ở `docs/journey/DESIGN.md` §6);

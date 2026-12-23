@@ -70,9 +70,6 @@ struct HostPacket {
 struct HostRequest {
 	uint16_t identifier;
 };
-struct CTOS_HandResult {
-	uint8_t res;
-};
 struct CTOS_TPResult {
 	uint8_t res;
 };
@@ -157,9 +154,8 @@ struct STOC_ErrorMsg {
 	ERROR_TYPE type;
 	uint32_t code;
 };
-struct STOC_HandResult {
-	uint8_t res1;
-	uint8_t res2;
+struct STOC_CoinResult { // the toss before a duel
+	uint8_t heads; // the receiver's side chooses who goes first
 };
 struct STOC_CreateGame {
 	uint32_t gameid;
@@ -235,7 +231,6 @@ public:
 	virtual void PlayerKick(DuelPlayer* dp, uint8_t pos) = 0;
 	virtual void UpdateDeck(DuelPlayer* dp, void* pdata, uint32_t len) = 0;
 	virtual void StartDuel(DuelPlayer* dp) = 0;
-	virtual void HandResult(DuelPlayer* dp, uint8_t res) = 0;
 	virtual void RematchResult(DuelPlayer* dp, uint8_t rematch) = 0;
 	virtual void TPResult(DuelPlayer* dp, uint8_t tp) = 0;
 	virtual void Process() = 0;
@@ -273,7 +268,6 @@ public:
 
 #define CTOS_RESPONSE		0x1
 #define CTOS_UPDATE_DECK	0x2
-#define CTOS_HAND_RESULT	0x3
 #define CTOS_TP_RESULT		0x4
 #define CTOS_PLAYER_INFO	0x10
 #define CTOS_CREATE_GAME	0x11
@@ -293,9 +287,8 @@ public:
 
 #define STOC_GAME_MSG		0x1
 #define STOC_ERROR_MSG		0x2
-#define STOC_SELECT_HAND	0x3
 #define STOC_SELECT_TP		0x4
-#define STOC_HAND_RESULT	0x5
+#define STOC_COIN_RESULT	0x5
 #define STOC_TP_RESULT		0x6
 #define STOC_CHANGE_SIDE	0x7
 #define STOC_WAITING_SIDE	0x8
@@ -352,7 +345,6 @@ public:
 // #define DECK_LIMIT_20       0x2000
 
 #define DUEL_STAGE_BEGIN		0
-#define DUEL_STAGE_FINGER		1
 #define DUEL_STAGE_FIRSTGO		2
 #define DUEL_STAGE_DUELING		3
 #define DUEL_STAGE_SIDING		4

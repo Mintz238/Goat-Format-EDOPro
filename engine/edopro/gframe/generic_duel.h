@@ -24,7 +24,6 @@ public:
 	void PlayerKick(DuelPlayer* dp, uint8_t pos) override;
 	void UpdateDeck(DuelPlayer* dp, void* pdata, uint32_t len) override;
 	void StartDuel(DuelPlayer* dp) override;
-	void HandResult(DuelPlayer* dp, uint8_t res) override;
 	void RematchResult(DuelPlayer* dp, uint8_t rematch) override;
 	void TPResult(DuelPlayer* dp, uint8_t tp) override;
 	void Process() override;
@@ -137,7 +136,6 @@ protected:
 	} players;
 	DuelPlayer* cur_player[2];
 	std::set<DuelPlayer*> observers;
-	uint8_t hand_result[2];
 	uint8_t last_response;
 	Replay last_replay;
 	Replay new_replay;

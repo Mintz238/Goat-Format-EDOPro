@@ -351,13 +351,6 @@ void NetServer::HandleCTOSPacket(DuelPlayer* dp, uint8_t* data, uint32_t len) {
 		duel_mode->UpdateDeck(dp, pdata, len - 1);
 		break;
 	}
-	case CTOS_HAND_RESULT: {
-		if(!dp->game)
-			return;
-		auto pkt = BufferIO::getStruct<CTOS_HandResult>(pdata, len - 1);
-		dp->game->HandResult(dp, pkt.res);
-		break;
-	}
 	case CTOS_TP_RESULT: {
 		if(!dp->game)
 			return;

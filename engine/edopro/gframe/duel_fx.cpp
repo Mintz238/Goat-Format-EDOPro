@@ -45,7 +45,8 @@ constexpr int LUNGE_BACK = 6, LUNGE_HIT = 5, LUNGE_RETURN = 12;
 irr::video::IVideoDriver* s_driver = nullptr;
 std::array<irr::video::ITexture*, TEX_COUNT> s_tex{};
 int s_level = FULL;
-std::atomic<float> s_speed{ 1.0f };
+std::atomic<float> s_speed{ PACE };
+float s_real = 0, s_rest = 0; // milliseconds: of this frame, and what the whole numbers left over
 Style s_style;
 std::vector<Particle> s_particles, s_marks;
 float s_strikeAge = 0, s_strikeSeen = -1;
@@ -167,8 +168,9 @@ void Setup(irr::video::IVideoDriver* driver, int level, const Style& style, cons
 }
 int GetLevel() { return s_level; }
 void SetLevel(int level) { s_level = std::clamp(level, 0, 2); }
-void SetSpeed(float factor) { s_speed = std::clamp(factor, 1.0f, 3.0f); }
-float Speed() { return s_speed; }
+void SetSpeed(float factor) { s_speed = std::clamp(factor, 1.0f, 3.0f) * PACE; }
+float UiSpeed() { return s_speed / PACE; }
+float RealStep() { return s_real; }
 const Style& GetStyle() { return s_style; }
 
 void Clear() {
@@ -184,6 +186,7 @@ void Clear() {
 
 uint32_t BeginFrame(uint32_t realMs) {
 	const float speed = s_speed;
+	s_real = static_cast<float>(realMs);
 	const float wall = static_cast<float>(std::min<uint32_t>(realMs, 50)); // a long hitch must not teleport everything
 	s_touch = wall / 1000.0f;
 	s_touchClock += s_touch;
@@ -245,7 +248,10 @@ uint32_t BeginFrame(uint32_t realMs) {
 		s_slow -= real;
 		scale = 0.4f;
 	}
-	return std::max<uint32_t>(realMs ? 1 : 0, static_cast<uint32_t>(realMs * scale * speed));
+	s_rest += realMs * scale * speed;
+	const auto whole = static_cast<uint32_t>(s_rest);
+	s_rest -= whole;
+	return whole;
 }
 
 irr::core::matrix4 Camera(const irr::core::matrix4& steady) {

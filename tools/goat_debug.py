@@ -577,10 +577,6 @@ def cmd_phase(a):
     press({"bp": "BP", "battle": "BP", "m2": "M2", "main2": "M2", "ep": "EP", "end": "EP"}[a.phase])
 
 
-def cmd_rps(a):
-    press({"scissors": "HAND1", "rock": "HAND2", "paper": "HAND3"}[a.hand])
-
-
 def cmd_go(a):
     press("FIRST" if a.order == "first" else "SECOND")
 
@@ -854,7 +850,6 @@ def main():
     p.add_argument("zone", choices=["mzone", "szone"]); p.add_argument("seq", type=int)
     p = add("phase", cmd_phase, "go to bp / m2 / ep"); p.add_argument("phase")
     add("yes", cmd_yes, "answer yes"); add("no", cmd_no, "answer no")
-    p = add("rps", cmd_rps, "rock paper scissors"); p.add_argument("hand", choices=["rock", "paper", "scissors"])
     p = add("go", cmd_go, "go first or second"); p.add_argument("order", choices=["first", "second"])
     p = add("option", cmd_option, "choose an effect option (index or text)"); p.add_argument("choice")
     p = add("respond", cmd_respond, "raw integer response"); p.add_argument("value", type=int)

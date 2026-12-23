@@ -32,15 +32,18 @@ struct Style {
 void Setup(irr::video::IVideoDriver* driver, int level, const Style& style, const irr::io::path& dir, const irr::io::path& fallbackDir);
 int GetLevel();
 void SetLevel(int level);
-// Speed of the duel: 1, 1.5 or 2. BeginFrame() multiplies the time by it, so every animation and every
-// Game::WaitFrameSignal() of the duel runs that much faster. Safe to call from any thread.
+// Speed of the duel as the player sees it: 1, 1.5 or 2. x1 plays the animations at PACE of the speed they are written
+// for, so every animation and every Game::WaitFrameSignal() of the duel takes 1 / (PACE * factor) times as long.
+// Safe to call from any thread.
+constexpr float PACE = 0.5f;
 void SetSpeed(float factor);
-float Speed();
+float UiSpeed();                        // the factor alone: for what answers the player's own hand
 const Style& GetStyle();
 void Clear();                           // a new duel starts, the old cards are gone
 
 // Once per frame. Takes the real time, gives the time the duel's animations may advance (hit-stop, slow motion).
 uint32_t BeginFrame(uint32_t realMs);
+float RealStep();                       // the real milliseconds of this frame
 irr::core::matrix4 Camera(const irr::core::matrix4& steady); // the view with the shake and the zoom of a finishing blow
 bool Zoomed();                          // the camera is off its place: labels bound to cards would float
 void Shake(float amount);               // 0..1

@@ -20,6 +20,7 @@
 #include "data_manager.h"
 #include "duelclient.h"
 #include "duel_qol.h"
+#include "duel_scene.h"
 #include "dllinterface.h"
 #include "materials.h"
 #include "menu_handler.h"
@@ -167,9 +168,9 @@ bool Shown(irr::gui::IGUIElement* e) {
 }
 
 // True while the client shows a prompt that you have not answered yet
-// (duel prompts, plus rock-paper-scissors and go first/second before the duel).
+// (duel prompts, plus go first/second before the duel).
 bool Awaiting() {
-	if(Shown(mainGame->wHand) || Shown(mainGame->wFTSelect))
+	if(Shown(mainGame->wFTSelect))
 		return true;
 	return mainGame->dInfo.isInDuel && IsPrompt(mainGame->dInfo.curMsg) && !DuelClient::answered.load();
 }
@@ -180,7 +181,8 @@ json Dialogs() {
 		if(Shown(e))
 			d.push_back(name);
 	};
-	add("rps", mainGame->wHand);
+	if(DuelScene::CoinShown())
+		d.push_back("coin");
 	add("first_second", mainGame->wFTSelect);
 	add("message", mainGame->wMessage);
 	add("ac_message", mainGame->wACMessage);
@@ -202,7 +204,7 @@ json Dialogs() {
 const char* IdName(int id) {
 	switch(id) {
 #define B(x) case x: return #x;
-	B(BUTTON_FIRST) B(BUTTON_SECOND) B(BUTTON_YES) B(BUTTON_NO) B(BUTTON_HAND1) B(BUTTON_HAND2) B(BUTTON_HAND3)
+	B(BUTTON_FIRST) B(BUTTON_SECOND) B(BUTTON_YES) B(BUTTON_NO)
 	B(BUTTON_POS_AU) B(BUTTON_POS_AD) B(BUTTON_POS_DU) B(BUTTON_POS_DD)
 	B(BUTTON_OPTION_PREV) B(BUTTON_OPTION_NEXT) B(BUTTON_OPTION_OK)
 	B(BUTTON_OPTION_0) B(BUTTON_OPTION_1) B(BUTTON_OPTION_2) B(BUTTON_OPTION_3) B(BUTTON_OPTION_4)
@@ -772,6 +774,15 @@ std::string Handle(const std::string& line) {
 			j["ok"] = true;
 		} else if(cmd == "lua") {
 			j = RunLua(arg);
+		} else if(cmd == "coin") { // plays the toss again over the duel, to look at it
+			std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+			if(arg == "heads" || arg == "tails")
+				DuelScene::CoinToss(arg == "heads", mainGame->dInfo.opponames.empty() ? std::wstring{} : mainGame->dInfo.opponames.front());
+			else if(arg == "first" || arg == "second")
+				DuelScene::CoinVerdict(arg == "first");
+			else
+				DuelScene::CoinEnd();
+			j["ok"] = true;
 		} else if(cmd == "shot") {
 			if(!arg.empty()) {
 				std::string a, b;

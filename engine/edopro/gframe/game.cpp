@@ -445,18 +445,6 @@ void Game::Initialize() {
 	btnSettings->setImageSize(dimBtnSettings.getSize());
 	btnSettings->setImage(imageManager.tSettings);
 	//
-	wHand = env->addWindow(Scale(468, 210, 858, 430), false, L"");
-	wHand->getCloseButton()->setVisible(false);
-	wHand->setDraggable(false);
-	wHand->setDrawTitlebar(false);
-	wHand->setVisible(false);
-	for(int i = 0; i < 3; ++i) {
-		auto dim = Scale(18 + 122 * i, 48, 128 + 122 * i, 180);
-		btnHand[i] = irr::gui::CGUIImageButton::addImageButton(env, dim, wHand, BUTTON_HAND1 + i);
-		btnHand[i]->setImageSize(dim.getSize());
-		btnHand[i]->setImage(imageManager.tHand[i]);
-	}
-	//
 	wFTSelect = env->addWindow(Scale(530, 225, 800, 360), false, L"");
 	wFTSelect->getCloseButton()->setVisible(false);
 	wFTSelect->setVisible(false);
@@ -1946,9 +1934,6 @@ void Game::PopulateSettingsWindow() {
 		gSettings.chkNoChainDelay = env->addCheckBox(gGameConfig->chkWaitChain, GetNextRect(), sPanel, CHECKBOX_NO_CHAIN_DELAY, gDataManager->GetSysString(1277).data());
 		menuHandler.MakeElementSynchronized(gSettings.chkNoChainDelay);
 		defaultStrings.emplace_back(gSettings.chkNoChainDelay, 1277);
-
-		gSettings.chkAutoRPS = env->addCheckBox(gGameConfig->chkAutoRPS, GetNextRect(), sPanel, CHECKBOX_AUTO_RPS, gDataManager->GetSysString(12124).data());
-		defaultStrings.emplace_back(gSettings.chkAutoRPS, 12124);
 	}
 
 	{
@@ -2372,6 +2357,8 @@ bool Game::MainLoop() {
 		DrawSpec();
 		if(dInfo.isInDuel)
 			DuelScene::DrawTop();
+		else
+			DuelScene::CoinClear();
 		DuelQol::DrawSheet();
 		DuelFx::DrawRipples(static_cast<int>(window_size.Height));
 		if(cardimagetextureloading) {
@@ -2588,9 +2575,6 @@ bool Game::ApplySkin(const epro::path_string& skinname, bool reload, bool firstr
 		btnPSAD->setImage(imageManager.tCover[0]);
 		btnPSDD->setImage(imageManager.tCover[0]);
 		btnSettings->setImage(imageManager.tSettings);
-		btnHand[0]->setImage(imageManager.tHand[0]);
-		btnHand[1]->setImage(imageManager.tHand[1]);
-		btnHand[2]->setImage(imageManager.tHand[2]);
 	};
 	if(!skinSystem || ((skinname == prev_skin || (reload && prev_skin == EPRO_TEXT(""))) && !firstrun))
 		return false;
@@ -2803,7 +2787,6 @@ void Game::SaveConfig() {
 	gGameConfig->auto_standby = gSettings.chkAutoStandby->isChecked();
 	gGameConfig->auto_place = gSettings.chkAutoPlace->isChecked();
 	gGameConfig->chkWaitChain = gSettings.chkNoChainDelay->isChecked();
-	gGameConfig->chkAutoRPS = gSettings.chkAutoRPS->isChecked();
 	gGameConfig->chkIgnore1 = gSettings.chkIgnoreOpponents->isChecked();
 	gGameConfig->chkIgnore2 = gSettings.chkIgnoreSpectators->isChecked();
 	gGameConfig->chkHideHintButton = gSettings.chkHideChainButtons->isChecked();
@@ -3347,7 +3330,6 @@ void Game::CloseDuelWindow() {
 	wCardDisplay->setVisible(false);
 	wCmdMenu->setVisible(false);
 	wFTSelect->setVisible(false);
-	wHand->setVisible(false);
 	wInfos->setVisible(false);
 	wMessage->setVisible(false);
 	wOptions->setVisible(false);
@@ -3666,6 +3648,9 @@ void Game::SetMessageWindow() {
 		SetCentered(wMessage);
 		SetCentered(wACMessage);
 	}
+}
+void Game::PlaceFirstWindow() {
+	wFTSelect->setRelativePosition(DuelScene::CoinShown() ? ResizeWin(530, 338, 800, 473) : ResizeWin(530, 225, 800, 360));
 }
 void Game::ResizeCardinfoWindow(bool keep_ratio) {
 	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) {
@@ -4033,13 +4018,7 @@ void Game::OnResize() {
 	wSinglePlay->setRelativePosition(ResizeWin(220, 100, 800, 520));
 	gBot.window->setRelativePosition(irr::core::vector2di(wHostPrepare->getAbsolutePosition().LowerRightCorner.X, wHostPrepare->getAbsolutePosition().UpperLeftCorner.Y));
 
-	wHand->setRelativePosition(ResizeWin(468, 210, 858, 430));
-	for(int i = 0; i < 3; ++i) {
-		auto dim = Scale(18 + 122 * i, 48, 128 + 122 * i, 180);
-		btnHand[i]->setRelativePosition(dim);
-		btnHand[i]->setImageSize(dim.getSize());
-	}
-	wFTSelect->setRelativePosition(ResizeWin(530, 225, 800, 360));
+	PlaceFirstWindow();
 	SetMessageWindow();
 	wQuery->setRelativePosition(ResizeWin(490, 190, 840, 355));
 	wOptions->setRelativePosition(ResizeWinFromCenter(0, 0, wOptions->getRelativePosition().getWidth(), wOptions->getRelativePosition().getHeight(), 135));

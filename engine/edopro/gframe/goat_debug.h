@@ -23,6 +23,7 @@
 //   lua <code>                run Lua inside the duel (helpers in goat_debug.lua);
 //                             applied at once during your Main Phase, otherwise at
 //                             the engine's next adjust
+//   coin heads|tails          plays the toss before a duel again; then "coin first|second" (the opponent chose), "coin end"
 //   shot [n step]             screenshots of the next n frames, every step frames: <debug_dir>/shot_NN.png;
 //                             "left" is 0 once they are written
 // Duel events and core/Lua messages go to the event log.

@@ -114,7 +114,7 @@ def make_arena_backgrounds():
         im.save(os.path.join(SKIN_TEX, name), "PNG")
         im.save(os.path.join(RT_TEX, name), "PNG")
 
-def make_field_and_rps_textures():
+def make_field_textures():
     # Refine translucent field overlays so our Power of Chaos mat shows cleanly
     for fname in ("field.png", "field2.png", "field3.png", "field4.png",
                   "field-transparent.png", "field-transparent2.png", "field-transparent3.png", "field-transparent4.png"):
@@ -146,39 +146,6 @@ def make_field_and_rps_textures():
     # LP Frame (200x20 RGBA)
     lpf = vgrad_box(200, 20, (36, 28, 16, 240), (16, 12, 8, 245), (235, 192, 86, 255), (120, 88, 28, 200), 2)
     lpf.save(os.path.join(SKIN_TEX, "lpf.png"), "PNG")
-
-    # RPS cards f1/f2/f3 (89x128 RGB) with vector emblems (never missing-glyph boxes)
-    labels = [("f1.jpg", "KÉO / SCISSORS", "scissors", (82, 165, 240)),
-              ("f2.jpg", "BÚA / ROCK", "rock", (235, 125, 65)),
-              ("f3.jpg", "BAO / PAPER", "paper", (110, 215, 130))]
-    f_lbl = load_font(9, bold=True)
-    for fn, title, kind, acc in labels:
-        card = vgrad_box(89, 128, (30, 24, 18, 255), (14, 11, 9, 255), (218, 174, 78, 255), acc + (170,), 3).convert("RGB")
-        d = ImageDraw.Draw(card)
-        d.ellipse([16, 26, 73, 83], fill=(22, 18, 14), outline=acc, width=2)
-        cx, cy = 44, 54
-        if kind == "scissors":
-            # Crossed blades + circular handles
-            d.line([(cx - 11, cy - 13), (cx + 10, cy + 9)], fill=(220, 236, 255), width=4)
-            d.line([(cx + 11, cy - 13), (cx - 10, cy + 9)], fill=(180, 214, 248), width=4)
-            d.ellipse([cx - 15, cy + 6, cx - 5, cy + 16], fill=(22, 18, 14), outline=(244, 207, 106), width=3)
-            d.ellipse([cx + 5, cy + 6, cx + 15, cy + 16], fill=(22, 18, 14), outline=(244, 207, 106), width=3)
-            d.ellipse([cx - 2, cy - 3, cx + 2, cy + 1], fill=(244, 207, 106))
-        elif kind == "rock":
-            # Faceted boulder / fist stone emblem
-            poly = [(cx - 14, cy + 4), (cx - 11, cy - 10), (cx, cy - 15), (cx + 13, cy - 9), (cx + 15, cy + 5), (cx + 6, cy + 14), (cx - 8, cy + 14)]
-            d.polygon(poly, fill=(195, 120, 72), outline=(252, 224, 170), width=2)
-            d.line([(cx - 6, cy - 12), (cx - 1, cy), (cx + 10, cy - 5)], fill=(252, 224, 170), width=2)
-            d.line([(cx - 1, cy), (cx - 4, cy + 12)], fill=(115, 62, 30), width=2)
-        else:
-            # Classic golden parchment scroll / fanned paper
-            d.rounded_rectangle([cx - 12, cy - 14, cx + 12, cy + 14], radius=3, fill=(238, 226, 192), outline=(140, 235, 155), width=2)
-            d.line([(cx - 7, cy - 7), (cx + 7, cy - 7)], fill=(86, 68, 36), width=2)
-            d.line([(cx - 7, cy), (cx + 7, cy)], fill=(86, 68, 36), width=2)
-            d.line([(cx - 7, cy + 7), (cx + 5, cy + 7)], fill=(86, 68, 36), width=2)
-        d.text((44, 108), title, font=f_lbl, fill=(244, 207, 106), anchor="mm")
-        card.save(os.path.join(SKIN_TEX, fn), "JPEG", quality=92)
-        card.save(os.path.join(RT_TEX, fn), "JPEG", quality=92)
 
 def make_duel_icons():
     icons_dir = os.path.join(SKIN_TEX, "icons")
@@ -385,7 +352,7 @@ def write_skin_xml():
 def main():
     make_9slice_assets()
     make_arena_backgrounds()
-    make_field_and_rps_textures()
+    make_field_textures()
     make_duel_icons()
     write_skin_xml()
     print("Generated GoatPharaoh skin and custom arena textures in:", SKIN_DIR)

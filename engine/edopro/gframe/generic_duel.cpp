@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <random>
 #include "generic_duel.h"
 #include "netserver.h"
 #include "game.h"
@@ -171,7 +172,7 @@ void GenericDuel::JoinGame(DuelPlayer* dp, CTOS_JoinGame* pkt, bool is_creator) 
 		}
 	}
 	dp->game = this;
-	if(duel_stage == DUEL_STAGE_FINGER || duel_stage == DUEL_STAGE_FIRSTGO || duel_stage == DUEL_STAGE_DUELING || duel_stage == DUEL_STAGE_SIDING || seeking_rematch) {
+	if(duel_stage == DUEL_STAGE_FIRSTGO || duel_stage == DUEL_STAGE_DUELING || duel_stage == DUEL_STAGE_SIDING || seeking_rematch) {
 		STOC_JoinGame scjg;
 		scjg.info = host_info;
 		STOC_TypeChange sctc;
@@ -465,56 +466,25 @@ void GenericDuel::StartDuel(DuelPlayer* dp) {
 		obs->state = CTOS_LEAVE_GAME;
 		NetServer::ReSendToPlayer(obs);
 	}
-	NetServer::SendPacketToPlayer(players.home.front(), STOC_SELECT_HAND);
-	NetServer::ReSendToPlayer(players.opposing.front());
-	hand_result[0] = 0;
-	hand_result[1] = 0;
-	players.home.front().player->state = CTOS_HAND_RESULT;
-	players.opposing.front().player->state = CTOS_HAND_RESULT;
-	duel_stage = DUEL_STAGE_FINGER;
-}
-void GenericDuel::HandResult(DuelPlayer* dp, uint8_t res) {
-	if(res > 3 || dp->state != CTOS_HAND_RESULT)
-		return;
-	if(dp->type == 0)
-		hand_result[0] = res;
-	else
-		hand_result[1] = res;
-	if(hand_result[0] && hand_result[1]) {
-		STOC_HandResult schr;
-		schr.res1 = hand_result[0];
-		schr.res2 = hand_result[1];
-		NetServer::SendPacketToPlayer(nullptr, STOC_HAND_RESULT, schr);
-		for (auto& dueler : players.home)
-			NetServer::ReSendToPlayer(dueler);
-		for(auto& obs : observers)
-			NetServer::ReSendToPlayer(obs);
-		schr.res1 = hand_result[1];
-		schr.res2 = hand_result[0];
-		NetServer::SendPacketToPlayer(nullptr, STOC_HAND_RESULT, schr);
-		for(auto& dueler : players.opposing)
-			NetServer::ReSendToPlayer(dueler);
-		if(hand_result[0] == hand_result[1]) {
-			NetServer::SendPacketToPlayer(players.home.front(), STOC_SELECT_HAND);
-			NetServer::ReSendToPlayer(players.opposing.front());
-			hand_result[0] = 0;
-			hand_result[1] = 0;
-			players.home.front().player->state = CTOS_HAND_RESULT;
-			players.opposing.front().player->state = CTOS_HAND_RESULT;
-		} else if((hand_result[0] == 1 && hand_result[1] == 2)
-				  || (hand_result[0] == 2 && hand_result[1] == 3)
-				  || (hand_result[0] == 3 && hand_result[1] == 1)) {
-			NetServer::SendPacketToPlayer(players.opposing.front(), STOC_SELECT_TP);
-			players.home.front().player->state = 0xff;
-			players.opposing.front().player->state = CTOS_TP_RESULT;
-			duel_stage = DUEL_STAGE_FIRSTGO;
-		} else {
-			NetServer::SendPacketToPlayer(players.home.front(), STOC_SELECT_TP);
-			players.opposing.front().player->state = 0xff;
-			players.home.front().player->state = CTOS_TP_RESULT;
-			duel_stage = DUEL_STAGE_FIRSTGO;
-		}
-	}
+	// Goat Pro: a coin is tossed. Heads: the host's side chooses who goes first, tails: the other side does.
+	auto rng = Utils::GetRandomNumberGenerator();
+	const bool heads = std::uniform_int_distribution<>(0, 1)(rng) != 0;
+	STOC_CoinResult toss{ static_cast<uint8_t>(heads) };
+	NetServer::SendPacketToPlayer(nullptr, STOC_COIN_RESULT, toss);
+	for(auto& dueler : players.home)
+		NetServer::ReSendToPlayer(dueler);
+	for(auto& obs : observers)
+		NetServer::ReSendToPlayer(obs);
+	toss.heads = !heads;
+	NetServer::SendPacketToPlayer(nullptr, STOC_COIN_RESULT, toss);
+	for(auto& dueler : players.opposing)
+		NetServer::ReSendToPlayer(dueler);
+	auto& chooser = heads ? players.home.front() : players.opposing.front();
+	auto& other = heads ? players.opposing.front() : players.home.front();
+	NetServer::SendPacketToPlayer(chooser, STOC_SELECT_TP);
+	other.player->state = 0xff;
+	chooser.player->state = CTOS_TP_RESULT;
+	duel_stage = DUEL_STAGE_FIRSTGO;
 }
 void GenericDuel::RematchResult(DuelPlayer* dp, uint8_t rematch) {
 	if(seeking_rematch) {

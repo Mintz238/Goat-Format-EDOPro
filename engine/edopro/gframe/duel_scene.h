@@ -41,6 +41,15 @@ void NumberSize(float part, bool lethal);
 // false: the pictures are missing, draw it with a font
 bool DrawNumber(const std::wstring& text, const irr::core::recti& where, irr::video::SColor color, irr::video::SColor edge, float pop, float alpha);
 
+// The toss before a duel: heads, the human chooses who goes first; tails, the opponent (foe: its name) does.
+// Its times are real times: it is as long as its sound at every speed of the duel.
+void CoinToss(bool heads, const std::wstring& foe);
+bool CoinVerdict(bool first);          // what the opponent chose; false: there is no toss to add it to
+bool CoinBusy();                       // still something to see: the duel waits
+bool CoinShown();
+void CoinEnd();                        // it fades out
+void CoinClear();
+
 // counters at the side of the field
 void ChainLink(int player, int link);  // a link was added
 void ChainSolve(int link);             // it resolves now

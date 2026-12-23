@@ -797,11 +797,16 @@ void Game::DrawMisc() {
 		driver->setTransform(irr::video::ETS_WORLD, it);
 		driver->drawVertexPrimitiveList(matManager.vChainNum, 4, matManager.iRectangle, 2);
 	}
-	if(lpframe > 0 && delta_frames) {
-		dInfo.lp[lpplayer] -= lpd * std::min<int>(delta_frames, lpframe); // a slow frame must not count past the new LP
-		dInfo.strLP[lpplayer] = epro::to_wstring(std::max(0, dInfo.lp[lpplayer]));
-		lpcalpha -= 0x19 * delta_frames;
-		lpframe -= delta_frames;
+	if(lpframe > 0) {
+		lpclock += delta_time * 60.0f / 1000.0f; // as fast as the duel
+		const int steps = std::min(static_cast<int>(lpclock), lpframe); // a slow frame must not count past the new LP
+		lpclock = steps == lpframe ? 0.0f : lpclock - steps;
+		if(steps) {
+			dInfo.lp[lpplayer] -= lpd * steps;
+			dInfo.strLP[lpplayer] = epro::to_wstring(std::max(0, dInfo.lp[lpplayer]));
+			lpcalpha -= 0x19 * steps;
+			lpframe -= steps;
+		}
 	}
 	if(DuelTheme::Active())
 		DrawThemedHud();
@@ -1333,12 +1338,13 @@ void Game::DrawGUI() {
 		}
 	}
 	imageManager.RefreshCachedTextures();
+	const float fadeStep = DuelFx::RealStep() * DuelFx::UiSpeed(); // windows answer a tap: they keep their pace
 	for(auto fit = fadingList.begin(); fit != fadingList.end();) {
 		auto fthis = fit;
 		FadingUnit& fu = *fthis;
 		if(fu.fadingFrame != 0.0f) {
 			fit++;
-			float movetime = std::min(fu.fadingFrame, (float)delta_time);
+			float movetime = std::min(fu.fadingFrame, fadeStep);
 			fu.guiFading->setVisible(true);
 			if(fu.isFadein) {
 				if(fu.fadingFrame > (int)(5.0f * 1000.0f / 60.0f)) {
@@ -2062,7 +2068,7 @@ void Game::DrawGUI() {
 	if(CampaignMode::IsReplayOnly() && dInfo.isInDuel && wReplayControl && wReplayControl->isVisible())
 		DrawReplayBar();
 	irr::gui::IGUIElement* modalWins[] = {
-		wHand, wFTSelect, wQuery, wOptions, wPosSelect,
+		wFTSelect, wQuery, wOptions, wPosSelect,
 		wCardSelect, wCardDisplay, wANNumber, wANCard,
 		wANAttribute, wANRace, wMessage, gSettings.window
 	};
@@ -2159,7 +2165,7 @@ void Game::DrawGUI() {
 			if(!mw || !mw->isVisible())
 				continue;
 			const auto mrc = mw->getAbsolutePosition();
-			const int hdrH = std::min(mrc.getHeight(), Scale(mw == wHand ? 34 : themed && mw == gSettings.window ? 19 : 26));
+			const int hdrH = std::min(mrc.getHeight(), Scale(themed && mw == gSettings.window ? 19 : 26));
 			const irr::core::recti hdrRect(mrc.UpperLeftCorner.X, mrc.UpperLeftCorner.Y, mrc.LowerRightCorner.X, mrc.UpperLeftCorner.Y + hdrH);
 			if(themed) {
 				DuelTheme::Draw(DuelTheme::PANEL, mrc);
@@ -2173,7 +2179,7 @@ void Game::DrawGUI() {
 			}
 			if(!themed)
 				mw->draw();
-			else if(mw != wHand) {
+			else {
 				// frame, title and buttons in the interface's style; the other widgets draw themselves
 				DuelTheme::Draw(DuelTheme::PANEL, mrc);
 				for(auto* child : mw->getChildren()) {
@@ -2240,48 +2246,6 @@ void Game::DrawGUI() {
 			if(mw == wQuery) {
 				drawStyledActionBtn(btnYes, 1);
 				drawStyledActionBtn(btnNo, 0);
-			}
-			if(mw == wHand && guiFont) {
-				const bool isVi = CampaignMode::GetLanguage() == "vi";
-				if(themed) {
-					DuelTheme::Draw(DuelTheme::PANEL, mrc);
-					DuelTheme::Draw(DuelTheme::HEADER, hdrRect);
-				}
-				const irr::core::recti handHdr(mrc.UpperLeftCorner.X + Scale(8), mrc.UpperLeftCorner.Y + Scale(2), mrc.LowerRightCorner.X - Scale(8), mrc.UpperLeftCorner.Y + hdrH - Scale(2));
-				guiFont->drawustring(isVi ? L"OẲN TÙ TÌ — CHỌN NƯỚC ĐI" : L"ROCK PAPER SCISSORS", handHdr, themed ? DuelTheme::Get(DuelTheme::HEADER_TEXT) : irr::video::SColor(0xffffe07a), true, true, &handHdr);
-				const wchar_t* rpsLabels[3] = {
-					isVi ? L"Kéo" : L"Scissors",
-					isVi ? L"Búa" : L"Rock",
-					isVi ? L"Bao" : L"Paper"
-				};
-				const irr::video::SColor rpsOuter[3] = {
-					irr::video::SColor(0xff6ec4ff),
-					irr::video::SColor(0xffffb84d),
-					irr::video::SColor(0xff5ce69e)
-				};
-				const irr::video::SColor rpsInner[3] = {
-					irr::video::SColor(0xffffdf78),
-					irr::video::SColor(0xffffe894),
-					irr::video::SColor(0xffffdf78)
-				};
-				for(int hi = 0; hi < 3; ++hi) {
-					if(!btnHand[hi])
-						continue;
-					const auto brc = Pressed(btnHand[hi]->getAbsolutePosition(), btnHand[hi], Scale(4));
-					if(themed) {
-						const auto& pic = imageManager.tHand[hi];
-						const irr::core::recti card(brc.UpperLeftCorner.X, brc.UpperLeftCorner.Y, brc.LowerRightCorner.X, brc.LowerRightCorner.Y);
-						if(pic)
-							driver->draw2DImage(pic, card, { 0, 0, static_cast<irr::s32>(pic->getOriginalSize().Width), static_cast<irr::s32>(pic->getOriginalSize().Height) }, nullptr, nullptr, true);
-						DuelTheme::DrawFit({ titleFont, guiFont }, rpsLabels[hi], { brc.UpperLeftCorner.X - Scale(6), brc.LowerRightCorner.Y + Scale(4), brc.LowerRightCorner.X + Scale(6), mrc.LowerRightCorner.Y - Scale(4) }, DuelTheme::Get(DuelTheme::BODY));
-						continue;
-					}
-					driver->draw2DRectangleOutline(irr::core::recti(brc.UpperLeftCorner.X - 2, brc.UpperLeftCorner.Y - 2, brc.LowerRightCorner.X + 2, brc.LowerRightCorner.Y + 2), rpsOuter[hi]);
-					driver->draw2DRectangleOutline(irr::core::recti(brc.UpperLeftCorner.X - 1, brc.UpperLeftCorner.Y - 1, brc.LowerRightCorner.X + 1, brc.LowerRightCorner.Y + 1), rpsInner[hi]);
-					driver->draw2DRectangleOutline(brc, rpsOuter[hi]);
-					const irr::core::recti lblRect(brc.UpperLeftCorner.X - Scale(6), brc.LowerRightCorner.Y + Scale(4), brc.LowerRightCorner.X + Scale(6), mrc.LowerRightCorner.Y - Scale(4));
-					guiFont->drawustring(rpsLabels[hi], lblRect, irr::video::SColor(0xfff0e4c8), true, true, &mrc);
-				}
 			}
 		}
 	}
@@ -2450,18 +2414,6 @@ void Game::DrawSpec() {
 				showcardp = 0;
 				showcarddif = 0;
 			}
-			break;
-		}
-		case 100: {
-			if(showcardp < 60) {
-				driver->draw2DImage(imageManager.tHand[(showcardcode >> 16) & 0x3], Resize(615, showcarddif));
-				driver->draw2DImage(imageManager.tHand[showcardcode & 0x3], Resize(615, 540 - showcarddif));
-				float dy = -0.333333f * showcardp + 10;
-				showcardp += (float)delta_time * 60.0f / 1000.0f;
-				if(showcardp < 30)
-					showcarddif += (dy * 60.f / 1000.0f) * (float)delta_time;
-			} else
-				showcard = 0;
 			break;
 		}
 		case 101: {

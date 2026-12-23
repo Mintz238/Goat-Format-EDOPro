@@ -313,8 +313,7 @@ VI_SYSTEM = {
     2091: "Đồ họa",
     2092: "Hệ thống",
     2093: "Góc nhìn bàn đấu từ trên xuống",
-    2099: "Tự động chọn Oẳn Tù Tì",
-    12124: "Tự động chọn Oẳn Tù Tì khi bắt đầu",
+    2099: "Số luồng tải ảnh",
 }
 
 VI_VICTORY = {
