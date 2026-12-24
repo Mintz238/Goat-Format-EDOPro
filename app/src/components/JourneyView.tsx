@@ -20,6 +20,7 @@ import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } fro
 import { CardTies, DeckCheckup, DeckStrip, FitBar, formulaName, PackAbout, packFits, STYLE_TEXT, WhyTag } from '../ui/DeckTies';
 import { formulasDone, formulasWith, whyFits } from '../journey/synergy';
 import { Gem, Gems, lookAs, lookName, lookOf, ModChips, modName, ModRow, ModRows, TierBand, type ModLine } from '../ui/TierMark';
+import { ask } from '../ui/Ask';
 import { effectIcon, eventScene, Gold, Options, PackDraft, RollBtn, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
@@ -52,8 +53,8 @@ const TX = {
     floor: 'Tầng',
     gold: 'Vàng',
     deck: 'Bộ bài',
-    giveUp: 'Bỏ cuộc',
-    giveUpConfirm: 'Bỏ hành trình này? Hành trình sẽ tính là thua.',
+    giveUp: 'Bỏ hành trình',
+    giveUpConfirm: 'Hành trình dừng ở đây và tính là thua. Muốn nghỉ thì cứ thoát game: lần sau vào lại chơi tiếp đúng chỗ này.',
     yes: 'Đồng ý',
     no: 'Hủy',
     chooseNode: 'Chọn điểm đến tiếp theo',
@@ -252,8 +253,8 @@ const TX = {
     floor: 'Floor',
     gold: 'Gold',
     deck: 'Deck',
-    giveUp: 'Give up',
-    giveUpConfirm: 'Give up this journey? It will count as a loss.',
+    giveUp: 'End this journey',
+    giveUpConfirm: 'The journey stops here and counts as a loss. To take a break just close the game: you come back to this very spot.',
     yes: 'Yes',
     no: 'Cancel',
     chooseNode: 'Choose where to go next',
@@ -1434,7 +1435,6 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const [error, setError] = useState<string | null>(null);
   const [showDeck, setShowDeck] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [pick, setPick] = useState<PickRequest | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
   const [offerReq, setOfferReq] = useState<{ offers: ModOffer[]; priced: boolean; onTake: (i: number) => void } | null>(null);
@@ -1458,6 +1458,10 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
+  };
+
+  const giveUp = async () => {
+    if (await ask({ title: `${t.giveUp}?`, text: t.giveUpConfirm, yes: t.giveUp, danger: true })) act(() => null, 'click');
   };
 
   const openPicker = (req: PickRequest) => {
@@ -3374,7 +3378,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               setDeckFocus(run.deck[0] ?? null);
               setShowDeck(true);
             }}
-            onGiveUp={s.type === 'over' ? undefined : () => setConfirmGiveUp(true)}
+            onGiveUp={s.type === 'over' ? undefined : giveUp}
           />
         ) : (
           <div className="stone-panel jc-bar" style={{ padding: '5px 9px', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -3410,7 +3414,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               🃏 {t.deck} ({run.deck.length})
             </button>
             {s.type !== 'over' && (
-              <button className="btn-stone" data-journey="giveup" title={t.giveUp} aria-label={t.giveUp} style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setConfirmGiveUp(true)}>
+              <button className="btn-stone" data-journey="giveup" title={t.giveUp} aria-label={t.giveUp} style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={giveUp}>
                 ⚑ <span className="jc-long">{t.giveUp}</span>
               </button>
             )}
@@ -3659,31 +3663,6 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         </Modal>
       )}
 
-      {confirmGiveUp && (
-        <Modal
-          title={t.giveUp}
-          width={420}
-          footer={
-            <>
-              <button className="btn-stone" onClick={() => setConfirmGiveUp(false)}>
-                {t.no}
-              </button>
-              <button
-                className="btn-gold"
-                data-journey="giveup-confirm"
-                onClick={() => {
-                  setConfirmGiveUp(false);
-                  act(() => null, 'click');
-                }}
-              >
-                {t.yes}
-              </button>
-            </>
-          }
-        >
-          <div style={{ fontSize: 13, color: '#e8dcc6' }}>{t.giveUpConfirm}</div>
-        </Modal>
-      )}
     </div>
   );
 };

@@ -426,3 +426,49 @@
 [data-ui='battle'] [data-canvas='xtall'] .ur-serv b { font-size: 20px; }
 [data-ui='battle'] [data-canvas='xtall'] .ur-serv small { font-size: 14px; }
 [data-canvas='xtall'] .ur-packs .see > div { max-height: 232px; }
+
+/* the roads ahead: the yellow button goes, the eye only looks; from three roads on the arrow says it alone */
+[data-ui='battle'] .uj-map .uj-road .act .u-cta { background: #ffd60a; color: #0b1330; }
+[data-ui='battle'] .uj-map .uj-road:not(.k-elite, .k-boss, .k-special) .act .u-btn { background: #0b1330; }
+.uj-road .kind { white-space: nowrap; }
+[data-ui='battle'] .uj-map:is([data-n='3'], [data-n='4'], [data-n='5']) .uj-road .act .u-cta > span { display: none; }
+[data-ui='battle'] .uj-map:is([data-n='3'], [data-n='4'], [data-n='5']) .uj-road .act .u-cta { min-width: 52px; }
+[data-ui='battle'] .uj-map:is([data-n='3'], [data-n='4'], [data-n='5']) .uj-road p { font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+[data-ui='battle'] .uj-map[data-n='3'] .uj-road { padding-right: 8px; }
+
+/* sigils that came with the packs: one line of name and tier, then the text */
+[data-ui='battle'] .jl-gifts .ur-sigil { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 8px; padding: 5px 10px 6px 15px; }
+[data-ui='battle'] .jl-gifts .ur-sigil::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--cb); }
+[data-ui='battle'] .jl-gifts .ur-sigil .tm-band { grid-column: 2; grid-row: 1; height: 17px; padding: 0 6px; font-size: 12px; }
+[data-ui='battle'] .jl-gifts .ur-sigil .nm { grid-column: 1; grid-row: 1; padding: 0; font-size: 18px; }
+[data-ui='battle'] .jl-gifts .ur-sigil > p { grid-column: 1 / 3; padding: 0; font-size: 13px; line-height: 1.3; }
+[data-ui='battle'] .jl-gifts > b { font: 700 16px/1.1 'Saira Condensed', sans-serif; }
+[data-canvas='xtall'] .uj-map:is([data-n='3'], [data-n='4'], [data-n='5']) .uj-roads h2 { width: 92px; font-size: 20px; padding-left: 10px; }
+[data-canvas='xtall'] .uj-map[data-n='3'] .uj-road { padding-right: 10px !important; gap: 6px !important; }
+
+/* the hub: chapters and the soul */
+[data-ui='battle'] .jl-page.on::after { background: linear-gradient(90deg, rgba(8, 14, 38, 0.92) 0, rgba(8, 14, 38, 0.72) 46%, rgba(8, 14, 38, 0) 88%), linear-gradient(180deg, transparent 55%, rgba(8, 14, 38, 0.85)); box-shadow: inset 6px 0 0 var(--c1); }
+[data-ui='battle'] .jl-page { border-radius: 0; }
+[data-ui='battle'] .jl-page h1 { text-wrap: balance; }
+[data-ui='battle'] .jl-page .spine { background: linear-gradient(180deg, rgba(8, 14, 38, 0.72), rgba(8, 14, 38, 0.3)); }
+[data-ui='battle'] .jl-page .spine span { font: 700 21px/1 'Saira Condensed', sans-serif; letter-spacing: 0.2px; }
+[data-ui='battle'] .jl-page .dark small { font-size: 13.5px; }
+[data-ui='battle'] .jl-page .dark small i { font-style: normal; font-weight: 700; color: #ffd60a; }
+[data-ui='battle'] .jl-who .txt { font-size: 13.5px; line-height: 1.34; }
+[data-ui='battle'] .jl-who .txt strong { font: 700 17px/1.15 'Saira Condensed', sans-serif; }
+[data-ui='battle'] .jl-souls .card { padding-top: 0; font-size: 14.5px; overflow: hidden; }
+[data-ui='battle'] .jl-souls .card header { position: relative; height: 122px; margin: 0 -14px; padding: 0 14px 9px; align-items: flex-end; overflow: hidden; }
+[data-ui='battle'] .jl-souls .card .pic { position: absolute; inset: 0; width: 100%; height: 100%; flex: none; border: 0; border-radius: 0; }
+[data-ui='battle'] .jl-souls .card .pic img { object-fit: cover; object-position: 50% 22%; }
+[data-ui='battle'] .jl-souls .card header::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 14, 44, 0.9) 4%, rgba(8, 14, 44, 0.35) 60%, transparent), linear-gradient(transparent 40%, rgba(8, 14, 44, 0.92)); }
+[data-ui='battle'] .jl-souls .card header > div:last-child { position: relative; z-index: 1; max-width: 270px; }
+[data-ui='battle'] .jl-souls .card h1 { font-size: 34px; line-height: 0.95; }
+[data-ui='battle'] .jl-souls .card small { font-size: 14px; color: #dbe3ff; }
+[data-ui='battle'] .jl-souls .card q { font-size: 13.5px; color: #c9d4ff; }
+[data-ui='battle'] .jl-souls .card .jl-bond small { font-size: 13px; color: #c9d4ff; }
+[data-ui='battle'] .jl-souls .card .txt { font-size: 14px; line-height: 1.38; padding-top: 3px; }
+[data-ui='battle'] .jl-souls .card .txt strong { color: #ffd60a; }
+[data-ui='battle'] [data-canvas='xtall'] .jl-souls .card header { height: 262px; }
+[data-ui='battle'] [data-canvas='tall'] .jl-souls .card header { height: 150px; }
+[data-ui='battle'] [data-canvas='xtall'] .jl-souls .card .txt { font-size: 16px; line-height: 1.45; gap: 10px; padding-top: 8px; }
+[data-ui='battle'] .jl-souls .grid b { font: 700 17px/1 'Saira Condensed', sans-serif; padding: 14px 3px 5px; }

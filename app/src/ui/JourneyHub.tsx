@@ -18,6 +18,7 @@ import type { RaidGain } from '../journey/raid';
 import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/story';
 import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
+import { numLang } from '../utils/num';
 import { missingPic } from '../utils/missingPic';
 import { Ico, Icon, type IconName } from './icons';
 import { hubLink, type HubTab } from './hubLink';
@@ -127,7 +128,7 @@ export const JourneyHub: React.FC<{
           </button>
         ))}
         <strong className="shards" title={L('Mảnh ký ức', 'Memory shards')}>
-          💠 {meta.shards}
+          💠 {meta.shards.toLocaleString(numLang.id)}
         </strong>
       </nav>
       {tab === 'go' && (
@@ -257,7 +258,9 @@ const GoTab: React.FC<{
                       <button aria-label={L('Tối hơn', 'Darker')} data-journey="dark-more" disabled={level >= top} onClick={() => onLevel(level + 1)}>
                         +
                       </button>
-                      <small>{level === 0 ? (top > 0 ? L('Không thêm luật nào', 'No extra rules') : L('Thắng để mở mức khó hơn', 'Win to open harder levels')) : level === 1 ? tr(DARKNESS[0], lang) : `${tr(DARKNESS[level - 1], lang)} ${L(`(và ${level - 1} luật trước)`, `(and the ${level - 1} below)`)}`}</small>
+                      <small>{level === 0 ? (top > 0 ? L('Bấm + để chơi khó hơn: mỗi mức thêm 10% mảnh ký ức', 'Press + for a harder run: each level adds 10% memory shards') : L('Thắng để mở mức khó hơn', 'Win to open harder levels')) : level === 1 ? tr(DARKNESS[0], lang) : `${tr(DARKNESS[level - 1], lang)} ${L(`(và ${level - 1} luật trước)`, `(and the ${level - 1} below)`)}`}
+                        {level > 0 && <i> +{level * 10}% 💠</i>}
+                      </small>
                     </div>
                   )}
                 </div>
@@ -486,7 +489,7 @@ const SoulsTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
         <div className="do">
           {awake ? (
             <Btn themed={themed} main dj="soul-pick" onClick={() => onPick(at)}>
-              {at === soul ? L('Đang đi cùng bạn', 'Already with you') : L('Đi cùng linh hồn này', 'Travel with this soul')}
+              {L(`Lên đường cùng ${soulName(s, lang)}`, `Set out with ${soulName(s, lang)}`)}
             </Btn>
           ) : (
             <>

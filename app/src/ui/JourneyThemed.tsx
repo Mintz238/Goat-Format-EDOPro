@@ -247,8 +247,8 @@ export const JourneyMap: React.FC<{
                       <Icon name="eye" size={18} />
                     </button>
                   )}
-                  <button className="u-cta" data-journey="road-go" onClick={() => onEnter(n.id)}>
-                    {hop.has(n.id) ? L('👢 Nhảy tới', '👢 Blink') : L('Đi tới', 'Go')} <Icon name="next" size={16} />
+                  <button className="u-cta" data-journey="road-go" aria-label={`${L('Đi tới', 'Go to')} ${r.title}`} onClick={() => onEnter(n.id)}>
+                    <span>{hop.has(n.id) ? L('👢 Nhảy tới', '👢 Blink') : L('Đi tới', 'Go')}</span> <Icon name="next" size={16} />
                   </button>
                 </div>
               </div>
