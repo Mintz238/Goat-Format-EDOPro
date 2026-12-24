@@ -101,7 +101,7 @@ export const HANDBOOK: HandEntry[] = [
   },
   {
     id: 'mod', group: 'duel', icon: '✦', name: T('Modify', 'Modifiers'),
-    text: T('Thêm công hoặc hiệu ứng cho một lá bài. Mỗi cái là một viên ngọc dưới lá: càng nhiều cạnh càng khỏe, đỏ là có hại.', 'More ATK or a new effect for one card. Each is a gem under that card: the more sides, the stronger; red is harmful.'),
+    text: T('Thêm ATK hoặc hiệu ứng cho một lá bài. Mỗi cái là một viên ngọc dưới lá: càng nhiều cạnh càng khỏe, đỏ là có hại.', 'More ATK or a new effect for one card. Each is a gem under that card: the more sides, the stronger; red is harmful.'),
     aside: T('Có người gắn chín cái lên một con Kuriboh. Ta đã phải đọc lại hai lần.', 'Someone once put nine on a Kuriboh. I had to read it twice.'),
   },
   {

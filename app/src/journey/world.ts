@@ -340,7 +340,7 @@ export const DARKNESS: Text[] = [
   T('Địch có thêm 2 lá mang modify. Trùm có thêm 1 ấn ký.', 'Enemies carry 2 more modded cards. Bosses have 1 more sigil.'),
   T('Địch thường có thêm 1 mánh riêng.', 'Common enemies know 1 more trick.'),
   T('Trùm cuối có thêm 30% LP. Mọi trùm có thêm 1 ấn ký.', 'The last boss has 30% more LP. Every boss has 1 more sigil.'),
-  T('Quái địch thêm 200 công.', 'Enemy monsters gain 200 ATK.'),
+  T('Quái địch thêm 200 ATK.', 'Enemy monsters gain 200 ATK.'),
   T('Mọi kẻ địch có thêm 1 mánh riêng.', 'Every enemy knows 1 more trick.'),
 ];
 export const MAX_DARKNESS = DARKNESS.length;

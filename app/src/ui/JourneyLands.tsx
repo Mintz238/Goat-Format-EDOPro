@@ -448,7 +448,7 @@ export const ShadowGame: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
     );
   } else if (g.kind === 'highlow') {
     title = L('Cao Hay Thấp', 'High or Low');
-    text = L('Lá tiếp theo có công cao hơn hay thấp hơn? Đúng thì gấp đôi, sai thì mất hết.', 'Is the ATK of the next card higher or lower? Right doubles the pot, wrong loses it.');
+    text = L('Lá tiếp theo có ATK cao hơn hay thấp hơn? Đúng thì gấp đôi, sai thì mất hết.', 'Is the ATK of the next card higher or lower? Right doubles the pot, wrong loses it.');
     const at = Math.min(g.step, g.cards.length - 1);
     const shown = g.cards.slice(0, at + 1);
     body = (
