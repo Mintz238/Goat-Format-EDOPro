@@ -834,8 +834,8 @@ const PACK_COLORS: Record<string, string> = {
   goat: '#4c6a3a',
 };
 
-/** A booster wrapper drawn in CSS: foil crimps, the cover card's artwork, the theme icon and name. */
-const PackArt: React.FC<{ pack: PackDef; cover: number; name: string; width?: number }> = ({ pack, cover, name, width = 112 }) => {
+/** A booster wrapper drawn in CSS: foil crimps, the cover card's artwork and the theme icon. */
+const PackArt: React.FC<{ pack: PackDef; cover: number; width?: number }> = ({ pack, cover, width = 112 }) => {
   const color = PACK_COLORS[pack.id] ?? '#5a4630';
   const crimp: React.CSSProperties = {
     position: 'absolute',
@@ -876,7 +876,7 @@ const PackArt: React.FC<{ pack: PackDef; cover: number; name: string; width?: nu
       >
         <img src={`goat://pics/${cover}.jpg`} alt="" draggable={false} onError={missingPic} style={{ position: 'absolute', width: '131.2%', left: '-15.6%', top: '-34.3%' }} />
       </div>
-      {/* between the artwork and the bottom crimp; a long name takes two lines */}
+      {/* between the artwork and the bottom crimp; the name is always written beside the wrapper */}
       <div
         style={{
           position: 'absolute',
@@ -892,8 +892,7 @@ const PackArt: React.FC<{ pack: PackDef; cover: number; name: string; width?: nu
           lineHeight: 1.05,
         }}
       >
-        <div style={{ fontSize: Math.round(width * 0.15) }}>{pack.icon}</div>
-        <div style={{ fontSize: Math.max(9, Math.round(width * 0.09)), fontWeight: 900, color: '#fff4d2', textShadow: '0 1px 3px #000', padding: '0 6px' }}>{name}</div>
+        <div style={{ fontSize: Math.round(width * 0.24) }}>{pack.icon}</div>
       </div>
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.16) 45%, transparent 60%)' }} />
     </div>
@@ -1840,7 +1839,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               chips: data.traits
                 .filter((x) => p.traits.includes(x.id))
                 .map((x) => <TraitChip key={x.id} data={data} trait={x} count={(traitNow.get(x.id) ?? 0) + (n > 0 ? 0 : 1)} gain={n === 0} lang={lang} />),
-              art: <PackArt pack={p} cover={cover(p)} name={packName(p)} width={92} />,
+              art: <PackArt pack={p} cover={cover(p)} width={92} />,
               opened: n,
             };
           })}
@@ -1941,7 +1940,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                       ⓘ
                     </span>
                     <div className="jp-art">
-                      <PackArt pack={p} cover={cover(p)} name={packName(p)} width={66} />
+                      <PackArt pack={p} cover={cover(p)} width={66} />
                     </div>
                     {opened > 0 && (
                       <span

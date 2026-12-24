@@ -147,7 +147,7 @@ export const App: React.FC = () => {
       if (goBack() === 'done') return 'done';
       if (Date.now() - asked < 2000) return 'exit';
       asked = Date.now();
-      say(speaks === 'vi' ? 'Bấm lần nữa để thoát game' : 'Press again to leave the game');
+      say(speaks === 'vi' ? 'Bấm lần nữa để thoát game' : 'Press again to leave the game', 'ok', 'exit');
       return 'done';
     };
     return listenForBack();
@@ -1144,6 +1144,7 @@ export const App: React.FC = () => {
             starters={staticData.campaign.starters}
             language={selectLang}
             versionInfo={versionInfo}
+            idx={idx}
             onChangeLanguage={setSelectLang}
             onSelectProfile={openProfile}
             onCreateProfile={handleCreateProfile}

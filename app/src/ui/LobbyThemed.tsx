@@ -24,12 +24,17 @@ export const LoginThemed: React.FC<{
   subtitle: string;
   ask: string;
   profiles: (ProfileData | null)[];
+  /** the picture of a profile: the card it plays most */
+  face: (p: ProfileData) => number;
   texts: { load: string; create: string; empty: string; rank: string; wins: string };
   onLang: (l: Language) => void;
   onLoad: (p: ProfileData) => void;
   onDelete: (slot: ProfileSlot) => void;
   onCreate: (slot: ProfileSlot) => void;
-}> = (p) => (
+}> = (p) => {
+  /** whoever played last is one touch away: the only yellow button */
+  const last = p.profiles.filter((x): x is ProfileData => Boolean(x)).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
+  return (
   <div className="ul">
     <div className="ul-lang">
       {(['vi', 'en'] as Language[]).map((l) => (
@@ -48,7 +53,7 @@ export const LoginThemed: React.FC<{
         const x = p.profiles[slot - 1];
         return (
           <article key={slot} style={step(slot - 1)} className={x ? 'ul-slot' : 'ul-slot empty'}>
-            <div className="ul-art">{x ? <Art id={STARTER_ART(x.starterId)} /> : <img src={cardBack()} alt="" draggable={false} />}</div>
+            <div className="ul-art">{x ? <Art id={p.face(x)} /> : <img src={cardBack()} alt="" draggable={false} />}</div>
             <i className="ul-no">{slot}</i>
             {x ? (
               <>
@@ -72,7 +77,7 @@ export const LoginThemed: React.FC<{
                   </div>
                 </dl>
                 <div className="ul-go">
-                  <button className="u-cta" onClick={() => (audio.playSfx('confirm'), p.onLoad(x))}>
+                  <button className={x === last ? 'u-cta' : 'u-btn'} onClick={() => (audio.playSfx('confirm'), p.onLoad(x))}>
                     {p.texts.load}
                   </button>
                   <button className="u-btn" aria-label={p.lang === 'vi' ? 'Xoá hồ sơ' : 'Delete profile'} onClick={() => p.onDelete(slot)}>
@@ -96,6 +101,7 @@ export const LoginThemed: React.FC<{
     </div>
   </div>
 );
+};
 
 /* ---------------------------------------------------------------- settings */
 

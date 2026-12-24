@@ -1,6 +1,7 @@
 import type { AtRule, Plugin, Rule } from 'postcss';
 
-const POINTER = '(hover: hover)';
+// some Samsung phones claim to hover, but none claims a fine pointer
+const POINTER = '(hover: hover) and (pointer: fine)';
 
 /**
  * A finger never rests above a button, but a phone's browser keeps ":hover" on the last thing touched, so the button

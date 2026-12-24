@@ -435,7 +435,7 @@
 [data-ui='manga'] .uu-now { border: 5px solid #0a0a0a; }
 [data-ui] .up-tiles { flex: 1 1 280px; }
 /* room for Vietnamese accents above the capitals */
-[data-ui='battle'] .ul-slot h2 { padding-top: 0.22em; margin-top: -0.22em; }
+[data-ui='battle'] .ul-slot > h3:nth-child(n) { padding-top: 0.24em; margin-top: -0.24em; }
 
 /* the login page with more than three profiles: those of a merged update branch came along */
 .ul-slots.many { grid-auto-rows: minmax(0, 1fr); gap: 8px; }

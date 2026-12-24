@@ -5,7 +5,9 @@ import { InstalledVersionInfo, Language, ProfileData, ProfileSlot, StarterDef } 
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
-import { LoginThemed } from '../ui/LobbyThemed';
+import { LoginThemed, STARTER_ART } from '../ui/LobbyThemed';
+import type { CatalogIndex } from '../utils/deckRules';
+import { computeSignatureCard } from '../utils/playerStats';
 import { Art } from '../ui/JourneyRooms';
 import { BranchCorner } from './BranchPanel';
 import { shownSlots } from '../utils/profileSlots';
@@ -22,6 +24,7 @@ interface Props {
   starters: StarterDef[];
   language: Language;
   versionInfo: InstalledVersionInfo;
+  idx: CatalogIndex | null;
   onChangeLanguage: (lang: Language) => void;
   onSelectProfile: (profile: ProfileData) => void;
   onCreateProfile: (slot: ProfileSlot, name: string, starter: StarterDef) => void;
@@ -33,6 +36,7 @@ export const ProfileSelect: React.FC<Props> = ({
   starters,
   language,
   versionInfo,
+  idx,
   onChangeLanguage,
   onSelectProfile,
   onCreateProfile,
@@ -85,6 +89,7 @@ export const ProfileSelect: React.FC<Props> = ({
           subtitle={language === 'vi' ? 'Đấu trường thể thức Goat 2005' : 'The Goat Format arena, 2005'}
           ask={language === 'vi' ? 'Bạn là ai?' : 'Who are you?'}
           profiles={profiles}
+          face={(x) => (idx && computeSignatureCard(x, idx)?.card.id) || STARTER_ART(x.starterId)}
           texts={{ load: t.loadProfile, create: t.createNewDuelist, empty: t.emptySlot, rank: t.rank, wins: language === 'vi' ? 'Thắng' : 'Wins' }}
           onLang={onChangeLanguage}
           onLoad={onSelectProfile}

@@ -206,7 +206,7 @@ export const DeckCheckup: React.FC<{ data: JourneyData; run: JourneyRun; lang: L
 /** cdb Type bits, for "Needs ... monsters". */
 const RACES = RACE_ICON_TABLE.map(([bit, , vi, en]): [number, string, string] => [bit, vi, en]);
 const ATTRS: [number, string, string][] = [
-  [1, 'Đất', 'EARTH'], [2, 'Nước', 'WATER'], [4, 'Lửa', 'FIRE'], [8, 'Gió', 'WIND'], [16, 'Sáng', 'LIGHT'], [32, 'Tối', 'DARK'],
+  [1, 'ĐẤT', 'EARTH'], [2, 'NƯỚC', 'WATER'], [4, 'LỬA', 'FIRE'], [8, 'GIÓ', 'WIND'], [16, 'ÁNH SÁNG', 'LIGHT'], [32, 'BÓNG TỐI', 'DARK'],
 ];
 export function needText(data: JourneyData, n: SynergyNeed, lang: Language): string {
   if (n.t) {
@@ -214,8 +214,8 @@ export function needText(data: JourneyData, n: SynergyNeed, lang: Language): str
     return L(lang, t.need_vi, t.need_en);
   }
   const names = (n.r ? RACES : ATTRS).filter(([b]) => (n.r ?? n.a)! & b).map(([, vi, en]) => L(lang, vi, en));
-  const cap = n.cap ? L(lang, ` (tới ${n.cap} công)`, ` (up to ${n.cap} ATK)`) : '';
-  return n.r ? L(lang, `Quái ${names.join('/')}`, `${names.join('/')} monsters`) : L(lang, `Quái hệ ${names.join('/')}${cap}`, `${names.join('/')} monsters${cap}`);
+  const cap = n.cap ? L(lang, ` (tới ${n.cap} ATK)`, ` (up to ${n.cap} ATK)`) : '';
+  return n.r ? L(lang, `Quái ${names.join('/')}`, `${names.join('/')} monsters`) : L(lang, `Quái ${names.join('/')}${cap}`, `${names.join('/')} monsters${cap}`);
 }
 
 /** Under a card: what it needs and how much of that the deck has, and which cards of the deck it works with. */
