@@ -1,4 +1,4 @@
-import { dec, numLang } from '../utils/num';
+import { plural, dec, numLang } from '../utils/num';
 import { say } from '../ui/Ask';
 import React, { useMemo, useRef, useState } from 'react';
 import { CardEntry, PackDef, ProfileData, PulledCard, Rarity } from '../types';
@@ -475,7 +475,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     <button
                       key={tier}
                       data-on={active ? 1 : undefined}
-                      title={lang === 'vi' ? `${cnt} lá hạng ${tier}` : `${cnt} cards of rank ${tier}`}
+                      title={lang === 'vi' ? `${cnt} lá hạng ${tier}` : `${plural(cnt, 'card')} of rank ${tier}`}
                       onClick={() => setTierFilter(active ? 'ALL' : tier)}
                       style={{
                         color: active ? '#110d07' : meta.color,

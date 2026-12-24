@@ -1,4 +1,5 @@
 // Start page of the themed interfaces. Same facts and same doors in all five; each has its own composition.
+import { plural } from '../utils/num';
 import React from 'react';
 import type { AppScreen, CampaignData, CatalogData, ProfileData, UiThemeId } from '../types';
 import type { JourneyData, NodeKind } from '../journey/types';
@@ -43,7 +44,7 @@ export const HomeThemed: React.FC<{
   const jStatus = run ? (run.over ? L('Đã kết thúc', 'Finished') : L(`Đang dở, tầng ${run.floor}/${run.floors}`, `In progress, floor ${run.floor}/${run.floors}`)) : L('Chưa có hành trình', 'No run yet');
   const jTitle = run ? (run.land ? run.land[lang] : ACTS[lang][run.act]) : L('Hành Trình', 'Journey');
   const jText = run
-    ? L(`Còn ${run.lp} LP, ${run.gold} vàng, ${run.deck} lá bài.`, `${run.lp} LP, ${run.gold} gold, ${run.deck} cards left.`)
+    ? L(`Còn ${run.lp} LP, ${run.gold} vàng, ${run.deck} lá bài.`, `${run.lp} LP, ${run.gold} gold, ${plural(run.deck, 'card')} left.`)
     : L('Chọn một chương, mời một linh hồn, rồi viết tiếp cuốn sách.', 'Pick a chapter, invite a soul and write on in the book.');
   const jGo = run ? (run.over ? L('Xem kết quả', 'See result') : L('Đi tiếp', 'Continue')) : L('Bắt đầu', 'Start');
   const jNext = run?.next.length ? `${L('Phía trước', 'Ahead')}: ${run.next.map((k) => KINDS[lang][k]).join(L(' hoặc ', ' or '))}.` : '';

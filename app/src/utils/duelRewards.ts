@@ -1,3 +1,4 @@
+import { plural } from './num';
 import { CharacterDef, ColorTier, DuelResult } from '../types';
 import type { DpBreakdownLine } from '../components/PostDuelModal';
 import { COLOR_TIERS } from './rankSystem';
@@ -83,9 +84,9 @@ export function computeDuelDpBreakdown({
     if (turns > 0 && turns <= 5) {
       addLine('Thắng trong 5 lượt', 'Won within 5 turns', 70);
     } else if (turns >= 16) {
-      addLine(`Trận đấu dài ${turns} lượt`, `A long duel, ${turns} turns`, 120);
+      addLine(`Trận đấu dài ${turns} lượt`, `A long duel, ${plural(turns, 'turn')}`, 120);
     } else if (turns >= 10) {
-      addLine(`Giằng co ${turns} lượt`, `A close duel, ${turns} turns`, 65);
+      addLine(`Giằng co ${turns} lượt`, `A close duel, ${plural(turns, 'turn')}`, 65);
     }
     if (durationSec >= 300) {
       addLine('Đấu trên 5 phút', 'Over 5 minutes', 45);
@@ -130,9 +131,9 @@ export function computeDuelDpBreakdown({
     }
 
     if (drawn >= 14) {
-      addLine(`Rút ${drawn} lá`, `${drawn} cards drawn`, 55);
+      addLine(`Rút ${drawn} lá`, `${plural(drawn, 'card')} drawn`, 55);
     } else if (drawn >= 8) {
-      addLine(`Rút ${drawn} lá`, `${drawn} cards drawn`, 25);
+      addLine(`Rút ${drawn} lá`, `${plural(drawn, 'card')} drawn`, 25);
     }
 
     // BO3 Match Flair
@@ -148,7 +149,7 @@ export function computeDuelDpBreakdown({
     const nextStreak = currentWinStreak + 1;
     if (nextStreak >= 2) {
       const streakBonus = Math.min(120, nextStreak * 20);
-      addLine(`Thắng ${nextStreak} trận liên tiếp`, `${nextStreak} wins in a row`, streakBonus);
+      addLine(`Thắng ${nextStreak} trận liên tiếp`, `${plural(nextStreak, 'win')} in a row`, streakBonus);
     }
     if (deckMainCount === 40) {
       addLine('Bộ bài đúng 40 lá', 'A deck of exactly 40', 20);
@@ -156,9 +157,9 @@ export function computeDuelDpBreakdown({
   } else if (result.winner === 'draw') {
     addLine('Trận hoà', 'A draw', 90);
     if (turns >= 14) {
-      addLine(`Đấu ${turns} lượt`, `${turns} turns`, 65);
+      addLine(`Đấu ${turns} lượt`, `${plural(turns, 'turn')}`, 65);
     } else if (turns >= 8) {
-      addLine(`Đấu ${turns} lượt`, `${turns} turns`, 35);
+      addLine(`Đấu ${turns} lượt`, `${plural(turns, 'turn')}`, 35);
     }
     if (dmgDealt >= 7000) {
       addLine('Gây trên 7.000 sát thương', 'Over 7,000 damage dealt', 60);
@@ -174,9 +175,9 @@ export function computeDuelDpBreakdown({
   } else if (result.winner === 'bot') {
     addLine('Đã đấu hết trận', 'Duel played to the end', 50);
     if (turns >= 14) {
-      addLine(`Trụ được ${turns} lượt`, `Held out for ${turns} turns`, 65);
+      addLine(`Trụ được ${turns} lượt`, `Held out for ${plural(turns, 'turn')}`, 65);
     } else if (turns >= 8) {
-      addLine(`Trụ được ${turns} lượt`, `Held out for ${turns} turns`, 35);
+      addLine(`Trụ được ${turns} lượt`, `Held out for ${plural(turns, 'turn')}`, 35);
     }
     if (dmgDealt >= 7000) {
       addLine('Gây trên 7.000 sát thương', 'Over 7,000 damage dealt', 60);

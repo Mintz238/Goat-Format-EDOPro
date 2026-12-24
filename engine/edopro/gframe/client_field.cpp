@@ -11,6 +11,8 @@
 #include "game.h"
 #include "client_field.h"
 #include "client_card.h"
+#include "campaign_mode.h"
+#include "duel_theme.h"
 #include "duelclient.h"
 #include "data_manager.h"
 #include "image_manager.h"
@@ -386,7 +388,7 @@ void ClientField::ShowSelectCard(bool buttonok, bool chain) {
 			mainGame->imageLoading[mainGame->btnCardSelect[i]] = curcard->chain_code;
 		else
 			mainGame->btnCardSelect[i]->setImage(mainGame->imageManager.tCover[curcard->controler]);
-		mainGame->btnCardSelect[i]->setRelativePosition(mainGame->Scale<irr::s32>(static_cast<irr::s32>(startpos + i * 125), 55, static_cast<irr::s32>(startpos + 120 + i * 125), 225));
+		mainGame->btnCardSelect[i]->setRelativePosition(mainGame->CardListBox(static_cast<irr::s32>(startpos + i * 125), 55, static_cast<irr::s32>(startpos + 120 + i * 125), 225));
 		mainGame->btnCardSelect[i]->setPressed(false);
 		mainGame->btnCardSelect[i]->setVisible(true);
 		if(mainGame->dInfo.curMsg != MSG_SORT_CHAIN && mainGame->dInfo.curMsg != MSG_SORT_CARD) {
@@ -395,13 +397,8 @@ void ClientField::ShowSelectCard(bool buttonok, bool chain) {
 			std::wstring text = L"";
 			if(conti_selecting)
 				text = std::wstring{ DataManager::unknown_string };
-			else if(curcard->location == LOCATION_OVERLAY) {
-				text = epro::format(L"{}[{}]({})", gDataManager->FormatLocation(curcard->overlayTarget->location, curcard->overlayTarget->sequence),
-					curcard->overlayTarget->sequence + 1, curcard->sequence + 1);
-			} else if(curcard->location) {
-				text = epro::format(L"{}[{}]", gDataManager->FormatLocation(curcard->location, curcard->sequence),
-					curcard->sequence + 1);
-			}
+			else
+				text = ListLabel(curcard, selectable_cards);
 			curstring->setText(text.data());
 			// color
 			if (curcard->is_selected)
@@ -438,7 +435,7 @@ void ClientField::ShowSelectCard(bool buttonok, bool chain) {
 			curstring->setBackgroundColor(skin::DUELFIELD_CARD_SELF_WINDOW_BACKGROUND_VAL);
 		}
 		curstring->setVisible(true);
-		curstring->setRelativePosition(mainGame->Scale<irr::s32>(static_cast<irr::s32>(startpos + i * 125), 30, static_cast<irr::s32>(startpos + 120 + i * 125), 50));
+		curstring->setRelativePosition(mainGame->CardListBox(static_cast<irr::s32>(startpos + i * 125), 30, static_cast<irr::s32>(startpos + 120 + i * 125), 50));
 	}
 	if(selectable_cards.size() <= 5) {
 		for(auto i = selectable_cards.size(); i < 5; ++i) {
@@ -453,6 +450,7 @@ void ClientField::ShowSelectCard(bool buttonok, bool chain) {
 		mainGame->scrCardList->setMax(static_cast<irr::s32>(selectable_cards.size() - 5) * 10 + 9);
 		mainGame->scrCardList->setPos(0);
 	}
+	NameListButton();
 	mainGame->btnSelectOK->setVisible(buttonok);
 	mainGame->PopupElement(mainGame->wCardSelect);
 }
@@ -474,11 +472,10 @@ void ClientField::ShowChainCard() {
 			mainGame->imageLoading[mainGame->btnCardSelect[i]] = curcard->code;
 		else
 			mainGame->btnCardSelect[i]->setImage(mainGame->imageManager.tCover[curcard->controler]);
-		mainGame->btnCardSelect[i]->setRelativePosition(mainGame->Scale<irr::s32>(static_cast<irr::s32>(startpos + i * 125), 55, static_cast<irr::s32>(startpos + 120 + i * 125), 225));
+		mainGame->btnCardSelect[i]->setRelativePosition(mainGame->CardListBox(static_cast<irr::s32>(startpos + i * 125), 55, static_cast<irr::s32>(startpos + 120 + i * 125), 225));
 		mainGame->btnCardSelect[i]->setPressed(false);
 		mainGame->btnCardSelect[i]->setVisible(true);
-		curstring->setText(epro::format(L"{}[{}]", gDataManager->FormatLocation(curcard->location, curcard->sequence),
-			curcard->sequence + 1).data());
+		curstring->setText(ListLabel(curcard, selectable_cards).data());
 		if(curcard->location == LOCATION_OVERLAY) {
 			if(curcard->owner != curcard->overlayTarget->controler)
 				curstring->setOverrideColor(skin::DUELFIELD_CARD_SELECT_WINDOW_OVERLAY_TEXT_VAL);
@@ -493,7 +490,7 @@ void ClientField::ShowChainCard() {
 				curstring->setBackgroundColor(skin::DUELFIELD_CARD_SELF_WINDOW_BACKGROUND_VAL);
 		}
 		curstring->setVisible(true);
-		curstring->setRelativePosition(mainGame->Scale<irr::s32>(static_cast<irr::s32>(startpos + i * 125), 30, static_cast<irr::s32>(startpos + 120 + i * 125), 50));
+		curstring->setRelativePosition(mainGame->CardListBox(static_cast<irr::s32>(startpos + i * 125), 30, static_cast<irr::s32>(startpos + 120 + i * 125), 50));
 	}
 	if(selectable_cards.size() <= 5) {
 		for(auto i = selectable_cards.size(); i < 5; ++i) {
@@ -508,6 +505,8 @@ void ClientField::ShowChainCard() {
 		mainGame->scrCardList->setMax(static_cast<irr::s32>(selectable_cards.size() - 5) * 10 + 9);
 		mainGame->scrCardList->setPos(0);
 	}
+	only_looking = true; // the question itself is answered by the cancel button
+	NameListButton();
 	if(!chain_forced)
 		mainGame->btnSelectOK->setVisible(true);
 	else mainGame->btnSelectOK->setVisible(false);
@@ -531,18 +530,10 @@ void ClientField::ShowLocationCard() {
 			mainGame->imageLoading[mainGame->btnCardDisplay[i]] = curcard->code;
 		else
 			mainGame->btnCardDisplay[i]->setImage(mainGame->imageManager.tCover[curcard->controler]);
-		mainGame->btnCardDisplay[i]->setRelativePosition(mainGame->Scale<irr::s32>(static_cast<irr::s32>(startpos + i * 125), 55, static_cast<irr::s32>(startpos + 120 + i * 125), 225));
+		mainGame->btnCardDisplay[i]->setRelativePosition(mainGame->CardListBox(static_cast<irr::s32>(startpos + i * 125), 55, static_cast<irr::s32>(startpos + 120 + i * 125), 225));
 		mainGame->btnCardDisplay[i]->setPressed(false);
 		mainGame->btnCardDisplay[i]->setVisible(true);
-		std::wstring text;
-		if(curcard->location == LOCATION_OVERLAY) {
-			text = epro::format(L"{}[{}]({})", gDataManager->FormatLocation(curcard->overlayTarget->location, curcard->overlayTarget->sequence),
-				curcard->overlayTarget->sequence + 1, curcard->sequence + 1);
-		} else if(curcard->location) {
-			text = epro::format(L"{}[{}]", gDataManager->FormatLocation(curcard->location, curcard->sequence),
-				curcard->sequence + 1);
-		}
-		curstring->setText(text.data());
+		curstring->setText(ListLabel(curcard, display_cards).data());
 		if(curcard->location == LOCATION_OVERLAY) {
 			if(curcard->owner != curcard->overlayTarget->controler)
 				curstring->setOverrideColor(skin::DUELFIELD_CARD_SELECT_WINDOW_OVERLAY_TEXT_VAL);
@@ -564,7 +555,7 @@ void ClientField::ShowLocationCard() {
 				curstring->setBackgroundColor(skin::DUELFIELD_CARD_SELF_WINDOW_BACKGROUND_VAL);
 		}
 		curstring->setVisible(true);
-		curstring->setRelativePosition(mainGame->Scale<irr::s32>(static_cast<irr::s32>(startpos + i * 125), 30, static_cast<irr::s32>(startpos + 120 + i * 125), 50));
+		curstring->setRelativePosition(mainGame->CardListBox(static_cast<irr::s32>(startpos + i * 125), 30, static_cast<irr::s32>(startpos + 120 + i * 125), 50));
 	}
 	if(display_cards.size() <= 5) {
 		for(auto i = display_cards.size(); i < 5; ++i) {
@@ -579,6 +570,8 @@ void ClientField::ShowLocationCard() {
 		mainGame->scrDisplayList->setMax(static_cast<irr::s32>(display_cards.size() - 5) * 10 + 9);
 		mainGame->scrDisplayList->setPos(0);
 	}
+	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly())
+		mainGame->btnDisplayOK->setText(CampaignMode::GetLanguage() == "vi" ? L"Đóng" : L"Close");
 	mainGame->btnDisplayOK->setVisible(true);
 	mainGame->PopupElement(mainGame->wCardDisplay);
 }
@@ -589,12 +582,37 @@ void ClientField::ShowSelectOption(uint64_t select_hint, bool should_lock) {
 	// heads or tails: under the box with the coin
 	mainGame->wOptions->setRelativePosition(IsCoinCall() ? mainGame->ResizeWin(490, 324, 840, 464) : mainGame->ResizeWin(490, 200, 840, 340));
 	bool quickmode = true;// (count <= 5);
-	for(auto option : select_options) {
-		if(mainGame->guiFont->getDimensionustring(gDataManager->GetDesc(option, mainGame->dInfo.compat_mode)).Width > 310) {
-			quickmode = false;
-			break;
+	int longest = 0;
+	for(auto option : select_options)
+		longest = std::max(longest, static_cast<int>(mainGame->guiFont->getDimensionustring(gDataManager->GetDesc(option, mainGame->dInfo.compat_mode)).Width));
+	if(CampaignMode::IsActive()) {
+		// as wide as the longest answer needs: every answer is a button, none hides behind arrows
+		const int width = std::min(580, std::max(330, mainGame->window_size.Width > 0 ? static_cast<int>(longest / (static_cast<float>(mainGame->Scale(1000)) / 1000.0f)) + 40 : 330));
+		const int shown = static_cast<int>(std::min<size_t>(count, 5)), box = width + (count > 5 ? 45 : 20), height = 36 + 48 * shown + 4, middle = IsCoinCall() ? 394 : 270;
+		quickmode = longest <= mainGame->Scale(width) * 2; // a longer one gets the smaller font, then two lines of the old window
+		if(quickmode) {
+			for(size_t i = 0; i < 5; ++i) {
+				if(i < count)
+					mainGame->btnOption[i]->setText(gDataManager->GetDesc(select_options[i], mainGame->dInfo.compat_mode).data());
+				mainGame->btnOption[i]->setVisible(i < count);
+				mainGame->btnOption[i]->setRelativePosition(mainGame->Scale<irr::s32>(10, 36 + 48 * static_cast<irr::s32>(i), 10 + width, 36 + 48 * static_cast<irr::s32>(i) + 42));
+			}
+			mainGame->scrOption->setRelativePosition(mainGame->Scale<irr::s32>(width + 18, 36, width + 38, 36 + 48 * 5 - 6));
+			mainGame->scrOption->setVisible(count > 5);
+			mainGame->scrOption->setMax(static_cast<irr::s32>(count > 5 ? count - 5 : 0));
+			mainGame->scrOption->setMin(0);
+			mainGame->scrOption->setPos(0);
+			mainGame->stOptions->setVisible(false);
+			mainGame->btnOptionp->setVisible(false);
+			mainGame->btnOptionn->setVisible(false);
+			mainGame->btnOptionOK->setVisible(false);
+			mainGame->wOptions->setRelativePosition(mainGame->ResizeWin(663 - box / 2, middle - height / 2, 663 + box / 2, middle + height / 2));
+			mainGame->wOptions->setText(gDataManager->GetDesc(select_hint ? select_hint : 555, mainGame->dInfo.compat_mode).data());
+			mainGame->PopupElement(mainGame->wOptions);
+			return;
 		}
-	}
+	} else
+		quickmode = longest <= 310;
 	for(size_t i = 0; (i < count) && (i < 5) && quickmode; i++)
 		mainGame->btnOption[i]->setText(gDataManager->GetDesc(select_options[i], mainGame->dInfo.compat_mode).data());
 	irr::core::recti pos = mainGame->wOptions->getRelativePosition();
@@ -1176,6 +1194,176 @@ void ClientField::ShowSelectRace(uint64_t race) {
 			++selected;
 		}
 	}
+}
+bool ClientField::ShowPick(Pick kind, const std::wstring& title, uint64_t mask) {
+	std::vector<std::pair<std::wstring, uint64_t>> choices;
+	if(kind == Pick::RACE && (mask & 0xfffff))
+		mask &= 0xfffff; // the twenty types this card pool has: nobody can own a Cyberse here
+	for(int i = 0; i < 64; ++i) {
+		const uint64_t bit = uint64_t{ 1 } << i;
+		if(mask & bit)
+			choices.emplace_back(gDataManager->GetSysString(kind == Pick::RACE ? gDataManager->GetRaceStringIndex(i) : 1010 + i), bit);
+	}
+	return ShowPick(kind, title, choices);
+}
+bool ClientField::ShowPick(Pick kind, const std::wstring& title, const std::vector<std::pair<std::wstring, uint64_t>>& choices) {
+	const int count = static_cast<int>(choices.size());
+	if(!CampaignMode::IsActive() || !count || count > static_cast<int>(sizeofarr(mainGame->btnPick)))
+		return false;
+	pick_kind = kind;
+	pick_values.clear();
+	const bool numbers = kind == Pick::NUMBER;
+	const int columns = numbers ? (count <= 4 ? count : count <= 9 ? 3 : count <= 16 ? 4 : 6) : count <= 4 ? 2 : 4;
+	const int width = numbers ? 84 : 141, height = 50, gap = 6, top = 36, side = 9;
+	const int rows = (count + columns - 1) / columns;
+	const int boxWidth = std::max(2 * side + columns * width + (columns - 1) * gap, 300);
+	mainGame->pickSize = { boxWidth, top + rows * (height + gap) - gap + side };
+	for(int i = 0; i < static_cast<int>(sizeofarr(mainGame->btnPick)); ++i) {
+		auto* button = mainGame->btnPick[i];
+		button->setVisible(i < count);
+		if(i >= count)
+			continue;
+		pick_values.push_back(choices[i].second);
+		button->setText(choices[i].first.data());
+		const int row = i / columns, inRow = std::min(columns, count - row * columns);
+		// a last row that is not full stands in the middle
+		const int left = (boxWidth - inRow * width - (inRow - 1) * gap) / 2 + (i % columns) * (width + gap);
+		button->setRelativePosition(mainGame->Scale<irr::s32>(left, top + row * (height + gap), left + width, top + row * (height + gap) + height));
+	}
+	mainGame->wPick->setText(title.data());
+	mainGame->wPick->setRelativePosition(mainGame->ResizeWin(663 - boxWidth / 2, 285 - mainGame->pickSize.Height / 2, 663 + boxWidth / 2, 285 + mainGame->pickSize.Height / 2));
+	mainGame->PopupElement(mainGame->wPick);
+	return true;
+}
+void ClientField::AnswerPick(size_t index) {
+	if(index >= pick_values.size())
+		return;
+	const auto value = pick_values[index];
+	pick_values.clear(); // a second touch while the window folds away answers nothing
+	if(pick_kind == Pick::RACE && !mainGame->dInfo.legacy_race_size)
+		DuelClient::SetResponse<uint64_t>(value);
+	else
+		DuelClient::SetResponseI(static_cast<uint32_t>(value));
+	mainGame->HideElement(mainGame->wPick, true);
+}
+void ClientField::AskForCards(const std::wstring& question) {
+	select_question = question;
+	only_looking = false;
+	UpdateCardCount();
+}
+std::wstring ClientField::CardCountText() const {
+	const bool vi = CampaignMode::GetLanguage() == "vi";
+	const auto cards = [vi](uint32_t n) { return epro::format(vi ? L"{} lá" : n == 1 ? L"{} card" : L"{} cards", n); };
+	const auto most = std::max(select_min, std::min(select_max, static_cast<uint32_t>(selectable_cards.size())));
+	const auto picked = static_cast<uint32_t>(std::count_if(selectable_cards.begin(), selectable_cards.end(), [](const ClientCard* c) { return c->is_selected; }));
+	if(picked && most > 1)
+		return epro::format(vi ? L"đã chọn {}/{}" : L"{} of {} picked", picked, most);
+	if(select_min == most)
+		return cards(most);
+	if(!select_min)
+		return (vi ? L"tối đa " : L"up to ") + cards(most);
+	return epro::format(vi ? L"{} đến {}" : L"{} to {}", select_min, cards(most));
+}
+void ClientField::UpdateCardCount() {
+	auto text = select_question;
+	const auto count = CardCountText();
+	if(text.empty())
+		text = (CampaignMode::GetLanguage() == "vi" ? L"Chọn " : L"Select ") + count;
+	else if(select_min != 1 || std::min<size_t>(select_max, selectable_cards.size()) != 1)
+		text += L" · " + count;
+	mainGame->wCardSelect->setText(text.data());
+	mainGame->stHintMsg->setText(text.data());
+}
+std::wstring ClientField::PileTitle(uint32_t place, size_t cards) {
+	only_looking = true;
+	const bool vi = CampaignMode::GetLanguage() == "vi";
+	return epro::format(vi ? L"{} · {} lá" : cards == 1 ? L"{} · {} card" : L"{} · {} cards", gDataManager->GetSysString(place), cards);
+}
+void ClientField::NameListButton() {
+	const bool looking = std::exchange(only_looking, false);
+	if(!(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()))
+		return;
+	const bool vi = CampaignMode::GetLanguage() == "vi";
+	const wchar_t* text = vi ? L"Đóng" : L"Close";
+	if(!looking && !mainGame->dInfo.isReplay) {
+		if(mainGame->dInfo.curMsg == MSG_CONFIRM_CARDS)
+			text = vi ? L"Tiếp tục" : L"Continue";
+		else if(mainGame->dInfo.curMsg != MSG_SELECT_IDLECMD && mainGame->dInfo.curMsg != MSG_SELECT_BATTLECMD && mainGame->dInfo.curMsg != MSG_SELECT_CHAIN)
+			text = vi ? L"Xong" : L"Done";
+	}
+	mainGame->btnSelectOK->setText(text);
+}
+bool ClientField::DragCardList(const irr::SEvent& event) {
+	const auto turn = [](irr::gui::IGUIScrollBar* bar, int pos) {
+		pos = std::clamp(pos, bar->getMin(), bar->getMax());
+		if(pos == bar->getPos())
+			return;
+		bar->setPos(pos);
+		irr::SEvent moved{};
+		moved.EventType = irr::EET_GUI_EVENT;
+		moved.GUIEvent.Caller = bar;
+		moved.GUIEvent.EventType = irr::gui::EGET_SCROLL_BAR_CHANGED;
+		mainGame->device->postEventFromUser(moved);
+	};
+	const irr::core::vector2di at(event.MouseInput.X, event.MouseInput.Y);
+	switch(event.MouseInput.Event) {
+	case irr::EMIE_LMOUSE_PRESSED_DOWN:
+	case irr::EMIE_MOUSE_WHEEL: {
+		dragged_list = nullptr;
+		drag_moved = false;
+		const std::pair<irr::gui::IGUIWindow*, irr::gui::IGUIScrollBar*> lists[]{ { mainGame->wCardSelect, mainGame->scrCardList }, { mainGame->wCardDisplay, mainGame->scrDisplayList } };
+		for(const auto& [window, bar] : lists) {
+			if(!window->isVisible() || !window->isEnabled() || !bar->isVisible() || !window->getAbsolutePosition().isPointInside(at) || bar->getAbsolutePosition().isPointInside(at))
+				continue;
+			if(event.MouseInput.Event == irr::EMIE_MOUSE_WHEEL) {
+				turn(bar, bar->getPos() - static_cast<int>(event.MouseInput.Wheel * 10));
+				return true;
+			}
+			dragged_list = bar;
+			drag_x = at.X;
+			drag_from = bar->getPos();
+		}
+		return false;
+	}
+	case irr::EMIE_MOUSE_MOVED: {
+		if(!dragged_list)
+			return false;
+		const int way = drag_x - at.X;
+		if(!drag_moved && std::abs(way) < mainGame->Scale(14))
+			return false;
+		drag_moved = true;
+		turn(dragged_list, drag_from + way * 10 / std::max(1, mainGame->CardListBox(0, 0, 125, 1).getWidth()));
+		return true;
+	}
+	case irr::EMIE_LMOUSE_LEFT_UP: {
+		dragged_list = nullptr;
+		if(!std::exchange(drag_moved, false))
+			return false;
+		// the card under the finger was only a handle: it is let go without being picked
+		for(int i = 0; i < 5; ++i) {
+			mainGame->btnCardSelect[i]->setPressed(false);
+			mainGame->btnCardDisplay[i]->setPressed(false);
+		}
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+std::wstring ClientField::ListLabel(const ClientCard* pcard, const std::vector<ClientCard*>& cards) const {
+	const auto* place = pcard;
+	if(pcard->location == LOCATION_OVERLAY && pcard->overlayTarget)
+		place = pcard->overlayTarget;
+	if(!place->location)
+		return {};
+	constexpr uint32_t PILES = LOCATION_DECK | LOCATION_HAND | LOCATION_GRAVE | LOCATION_REMOVED | LOCATION_EXTRA;
+	std::wstring text{ gDataManager->FormatLocation(place->location, place->sequence) };
+	if(!(place->location & PILES)) {
+		if(place->location != LOCATION_SZONE || place->sequence < 5)
+			text += epro::format(L" {}", place->sequence + 1);
+	} else if(pcard->code && std::all_of(cards.begin(), cards.end(), [pcard](const ClientCard* c) { return c->location == pcard->location && c->controler == pcard->controler; }))
+		text = gDataManager->GetName(pcard->code); // the place is the same for all of them: the name says more
+	return DuelTheme::Ellipsis(mainGame->guiFont, text, mainGame->CardListBox(0, 0, 112, 0).getWidth());
 }
 bool ClientField::check_min(const std::set<ClientCard*>& left, std::set<ClientCard*>::const_iterator index, int min, int max) {
 	if (index == left.end())

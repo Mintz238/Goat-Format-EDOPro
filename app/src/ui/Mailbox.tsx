@@ -6,7 +6,7 @@ import { missingPic } from '../utils/missingPic';
 import { regionDef } from '../journey/world';
 import { answeredCount, canToss, goalOf, heartsOf, isReady, letterOf, newCount, payOf, readyCount, SPARE, type Ask, type MailState, type Reply } from '../mail/mail';
 import { WRITERS } from '../mail/letters';
-import { lpNum } from '../utils/num';
+import { plural, lpNum } from '../utils/num';
 import { Icon, Portrait } from './icons';
 import { Art } from './JourneyRooms';
 import { say, tr, type Lang } from './JourneyLands';
@@ -40,15 +40,15 @@ export function askText(ask: Ask, lang: Lang, nameOf: (id: string) => string): s
     case 'free':
       return L(`Thắng ${n} trận Chiến Dịch hoặc Đấu Tự Do`, `Win ${n} Campaign or Free Duels`);
     case 'floors':
-      return L(`Thắng ${n} trận trong Hành Trình`, `Win ${n} duels in the Journey`);
+      return L(`Thắng ${n} trận trong Hành Trình`, `Win ${plural(ask.n ?? 0, 'duel', n)} in the Journey`);
     case 'raid':
       return L(`Rút ${n} LP của Kẻ Nuốt Trang`, `Take ${n} LP off the Page Eater`);
     case 'packs':
       return L(`Mở ${n} gói bài`, ask.n === 1 ? 'Open a pack' : `Open ${n} packs`);
     case 'quick':
-      return L(`Thắng trong ${n} lượt`, `Win within ${n} turns`);
+      return L(`Thắng trong ${n} lượt`, `Win within ${plural(ask.n ?? 0, 'turn', n)}`);
     case 'late':
-      return L(`Thắng một trận từ ${n} lượt trở lên`, `Win a duel of ${n} turns or more`);
+      return L(`Thắng một trận từ ${n} lượt trở lên`, `Win a duel of ${plural(ask.n ?? 0, 'turn', n)} or more`);
     case 'safe':
       return L(`Thắng khi còn từ ${n} LP trở lên`, `Win with ${n} LP or more left`);
     case 'brink':
@@ -244,7 +244,7 @@ export const Mailbox: React.FC<{
                   </p>
                 </>
               ) : (
-                <p>{L(`Bạn đã trả lời ${answeredCount(mail)} lá thư. Chạm vào một con tem để đọc lại lời họ viết.`, `You have answered ${answeredCount(mail)} letters. Touch a stamp to read again what they wrote.`)}</p>
+                <p>{L(`Bạn đã trả lời ${answeredCount(mail)} lá thư. Chạm vào một con tem để đọc lại lời họ viết.`, `You have answered ${plural(answeredCount(mail), 'letter')}. Touch a stamp to read again what they wrote.`)}</p>
               )}
             </div>
           </>

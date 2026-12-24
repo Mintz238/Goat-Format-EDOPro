@@ -137,6 +137,8 @@ struct info_panel_elements {
 	irr::video::ITexture* tIconSpell;
 	irr::video::ITexture* tIconTrap;
 	irr::video::ITexture* tIconStar;
+	irr::video::ITexture* tIconRace[22]; // in the order of the RACE_ bits
+	irr::video::ITexture* tIconKind[6];  // Quick-Play, Continuous, Equip, Field, Ritual, Counter
 	irr::gui::IGUIStaticText* cardInfoBg;
 	//infos
 	int infosExpanded; //0: not expanded, 1: expanded and to be shown as expanded, 2: expanded but not to be shown as expanded
@@ -455,6 +457,10 @@ struct game_field_elements {
 	irr::gui::IGUIWindow* wANNumber;
 	irr::gui::IGUIComboBox* cbANNumber;
 	irr::gui::IGUIButton* btnANNumberOK;
+	//one touch choice of an attribute, a type or a number, instead of the check boxes and the list of numbers
+	irr::gui::IGUIWindow* wPick;
+	irr::gui::IGUIButton* btnPick[40];
+	irr::core::dimension2di pickSize; // of the window, in 1024x640 units
 	//announce card
 	irr::gui::IGUIWindow* wANCard;
 	irr::gui::IGUIEditBox* ebANCard;
@@ -639,6 +645,12 @@ public:
 	irr::core::recti ResizeWithCappedWidth(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, float targetAspectRatio, bool scale = true) const;
 	irr::core::recti ResizeElem(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, bool scale = true) const;
 	irr::core::recti ResizePhaseHint(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, irr::s32 width) const;
+	// the lists of cards beside the card panel: smaller on a narrow screen, never over the panel
+	float CardListScale() const;
+	irr::video::ITexture* KindIcon(uint32_t type) const;
+	irr::core::recti CardListBox(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2) const;
+	irr::core::recti CardListWindow() const;
+	void PlaceCardLists();
 	irr::core::recti ResizeWinFromCenter(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, irr::s32 xoff = 0, irr::s32 yoff = 0) const;
 	irr::core::recti ResizeWin(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, bool chat = false) const;
 	void SetCentered(irr::gui::IGUIElement* elem, bool use_offset = true) const;

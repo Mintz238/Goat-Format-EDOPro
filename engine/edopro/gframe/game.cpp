@@ -265,6 +265,8 @@ void Game::Initialize() {
 	tIconSpell = nullptr;
 	tIconTrap = nullptr;
 	tIconStar = nullptr;
+	std::fill(std::begin(tIconRace), std::end(tIconRace), nullptr);
+	std::fill(std::begin(tIconKind), std::end(tIconKind), nullptr);
 	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) {
 		tIconAttr[0] = driver->getTexture(EPRO_TEXT("./skin/GoatPharaoh/textures/icons/attr_earth.png"));
 		tIconAttr[1] = driver->getTexture(EPRO_TEXT("./skin/GoatPharaoh/textures/icons/attr_water.png"));
@@ -276,6 +278,16 @@ void Game::Initialize() {
 		tIconSpell = driver->getTexture(EPRO_TEXT("./skin/GoatPharaoh/textures/icons/type_spell.png"));
 		tIconTrap = driver->getTexture(EPRO_TEXT("./skin/GoatPharaoh/textures/icons/type_trap.png"));
 		tIconStar = driver->getTexture(EPRO_TEXT("./skin/GoatPharaoh/textures/icons/star.png"));
+		static constexpr const epro::path_char* races[]{ EPRO_TEXT("warrior"), EPRO_TEXT("spellcaster"), EPRO_TEXT("fairy"), EPRO_TEXT("fiend"), EPRO_TEXT("zombie"), EPRO_TEXT("machine"), EPRO_TEXT("aqua"),
+			EPRO_TEXT("pyro"), EPRO_TEXT("rock"), EPRO_TEXT("winged_beast"), EPRO_TEXT("plant"), EPRO_TEXT("insect"), EPRO_TEXT("thunder"), EPRO_TEXT("dragon"), EPRO_TEXT("beast"), EPRO_TEXT("beast_warrior"),
+			EPRO_TEXT("dinosaur"), EPRO_TEXT("fish"), EPRO_TEXT("sea_serpent"), EPRO_TEXT("reptile"), nullptr, EPRO_TEXT("divine_beast") };
+		static constexpr const epro::path_char* kinds[]{ EPRO_TEXT("quickplay"), EPRO_TEXT("continuous"), EPRO_TEXT("equip"), EPRO_TEXT("field"), EPRO_TEXT("ritual"), EPRO_TEXT("counter") };
+		for(size_t i = 0; i < sizeofarr(races); ++i) {
+			if(races[i])
+				tIconRace[i] = driver->getTexture(epro::format(EPRO_TEXT("./skin/GoatPharaoh/textures/icons/race_{}.png"), races[i]).data());
+		}
+		for(size_t i = 0; i < sizeofarr(kinds); ++i)
+			tIconKind[i] = driver->getTexture(epro::format(EPRO_TEXT("./skin/GoatPharaoh/textures/icons/st_{}.png"), kinds[i]).data());
 	}
 	smgr = device->getSceneManager();
 	wCommitsLog = env->addWindow(Scale(0, 0, 500 + 10, 400 + 35 + 35), false, gDataManager->GetSysString(1209).data());
@@ -485,7 +497,7 @@ void Game::Initialize() {
 	wQuery->setVisible(false);
 	stQMessage = irr::gui::CGUICustomText::addCustomText(L"", false, env, wQuery, -1, Scale(14, 24, 336, 106));
 	stQMessage->setWordWrap(true);
-	stQMessage->setTextAlignment(irr::gui::EGUIA_UPPERLEFT, irr::gui::EGUIA_CENTER);
+	stQMessage->setTextAlignment(irr::gui::EGUIA_CENTER, irr::gui::EGUIA_CENTER);
 	btnYes = env->addButton(Scale(36, 114, 162, 154), wQuery, BUTTON_YES, gDataManager->GetSysString(1213).data());
 	defaultStrings.emplace_back(btnYes, 1213);
 	btnNo = env->addButton(Scale(188, 114, 314, 154), wQuery, BUTTON_NO, gDataManager->GetSysString(1214).data());
@@ -566,14 +578,29 @@ void Game::Initialize() {
 	cbANNumber->setTextAlignment(irr::gui::EGUIA_CENTER, irr::gui::EGUIA_CENTER);
 	btnANNumberOK = env->addButton(Scale(70, 74, 190, 108), wANNumber, BUTTON_ANNUMBER_OK, gDataManager->GetSysString(1211).data());
 	defaultStrings.emplace_back(btnANNumberOK, 1211);
+	//one touch choice of an attribute, a type or a number
+	pickSize = { 300, 200 };
+	wPick = env->addWindow(Scale(513, 185, 813, 385), false, L"");
+	wPick->getCloseButton()->setVisible(false);
+	wPick->setVisible(false);
+	for(auto& button : btnPick) {
+		button = env->addButton(Scale(0, 0, 10, 10), wPick, BUTTON_PICK_ANSWER, L"");
+		button->setVisible(false);
+	}
 	//announce card
-	wANCard = env->addWindow(Scale(430, 150, 840, 390), false, L"");
+	wANCard = env->addWindow(Scale(403, 96, 923, 436), false, L"");
 	wANCard->getCloseButton()->setVisible(false);
 	wANCard->setVisible(false);
-	ebANCard = env->addEditBox(L"", Scale(20, 30, 390, 58), true, wANCard, EDITBOX_ANCARD);
+	ebANCard = env->addEditBox(L"", Scale(20, 36, 500, 70), true, wANCard, EDITBOX_ANCARD);
 	ebANCard->setTextAlignment(irr::gui::EGUIA_CENTER, irr::gui::EGUIA_CENTER);
-	lstANCard = env->addListBox(Scale(20, 64, 390, 192), wANCard, LISTBOX_ANCARD, true);
-	btnANCardOK = env->addButton(Scale(60, 200, 350, 232), wANCard, BUTTON_ANCARD_OK, gDataManager->GetSysString(1211).data());
+	lstANCard = env->addListBox(Scale(20, 78, 500, 282), wANCard, LISTBOX_ANCARD, true);
+	if(DuelTheme::Active()) { // their boxes are painted with the rest of the dialog
+		ebANCard->setDrawBackground(false);
+		ebANCard->setDrawBorder(false);
+		lstANCard->setDrawBackground(false);
+	}
+	lstANCard->setItemHeight(Scale(34));
+	btnANCardOK = env->addButton(Scale(160, 292, 360, 330), wANCard, BUTTON_ANCARD_OK, gDataManager->GetSysString(1211).data());
 	defaultStrings.emplace_back(btnANCardOK, 1211);
 	//announce attribute
 	wANAttribute = env->addWindow(Scale(425, 200, 905, 300), false, gDataManager->GetSysString(562).data());
@@ -3327,6 +3354,7 @@ void Game::CloseDuelWindow() {
 	wANAttribute->setVisible(false);
 	wANCard->setVisible(false);
 	wANNumber->setVisible(false);
+	wPick->setVisible(false);
 	wANRace->setVisible(false);
 	wCardImg->setVisible(false);
 	wCardSelect->setVisible(false);
@@ -4054,10 +4082,10 @@ void Game::OnResize() {
 	wQuery->setRelativePosition(ResizeWin(490, 190, 840, 355));
 	wOptions->setRelativePosition(ResizeWinFromCenter(0, 0, wOptions->getRelativePosition().getWidth(), wOptions->getRelativePosition().getHeight(), 135));
 	wPosSelect->setRelativePosition(ResizeWin(340, 200, 935, 410));
-	wCardSelect->setRelativePosition(ResizeWin(320, 100, 1000, 400));
-	wCardDisplay->setRelativePosition(ResizeWin(320, 100, 1000, 400));
+	PlaceCardLists();
+	wPick->setRelativePosition(ResizeWin(663 - pickSize.Width / 2, 285 - pickSize.Height / 2, 663 + pickSize.Width / 2, 285 + pickSize.Height / 2));
 	wANNumber->setRelativePosition(ResizeWin(535, 200, 795, 320));
-	wANCard->setRelativePosition(ResizeWin(430, 150, 840, 390));
+	wANCard->setRelativePosition(ResizeWin(403, 96, 923, 436));
 	wANAttribute->setRelativePosition(ResizeWin(425, 200, 905, 300));
 	wANRace->setRelativePosition(ResizeWin(425, 160, 905, 420));
 	wFileSave->setRelativePosition(ResizeWin(510, 200, 820, 320));
@@ -4209,6 +4237,53 @@ irr::core::recti Game::ResizePhaseHint(irr::s32 x, irr::s32 y, irr::s32 x2, irr:
 	auto res = Resize(x, y, x2, y2);
 	res.UpperLeftCorner.X -= width / 2;
 	return res;
+}
+irr::video::ITexture* Game::KindIcon(uint32_t type) const {
+	static constexpr uint32_t kinds[]{ TYPE_QUICKPLAY, TYPE_CONTINUOUS, TYPE_EQUIP, TYPE_FIELD, TYPE_RITUAL, TYPE_COUNTER };
+	for(size_t i = 0; i < sizeofarr(kinds); ++i) {
+		if(type & kinds[i])
+			return tIconKind[i];
+	}
+	return nullptr;
+}
+float Game::CardListScale() const {
+	if(!(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()))
+		return 1.0f;
+	return std::min(1.0f, (722.0f * window_scale.X - 12.0f) / 680.0f);
+}
+irr::core::recti Game::CardListBox(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2) const {
+	const float s = CardListScale();
+	const auto at = [s](irr::s32 v) { return static_cast<irr::s32>(std::lround(v * s)); };
+	return Scale(at(x), at(y), at(x2), at(y2));
+}
+irr::core::recti Game::CardListWindow() const {
+	const float s = CardListScale();
+	if(s >= 1.0f)
+		return ResizeWin(320, 100, 1000, 400);
+	const auto w = static_cast<irr::s32>(680 * s), h = static_cast<irr::s32>(300 * s);
+	return ResizeWin(663 - w / 2, 250 - h / 2, 663 - w / 2 + w, 250 - h / 2 + h);
+}
+void Game::PlaceCardLists() {
+	const auto window = CardListWindow();
+	wCardSelect->setRelativePosition(window);
+	wCardDisplay->setRelativePosition(window);
+	scrCardList->setRelativePosition(CardListBox(30, 235, 650, 255));
+	scrDisplayList->setRelativePosition(CardListBox(30, 235, 650, 255));
+	btnSelectOK->setRelativePosition(CardListBox(270, 259, 410, 296));
+	btnDisplayOK->setRelativePosition(CardListBox(270, 259, 410, 296));
+	const auto picture = CardListBox(0, 0, static_cast<irr::s32>(CARD_IMG_WIDTH * 0.6f), static_cast<irr::s32>(CARD_IMG_HEIGHT * 0.6f)).getSize();
+	const auto place = [&](size_t cards, irr::gui::CGUIImageButton* const* buttons, irr::gui::IGUIStaticText* const* labels) {
+		const int count = static_cast<int>(std::min<size_t>(cards, 5)), start = 30 + 125 * (5 - count) / 2;
+		for(int i = 0; i < 5; ++i) {
+			buttons[i]->setImageSize({ picture.Width, picture.Height });
+			if(i >= count)
+				continue;
+			buttons[i]->setRelativePosition(CardListBox(start + i * 125, 55, start + 120 + i * 125, 225));
+			labels[i]->setRelativePosition(CardListBox(start + i * 125, 30, start + 120 + i * 125, 50));
+		}
+	};
+	place(dField.selectable_cards.size(), btnCardSelect, stCardPos);
+	place(dField.display_cards.size(), btnCardDisplay, stDisplayPos);
 }
 irr::core::recti Game::ResizeWinFromCenter(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, irr::s32 xoff, irr::s32 yoff) const {
 	auto size = driver->getScreenSize();

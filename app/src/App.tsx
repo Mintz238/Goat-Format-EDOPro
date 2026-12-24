@@ -146,6 +146,9 @@ export const App: React.FC = () => {
         getInstalledVersionInfo(),
       ]);
       setStaticData(sData);
+      // the first screen speaks the language of whoever played last
+      const last = profs.filter((p): p is ProfileData => Boolean(p)).sort((x, y) => (y.updatedAt ?? '').localeCompare(x.updatedAt ?? ''))[0];
+      if (last?.settings.language) setSelectLang(last.settings.language);
       const migratedProfs = await Promise.all(
         profs.map(async (p, i) => {
           if (!p) return null;

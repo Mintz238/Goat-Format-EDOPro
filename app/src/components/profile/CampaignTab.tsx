@@ -177,7 +177,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
               color="#9ec5ff"
               id={rv.regular?.ch.id}
               name={charName(rv.regular?.ch, '', lang)}
-              line={rv.regular && `${rv.regular.rec.duels} ${L(lang, 'trận', 'duels')}`}
+              line={rv.regular && `${rv.regular.rec.duels} ${L(lang, 'trận', rv.regular.rec.duels === 1 ? 'duel' : 'duels')}`}
               empty="—"
             />
           </div>

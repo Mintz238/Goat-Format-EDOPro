@@ -1,6 +1,7 @@
 // The screens the lands add to a run (docs/journey/AI_MODIFY.md), the same component in every interface: crossroads,
 // relics, scenes of the story, shadow games, second chance, God cards, contracts, the bag, what a finished run brought.
 // Colours and fonts come from the interface (journey-lands.css), the scenery from the land's own card art.
+import { plural } from '../utils/num';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CharacterDef } from '../types';
 import type { CampResult, ContractPay, EnemyPlan, EnvInst, JourneyData, JourneyRun, RunCard, RunScreen } from '../journey/types';
@@ -859,7 +860,7 @@ export const Grudge: React.FC<{ enemy: EnemyPlan; data: JourneyData; lang: Lang;
       ))}
       <p>
         <b>{L('Bài của bạn, trong tay kẻ khác', 'Your cards, in other hands')}</b>
-        {L(`Đã hạ bạn ${n.wins} lần. Chơi ${nemesisCopies(n.wins)} bản mỗi lá${lp ? `, thêm ${lp}% LP` : ''}.`, `Beat you ${n.wins} time${n.wins > 1 ? 's' : ''}. Plays ${nemesisCopies(n.wins)} copies of each${lp ? `, +${lp}% LP` : ''}.`)}
+        {L(`Đã hạ bạn ${n.wins} lần. Chơi ${nemesisCopies(n.wins)} bản mỗi lá${lp ? `, thêm ${lp}% LP` : ''}.`, `Beat you ${n.wins} time${n.wins > 1 ? 's' : ''}. Plays ${plural(nemesisCopies(n.wins), 'copy')} of each${lp ? `, +${lp}% LP` : ''}.`)}
       </p>
     </div>
   );

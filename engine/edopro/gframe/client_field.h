@@ -8,6 +8,12 @@
 #include <vector3d.h>
 #include <vector2d.h>
 
+namespace irr {
+namespace gui {
+class IGUIScrollBar;
+}
+}
+
 namespace ygo {
 
 class ClientCard;
@@ -116,6 +122,28 @@ public:
 	bool ShowSelectSum();
 	bool CheckSelectSum();
 	void ShowSelectRace(uint64_t race);
+	// a window with one button per answer
+	enum class Pick { ATTRIBUTE, RACE, NUMBER };
+	Pick pick_kind{ Pick::NUMBER };
+	std::vector<uint64_t> pick_values;
+	bool ShowPick(Pick kind, const std::wstring& title, uint64_t mask);
+	bool ShowPick(Pick kind, const std::wstring& title, const std::vector<std::pair<std::wstring, uint64_t>>& choices);
+	void AnswerPick(size_t index);
+	// the question of a choice of cards with how many are wanted, then how many are picked
+	std::wstring select_question;
+	void AskForCards(const std::wstring& question);
+	std::wstring CardCountText() const;
+	void UpdateCardCount();
+	// above the card of a list: its place, or its name when all of them lie in the same pile
+	std::wstring ListLabel(const ClientCard* pcard, const std::vector<ClientCard*>& cards) const;
+	// "Graveyard · 15 cards"; the list that opens next is only for looking
+	std::wstring PileTitle(uint32_t place, size_t cards);
+	bool only_looking{ false };
+	void NameListButton();
+	bool DragCardList(const irr::SEvent& event);
+	irr::gui::IGUIScrollBar* dragged_list{ nullptr };
+	int drag_x{ 0 }, drag_from{ 0 };
+	bool drag_moved{ false };
 	bool check_min(const std::set<ClientCard*>& left, std::set<ClientCard*>::const_iterator index, int min, int max);
 	bool check_sel_sum_s(const std::set<ClientCard*>& left, size_t index, int acc);
 	void check_sel_sum_t(const std::set<ClientCard*>& left, int acc);

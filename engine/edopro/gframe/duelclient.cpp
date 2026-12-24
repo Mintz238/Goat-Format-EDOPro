@@ -753,6 +753,8 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 			mainGame->HideElement(mainGame->wCardDisplay);
 		if(mainGame->wANNumber->isVisible())
 			mainGame->HideElement(mainGame->wANNumber);
+		if(mainGame->wPick->isVisible())
+			mainGame->HideElement(mainGame->wPick);
 		if(mainGame->wANCard->isVisible())
 			mainGame->HideElement(mainGame->wANCard);
 		if(mainGame->dInfo.player_type < 7) {
@@ -1176,6 +1178,8 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 				mainGame->HideElement(mainGame->wCardDisplay);
 			if(mainGame->wANNumber->isVisible())
 				mainGame->HideElement(mainGame->wANNumber);
+			if(mainGame->wPick->isVisible())
+				mainGame->HideElement(mainGame->wPick);
 			if(mainGame->wANCard->isVisible())
 				mainGame->HideElement(mainGame->wANCard);
 			mainGame->PopupElement(mainGame->wMessage);
@@ -1373,6 +1377,8 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 			mainGame->HideElement(mainGame->wCardDisplay);
 		if(mainGame->wANNumber->isVisible())
 			mainGame->HideElement(mainGame->wANNumber);
+		if(mainGame->wPick->isVisible())
+			mainGame->HideElement(mainGame->wPick);
 		if(mainGame->wANCard->isVisible())
 			mainGame->HideElement(mainGame->wANCard);
 		mainGame->stQMessage->setText(gDataManager->GetSysString(1989).data());
@@ -2321,15 +2327,12 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		}
 		std::sort(mainGame->dField.selectable_cards.begin(), mainGame->dField.selectable_cards.end(), ClientCard::client_card_sort);
 		PerformQueuedPanelConfirmIfDifferent(mainGame->dField.selectable_cards);
-		std::wstring text = epro::format(L"{}({}-{})", gDataManager->GetDesc(select_hint ? select_hint : 560, mainGame->dInfo.compat_mode),
-			mainGame->dField.select_min, mainGame->dField.select_max);
 		std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+		mainGame->dField.AskForCards(select_hint && select_hint != 560 ? std::wstring{ gDataManager->GetDesc(select_hint, mainGame->dInfo.compat_mode) } : std::wstring{});
 		select_hint = 0;
 		if (panelmode) {
-			mainGame->wCardSelect->setText(text.data());
 			mainGame->dField.ShowSelectCard(select_ready);
 		} else {
-			mainGame->stHintMsg->setText(text.data());
 			mainGame->stHintMsg->setVisible(true);
 		}
 		if (mainGame->dField.select_cancelable) {
@@ -2402,15 +2405,12 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		}
 		std::sort(mainGame->dField.selectable_cards.begin(), mainGame->dField.selectable_cards.end(), ClientCard::client_card_sort);
 		PerformQueuedPanelConfirmIfDifferent(mainGame->dField.selectable_cards);
-		std::wstring text = epro::format(L"{}({}-{})", gDataManager->GetDesc(select_hint ? select_hint : 560, mainGame->dInfo.compat_mode),
-			mainGame->dField.select_min, mainGame->dField.select_max);
 		std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+		mainGame->dField.AskForCards(select_hint && select_hint != 560 ? std::wstring{ gDataManager->GetDesc(select_hint, mainGame->dInfo.compat_mode) } : std::wstring{});
 		select_hint = 0;
 		if (panelmode) {
-			mainGame->wCardSelect->setText(text.data());
 			mainGame->dField.ShowSelectCard(mainGame->dField.select_cancelable);
 		} else {
-			mainGame->stHintMsg->setText(text.data());
 			mainGame->stHintMsg->setVisible(true);
 		}
 		if (mainGame->dField.select_cancelable) {
@@ -2750,7 +2750,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			pcard->is_selectable = true;
 		}
 		std::lock_guard<epro::mutex> lock(mainGame->gMutex);
-		mainGame->stHintMsg->setText(epro::format(L"{}({}-{})", gDataManager->GetDesc(select_hint ? select_hint : 531, mainGame->dInfo.compat_mode), mainGame->dField.select_min, mainGame->dField.select_max).data());
+		mainGame->dField.AskForCards(std::wstring{ gDataManager->GetDesc(select_hint ? select_hint : 531, mainGame->dInfo.compat_mode) });
 		mainGame->stHintMsg->setVisible(true);
 		if (mainGame->dField.select_cancelable) {
 			mainGame->dField.ShowCancelOrFinishButton(1);
@@ -2840,7 +2840,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		}
 		std::sort(mainGame->dField.selectsum_all.begin(), mainGame->dField.selectsum_all.end(), ClientCard::client_card_sort);
 		PerformQueuedPanelConfirmIfDifferent(mainGame->dField.selectsum_all);
-		std::wstring text = epro::format(L"{}({})", gDataManager->GetDesc(select_hint ? select_hint : 560, mainGame->dInfo.compat_mode), mainGame->dField.select_sumval);
+		std::wstring text = epro::format(CampaignMode::GetLanguage() == "vi" ? L"{} · tổng {}" : L"{} · total {}", gDataManager->GetDesc(select_hint ? select_hint : 560, mainGame->dInfo.compat_mode), mainGame->dField.select_sumval);
 		select_hint = 0;
 		mainGame->wCardSelect->setText(text.data());
 		mainGame->stHintMsg->setText(text.data());
@@ -4282,6 +4282,10 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->dField.announce_count = BufferIO::Read<uint8_t>(pbuf);
 		const auto available = CompatRead<uint32_t, uint64_t>(pbuf);
 		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
+		if(mainGame->dField.announce_count == 1 && mainGame->dField.ShowPick(ClientField::Pick::RACE, std::wstring{ gDataManager->GetDesc(select_hint ? select_hint : 563, mainGame->dInfo.compat_mode) }, available)) {
+			select_hint = 0;
+			return false;
+		}
 		mainGame->dField.ShowSelectRace(available);
 		mainGame->wANRace->setText(gDataManager->GetDesc(select_hint ? select_hint : 563, mainGame->dInfo.compat_mode).data());
 		mainGame->PopupElement(mainGame->wANRace);
@@ -4298,6 +4302,10 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->chkAttribute[i]->setVisible((filter& available) != 0);
 		}
 		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
+		if(mainGame->dField.announce_count == 1 && mainGame->dField.ShowPick(ClientField::Pick::ATTRIBUTE, std::wstring{ gDataManager->GetDesc(select_hint ? select_hint : 562, mainGame->dInfo.compat_mode) }, available)) {
+			select_hint = 0;
+			return false;
+		}
 		mainGame->wANAttribute->setText(gDataManager->GetDesc(select_hint ? select_hint : 562, mainGame->dInfo.compat_mode).data());
 		mainGame->PopupElement(mainGame->wANAttribute);
 		select_hint = 0;
@@ -4325,9 +4333,15 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		const auto count = BufferIO::Read<uint8_t>(pbuf);
 		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
 		mainGame->cbANNumber->clear();
+		std::vector<std::pair<std::wstring, uint64_t>> numbers;
 		for (int i = 0; i < count; ++i) {
 			uint32_t value = (uint32_t)((CompatRead<uint32_t, uint64_t>(pbuf)) & 0xffffffff);
 			mainGame->cbANNumber->addItem(epro::format(L" {}", value).data(), value);
+			numbers.emplace_back(epro::to_wstring(value), i);
+		}
+		if(mainGame->dField.ShowPick(ClientField::Pick::NUMBER, std::wstring{ gDataManager->GetDesc(select_hint ? select_hint : 565, mainGame->dInfo.compat_mode) }, numbers)) {
+			select_hint = 0;
+			return false;
 		}
 		mainGame->cbANNumber->setSelected(0);
 		mainGame->wANNumber->setText(gDataManager->GetDesc(select_hint ? select_hint : 565, mainGame->dInfo.compat_mode).data());

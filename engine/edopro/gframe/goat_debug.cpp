@@ -2,6 +2,7 @@
 #include "goat_debug.h"
 #include <atomic>
 #include <cctype>
+#include <sstream>
 #include <stdexcept>
 #include <chrono>
 #include <cstdio>
@@ -75,6 +76,7 @@ std::deque<std::shared_ptr<Request>> g_requests;
 struct InputStep {
 	int wait_frames;
 	irr::SEvent ev;
+	bool device{ false }; // the whole way of a real finger instead of the GUI first
 };
 std::deque<InputStep> g_input;
 
@@ -194,6 +196,7 @@ json Dialogs() {
 	add("card_select", mainGame->wCardSelect);
 	add("card_display", mainGame->wCardDisplay);
 	add("announce_number", mainGame->wANNumber);
+	add("pick", mainGame->wPick);
 	add("announce_card", mainGame->wANCard);
 	add("announce_attribute", mainGame->wANAttribute);
 	add("announce_race", mainGame->wANRace);
@@ -218,7 +221,7 @@ const char* IdName(int id) {
 	B(BUTTON_CHAIN_IGNORE) B(BUTTON_CHAIN_ALWAYS) B(BUTTON_CHAIN_WHENAVAIL)
 	B(BUTTON_CANCEL_OR_FINISH) B(BUTTON_CLEAR_LOG)
 	B(BUTTON_DISPLAY_0) B(BUTTON_DISPLAY_1) B(BUTTON_DISPLAY_2) B(BUTTON_DISPLAY_3) B(BUTTON_DISPLAY_4)
-	B(BUTTON_CARD_DISP_OK)
+	B(BUTTON_CARD_DISP_OK) B(BUTTON_PICK_ANSWER)
 #undef B
 	default: return nullptr;
 	}
@@ -280,6 +283,23 @@ void QueueTap(int x, int y) {
 	g_input.push_back({ 0, mouse(irr::EMIE_MOUSE_MOVED, 0) });
 	g_input.push_back({ 2, mouse(irr::EMIE_LMOUSE_PRESSED_DOWN, irr::EMBSM_LEFT) });
 	g_input.push_back({ 6, mouse(irr::EMIE_LMOUSE_LEFT_UP, 0) });
+}
+
+void QueueDrag(int x, int y, int x2, int y2) {
+	auto mouse = [](irr::EMOUSE_INPUT_EVENT type, int x, int y, uint32_t buttons) {
+		irr::SEvent ev{};
+		ev.EventType = irr::EET_MOUSE_INPUT_EVENT;
+		ev.MouseInput.X = x;
+		ev.MouseInput.Y = y;
+		ev.MouseInput.Event = type;
+		ev.MouseInput.ButtonStates = buttons;
+		return ev;
+	};
+	g_input.push_back({ 0, mouse(irr::EMIE_MOUSE_MOVED, x, y, 0), true });
+	g_input.push_back({ 2, mouse(irr::EMIE_LMOUSE_PRESSED_DOWN, x, y, irr::EMBSM_LEFT), true });
+	for(int i = 1; i <= 10; ++i)
+		g_input.push_back({ 2, mouse(irr::EMIE_MOUSE_MOVED, x + (x2 - x) * i / 10, y + (y2 - y) * i / 10, irr::EMBSM_LEFT), true });
+	g_input.push_back({ 2, mouse(irr::EMIE_LMOUSE_LEFT_UP, x2, y2, 0), true });
 }
 
 // ---------- message parsing ----------
@@ -738,6 +758,12 @@ std::string Handle(const std::string& line) {
 			split2(a, b);
 			QueueTap(std::stoi(a), std::stoi(b));
 			j["ok"] = true;
+		} else if(cmd == "drag") { // drag x y x2 y2: a finger that pushes something along
+			std::istringstream in(arg);
+			int x = 0, y = 0, x2 = 0, y2 = 0;
+			in >> x >> y >> x2 >> y2;
+			QueueDrag(x, y, x2, y2);
+			j["ok"] = true;
 		} else if(cmd == "hover") { // the pointer rests there: what a held finger or a mouse shows
 			std::string a, b;
 			split2(a, b);
@@ -988,11 +1014,15 @@ void Tick() {
 			--step.wait_frames;
 		} else {
 			auto ev = step.ev;
+			const bool device = step.device;
 			g_input.pop_front();
 			// the sheets over the duel, then the GUI (buttons, lists), then the game's receiver (cards on the field)
-			if(!DuelQol::OnEvent(ev) && !mainGame->env->postEventFromUser(ev))
+			if(device)
+				mainGame->device->postEventFromUser(ev);
+			else if(!DuelQol::OnEvent(ev) && !mainGame->env->postEventFromUser(ev)) {
 				if(auto* receiver = mainGame->device->getEventReceiver())
 					receiver->OnEvent(ev);
+			}
 		}
 	}
 }

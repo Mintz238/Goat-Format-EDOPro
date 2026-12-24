@@ -1,3 +1,4 @@
+import { plural } from '../../utils/num';
 import { Ico } from '../../ui/icons';
 import React, { useMemo } from 'react';
 import { OpponentRecord } from '../../types';
@@ -41,7 +42,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
             <div style={{ fontSize: 13, color: '#cfdcea' }}>
               {mv.duels === 0
                 ? L(lang, 'Chọn bất kỳ đối thủ và độ khó nào để luyện bài — mọi trận sẽ được ghi lại ở đây.', 'Pick any opponent and difficulty to practise — every duel is recorded here.')
-                : L(lang, `Bạn đã đấu ${mv.duels} trận với ${h2h.length} đối thủ khác nhau.`, `${mv.duels} duels against ${h2h.length} different opponents.`)}
+                : L(lang, `Bạn đã đấu ${mv.duels} trận với ${h2h.length} đối thủ khác nhau.`, `${plural(mv.duels, 'duel')} against ${h2h.length} different opponents.`)}
             </div>
             {form.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -118,7 +119,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
               color="#9ec5ff"
               id={rv.regular?.ch.id}
               name={charName(rv.regular?.ch, '', lang)}
-              line={rv.regular && `${rv.regular.rec.duels} ${L(lang, 'trận', 'duels')}`}
+              line={rv.regular && `${rv.regular.rec.duels} ${L(lang, 'trận', rv.regular.rec.duels === 1 ? 'duel' : 'duels')}`}
               empty="—"
             />
           </div>

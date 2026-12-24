@@ -1,4 +1,5 @@
 // "Sổ tay" (journey/handbook.ts): the words on the left, one page of the notebook on the right. A shelf of the Book and a window of the run.
+import { plural } from '../utils/num';
 import { Ico } from './icons';
 import React, { useMemo, useState } from 'react';
 import type { JourneyData, JourneyRun } from '../journey/types';
@@ -30,7 +31,7 @@ function now(id: string, run: JourneyRun, data: JourneyData, lang: Lang): string
       return L(`Bạn có ${run.env.length} ấn ký.`, `You have ${run.env.length} sigil${run.env.length === 1 ? '' : 's'}.`);
     case 'mod': {
       const n = run.deck.filter((c) => c.mods.length).length;
-      return L(`${n} trên ${run.deck.length} lá của bạn có modify.`, `${n} of your ${run.deck.length} cards have a modifier.`);
+      return L(`${n} trên ${run.deck.length} lá của bạn có modify.`, `${n} of your ${plural(run.deck.length, 'card')} have a modifier.`);
     }
     case 'soul': {
       const s = run.rules && soulDef(run.rules.soul);

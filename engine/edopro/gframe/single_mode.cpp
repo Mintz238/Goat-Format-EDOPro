@@ -288,6 +288,7 @@ restart:
 			mainGame->wANAttribute->setVisible(false);
 			mainGame->wANCard->setVisible(false);
 			mainGame->wANNumber->setVisible(false);
+			mainGame->wPick->setVisible(false);
 			mainGame->wANRace->setVisible(false);
 			mainGame->wCardSelect->setVisible(false);
 			mainGame->wCardDisplay->setVisible(false);

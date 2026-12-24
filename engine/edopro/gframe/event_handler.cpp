@@ -339,6 +339,10 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				SetResponseSelectedOption();
 				break;
 			}
+			case BUTTON_PICK_ANSWER: {
+				AnswerPick(static_cast<size_t>(std::find(std::begin(mainGame->btnPick), std::end(mainGame->btnPick), event.GUIEvent.Caller) - std::begin(mainGame->btnPick)));
+				break;
+			}
 			case BUTTON_ANNUMBER_OK: {
 				DuelClient::SetResponseI(mainGame->cbANNumber->getSelected());
 				mainGame->HideElement(mainGame->wANNumber, true);
@@ -579,39 +583,39 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				case LOCATION_DECK: {
 					for(int32_t i = (int32_t)deck[command_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(deck[command_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1000), deck[command_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1000, deck[command_controler].size()).data());
 					break;
 				}
 				case LOCATION_MZONE: {
 					ClientCard* pcard = mzone[command_controler][command_sequence];
 					for(auto& _pcard : pcard->overlayed)
 						selectable_cards.push_back(_pcard);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1007), pcard->overlayed.size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1007, pcard->overlayed.size()).data());
 					break;
 				}
 				case LOCATION_SZONE: {
 					ClientCard* pcard = szone[command_controler][command_sequence];
 					for (auto& _pcard : pcard->overlayed)
 						selectable_cards.push_back(_pcard);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1007), pcard->overlayed.size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1007, pcard->overlayed.size()).data());
 					break;
 				}
 				case LOCATION_GRAVE: {
 					for(int32_t i = (int32_t)grave[command_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(grave[command_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1004), grave[command_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1004, grave[command_controler].size()).data());
 					break;
 				}
 				case LOCATION_REMOVED: {
 					for(int32_t i = (int32_t)remove[command_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(remove[command_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1005), remove[command_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1005, remove[command_controler].size()).data());
 					break;
 				}
 				case LOCATION_EXTRA: {
 					for(int32_t i = (int32_t)extra[command_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(extra[command_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1006), extra[command_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1006, extra[command_controler].size()).data());
 					break;
 				}
 				}
@@ -719,6 +723,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						mainGame->stCardPos[id - BUTTON_CARD_0]->setBackgroundColor(skin::DUELFIELD_CARD_SELECTED_WINDOW_BACKGROUND_VAL);
 						selected_cards.push_back(command_card);
 					}
+					UpdateCardCount();
 					auto sel = selected_cards.size();
 					if (sel >= select_max) {
 						SetResponseSelectedCards();
@@ -934,7 +939,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						mainGame->imageLoading[mainGame->btnCardSelect[i]] = curcard->chain_code;
 					else
 						mainGame->btnCardSelect[i]->setImage(mainGame->imageManager.tCover[0]);
-					mainGame->btnCardSelect[i]->setRelativePosition(mainGame->Scale(30 + i * 125, 55, 30 + 120 + i * 125, 225));
+					mainGame->btnCardSelect[i]->setRelativePosition(mainGame->CardListBox(30 + i * 125, 55, 30 + 120 + i * 125, 225));
 					// text
 					std::wstring text = L"";
 					if(sort_list.size()) {
@@ -943,13 +948,8 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					} else {
 						if(conti_selecting)
 							text = std::wstring{ DataManager::unknown_string };
-						else if(curcard->location == LOCATION_OVERLAY) {
-							text = epro::format(L"{}[{}]({})", gDataManager->FormatLocation(curcard->overlayTarget->location, curcard->overlayTarget->sequence),
-								curcard->overlayTarget->sequence + 1, curcard->sequence + 1);
-						} else if(curcard->location != 0) {
-							text = epro::format(L"{}[{}]", gDataManager->FormatLocation(curcard->location, curcard->sequence),
-								curcard->sequence + 1);
-						}
+						else
+							text = ListLabel(curcard, selectable_cards);
 					}
 					curstring->setText(text.data());
 					// color
@@ -995,16 +995,8 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						mainGame->imageLoading[mainGame->btnCardDisplay[i]] = curcard->code;
 					else
 						mainGame->btnCardDisplay[i]->setImage(mainGame->imageManager.tCover[0]);
-					mainGame->btnCardDisplay[i]->setRelativePosition(mainGame->Scale(30 + i * 125, 55, 30 + 120 + i * 125, 225));
-					std::wstring text;
-					if(curcard->location == LOCATION_OVERLAY) {
-						text = epro::format(L"{}[{}]({})", gDataManager->FormatLocation(curcard->overlayTarget->location, curcard->overlayTarget->sequence),
-							curcard->overlayTarget->sequence + 1, curcard->sequence + 1);
-					} else {
-						text = epro::format(L"{}[{}]", gDataManager->FormatLocation(curcard->location, curcard->sequence),
-							curcard->sequence + 1);
-					}
-					curstring->setText(text.data());
+					mainGame->btnCardDisplay[i]->setRelativePosition(mainGame->CardListBox(30 + i * 125, 55, 30 + 120 + i * 125, 225));
+					curstring->setText(ListLabel(curcard, display_cards).data());
 					if(curcard->location == LOCATION_OVERLAY) {
 						if(curcard->owner != curcard->overlayTarget->controler)
 							curstring->setOverrideColor(skin::DUELFIELD_CARD_SELECT_WINDOW_OVERLAY_TEXT_VAL);
@@ -1183,7 +1175,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for(int32_t i = (int32_t)deck[hovered_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(deck[hovered_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1000), deck[hovered_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1000, deck[hovered_controler].size()).data());
 					break;
 				}
 				case LOCATION_MZONE: {
@@ -1191,7 +1183,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for(auto& pcard : clicked_card->overlayed)
 						selectable_cards.push_back(pcard);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1007), clicked_card->overlayed.size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1007, clicked_card->overlayed.size()).data());
 					break;
 				}
 				case LOCATION_GRAVE: {
@@ -1199,7 +1191,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for(int32_t i = (int32_t)grave[hovered_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(grave[hovered_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1004), grave[hovered_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1004, grave[hovered_controler].size()).data());
 					break;
 				}
 				case LOCATION_REMOVED: {
@@ -1207,7 +1199,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for(int32_t i = (int32_t)remove[hovered_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(remove[hovered_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1005), remove[hovered_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1005, remove[hovered_controler].size()).data());
 					break;
 				}
 				case LOCATION_EXTRA: {
@@ -1215,7 +1207,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for(int32_t i = (int32_t)extra[hovered_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(extra[hovered_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1006), extra[hovered_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1006, extra[hovered_controler].size()).data());
 					break;
 				}
 				}
@@ -1233,7 +1225,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for(int32_t i = 0; i < (int32_t)clicked_card->overlayed.size(); ++i)
 						selectable_cards.push_back(clicked_card->overlayed[i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1007), clicked_card->overlayed.size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1007, clicked_card->overlayed.size()).data());
 					break;
 				}
 				case LOCATION_GRAVE: {
@@ -1241,7 +1233,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for(int32_t i = (int32_t)grave[hovered_controler].size() - 1; i >= 0 ; --i)
 						selectable_cards.push_back(grave[hovered_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1004), grave[hovered_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1004, grave[hovered_controler].size()).data());
 					break;
 				}
 				case LOCATION_REMOVED: {
@@ -1249,7 +1241,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for (int32_t i = (int32_t)remove[hovered_controler].size() - 1; i >= 0; --i)
 						selectable_cards.push_back(remove[hovered_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1005), remove[hovered_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1005, remove[hovered_controler].size()).data());
 					break;
 				}
 				case LOCATION_EXTRA: {
@@ -1257,7 +1249,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						break;
 					for (int32_t i = (int32_t)extra[hovered_controler].size() - 1; i >= 0; --i)
 						selectable_cards.push_back(extra[hovered_controler][i]);
-					mainGame->wCardSelect->setText(epro::format(L"{}({})", gDataManager->GetSysString(1006), extra[hovered_controler].size()).data());
+					mainGame->wCardSelect->setText(PileTitle(1006, extra[hovered_controler].size()).data());
 					break;
 				}
 				}
@@ -1448,6 +1440,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					clicked_card->is_selected = true;
 					selected_cards.push_back(clicked_card);
 				}
+				UpdateCardCount();
 				uint32_t min = static_cast<uint32_t>(selected_cards.size()), max = 0;
 				if (mainGame->dInfo.curMsg == MSG_SELECT_CARD) {
 					max = static_cast<uint32_t>(selected_cards.size());
@@ -2301,6 +2294,11 @@ bool ClientField::OnCommonEvent(const irr::SEvent& event, bool& stopPropagation)
 		break;
 	}
 	case irr::EET_MOUSE_INPUT_EVENT: {
+		// Goat Pro: a list of cards follows the finger and the wheel; its thin bar was the only way through a full Graveyard
+		if(mainGame->dInfo.isInDuel && mainGame->dField.DragCardList(event)) {
+			stopPropagation = true;
+			return true;
+		}
 		// Goat Pro Journey: scrolling the sigil list (bar, wheel, dragging); nothing below it hears these
 		if(mainGame->journeyEnvVisible || mainGame->journeyEnvDrag) {
 			auto& g = *mainGame;
@@ -3215,7 +3213,8 @@ void ClientField::ShowPileDisplayCards(int location, int player) {
 		break;
 	}
 	if(display_cards.size()) {
-		mainGame->wCardDisplay->setText(epro::format(L"{}({})", gDataManager->GetSysString(loc_id), display_cards.size()).data());
+		mainGame->wCardDisplay->setText(PileTitle(loc_id, display_cards.size()).data());
+		only_looking = false;
 		ShowLocationCard();
 	}
 }

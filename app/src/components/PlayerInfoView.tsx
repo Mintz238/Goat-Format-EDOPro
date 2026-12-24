@@ -105,7 +105,7 @@ export const PlayerInfoView: React.FC<Props> = ({ profile, catalog, campaign, id
         rankName={(rank ? (vi ? rank.name_vi : rank.name_en) : '').replace(/^.*?[—–-]\s*/, '')}
         rp={profile.rank < MAX_RANK && next ? `${rp}/${to} RP` : `${rp} RP`}
         rpPct={to > from ? ((rp - from) / (to - from)) * 100 : 100}
-        since={`${vi ? 'Từ' : 'Since'} ${formatShortDate(profile.createdAt, lang)}, ${daysSince(profile.createdAt)} ${vi ? 'ngày' : 'days'}`}
+        since={`${vi ? 'Từ' : 'Since'} ${formatShortDate(profile.createdAt, lang)}, ${daysSince(profile.createdAt)} ${vi ? 'ngày' : daysSince(profile.createdAt) === 1 ? 'day' : 'days'}`}
         tabs={TABS.map((x) => ({ id: x.id, icon: TAB_ICON[x.id], name: vi ? x.vi : x.en, badge: x.id === 'badges' ? claimable.length : 0 }))}
         tab={tab}
         onTab={(id) => {

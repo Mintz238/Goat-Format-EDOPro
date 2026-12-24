@@ -1,4 +1,5 @@
 // "Bàn draft" (draft/cup.ts): choose a table, take two cards of every pack, build a deck, fight the knockout cup.
+import { plural } from '../utils/num';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CardEntry, CharacterDef, Rarity } from '../types';
 import type { CatalogIndex } from '../utils/deckRules';
@@ -108,7 +109,7 @@ const Lobby: React.FC<Props> = (p) => {
             <div className="crowd">{faces[i].map((c) => <Portrait key={c.id} id={c.id} />)}</div>
             <p>{lang === 'vi' ? LEVEL_NAMES[i].text_vi : LEVEL_NAMES[i].text_en}</p>
             <ul>
-              <li><Icon name="crown" size={15} /> {L(`Vô địch: ${num(l.dp[3], lang)} DP, giữ ${l.keep[3]} lá`, `Cup: ${num(l.dp[3], lang)} DP, and keep ${l.keep[3]} cards`)}</li>
+              <li><Icon name="crown" size={15} /> {L(`Vô địch: ${num(l.dp[3], lang)} DP, giữ ${l.keep[3]} lá`, `Cup: ${num(l.dp[3], lang)} DP, and keep ${plural(l.keep[3], 'card')}`)}</li>
               <li><Icon name="cards" size={15} /> {l.rarity === 'SSS' ? L('Giữ được mọi lá', 'Any card may be kept') : L(`Giữ được lá tới bậc ${l.rarity}`, `Cards up to rarity ${l.rarity} may be kept`)}</li>
               {p.stats.won[i] > 0 && <li className="won"><Icon name="medal" size={15} /> {L(`Bạn đã vô địch ${p.stats.won[i]} lần`, `You won it ${p.stats.won[i] === 1 ? 'once' : `${p.stats.won[i]} times`}`)}</li>}
             </ul>
@@ -278,7 +279,7 @@ const Building: React.FC<Kit> = (p) => {
         <div className="dr-desk">
           <PoolGrid {...p} ids={order.map((i) => pool[i])} on={(k) => deck.includes(order[k])} off={(k) => !deck.includes(order[k])} onPick={(k) => flip(order[k])} />
           <footer>
-            <span className={`step ${deck.length < DECK_MIN ? 'bad' : ''}`}>{L(`${deck.length} lá`, `${deck.length} cards`)}</span>
+            <span className={`step ${deck.length < DECK_MIN ? 'bad' : ''}`}>{L(`${deck.length} lá`, `${plural(deck.length, 'card')}`)}</span>
             <Mix cube={cube} ids={ids} lang={lang} />
             <span className="gap" />
             <Btn themed={themed} dj="deck-auto" onClick={() => (audio.playSfx('click'), p.onCup(setDeck(cup, autoDeck(cube, pool))))}>{L('Xếp giúp tôi', 'Build it for me')}</Btn>
@@ -375,7 +376,7 @@ const NextFoe: React.FC<Kit & { seat: number; round: number }> = (p) => {
         </div>
       </div>
       <p className="quote">“{sore?.length ? sayRevenge(nameOf(idx, sore[sore.length - 1]), lang, cup.seed + seat) : ch ? (lang === 'vi' ? ch.quote_vi : ch.quote_en) : '...'}”</p>
-      <h3>{seen.length ? L(`Bạn đã chuyền ${seen.length} lá trong bộ bài này:`, `You passed on ${seen.length} cards of this deck:`) : L('Bạn chưa từng thấy lá nào của họ.', 'You have not seen a single card of theirs.')}</h3>
+      <h3>{seen.length ? L(`Bạn đã chuyền ${seen.length} lá trong bộ bài này:`, `You passed on ${plural(seen.length, 'card')} of this deck:`) : L('Bạn chưa từng thấy lá nào của họ.', 'You have not seen a single card of theirs.')}</h3>
       <div className="seen">
         {seen.slice(0, 10).map((c, i) => (
           <button key={i} data-journey={`seen-${i}`} aria-label={nameOf(idx, c)} onClick={() => (audio.playSfx('click'), setLook(c))}><Pic id={c} /></button>

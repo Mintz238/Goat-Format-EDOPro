@@ -234,7 +234,9 @@
 [data-ui='battle'] [data-canvas='low'] .up-rank { position: absolute; top: 9px; right: 10px; width: 46px; height: 32px; }
 [data-ui='battle'] [data-canvas='low'] .up-since { display: none; }
 [data-ui='battle'] .up-title { font: 700 16px/1.15 'Saira Condensed', sans-serif; }
-[data-ui='battle'] .up-rp { font-size: 13px; }
+[data-ui='battle'] .up-rp { font-size: 13px; align-items: baseline; column-gap: 10px; }
+[data-ui='battle'] .up-rp span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-ui='battle'] .up-rp small { flex-shrink: 0; }
 [data-ui='battle'] .up-tabs button { max-height: 54px; }
 [data-ui='battle'] .up-tabs button:not(.on):hover { background: #1b2a66; }
 

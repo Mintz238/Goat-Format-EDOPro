@@ -1,4 +1,5 @@
 // "Săn trùm" (journey/raid.ts): the Page Eater of this week, its five faces, the decks that can be sent against it.
+import { plural } from '../utils/num';
 import React, { useMemo, useState } from 'react';
 import type { JourneyData } from '../journey/types';
 import type { JourneyMeta } from '../journey/meta';
@@ -61,7 +62,7 @@ export const RaidTab: React.FC<{
         <header>
           <h1>{tr(EATER.name, lang)}</h1>
           <small>
-            {done ? L('đã nằm xuống', 'lies still') : L(`còn ${daysLeft()} ngày`, `${daysLeft()} days left`)}
+            {done ? L('đã nằm xuống', 'lies still') : L(`còn ${daysLeft()} ngày`, `${plural(daysLeft(), 'day')} left`)}
             {(meta.raidWins ?? 0) > 0 && ` · ${L(`đã hạ ${meta.raidWins} lần`, meta.raidWins === 1 ? 'beaten once' : `beaten ${meta.raidWins} times`)}`}
           </small>
           <b className="all" aria-label={L('LP còn lại của cả năm khuôn mặt', 'LP left of all five faces')}>
@@ -128,7 +129,7 @@ const DeckRow: React.FC<{ d: RaidDeck; i: number; on: boolean; data: JourneyData
         <b>{d.loan ? L(`Bài mượn: ${who}`, `Lent: ${who}`) : ch ? `${ch.icon} ${tr(ch.name, lang)}` : L('Lần thắng gần nhất', 'The last won run')}</b>
         <small>
           {!d.loan && `${who} · `}
-          {L(`${e.deck.length} lá · ${e.env.length} ấn ký`, `${e.deck.length} cards · ${e.env.length} sigils`)}
+          {L(`${e.deck.length} lá · ${e.env.length} ấn ký`, `${plural(e.deck.length, 'card')} · ${plural(e.env.length, 'sigil')}`)}
           {e.maxLp > 0 && ` · ${num(e.maxLp, lang)} LP`}
         </small>
       </span>

@@ -1,4 +1,5 @@
 // The wonder of a land (journey/wonders.ts) and the egg of the Mother Tree: the same screens in every interface.
+import { plural } from '../utils/num';
 import React, { useEffect, useState } from 'react';
 import type { EnvInst, JourneyData, JourneyRun, RunCard, RunScreen, WonderResult } from '../journey/types';
 import * as R from '../journey/run';
@@ -64,7 +65,7 @@ function dealTexts(data: JourneyData, run: JourneyRun, deal: WonderDeal, lp: num
     redraw: L('Chọn 1 lá: thành lá khác, giữ modify cũ, thêm modify mới', 'Choose a card: it becomes another one, keeps its modifiers and gets a new one'),
     mod: deal.pick?.tier ? L(`Chọn 1 lá: nhận modify ${lookName(deal.pick.tier, lang)}`, `Choose a card: it gets a modifier: ${lookName(deal.pick.tier, lang)}`) : '',
     split: L('Chọn 1 lá: thành 2 bản, chia đôi modify, mỗi bản thêm 1 modify Hiếm', 'Choose a card: 2 copies that share its modifiers, each with a new Rare one'),
-    burn: L(`Bỏ ${n} lá`, `Lose ${n} cards of your choice`),
+    burn: L(`Bỏ ${n} lá`, `Lose ${plural(n, 'card')} of your choice`),
     bury: L('Chọn 1 lá để bỏ: modify của nó và 1 modify Cực hiếm sang lá khác', 'Choose a card to lose: its modifiers and an Epic one go to another card'),
     bet: L('Chọn 1 lá: thắng thêm 2 bản, thua mất lá đó', 'Choose a card: win 2 more copies, or lose it'),
     offer: L('Bỏ 1 lá có modify, đổi lấy 1 cổ vật để chọn', 'Give a card with a modifier for a relic of your choice'),

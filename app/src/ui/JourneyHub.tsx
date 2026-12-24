@@ -18,7 +18,7 @@ import type { RaidGain } from '../journey/raid';
 import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/story';
 import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
-import { numLang } from '../utils/num';
+import { plural, numLang } from '../utils/num';
 import { missingPic } from '../utils/missingPic';
 import { Ico, Icon, type IconName } from './icons';
 import { hubLink, type HubTab } from './hubLink';
@@ -332,7 +332,7 @@ const GoTab: React.FC<{
 const HallCard: React.FC<{ data: JourneyData; e: HallEntry; lang: Lang }> = ({ data, e, lang }) => {
   const L = say(lang);
   const ch = CHAPTERS.find((c) => c.id === e.chapter);
-  const count = [L(`${e.deck.length} lá`, `${e.deck.length} cards`), L(`${e.env.length} ấn ký`, `${e.env.length} sigils`), ...(e.relics.length ? [L(`${e.relics.length} cổ vật`, `${e.relics.length} relics`)] : [])];
+  const count = [L(`${e.deck.length} lá`, `${plural(e.deck.length, 'card')}`), L(`${e.env.length} ấn ký`, `${plural(e.env.length, 'sigil')}`), ...(e.relics.length ? [L(`${e.relics.length} cổ vật`, `${plural(e.relics.length, 'relic')}`)] : [])];
   return (
     <span className="jl-won">
       <span className="fan">
@@ -351,7 +351,7 @@ const HallCard: React.FC<{ data: JourneyData; e: HallEntry; lang: Lang }> = ({ d
         </span>
       </span>
       <small className="count">{count.join(' · ')}</small>
-      <em>{e.best ? L(`Võ đài: hạ ${e.best} trùm`, `Arena: ${e.best} bosses beaten`) : L('Chưa lên võ đài', 'New to the arena')}</em>
+      <em>{e.best ? L(`Võ đài: hạ ${e.best} trùm`, `Arena: ${plural(e.best, 'boss')} beaten`) : L('Chưa lên võ đài', 'New to the arena')}</em>
     </span>
   );
 };

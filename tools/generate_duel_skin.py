@@ -148,39 +148,17 @@ def make_field_textures():
     lpf.save(os.path.join(SKIN_TEX, "lpf.png"), "PNG")
 
 def make_duel_icons():
+    """The attribute, type, spell and level icons of the lobby, small enough for the duel's card panel and choice buttons."""
     icons_dir = os.path.join(SKIN_TEX, "icons")
     os.makedirs(icons_dir, exist_ok=True)
-    f_let = load_font(18, bold=True)
-
-    attrs = [
-        ("attr_earth.png", (152, 98, 44), (242, 196, 128), "E"),
-        ("attr_water.png", (28, 124, 204), (170, 236, 255), "W"),
-        ("attr_fire.png", (196, 52, 34), (255, 208, 130), "F"),
-        ("attr_wind.png", (38, 152, 92), (186, 255, 206), "A"),
-        ("attr_light.png", (212, 168, 44), (255, 250, 210), "L"),
-        ("attr_dark.png", (118, 46, 158), (234, 186, 255), "D"),
-        ("attr_divine.png", (232, 178, 38), (255, 255, 230), "★"),
-        ("type_spell.png", (22, 148, 126), (178, 255, 238), "M"),
-        ("type_trap.png", (176, 44, 118), (255, 196, 232), "T"),
-    ]
-    for fn, fill_rgb, border_rgb, ch in attrs:
-        im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        d.ellipse([2, 2, 29, 29], fill=fill_rgb + (255,), outline=border_rgb + (255,), width=2)
-        d.text((16, 16), ch, font=f_let, fill=(255, 252, 240, 255), anchor="mm")
-        im.save(os.path.join(icons_dir, fn), "PNG")
-
-    # Golden 5-pointed star icon (32x32)
-    star = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(star)
-    sd.ellipse([2, 2, 29, 29], fill=(168, 46, 20, 255), outline=(248, 206, 94, 255), width=2)
-    pts = []
-    for k in range(10):
-        ang = -math.pi / 2 + k * math.pi / 5
-        rad = 11.0 if k % 2 == 0 else 4.6
-        pts.append((15.5 + rad * math.cos(ang), 16.0 + rad * math.sin(ang)))
-    sd.polygon(pts, fill=(255, 224, 86, 255), outline=(255, 248, 195, 255))
-    star.save(os.path.join(icons_dir, "star.png"), "PNG")
+    src = os.path.join(ROOT, "app", "public", "icons")
+    names = {"stat/level": "star", "attr/spell": "type_spell", "attr/trap": "type_trap"}
+    for kind, prefix in (("attr", "attr_"), ("race", "race_"), ("st", "st_")):
+        for fn in sorted(os.listdir(os.path.join(src, kind))):
+            names.setdefault(f"{kind}/{fn[:-4]}", prefix + fn[:-4])
+    for name, out in names.items():
+        im = Image.open(os.path.join(src, name + ".png")).convert("RGBA").resize((48, 48), Image.LANCZOS)
+        im.save(os.path.join(icons_dir, out + ".png"), "PNG", optimize=True)
 
 def write_skin_xml():
     xml = """<?xml version="1.0"?>

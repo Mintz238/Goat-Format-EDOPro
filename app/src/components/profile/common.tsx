@@ -72,8 +72,8 @@ export const ModeCombat: React.FC<{ m: ModeDuelStats | null; lang: Language }> =
       <Stat icon="💥" label={L(lang, 'Tổng sát thương', 'Damage dealt')} value={fmt(m.damageDealt)} color="#ffe07d" />
       <Stat icon="💔" label={L(lang, 'Sát thương nhận', 'Damage taken')} value={fmt(m.damageTaken)} color="#ff9d8a" />
       <Stat icon="☄" label={L(lang, 'Đòn mạnh nhất', 'Biggest hit')} value={fmt(m.highestHit)} color="#ff9d7a" />
-      <Stat icon="⚡" label={L(lang, 'Thắng nhanh nhất', 'Fastest win')} value={m.fastestWinTurns > 0 ? `${m.fastestWinTurns} ${L(lang, 'lượt', 'turns')}` : '—'} color="#7ef2a6" />
-      <Stat icon="⏳" label={L(lang, 'Trận dài nhất', 'Longest duel')} value={`${m.longestTurns} ${L(lang, 'lượt', 'turns')}`} color="#9ee0ff" />
+      <Stat icon="⚡" label={L(lang, 'Thắng nhanh nhất', 'Fastest win')} value={m.fastestWinTurns > 0 ? `${m.fastestWinTurns} ${L(lang, 'lượt', m.fastestWinTurns === 1 ? 'turn' : 'turns')}` : '—'} color="#7ef2a6" />
+      <Stat icon="⏳" label={L(lang, 'Trận dài nhất', 'Longest duel')} value={`${m.longestTurns} ${L(lang, 'lượt', m.longestTurns === 1 ? 'turn' : 'turns')}`} color="#9ee0ff" />
       <Stat icon="🔄" label={L(lang, 'TB lượt / trận', 'Avg turns')} value={dec(avgTurns)} color="#9ee0ff" />
       <Stat icon="❤" label={L(lang, 'LP TB khi thắng', 'Avg LP on wins')} value={m.wins > 0 ? fmt(avgLp) : '—'} color="#8ef5aa" />
       <Stat icon="⏱" label={L(lang, 'Thời gian đấu', 'Time dueling')} value={formatDurationHuman(m.durationSec, lang)} color="var(--pf-soft, #e5d8c0)" />

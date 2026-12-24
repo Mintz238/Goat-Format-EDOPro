@@ -259,6 +259,7 @@ enum GUI {
 	CHECK_SHOW_ACTIVE_ROOMS,
 	BUTTON_ROOMPASSWORD_CANCEL,
 	BUTTON_ONLINE_MULTIPLAYER, // first button on main menu
+	BUTTON_PICK_ANSWER, // one touch choice of an attribute, a type or a number
 
 	ACTION_UPDATE_PROMPT,
 	ACTION_ACKNOWLEDGE_HOST,

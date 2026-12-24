@@ -1,4 +1,4 @@
-import { dec, numLang } from '../../utils/num';
+import { plural, dec, numLang } from '../../utils/num';
 import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { UI_TEXT } from '../../i18n';
@@ -86,7 +86,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
   const facts: { icon: string; text: React.ReactNode }[] = [
     {
       icon: '📅',
-      text: L(lang, `Bạn đã là bài thủ được ${days} ngày, trung bình ${dec(duelsAll / days)} trận mỗi ngày.`, `Dueling for ${days} days — ${dec(duelsAll / days)} duels a day.`),
+      text: L(lang, `Bạn đã là bài thủ được ${days} ngày, trung bình ${dec(duelsAll / days)} trận mỗi ngày.`, `Dueling for ${plural(days, 'day')} — ${plural(duelsAll / days, 'duel', dec(duelsAll / days))} a day.`),
     },
   ];
   if (stats.totalDamageDealt > 0)
@@ -97,7 +97,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
   if (stats.cardsDrawn > 0)
     facts.push({
       icon: '🃏',
-      text: L(lang, `Đã rút ${fmt(stats.cardsDrawn)} lá — xếp chồng lên cao khoảng ${dec(stats.cardsDrawn * 0.032)} cm.`, `${fmt(stats.cardsDrawn)} cards drawn — a stack about ${dec(stats.cardsDrawn * 0.032)} cm tall.`),
+      text: L(lang, `Đã rút ${fmt(stats.cardsDrawn)} lá — xếp chồng lên cao khoảng ${dec(stats.cardsDrawn * 0.032)} cm.`, `${plural(stats.cardsDrawn, 'card', fmt(stats.cardsDrawn))} drawn — a stack about ${dec(stats.cardsDrawn * 0.032)} cm tall.`),
     });
   if (stats.monstersSummoned > 0 && totalDuels > 0)
     facts.push({
@@ -111,7 +111,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
   if (highlights.nemesis)
     facts.push({
       icon: '☠',
-      text: L(lang, `${highlights.nemesis.character.name_vi} là khắc tinh với ${highlights.nemesis.losses} lần đánh bại bạn.`, `${highlights.nemesis.character.name_en} is your nemesis with ${highlights.nemesis.losses} wins over you.`),
+      text: L(lang, `${highlights.nemesis.character.name_vi} là khắc tinh với ${highlights.nemesis.losses} lần đánh bại bạn.`, `${highlights.nemesis.character.name_en} is your nemesis with ${plural(highlights.nemesis.losses, 'win')} over you.`),
     });
 
   const unlocked = achievements.filter((a) => a.unlocked).length;
@@ -143,7 +143,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       title: L(lang, 'Chiến Dịch', 'Campaign'),
       color: MODE_COLOR.campaign,
       bg: 'rgba(120, 82, 20, 0.32)',
-      ring: <Ring w={camp.w} d={camp.d} l={camp.l} size={64} />,
+      ring: <Ring w={camp.w} d={camp.d} l={camp.l} size={72} />,
       record: wld(camp),
       lines: [
         [L(lang, 'Hạng', 'Rank'), `${profile.rank}/${MAX_RANK}`],
@@ -157,7 +157,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       title: L(lang, 'Đấu Tự Do', 'Free Duel'),
       color: MODE_COLOR.free,
       bg: 'rgba(30, 80, 140, 0.32)',
-      ring: <Ring w={free.w} d={free.d} l={free.l} size={64} />,
+      ring: <Ring w={free.w} d={free.d} l={free.l} size={72} />,
       record: wld(free),
       lines: [
         [L(lang, 'Trận', 'Duels'), String(free.duels)],
@@ -172,7 +172,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       color: MODE_COLOR.journey,
       bg: 'rgba(20, 110, 90, 0.32)',
       // chapters done, not a win rate: a journey is meant to be lost many times
-      ring: <DoneRing v={way.done} max={way.total} size={64} label={L(lang, 'chương', 'chapters')} color={MODE_COLOR.journey} />,
+      ring: <DoneRing v={way.done} max={way.total} size={72} label={L(lang, 'chương', 'chapters')} color={MODE_COLOR.journey} />,
       record: L(lang, `Về đích ${jr.wins} lần`, `Finished ${jr.wins}×`),
       lines: [
         [L(lang, 'Bóng Tối', 'Darkness'), way.dark >= 0 ? `${way.dark}/${MAX_DARKNESS}` : '—'],
@@ -187,7 +187,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       {/* identity: the themed interfaces keep it beside the tabs (src/ui/LobbyThemed.tsx) */}
       {themed && (
         <div className="up-top">
-          <Stat big label={L(lang, 'Tổng trận', 'Duels')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', 'wins')}`} />
+          <Stat big label={L(lang, 'Tổng trận', 'Duels')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', winsAll === 1 ? 'win' : 'wins')}`} />
           <Stat big label={L(lang, 'Chuỗi thắng', 'Win streak')} value={stats.currentWinStreak} sub={`${L(lang, 'kỷ lục', 'best')} ${stats.bestWinStreak}`} color="#ff9e66" />
           <Stat big label={L(lang, 'Sưu tập', 'Collection')} value={`${collection.pct.toLocaleString(numLang.id)}%`} sub={`${collection.unlockedUnique}/${collection.totalUnique}`} color="#9ee0ff" />
           <Stat big label={L(lang, 'Bộ bài đang dùng', 'Active deck')} value={activeDeck?.name ?? ''} sub={starterDef ? (lang === 'vi' ? starterDef.name_vi : starterDef.name_en) : ''} color="var(--gold-bright)" />
@@ -287,7 +287,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(92px, 1fr))', gap: 5, flexShrink: 0 }}>
           <Stat label="DP" value={fmt(profile.dp)} color="var(--gold-bright)" />
-          <Stat label={L(lang, 'Tổng trận (mọi chế độ)', 'Duels (all modes)')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', 'wins')}`} color="var(--pf-ink, #f3e7cf)" />
+          <Stat label={L(lang, 'Tổng trận (mọi chế độ)', 'Duels (all modes)')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', winsAll === 1 ? 'win' : 'wins')}`} color="var(--pf-ink, #f3e7cf)" />
           <Stat label={L(lang, 'Chuỗi thắng', 'Win streak')} value={`🔥 ${stats.currentWinStreak}`} sub={`${L(lang, 'kỷ lục', 'best')} ${stats.bestWinStreak}`} color="#ff9e66" />
           <Stat label={L(lang, 'Sưu tập', 'Collection')} value={`${collection.pct.toLocaleString(numLang.id)}%`} sub={`${collection.unlockedUnique}/${collection.totalUnique}`} color="#9ee0ff" />
         </div>
@@ -335,10 +335,10 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
 
       <Panel title={`🎲 ${L(lang, 'NHỮNG BÀN CHƠI KHÁC', 'OTHER TABLES')}`}>
         <StatGrid cols={4}>
-          <Stat icon="🎴" label={L(lang, 'Bàn Draft', 'Draft Table')} value={L(lang, `${cups ? cups.won[0] + cups.won[1] + cups.won[2] : 0} cúp`, `${cups ? cups.won[0] + cups.won[1] + cups.won[2] : 0} cups`)} sub={L(lang, `qua ${cups?.cups ?? 0} giải`, `in ${cups?.cups ?? 0} tournaments`)} color="#ffe07d" />
-          <Stat icon="🎲" label={L(lang, 'Trò Lạ', 'Odd Duel')} value={L(lang, `${profile.odd?.stamps.length ?? 0}/${ODDS.length} tem`, `${profile.odd?.stamps.length ?? 0}/${ODDS.length} stamps`)} sub={L(lang, `thắng ${profile.odd?.wins ?? 0} trận`, `${profile.odd?.wins ?? 0} duels won`)} color="#c9a6ff" />
+          <Stat icon="🎴" label={L(lang, 'Bàn Draft', 'Draft Table')} value={L(lang, `${cups ? cups.won[0] + cups.won[1] + cups.won[2] : 0} cúp`, `${plural(cups ? cups.won[0] + cups.won[1] + cups.won[2] : 0, 'cup')}`)} sub={L(lang, `qua ${cups?.cups ?? 0} giải`, `in ${plural(cups?.cups ?? 0, 'tournament')}`)} color="#ffe07d" />
+          <Stat icon="🎲" label={L(lang, 'Trò Lạ', 'Odd Duel')} value={L(lang, `${profile.odd?.stamps.length ?? 0}/${ODDS.length} tem`, `${profile.odd?.stamps.length ?? 0}/${ODDS.length} stamps`)} sub={L(lang, `thắng ${profile.odd?.wins ?? 0} trận`, `${plural(profile.odd?.wins ?? 0, 'duel')} won`)} color="#c9a6ff" />
           <Stat icon="♟" label={L(lang, 'Cờ Thế', 'Endgames')} value={`${puzzlesWon(meta)}/${PUZZLES.length}`} sub={L(lang, 'thế cờ đã giải', 'solved')} color="#a8e0b4" />
-          <Stat icon="✉" label={L(lang, 'Bạn thư', 'Pen friends')} value={`${profile.mail?.gifts.length ?? 0}/${WRITERS.length}`} sub={L(lang, `trả lời ${profile.mail ? answeredCount(profile.mail) : 0} lá thư`, `${profile.mail ? answeredCount(profile.mail) : 0} letters answered`)} color="#9ee0ff" />
+          <Stat icon="✉" label={L(lang, 'Bạn thư', 'Pen friends')} value={`${profile.mail?.gifts.length ?? 0}/${WRITERS.length}`} sub={L(lang, `trả lời ${profile.mail ? answeredCount(profile.mail) : 0} lá thư`, `${plural(profile.mail ? answeredCount(profile.mail) : 0, 'letter')} answered`)} color="#9ee0ff" />
         </StatGrid>
       </Panel>
 
@@ -406,7 +406,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
                   </div>
                 ) : (
                   <div style={{ fontSize: 12, color: '#b7c9df' }}>
-                    {L(lang, `${signature.deckCopies} bản trong ${signature.deckCount} bộ bài`, `${signature.deckCopies} copies across ${signature.deckCount} deck(s)`)}
+                    {L(lang, `${signature.deckCopies} bản trong ${signature.deckCount} bộ bài`, `${plural(signature.deckCopies, 'copy')} across ${signature.deckCount} deck(s)`)}
                   </div>
                 )}
               </div>

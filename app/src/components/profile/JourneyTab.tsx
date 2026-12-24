@@ -1,3 +1,4 @@
+import { plural } from '../../utils/num';
 import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { Chip, lookAs } from '../../ui/TierMark';
@@ -32,7 +33,7 @@ const PLACES: [NodeKind, string, string][] = [
 /** What a chapter has brought so far, in a few words, and how full its bar is. */
 function chapterLine(c: ChapterProgress, arena: number, lang: 'vi' | 'en'): { text: string; full: number; seen: boolean } {
   const { ch, wins, dark, floor, floors } = c;
-  if (ch.arena) return { text: arena ? L(lang, `Kỷ lục hạ ${arena} trùm`, `Best: ${arena} bosses`) : c.open ? L(lang, 'Chưa vào', 'Not entered yet') : L(lang, 'Chưa mở', 'Not open yet'), full: arena ? 100 : 0, seen: arena > 0 };
+  if (ch.arena) return { text: arena ? L(lang, `Kỷ lục hạ ${arena} trùm`, `Best: ${plural(arena, 'boss')}`) : c.open ? L(lang, 'Chưa vào', 'Not entered yet') : L(lang, 'Chưa mở', 'Not open yet'), full: arena ? 100 : 0, seen: arena > 0 };
   if (ch.endless) return { text: floor ? L(lang, `Kỷ lục tầng ${floor}`, `Best floor ${floor}`) : c.open ? L(lang, 'Chưa vào', 'Not entered yet') : L(lang, 'Chưa mở', 'Not open yet'), full: floor ? 100 : 0, seen: floor > 0 };
   if (wins > 0) {
     const times = L(lang, `Về đích ${wins} lần`, `Finished ${wins}×`);
@@ -182,7 +183,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
           <Stat icon="🌑" label={L(lang, 'Bóng Tối cao nhất', 'Highest Darkness')} value={way.dark >= 0 ? `${way.dark}/${MAX_DARKNESS}` : '—'} color="#c9a6ff" />
           <Stat icon="👑" label={L(lang, 'Trùm đã hạ', 'Bosses beaten')} value={way.bosses} color="#ffb570" />
           <Stat icon="♾" label={L(lang, 'Tháp Vô Tận', 'Endless Tower')} value={meta.tower ? L(lang, `Tầng ${meta.tower}`, `Floor ${meta.tower}`) : '—'} color={MODE_COLOR.journey} />
-          <Stat icon="🏟" label={L(lang, 'Võ Đài Ký Ức', 'Memory Arena')} value={meta.arena ? L(lang, `${meta.arena} trùm`, `${meta.arena} bosses`) : '—'} color="#ff9d7a" />
+          <Stat icon="🏟" label={L(lang, 'Võ Đài Ký Ức', 'Memory Arena')} value={meta.arena ? L(lang, `${meta.arena} trùm`, `${plural(meta.arena, 'boss')}`) : '—'} color="#ff9d7a" />
           <Stat icon="⏳" label={L(lang, 'Thời gian trên đường', 'Time on the road')} value={totals?.playMs ? formatMs(totals.playMs, lang) : '—'} sub={L(lang, `${rec.runs} lần lên đường`, `${rec.runs} journeys`)} color="var(--pf-soft, #e5d8c0)" />
         </StatGrid>
       </Panel>
@@ -347,7 +348,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
         <Panel title={`🏅 ${L(lang, 'KỶ LỤC TRONG MỘT HÀNH TRÌNH', 'BEST OF ONE JOURNEY')}`}>
           <StatGrid cols={4}>
             <Stat icon="⚔" label={L(lang, 'Trận thắng', 'Duels won')} value={rec.mostFightsWon} color="#9ee0ff" />
-            <Stat icon="⚡" label={L(lang, 'Về đích nhanh nhất', 'Fastest finish')} value={rec.fastestWinTurns ? `${rec.fastestWinTurns} ${L(lang, 'lượt', 'turns')}` : '—'} color="#7ef2a6" />
+            <Stat icon="⚡" label={L(lang, 'Về đích nhanh nhất', 'Fastest finish')} value={rec.fastestWinTurns ? `${rec.fastestWinTurns} ${L(lang, 'lượt', rec.fastestWinTurns === 1 ? 'turn' : 'turns')}` : '—'} color="#7ef2a6" />
             <Stat icon="💥" label={L(lang, 'Sát thương gây', 'Damage dealt')} value={fmt(rec.mostDamage ?? 0)} color="#ffe07d" />
             <Stat icon="☄" label={L(lang, 'Đòn mạnh nhất', 'Biggest hit')} value={fmt(totals.maxHit)} color="#ff9d7a" />
             <Stat icon="📚" label={L(lang, 'Bộ bài lớn nhất', 'Biggest deck')} value={rec.biggestDeck ?? 0} />

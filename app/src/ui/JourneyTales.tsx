@@ -1,4 +1,5 @@
 // "Chuyện của bạn": the runs as the book tells them (journey/chronicle.ts), in the Book tab and at the end of a run.
+import { plural } from '../utils/num';
 import React, { useMemo, useState } from 'react';
 import type { JourneyData } from '../journey/types';
 import type { JourneyMeta } from '../journey/meta';
@@ -51,7 +52,7 @@ export const TaleView: React.FC<{ tale: Tale; data: JourneyData; lang: Lang; fre
       </p>
       <footer style={{ '--i': page.parts.length + 2 } as React.CSSProperties}>
         <span>
-          {L(`${tale.duels} trận · ${tale.turns} lượt · tầng ${tale.floor}`, `${tale.duels} duels · ${tale.turns} turns · floor ${tale.floor}`)}
+          {L(`${tale.duels} trận · ${tale.turns} lượt · tầng ${tale.floor}`, `${plural(tale.duels, 'duel')} · ${plural(tale.turns, 'turn')} · floor ${tale.floor}`)}
         </span>
         <button data-journey="tale-copy" onClick={() => void copy()}>
           {done ? L('Đã chép', 'Copied') : L('Chép lại để kể', 'Copy to share')}

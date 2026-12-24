@@ -1127,6 +1127,23 @@ static irr::video::SColor TierColor(int look) {
 	static constexpr DuelTheme::Color ids[4]{ DuelTheme::TIER_C, DuelTheme::TIER_B, DuelTheme::TIER_A, DuelTheme::TIER_S };
 	return DuelTheme::Get(DuelScene::Harmful(look) ? DuelTheme::FOE : ids[DuelScene::TierOf(look)]);
 }
+// what kind of card, in the words of the lobby (utils/rarity.ts)
+static const wchar_t* CardKind(uint32_t type, bool vi) {
+	struct Kind { uint32_t bit; const wchar_t* vi; const wchar_t* en; };
+	static constexpr Kind spells[]{ { TYPE_QUICKPLAY, L"Phép Nhanh", L"Quick-Play Spell" }, { TYPE_CONTINUOUS, L"Phép Liên Tục", L"Continuous Spell" }, { TYPE_EQUIP, L"Phép Trang Bị", L"Equip Spell" },
+		{ TYPE_FIELD, L"Phép Môi Trường", L"Field Spell" }, { TYPE_RITUAL, L"Phép Nghi Lễ", L"Ritual Spell" }, { TYPE_SPELL, L"Phép Thường", L"Normal Spell" } };
+	static constexpr Kind traps[]{ { TYPE_CONTINUOUS, L"Bẫy Liên Tục", L"Continuous Trap" }, { TYPE_COUNTER, L"Bẫy Phản Công", L"Counter Trap" }, { TYPE_TRAP, L"Bẫy Thường", L"Normal Trap" } };
+	static constexpr Kind monsters[]{ { TYPE_FUSION, L"Dung Hợp", L"Fusion" }, { TYPE_RITUAL, L"Nghi Lễ", L"Ritual" }, { TYPE_TOON, L"Toon", L"Toon" }, { TYPE_SPIRIT, L"Spirit", L"Spirit" }, { TYPE_UNION, L"Union", L"Union" },
+		{ TYPE_FLIP, L"Lật", L"Flip" }, { TYPE_EFFECT, L"Hiệu Ứng", L"Effect" }, { TYPE_MONSTER, L"Thường", L"Normal" } };
+	const auto pick = [&](const auto& kinds) -> const wchar_t* {
+		for(const auto& kind : kinds) {
+			if(type & kind.bit)
+				return vi ? kind.vi : kind.en;
+		}
+		return L"";
+	};
+	return type & TYPE_SPELL ? pick(spells) : type & TYPE_TRAP ? pick(traps) : pick(monsters);
+}
 // a button of the classic screen sinks under the finger
 static irr::core::recti Pressed(const irr::core::recti& r, irr::gui::IGUIButton* button, int depth) {
 	const int in = static_cast<int>(std::lround(DuelFx::Press(button, button->isEnabled() && button->isPressed()) * depth));
@@ -1184,13 +1201,16 @@ void Game::DrawStatus(ClientCard* pcard) {
 	// them all), so the numbers of two neighbours never run into each other
 	const auto digits = [](const std::wstring& s) { return s.size() > 5 ? s.substr(0, s.size() - 3) + L"K" : s; };
 	const auto atkstring = digits(pcard->atkstring), defstring = digits(pcard->defstring);
-	auto* const statFont = adSmallFont && atkstring.size() + defstring.size() > 8 ? adSmallFont : adFont;
+	const int zone = std::abs(getcoords({ pcard->curPos.X + 1.1f, 0.39f + pcard->curPos.Y, pcard->curPos.Z }).X - getcoords({ pcard->curPos.X, 0.39f + pcard->curPos.Y, pcard->curPos.Z }).X);
+	// on a 4:3 screen the zones are narrow: "1800 / 2000" of a neighbour started under the last digit of this one
+	const bool tight = DuelTheme::Active() && static_cast<int>(adFont->getDimensionustring(atkstring + L"///" + defstring).Width) + Scale(9) > zone;
+	auto* const statFont = adSmallFont && (tight || atkstring.size() + defstring.size() > 8) ? adSmallFont : adFont;
 	const auto atk = statFont->getDimensionustring(atkstring);
 
 	const auto slash = statFont->getDimensionustring(L"/");
 	const auto half_slash_width = static_cast<int>(std::floor(slash.Width / 2));
 	// the wide digits of the classic font would run into the neighbour's numbers
-	const int gap = DuelTheme::Active() ? static_cast<int>(slash.Width) : Scale(1);
+	const int gap = !DuelTheme::Active() ? Scale(1) : tight ? static_cast<int>(slash.Width) / 2 : static_cast<int>(slash.Width);
 
 	if(DuelTheme::Active()) {
 		// a dark plate under the numbers: readable on any mat and any picture
@@ -1805,15 +1825,22 @@ void Game::DrawGUI() {
 			if(cd && textFont) {
 				std::wstring kindStr;
 				if(isMonster) {
-					kindStr = gDataManager->FormatRace(cd->race);
-					if(cd->type & TYPE_FUSION) kindStr += isVi ? L" • Dung Hợp" : L" • Fusion";
-					else if(cd->type & TYPE_RITUAL) kindStr += isVi ? L" • Nghi Lễ" : L" • Ritual";
-					else if(cd->type & TYPE_EFFECT) kindStr += isVi ? L" • Hiệu Ứng" : L" • Effect";
-					else kindStr += isVi ? L" • Thường" : L" • Normal";
+					kindStr = gDataManager->FormatRace(cd->race) + L" • " + CardKind(cd->type, isVi);
 				} else {
-					kindStr = gDataManager->FormatType(cd->type);
+					kindStr = CardKind(cd->type, isVi);
 				}
-				const irr::core::recti kindRc(stripRect.UpperLeftCorner.X + Scale(6), curY, rightEdge, curY + stripH);
+				irr::core::recti kindRc(stripRect.UpperLeftCorner.X + Scale(6), curY, rightEdge, curY + stripH);
+				irr::video::ITexture* kindTex = isMonster ? nullptr : KindIcon(cd->type);
+				for(size_t i = 0; isMonster && i < sizeofarr(tIconRace); ++i) {
+					if(cd->race == uint64_t{ 1 } << i)
+						kindTex = tIconRace[i];
+				}
+				if(themed && kindTex) {
+					const int size = Scale(22), left = stripRect.UpperLeftCorner.X + Scale(4), top = curY + (stripH - size) / 2;
+					const auto whole = kindTex->getOriginalSize();
+					driver->draw2DImage(kindTex, irr::core::recti(left, top, left + size, top + size), irr::core::recti(0, 0, whole.Width, whole.Height), 0, 0, true);
+					kindRc.UpperLeftCorner.X = left + size + Scale(5);
+				}
 				textFont->drawustring(kindStr.c_str(), kindRc, DuelTheme::Get(DuelTheme::BODY), false, true, &kindRc);
 			}
 			curY += stripH + Scale(6);
@@ -2128,7 +2155,7 @@ void Game::DrawGUI() {
 		DrawReplayBar();
 	irr::gui::IGUIElement* modalWins[] = {
 		wFTSelect, wQuery, wOptions, wPosSelect,
-		wCardSelect, wCardDisplay, wANNumber, wANCard,
+		wCardSelect, wCardDisplay, wANNumber, wPick, wANCard,
 		wANAttribute, wANRace, wMessage, gSettings.window
 	};
 	bool anyModalVisible = false;
@@ -2192,7 +2219,7 @@ void Game::DrawGUI() {
 		driver->draw2DRectangle(DuelTheme::Get(DuelTheme::SCRIM), Resize(302, 0, 1024, 640));
 	}
 	auto* actionFont = titleFont;
-	auto drawStyledActionBtn = [&](irr::gui::IGUIButton* b, int styleKind) {
+	auto drawStyledActionBtn = [&](irr::gui::IGUIButton* b, int styleKind, irr::video::ITexture* icon = nullptr) {
 		// styleKind: 0 = stone, 1 = primary gold, 2 = danger red
 		if(!b || !b->isVisible())
 			return;
@@ -2201,7 +2228,14 @@ void Game::DrawGUI() {
 				return; // the box is still opening
 			const auto frame = !b->isEnabled() ? DuelTheme::BTN_OFF : styleKind == 1 ? DuelTheme::BTN_PRIMARY : styleKind == 2 ? DuelTheme::BTN_DANGER : DuelTheme::BTN;
 			const auto color = styleKind == 1 ? DuelTheme::PRIMARY_TEXT : styleKind == 2 ? DuelTheme::DANGER_TEXT : DuelTheme::BTN_TEXT;
-			const auto r = DuelTheme::DrawButton(frame, b->getAbsolutePosition(), b, b->isPressed());
+			auto r = DuelTheme::DrawButton(frame, b->getAbsolutePosition(), b, b->isPressed());
+			if(icon) {
+				const int size = Scale(28), left = r.UpperLeftCorner.X + Scale(7), top = r.getCenter().Y - size / 2;
+				const auto whole = icon->getOriginalSize();
+				driver->draw2DImage(icon, irr::core::recti(left, top, left + size, top + size), irr::core::recti(0, 0, whole.Width, whole.Height), 0, 0, true);
+				r.UpperLeftCorner.X = left + size - Scale(2);
+				r.LowerRightCorner.X += Scale(1);
+			}
 			DuelTheme::DrawFit({ actionFont, textFont, adFont }, b->getText(), { r.UpperLeftCorner.X + Scale(4), r.UpperLeftCorner.Y, r.LowerRightCorner.X - Scale(4), r.LowerRightCorner.Y }, DuelTheme::Get(color));
 			return;
 		}
@@ -2241,6 +2275,12 @@ void Game::DrawGUI() {
 			else {
 				// frame, title and buttons in the interface's style; the other widgets draw themselves
 				DuelTheme::Draw(DuelTheme::PANEL, mrc);
+				if(mw == wANCard && ebANCard->getAbsolutePosition().LowerRightCorner.Y <= mrc.LowerRightCorner.Y) {
+					DuelTheme::Draw(DuelTheme::INSET, ebANCard->getAbsolutePosition(), &mrc);
+					DuelTheme::Draw(DuelTheme::INSET, lstANCard->getAbsolutePosition(), &mrc);
+					if(!*ebANCard->getText())
+						DuelTheme::DrawFit({ textFont, adFont }, CampaignMode::GetLanguage() == "vi" ? L"Gõ tên lá bài để tìm" : L"Type a card name to find it", ebANCard->getAbsolutePosition(), DuelTheme::Get(DuelTheme::MUTED, 0.8f));
+				}
 				for(auto* child : mw->getChildren()) {
 					if(child->isVisible())
 						child->draw();
@@ -2252,8 +2292,18 @@ void Game::DrawGUI() {
 						if(child->getType() == irr::gui::EGUIET_BUTTON && child->getText() && *child->getText()) {
 							// a button cut by a scrolled panel keeps the widget's own, clipped picture
 							const auto full = child->getAbsolutePosition(), seen = child->getAbsoluteClippingRect();
-							if(full.getHeight() == seen.getHeight())
-								drawStyledActionBtn(static_cast<irr::gui::IGUIButton*>(child), child == btnFirst ? 1 : 0);
+							if(full.getHeight() != seen.getHeight())
+								continue;
+							irr::video::ITexture* icon = nullptr;
+							if(mw == wPick && dField.pick_kind != ClientField::Pick::NUMBER) {
+								const auto index = static_cast<size_t>(std::find(std::begin(btnPick), std::end(btnPick), child) - std::begin(btnPick));
+								const bool attribute = dField.pick_kind == ClientField::Pick::ATTRIBUTE;
+								for(size_t a = 0; a < (attribute ? sizeofarr(tIconAttr) : sizeofarr(tIconRace)) && index < dField.pick_values.size(); ++a) {
+									if(dField.pick_values[index] == uint64_t{ 1 } << a)
+										icon = attribute ? tIconAttr[a] : tIconRace[a];
+								}
+							}
+							drawStyledActionBtn(static_cast<irr::gui::IGUIButton*>(child), child == btnFirst ? 1 : 0, icon);
 						} else
 							restyle(child);
 					}
@@ -2263,6 +2313,8 @@ void Game::DrawGUI() {
 				const wchar_t* caption = mw->getText();
 				if(mw == wFTSelect)
 					caption = CampaignMode::GetLanguage() == "vi" ? L"BẠN ĐI TRƯỚC HAY ĐI SAU?" : L"GO FIRST OR SECOND?";
+				else if(mw == wQuery && !std::wcscmp(caption, gDataManager->GetSysString(560).data()))
+					caption = CampaignMode::GetLanguage() == "vi" ? L"Xác nhận" : L"Confirm";
 				if(caption)
 					DuelTheme::DrawFit({ guiFont, adFont }, caption, { hdrRect.UpperLeftCorner.X + Scale(8), hdrRect.UpperLeftCorner.Y, hdrRect.LowerRightCorner.X - Scale(8), hdrRect.LowerRightCorner.Y }, DuelTheme::Get(DuelTheme::HEADER_TEXT));
 			}

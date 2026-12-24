@@ -1,6 +1,7 @@
 // What ties a Journey deck together, for the player: how the deck plays, what it lacks, why a card fits, which packs
 // make a known deck. The numbers come from journey/synergy.ts.
 
+import { plural } from '../utils/num';
 import { Ico } from './icons';
 import React, { useMemo } from 'react';
 import type { DeckStyle, JourneyData, PackDef, PackFormula, RunCard, SynergyNeed } from '../journey/types';
@@ -56,7 +57,7 @@ export function whyText(data: JourneyData, why: Why, lang: Language): { text: st
     const r = roleOf(data, why.role);
     return { text: L(lang, `${r.icon} Đang thiếu: ${r.name_vi}`, `${r.icon} Missing: ${r.name_en}`), tone: 'need' };
   }
-  if (why.k === 'links') return { text: L(lang, `🔗 Hợp ${why.n} lá`, `🔗 Fits ${why.n} cards`), tone: 'link' };
+  if (why.k === 'links') return { text: L(lang, `🔗 Hợp ${why.n} lá`, `🔗 Fits ${plural(why.n, 'card')}`), tone: 'link' };
   if (why.k === 'heavy') return { text: L(lang, '🐘 Đã đủ quái lớn', '🐘 Enough big ones'), tone: 'plain' };
   const t = data.traits.find((x) => x.id === why.trait);
   return { text: t ? `${t.icon} ${L(lang, `Hệ ${t.name_vi}`, t.name_en)}` : '', tone: 'plain' };
