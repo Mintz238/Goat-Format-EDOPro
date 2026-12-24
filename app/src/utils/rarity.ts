@@ -274,41 +274,53 @@ export function getCardVisualBadge(card: CardEntry): AttrVisual {
   }
 }
 
+/** What kind of monster: "Hiệu Ứng", "Dung Hợp", "Lật"… The words are those of the card texts and of the duel. */
+export function getMonsterKind(card: CardEntry, lang: Language): string {
+  const vi = lang === 'vi';
+  const has = (bit: number) => (card.type & bit) !== 0;
+  if (has(0x40)) return vi ? 'Dung Hợp' : 'Fusion';
+  if (has(0x80)) return vi ? 'Nghi Lễ' : 'Ritual';
+  if (has(0x400000)) return 'Toon';
+  if (has(0x200)) return 'Spirit';
+  if (has(0x400)) return 'Union';
+  if (has(0x200000)) return vi ? 'Lật' : 'Flip';
+  if (has(0x20)) return vi ? 'Hiệu Ứng' : 'Effect';
+  return vi ? 'Thường' : 'Normal';
+}
+
 export function getCardKindTag(card: CardEntry, lang: Language): string {
   if ((card.type & 0x2) !== 0) {
-    if ((card.type & 0x10000) !== 0) return lang === 'vi' ? 'Phép Nhanh (Quick-Play)' : 'Quick-Play Spell';
-    if ((card.type & 0x20000) !== 0) return lang === 'vi' ? 'Phép Vĩnh Cửu (Continuous)' : 'Continuous Spell';
-    if ((card.type & 0x40000) !== 0) return lang === 'vi' ? 'Phép Trang Bị (Equip)' : 'Equip Spell';
-    if ((card.type & 0x80000) !== 0) return lang === 'vi' ? 'Phép Môi Trường (Field)' : 'Field Spell';
-    if ((card.type & 0x80) !== 0) return lang === 'vi' ? 'Phép Nghi Thức (Ritual)' : 'Ritual Spell';
-    return lang === 'vi' ? 'Bài Phép Thường' : 'Normal Spell';
+    if ((card.type & 0x10000) !== 0) return lang === 'vi' ? 'Phép Nhanh' : 'Quick-Play Spell';
+    if ((card.type & 0x20000) !== 0) return lang === 'vi' ? 'Phép Liên Tục' : 'Continuous Spell';
+    if ((card.type & 0x40000) !== 0) return lang === 'vi' ? 'Phép Trang Bị' : 'Equip Spell';
+    if ((card.type & 0x80000) !== 0) return lang === 'vi' ? 'Phép Môi Trường' : 'Field Spell';
+    if ((card.type & 0x80) !== 0) return lang === 'vi' ? 'Phép Nghi Lễ' : 'Ritual Spell';
+    return lang === 'vi' ? 'Phép Thường' : 'Normal Spell';
   }
   if ((card.type & 0x4) !== 0) {
-    if ((card.type & 0x20000) !== 0) return lang === 'vi' ? 'Bẫy Vĩnh Cửu (Continuous)' : 'Continuous Trap';
-    if ((card.type & 0x100000) !== 0) return lang === 'vi' ? 'Bẫy Phản Công (Counter)' : 'Counter Trap';
-    return lang === 'vi' ? 'Bài Bẫy Thường' : 'Normal Trap';
+    if ((card.type & 0x20000) !== 0) return lang === 'vi' ? 'Bẫy Liên Tục' : 'Continuous Trap';
+    if ((card.type & 0x100000) !== 0) return lang === 'vi' ? 'Bẫy Phản Công' : 'Counter Trap';
+    return lang === 'vi' ? 'Bẫy Thường' : 'Normal Trap';
   }
-  // Monster: clean ygopro_type bracket e.g. "[Warrior / Effect]" -> "Warrior / Effect"
-  return card.ygopro_type.replace(/^\[|\]$/g, '');
+  return getMonsterKind(card, lang);
 }
 
 export function getQuickCardSubtype(card: CardEntry, lang: Language): { icon: string; label: string; color: string } {
   const vi = lang === 'vi';
   if ((card.type & 0x2) !== 0) {
-    if ((card.type & 0x10000) !== 0) return { icon: '⚡', label: vi ? 'Tốc Hành' : 'Quick-Play', color: '#6effdb' };
-    if ((card.type & 0x20000) !== 0) return { icon: '∞', label: vi ? 'Vĩnh Cửu' : 'Continuous', color: '#6effdb' };
+    if ((card.type & 0x10000) !== 0) return { icon: '⚡', label: vi ? 'Nhanh' : 'Quick-Play', color: '#6effdb' };
+    if ((card.type & 0x20000) !== 0) return { icon: '∞', label: vi ? 'Liên Tục' : 'Continuous', color: '#6effdb' };
     if ((card.type & 0x40000) !== 0) return { icon: '⚔', label: vi ? 'Trang Bị' : 'Equip', color: '#6effdb' };
     if ((card.type & 0x80000) !== 0) return { icon: '🌍', label: vi ? 'Môi Trường' : 'Field', color: '#6effdb' };
-    if ((card.type & 0x80) !== 0) return { icon: '◈', label: vi ? 'Nghi Thức' : 'Ritual', color: '#6effdb' };
+    if ((card.type & 0x80) !== 0) return { icon: '◈', label: vi ? 'Nghi Lễ' : 'Ritual', color: '#6effdb' };
     return { icon: '❖', label: vi ? 'Phép Thường' : 'Normal Spell', color: '#7eead2' };
   }
   if ((card.type & 0x4) !== 0) {
-    if ((card.type & 0x20000) !== 0) return { icon: '∞', label: vi ? 'Vĩnh Cửu' : 'Continuous', color: '#ff96d0' };
+    if ((card.type & 0x20000) !== 0) return { icon: '∞', label: vi ? 'Liên Tục' : 'Continuous', color: '#ff96d0' };
     if ((card.type & 0x100000) !== 0) return { icon: '↩', label: vi ? 'Phản Công' : 'Counter', color: '#ff96d0' };
     return { icon: '❖', label: vi ? 'Bẫy Thường' : 'Normal Trap', color: '#f29bc9' };
   }
-  const cleanType = card.ygopro_type.replace(/^\[|\]$/g, '');
-  return { icon: '', label: cleanType, color: '#cfe2f5' };
+  return { icon: '', label: getMonsterKind(card, lang), color: '#cfe2f5' };
 }
 
 export const STAT_ICONS = {
@@ -335,15 +347,15 @@ export function getAttrIconPath(card: CardEntry): string {
 export function getSpellTrapIcon(card: CardEntry, lang: Language): { src: string; title: string } | null {
   const vi = lang === 'vi';
   if ((card.type & 0x2) !== 0) {
-    if ((card.type & 0x10000) !== 0) return { src: './icons/st/quickplay.png', title: vi ? 'Phép Tốc Hành' : 'Quick-Play Spell' };
-    if ((card.type & 0x20000) !== 0) return { src: './icons/st/continuous.png', title: vi ? 'Phép Vĩnh Cửu' : 'Continuous Spell' };
+    if ((card.type & 0x10000) !== 0) return { src: './icons/st/quickplay.png', title: vi ? 'Phép Nhanh' : 'Quick-Play Spell' };
+    if ((card.type & 0x20000) !== 0) return { src: './icons/st/continuous.png', title: vi ? 'Phép Liên Tục' : 'Continuous Spell' };
     if ((card.type & 0x40000) !== 0) return { src: './icons/st/equip.png', title: vi ? 'Phép Trang Bị' : 'Equip Spell' };
     if ((card.type & 0x80000) !== 0) return { src: './icons/st/field.png', title: vi ? 'Phép Môi Trường' : 'Field Spell' };
-    if ((card.type & 0x80) !== 0) return { src: './icons/st/ritual.png', title: vi ? 'Phép Nghi Thức' : 'Ritual Spell' };
+    if ((card.type & 0x80) !== 0) return { src: './icons/st/ritual.png', title: vi ? 'Phép Nghi Lễ' : 'Ritual Spell' };
     return null;
   }
   if ((card.type & 0x4) !== 0) {
-    if ((card.type & 0x20000) !== 0) return { src: './icons/st/continuous.png', title: vi ? 'Bẫy Vĩnh Cửu' : 'Continuous Trap' };
+    if ((card.type & 0x20000) !== 0) return { src: './icons/st/continuous.png', title: vi ? 'Bẫy Liên Tục' : 'Continuous Trap' };
     if ((card.type & 0x100000) !== 0) return { src: './icons/st/counter.png', title: vi ? 'Bẫy Phản Công' : 'Counter Trap' };
     return null;
   }

@@ -1,0 +1,22 @@
+/* The lobby's own questions and notices (ui/Ask.tsx). */
+.ak-back { z-index: 1200 !important; }
+.ak { width: min(440px, 92%); max-height: 92%; margin: auto; padding: 16px 20px 18px !important; display: flex; flex-direction: column; gap: 11px; font-family: Saira, var(--u-font, sans-serif); }
+.ak h2 { margin: 0; font: 800 26px/1.08 'Saira Condensed', sans-serif; text-transform: uppercase; color: #fff; }
+.ak .txt { min-height: 0; overflow-y: auto; font-size: 15px; line-height: 1.45; color: #dbe2ff; }
+.ak input { height: 44px; padding: 0 13px; font-size: 17px; font-weight: 700; }
+.ak input:focus { outline: 2px solid #ffd60a; outline-offset: 0; }
+.ak footer { display: flex; justify-content: flex-end; gap: 9px; margin-top: 4px; }
+.ak footer button { min-width: 108px; min-height: 42px !important; }
+.ak .btn-danger { font-size: 15.5px !important; }
+[data-ui='battle'] .ak[data-danger] { border-top-color: #e3202e; }
+.ak-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.ak-list li { padding: 7px 11px; background: #17256b; border-left: 4px solid #e3202e; font-size: 14.5px; line-height: 1.3; color: #fff; }
+
+.ak-says { position: absolute; z-index: 1300; left: 0; right: 0; bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.ak-says > div { display: flex; align-items: center; gap: 9px; min-height: 38px; max-width: 80%; padding: 6px 24px 6px 18px; background: #fff; color: #0b1330; font: 800 18px/1.1 'Saira Condensed', sans-serif; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); animation: ak-say 2.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.ak-says > div svg { color: #12824a; }
+.ak-says > div[data-tone='bad'] { background: #e3202e; color: #fff; }
+.ak-says > div[data-tone='bad'] svg { color: #fff; }
+.ak-says > div[data-tone='info'] svg { color: #1a3ad6; }
+@keyframes ak-say { 0% { opacity: 0; transform: translateY(24px) scale(0.94); } 7%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .ak-says > div { animation-name: ak-say-still; } @keyframes ak-say-still { 0%, 88% { opacity: 1; } 100% { opacity: 0; } } }

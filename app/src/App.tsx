@@ -75,6 +75,7 @@ import { emptyOdd, oddDay, oddDuel, oddOpen, oddPlayed, type OddCtx, type OddGai
 import { OddDuelView } from './ui/OddDuelView';
 import { dayKey } from './journey/daily';
 import { answer as answerLetter, emptyMail, morning, SPARE, tell, toss, type DuelMode, type DuelNews, type MailCtx, type News } from './mail/mail';
+import { AskHost } from './ui/Ask';
 import { Mailbox, MailFlash } from './ui/Mailbox';
 import { hubLink } from './ui/hubLink';
 import { PUZZLES, puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
@@ -1127,6 +1128,7 @@ export const App: React.FC = () => {
             onCreateProfile={handleCreateProfile}
             onDeleteProfile={handleDeleteProfile}
           />
+          <AskHost lang={selectLang} />
           </UiContext.Provider>
         </div>
       </div>
@@ -1422,6 +1424,7 @@ export const App: React.FC = () => {
         />
       )}
 
+      <AskHost lang={lang} />
       {runLossWarning && (
         <div className="modal-backdrop">
           <div className="stone-panel gold-frame u-modal u-ask" style={{ padding: '22px 26px', maxWidth: 480, width: '92%', display: 'flex', flexDirection: 'column', gap: 12 }}>

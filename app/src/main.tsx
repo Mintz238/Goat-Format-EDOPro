@@ -19,6 +19,9 @@ import './styles/odd-duel.css';
 import './styles/mailbox.css';
 import './styles/tiers.css';
 import './styles/battle.css';
+import './styles/card-panel.css';
+import './styles/ask.css';
+import './styles/polish.css';
 
 installAndroidBridgeIfNeeded();
 installDesktopBridgeIfNeeded();

@@ -1,3 +1,4 @@
+import { say } from '../ui/Ask';
 import React, { useEffect, useState } from 'react';
 import { CharacterDef, DuelUi, Language, ReplayEntry } from '../types';
 import { UI_TEXT } from '../i18n';
@@ -47,7 +48,7 @@ export const ReplayView: React.FC<Props> = ({
     try {
       const ok = await window.goatAPI.playReplay({ file: fileName, language, ui: duelUi });
       if (!ok) {
-        alert(language === 'vi' ? 'Không thể phát file replay này.' : 'Unable to play this replay file.');
+        say(language === 'vi' ? 'Không mở được replay này' : 'This replay cannot be played', 'bad');
       }
     } finally {
       onBusyChange(null);

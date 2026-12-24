@@ -1,0 +1,43 @@
+/* Battle City, second finishing coat (branch modifyv2): depth behind the pages, reading sizes, touch targets. Loaded last. */
+
+/* ---------------------------------------------------------------- the stage */
+[data-ui='battle'] .u-shell { background:
+  radial-gradient(90% 70% at 12% 0%, rgba(92, 132, 255, 0.55), transparent 62%),
+  radial-gradient(70% 80% at 100% 100%, rgba(8, 18, 92, 0.75), transparent 70%),
+  repeating-linear-gradient(114deg, rgba(255, 255, 255, 0.035) 0 1.5px, transparent 1.5px 22px),
+  linear-gradient(158deg, #1d47e2, #1531b4 62%, #11289a); }
+
+/* ---------------------------------------------------------------- deck builder */
+[data-ui='battle'] .db-bar { padding: 0 8px !important; min-height: 44px; border: 0; background: rgba(8, 14, 38, 0.62); }
+[data-ui='battle'] .db-bar select { height: 34px; font-size: 15px !important; }
+[data-ui='battle'] .db-bar button { font-size: 15px !important; min-height: 34px; padding: 0 13px !important; }
+[data-ui='battle'] .db-bar .db-pic { width: 40px; padding: 0 !important; display: grid; place-items: center; }
+[data-ui='battle'] .db-state { flex-shrink: 0; display: flex; align-items: center; gap: 6px; font: 800 16px/1 'Saira Condensed', sans-serif; text-transform: uppercase; color: #7ee6a8; }
+[data-ui='battle'] button.db-state { height: 34px; padding: 0 14px !important; border: 0; background: #e3202e; color: #fff; cursor: pointer; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+[data-ui='battle'] .db-find input, [data-ui='battle'] .db-filters select { height: 34px; font-size: 14px !important; }
+[data-ui='battle'] .db-filters select { font-size: 13.5px !important; }
+[data-ui='battle'] .db-find button { font-size: 15px !important; min-width: 58px; }
+[data-ui='battle'] .trunk-card-row { gap: 9px; padding: 0; border: 0; border-radius: 0; background: #0f1a4a; min-height: 62px; align-items: stretch; box-shadow: none; transition: background 0.12s; }
+[data-ui='battle'] .trunk-card-row:hover { background: #17256b; }
+[data-ui='battle'] .trunk-card-row.selected { background: #20338c; box-shadow: inset 4px 0 0 #ffd60a; }
+[data-ui='battle'] .trunk-card-row .trunk-row-thumb { width: 42px; align-self: center; margin: 2px 0 2px 6px; border-radius: 2px; }
+.trunk-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.trunk-row-txt > b { display: flex; align-items: center; gap: 5px; font: 700 16.5px/1.05 'Saira Condensed', sans-serif; color: #fff; }
+.trunk-row-txt > b > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.trunk-row-txt .ban-orb { position: static; flex-shrink: 0; width: 17px; height: 17px; font-size: 10px; }
+.trunk-row-txt .line { display: flex; align-items: center; gap: 6px; font: 700 14px/1 'Saira Condensed', sans-serif; color: #c9d4ff; white-space: nowrap; overflow: hidden; }
+.trunk-row-txt .line img { width: 17px; height: 17px; flex-shrink: 0; }
+.trunk-row-txt .lv { display: inline-flex; align-items: center; gap: 3px; color: #ffd60a; }
+.trunk-row-txt .lv img { width: 14px; height: 14px; }
+.trunk-row-txt .val { font-size: 15px; color: #fff; }
+.trunk-row-txt .val i { font-style: normal; margin: 0 2px; color: #7f93dd; }
+.trunk-row-own { flex-shrink: 0; min-width: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font: 800 15px/1 'Saira Condensed', sans-serif; color: #ffd60a; }
+.trunk-row-own i { font-style: normal; padding: 1px 5px; border: 1px solid; font-size: 12px; }
+.trunk-row-own b[data-none] { color: #7f8dc8; }
+[data-ui='battle'] .trunk-add-btn { width: 44px !important; height: auto; align-self: stretch; font-size: 25px !important; clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%); }
+[data-ui='battle'] .trunk-add-btn:disabled { background: transparent !important; color: #4a5da8 !important; }
+[data-ui='battle'] .badge-deck-qty { right: 0; top: 0; padding: 2px 6px; border: 0; border-radius: 0; background: #0b1330; color: #ffd60a; font: 800 14px/1 'Saira Condensed', sans-serif; }
+[data-ui='battle'] .badge-count { border: 0; border-radius: 0; right: 0; bottom: 0; padding: 2px 6px; background: #0b1330; color: #ffd60a; font: 800 14px/1 'Saira Condensed', sans-serif; }
+/* one yellow button a page: the plus signs of the list stay quiet until the row is chosen */
+[data-ui='battle'] .trunk-add-btn { background: #24357a !important; color: #ffd60a !important; }
+[data-ui='battle'] .trunk-card-row.selected .trunk-add-btn:not(:disabled), [data-ui='battle'] .trunk-add-btn:hover:not(:disabled), [data-ui='battle'] .trunk-add-btn:active:not(:disabled) { background: #ffd60a !important; color: #0b1330 !important; }

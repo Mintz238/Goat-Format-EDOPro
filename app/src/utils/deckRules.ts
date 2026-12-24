@@ -158,6 +158,35 @@ export function validateDeck(
   };
 }
 
+/** The errors of validateDeck in words, for the player who has to repair the deck. */
+export function deckProblems(errors: readonly string[], idx: CatalogIndex, vi: boolean): string[] {
+  const name = (id: string) => idx.byAnyId.get(Number(id))?.name_en ?? `#${id}`;
+  return errors.map((e) => {
+    const [kind, a = '', b = '', c = ''] = e.split(':');
+    const rest = e.slice(kind.length + 1);
+    switch (kind) {
+      case 'MAIN_SIZE':
+        return Number(a) < 40
+          ? vi ? `Main có ${a} lá, còn thiếu ${40 - Number(a)} lá (cần 40 đến 60)` : `Main has ${a} cards, ${40 - Number(a)} short (40 to 60 needed)`
+          : vi ? `Main có ${a} lá, thừa ${Number(a) - 60} lá (tối đa 60)` : `Main has ${a} cards, ${Number(a) - 60} too many (60 at most)`;
+      case 'SIDE_SIZE':
+        return vi ? `Side có ${a} lá, tối đa 15` : `Side has ${a} cards, 15 at most`;
+      case 'FUSION_IN_MAIN':
+        return vi ? `${rest} là Dung Hợp, phải nằm ở Fusion` : `${rest} is a Fusion Monster: it belongs in Fusion`;
+      case 'NONFUSION_IN_EXTRA':
+        return vi ? `${rest} không phải Dung Hợp, phải nằm ở Main` : `${rest} is not a Fusion Monster: it belongs in Main`;
+      case 'LIMIT':
+        return c === '0'
+          ? vi ? `${name(a)} đang bị cấm` : `${name(a)} is forbidden`
+          : vi ? `${name(a)}: có ${b} lá, chỉ được ${c}` : `${name(a)}: ${b} copies, only ${c} allowed`;
+      case 'OWNED':
+        return vi ? `${name(a)}: bộ bài có ${b} lá, kho chỉ có ${c}` : `${name(a)}: ${b} in the deck, you own ${c}`;
+      default:
+        return vi ? `Có lá bài lạ (${rest})` : `Unknown card (${rest})`;
+    }
+  });
+}
+
 export function getOwnedCountForCard(card: CardEntry, inventory: Record<string, number>): number {
   let total = 0;
   const ids = [card.id, ...(card.alt_ids || [])];

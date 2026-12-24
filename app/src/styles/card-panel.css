@@ -1,0 +1,73 @@
+/* One card, large (components/CardDetailPanel.tsx): market, album, deck builder, packs and Journey. The same card as in a duel:
+   a name band in the colour of the card's kind, the picture beside the values, the text below in letters that can be read. */
+.cdp { --k1: #d9772c; --k2: #9a4712; --k: #ffb072; position: relative; height: 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 0 0 8px; overflow: hidden; background: linear-gradient(180deg, #101c4d, #0b1330 46%); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--k) 62%, #0b1330); color: #eef2ff; font-family: Saira, var(--u-font, sans-serif); }
+.cdp[data-look='normal'] { --k1: #c79a35; --k2: #82601a; --k: #f1cf7c; }
+.cdp[data-look='spell'] { --k1: #12a08a; --k2: #096054; --k: #5fe3c8; }
+.cdp[data-look='trap'] { --k1: #c93d8d; --k2: #7d1d58; --k: #ff8fcb; }
+.cdp[data-look='fusion'] { --k1: #8f50d4; --k2: #532389; --k: #cda2ff; }
+.cdp[data-look='ritual'] { --k1: #3d80e6; --k2: #1c478f; --k: #93c1ff; }
+.cdp[data-look='obelisk'] { --k1: #3f7be0; --k2: #17356e; --k: #9cc7ff; }
+.cdp[data-look='ra'] { --k1: #e8ab1c; --k2: #8a5c06; --k: #ffe27a; }
+.cdp[data-look='slifer'] { --k1: #dc3a3a; --k2: #7b1414; --k: #ff9d94; }
+
+.cdp > header { position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 3px 9px 3px 12px; overflow: hidden; background: linear-gradient(100deg, var(--k1), var(--k2)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.22); }
+.cdp > header b { --name-col: #fff; flex: 1; min-width: 0; font: 800 19px/1.02 'Saira Condensed', sans-serif; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cdp > header b.foil-name { text-shadow: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
+.cdp > header img { width: 24px; height: 24px; flex-shrink: 0; }
+.cdp > header .ban-orb { position: static; flex-shrink: 0; width: 21px; height: 21px; font-size: 12px; }
+
+.cdp-top { flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 53%) minmax(0, 1fr); gap: 11px; padding: 0 10px; }
+.cdp-art .card-artwork-box { border-radius: 0; margin: 0 auto; }
+.cdp-facts { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; font: 700 15px/1.05 'Saira Condensed', sans-serif; }
+.cdp-facts .kind { display: flex; align-items: center; gap: 6px; color: #fff; }
+.cdp-facts .kind img { width: 21px; height: 21px; flex-shrink: 0; }
+.cdp-facts .kind > span { min-width: 0; font-size: 16.5px; }
+.cdp-facts .kind small { display: block; font-size: 14px; font-weight: 600; color: var(--k); }
+.cdp-facts .lv { display: flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 800; color: #ffd60a; }
+.cdp-facts .lv img { width: 17px; height: 17px; }
+.cdp-facts .val { display: flex; align-items: baseline; gap: 6px; padding-left: 8px; font-size: 24px; line-height: 1; font-weight: 800; color: #fff; border-left: 4px solid #ff7a45; }
+.cdp-facts .val small { width: 25px; font-size: 13px; font-weight: 700; color: #b9c6f3; }
+.cdp-facts .val[data-v='def'] { border-color: #4fb4ff; }
+.cdp-facts .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 1px; }
+.cdp-facts .badge-tier { position: static; padding: 2px 9px; border-radius: 0; font: 800 14px/1.1 'Saira Condensed', sans-serif; }
+.cdp-facts .pre { padding: 2px 7px; background: #24357a; color: #dbe2ff; font-size: 13px; }
+
+.cdp-scroll { position: relative; flex: 1; min-height: 34px; display: flex; }
+.cdp-text { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 11px 4px 12px; font: 500 14px/1.42 Saira, sans-serif; color: #eef2ff; }
+.cdp-scroll::before { content: ''; position: absolute; left: 10px; right: 10px; top: -4px; height: 1px; background: linear-gradient(90deg, var(--k), transparent); opacity: 0.6; }
+.cdp-more { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; background: linear-gradient(transparent, var(--fade, #0b1330) 78%); color: #ffd60a; }
+.cdp-more svg { transform: rotate(90deg); animation: cdp-nod 1.6s ease-in-out infinite; }
+@keyframes cdp-nod { 50% { translate: 0 3px; } }
+.cdp-mods { margin-top: 8px; padding-top: 7px; border-top: 1px dashed color-mix(in srgb, var(--k) 55%, transparent); display: flex; flex-direction: column; gap: 5px; }
+.cdp-acts { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px; }
+
+/* the narrow one beside a Journey list */
+.cdp[data-compact] { gap: 6px; padding-bottom: 6px; }
+.cdp[data-compact] > header { min-height: 31px; padding: 2px 7px 2px 9px; }
+.cdp[data-compact] > header b { font-size: 16.5px; }
+.cdp[data-compact] > header img { width: 20px; height: 20px; }
+.cdp[data-compact] .cdp-top { grid-template-columns: 86px minmax(0, 1fr); gap: 9px; padding: 0 8px; }
+.cdp[data-compact] .cdp-art[data-small] { width: 72px; }
+.cdp[data-compact] .cdp-facts { gap: 3px; }
+.cdp[data-compact] .cdp-facts .kind { gap: 5px; }
+.cdp[data-compact] .cdp-facts .kind img { width: 18px; height: 18px; }
+.cdp[data-compact] .cdp-facts .kind > span { font-size: 15px; }
+.cdp[data-compact] .cdp-facts .kind small { font-size: 13px; }
+.cdp[data-compact] .cdp-facts .lv { font-size: 15px; }
+.cdp[data-compact] .cdp-facts .val { font-size: 20px; padding-left: 6px; gap: 4px; }
+.cdp[data-compact] .cdp-facts .val small { font-size: 12px; width: 22px; }
+.cdp[data-compact] .cdp-text { font-size: 13px; line-height: 1.38; padding: 0 8px 4px 9px; }
+
+.cdp-none { --k: #33468f; align-items: center; justify-content: center; gap: 12px; padding: 18px; text-align: center; color: #8ea4ff; }
+.cdp-none p { margin: 0; max-width: 190px; font: 600 16px/1.3 'Saira Condensed', sans-serif; color: #c9d4ff; }
+.cdp-none svg { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) { .cdp-more svg { animation: none; } }
+
+/* a tall screen: the picture over the whole width, the values below it */
+[data-canvas='xtall'] .cdp:not([data-compact]) .cdp-top { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+[data-canvas='xtall'] .cdp:not([data-compact]) .cdp-art .card-artwork-box { max-width: 100% !important; aspect-ratio: 1.12 / 1 !important; }
+[data-canvas='xtall'] .cdp:not([data-compact]) .cdp-facts { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 10px; }
+[data-canvas='xtall'] .cdp:not([data-compact]) .cdp-facts .tags { grid-column: 3; grid-row: 1; }
+[data-canvas='xtall'] .cdp:not([data-compact]) .cdp-facts .val[data-v='atk'] { grid-column: 1; grid-row: 2; }
+[data-canvas='xtall'] .cdp:not([data-compact]) .cdp-facts .val[data-v='def'] { grid-column: 2 / 4; grid-row: 2; }
+[data-canvas='xtall'] .cdp:not([data-compact]) .cdp-text { font-size: 15px; }

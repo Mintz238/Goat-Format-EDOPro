@@ -114,7 +114,7 @@ export const UI_TEXT = {
     mainDeck: 'Bộ Chính (Main)',
     extraDeck: 'Dung Hợp (Fusion)',
     sideDeck: 'Bộ Phụ (Side)',
-    searchPlaceholder: 'Tìm tên hoặc effect...',
+    searchPlaceholder: 'Tìm tên hoặc hiệu ứng',
     allTypes: 'Loại',
     monsters: 'Quái Thú',
     spells: 'Bài Phép',

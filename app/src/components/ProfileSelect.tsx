@@ -1,3 +1,4 @@
+import { ask } from '../ui/Ask';
 import React, { useEffect, useRef, useState } from 'react';
 import { InstalledVersionInfo, Language, ProfileData, ProfileSlot, StarterDef } from '../types';
 import { UI_TEXT } from '../i18n';
@@ -57,6 +58,14 @@ export const ProfileSelect: React.FC<Props> = ({
     setNameInput('');
   };
 
+  const removal = (slot: number) =>
+    ask({
+      title: language === 'vi' ? `Xoá hồ sơ ${profiles[slot - 1]?.name ?? ''}?` : `Delete ${profiles[slot - 1]?.name ?? ''}?`,
+      text: t.confirmDeleteProfile,
+      yes: language === 'vi' ? 'Xoá hẳn' : 'Delete',
+      danger: true,
+    });
+
   return (
     <div className={themed ? 'u-shell-lite' : undefined} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: themed ? 0 : '18px 28px', gap: 16, position: 'relative' }}>
       <BranchCorner language={language} installed={versionInfo} />
@@ -70,11 +79,8 @@ export const ProfileSelect: React.FC<Props> = ({
           texts={{ load: t.loadProfile, create: t.createNewDuelist, empty: t.emptySlot, rank: t.rank, wins: language === 'vi' ? 'Thắng' : 'Wins' }}
           onLang={onChangeLanguage}
           onLoad={onSelectProfile}
-          onDelete={(slot) => {
-            if (window.confirm(t.confirmDeleteProfile)) {
-              audio.playSfx('click');
-              onDeleteProfile(slot);
-            }
+          onDelete={async (slot) => {
+            if (await removal(slot)) onDeleteProfile(slot);
           }}
           onCreate={(slot) => {
             setCreatingSlot(slot);
@@ -133,11 +139,8 @@ export const ProfileSelect: React.FC<Props> = ({
                     </button>
                     <button
                       className="btn-danger"
-                      onClick={() => {
-                        if (window.confirm(t.confirmDeleteProfile)) {
-                          audio.playSfx('click');
-                          onDeleteProfile(slot);
-                        }
+                      onClick={async () => {
+                        if (await removal(slot)) onDeleteProfile(slot);
                       }}
                     >
                       ✕

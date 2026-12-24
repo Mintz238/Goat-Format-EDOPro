@@ -76,7 +76,7 @@ export const CardTile: React.FC<Props> = ({
       <FoilLayer rarity={tier} rich={false} artId={displayId} region="card" />
       {limit < 3 && <div className={`ban-orb ban-${limit}`}>{limit === 0 ? '' : limit}</div>}
       {!hideTierBadge && <div className={`badge-tier badge-tier-${tier}`}>{tier}</div>}
-      {deckQty !== undefined && (
+      {deckQty !== undefined && deckQty > 1 && (
         <div className={`badge-deck-qty${deckAtMax ? ' at-limit' : ''}`}>x{deckQty}</div>
       )}
       {isAlt && <div className="badge-alt">ALT</div>}

@@ -1,3 +1,4 @@
+import { say } from '../ui/Ask';
 import React, { useMemo, useRef, useState } from 'react';
 import { CardEntry, PackDef, ProfileData, PulledCard, Rarity } from '../types';
 import { UI_TEXT } from '../i18n';
@@ -95,7 +96,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
     const totalCost = pack.price * qty;
     if (profile.dp < totalCost) {
       audio.playSfx('click');
-      alert(t.notEnoughDp);
+      say(lang === 'vi' ? `Thiếu ${(totalCost - profile.dp).toLocaleString('vi-VN')} DP` : `${(totalCost - profile.dp).toLocaleString('en-US')} DP short`, 'bad', 'coin');
       return;
     }
 

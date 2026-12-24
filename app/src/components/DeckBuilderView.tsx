@@ -1,3 +1,4 @@
+import { ask, askName, say } from '../ui/Ask';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CardEntry, DeckCardRef, DeckData, ProfileData, Rarity } from '../types';
 import { UI_TEXT } from '../i18n';
@@ -12,6 +13,7 @@ import {
   isSpellCard,
   isTrapCard,
   parseInvKey,
+  deckProblems,
   validateDeck,
 } from '../utils/deckRules';
 import {
@@ -20,7 +22,7 @@ import {
   getCardVisualBadge,
   getRaceIcon,
   getShimmerJitterVars,
-  getSpellTrapIcon,
+  getCardKindTag,
   RARITY_DESC,
   RARITY_META,
   STAT_ICONS,
@@ -31,6 +33,7 @@ import { CardDetailPanel } from './CardDetailPanel';
 import { EffectFilterModal } from './EffectFilterModal';
 import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
+import { Icon } from '../ui/icons';
 import { DeckMeter } from '../ui/DeckMeter';
 import { handCard, TestHand } from '../ui/TestHand';
 import { DeckFriend } from '../ui/DeckFriend';
@@ -411,14 +414,39 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
     setEditingDeckId(id);
   };
 
-  const renameDeck = () => {
-    const name = window.prompt(lang === 'vi' ? 'Tên mới:' : 'Rename deck:', deck.name);
-    if (!name || !name.trim()) return;
-    mutateDeck((d) => ({ ...d, name: name.trim() }));
+  const renameDeck = async () => {
+    audio.playSfx('click');
+    const name = await askName({ title: lang === 'vi' ? 'Đổi tên bộ bài' : 'Rename the deck', value: deck.name, yes: lang === 'vi' ? 'Lưu tên' : 'Save' });
+    if (name) mutateDeck((d) => ({ ...d, name }));
+  };
+  const showProblems = () => {
+    audio.playSfx('click');
+    const list = deckProblems(validation.errors, idx, lang === 'vi');
+    void ask({
+      title: lang === 'vi' ? 'Vì sao chưa hợp lệ?' : 'Why is it not legal?',
+      text: (
+        <ul className="ak-list">
+          {list.slice(0, 7).map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+          {list.length > 7 && <li>{lang === 'vi' ? `và ${list.length - 7} chỗ khác` : `and ${list.length - 7} more`}</li>}
+        </ul>
+      ),
+      yes: lang === 'vi' ? 'Đã hiểu' : 'Got it',
+      only: true,
+    });
   };
 
-  const deleteDeck = () => {
+  const deleteDeck = async () => {
     if (profile.decks.length <= 1) return;
+    audio.playSfx('click');
+    const sure = await ask({
+      title: lang === 'vi' ? `Xoá bộ ${deck.name}?` : `Delete ${deck.name}?`,
+      text: lang === 'vi' ? 'Bài vẫn nằm trong kho, chỉ danh sách này mất.' : 'You keep the cards; only this list goes away.',
+      yes: lang === 'vi' ? 'Xoá bộ bài' : 'Delete the deck',
+      danger: true,
+    });
+    if (!sure) return;
     const remaining = profile.decks.filter((d) => d.id !== deck.id);
     onUpdateProfile((p) => ({
       ...p,
@@ -523,35 +551,46 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
                 </option>
               ))}
             </select>
-            <button className="btn-stone" data-friend="new" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={createNewDeck}>{t.newDeck}</button>
-            <button className="btn-stone" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={renameDeck}>{t.renameDeck}</button>
+            <button className="btn-stone" data-friend="new" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} onClick={createNewDeck}>
+              {t.newDeck}
+            </button>
             {themed && (
               <button className="btn-stone" data-hand="open" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} disabled={deck.main.length < 6} onClick={() => setTesting(true)}>
                 {lang === 'vi' ? 'Thử tay' : 'Test hand'}
               </button>
             )}
+            <button className="btn-stone db-pic" title={t.renameDeck} aria-label={t.renameDeck} onClick={renameDeck}>
+              <Icon name="pen" size={18} />
+            </button>
+            {profile.decks.length > 1 && (
+              <button className="btn-stone db-pic" title={t.deleteDeck} aria-label={t.deleteDeck} onClick={deleteDeck}>
+                <Icon name="trash" size={18} />
+              </button>
+            )}
             {profile.activeDeckId !== deck.id && (
               <button
                 className="btn-gold"
-                style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }}
+                style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                 onClick={() => {
                   audio.playSfx('confirm');
                   onUpdateProfile((p) => ({ ...p, activeDeckId: deck.id }));
+                  say(lang === 'vi' ? `Đang dùng bộ ${deck.name}` : `${deck.name} is now in use`, 'ok', 'cards');
                 }}
               >
                 {t.setActive}
               </button>
             )}
-            {profile.decks.length > 1 && (
-              <button className="btn-danger" style={{ padding: '3px 5px', fontSize: 9.5, whiteSpace: 'nowrap', flexShrink: 0 }} onClick={deleteDeck}>
-                {t.deleteDeck}
-              </button>
-            )}
           </div>
 
-          <span className={`pill ${validation.valid ? 'pill-green' : 'pill-red'}`} style={{ fontSize: 9.5, padding: '2px 5px', flexShrink: 0, whiteSpace: 'nowrap' }}>
-            {validation.valid ? `✓ ${t.deckValid}` : `✕ ${t.deckInvalid} (${validation.errors.length})`}
-          </span>
+          {validation.valid ? (
+            <span className="db-state">
+              <Icon name="check" size={16} /> {t.deckValid}
+            </span>
+          ) : (
+            <button className="db-state" data-bad data-deck="problems" onClick={showProblems}>
+              <Icon name="ask" size={16} /> {t.deckInvalid}
+            </button>
+          )}
         </div>
 
         {/* 2-Column Workspace: Enlarged 3-Tab Deck -> Owned Trunk */}
@@ -592,7 +631,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
                 setActiveDeckTab('main');
               }}
             >
-              Main ({deck.main.length})
+              Main ({deck.main.length < 40 ? `${deck.main.length}/40` : deck.main.length})
             </button>
             <button
               data-drop-zone="extra"
@@ -700,7 +739,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
             <input
               className="input-stone"
               style={{ flex: 1, fontSize: 11, padding: '4px 7px', minWidth: 0 }}
-              placeholder={lang === 'vi' ? `Kho (${ownedList.length}) — Tìm tên/effect...` : `Trunk (${ownedList.length}) — Search...`}
+              placeholder={lang === 'vi' ? `Kho (${ownedList.length}): tên hoặc hiệu ứng` : `Trunk (${ownedList.length}): name or effect`}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -732,7 +771,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
               ))}
             </select>
             <select className="input-stone" style={{ fontSize: 10, padding: '3px 2px', minWidth: 0 }} value={banFilter} onChange={(e) => setBanFilter(e.target.value as 'all')}>
-              <option value="all">Ban</option>
+              <option value="all">{lang === 'vi' ? 'Cấm' : 'Limits'}</option>
               <option value="0">{t.forbidden}</option>
               <option value="1">{t.limited}</option>
               <option value="2">{t.semiLimited}</option>
@@ -754,7 +793,6 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
                 const attr = getCardVisualBadge(entry.card);
                 const attrIcon = getAttrIconPath(entry.card);
                 const raceIcon = getRaceIcon(entry.card, lang);
-                const stIcon = getSpellTrapIcon(entry.card, lang);
                 const tierMeta = RARITY_META[entry.rarity];
                 const isAlt = entry.artId !== entry.card.id;
                 const isSelected = selectedRef?.id === entry.artId && !selectedZone;
@@ -793,100 +831,35 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
                       {isAlt && <div className="badge-alt" style={{ fontSize: 7, padding: '0 3px', bottom: 2, left: 2 }}>ALT</div>}
                     </div>
 
-                    {/* Center 3-Line Quick Stats */}
-                    <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                      {/* Line 1: Card Name + Banlist Orb + Available Count */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-                        {lim < 3 && (
-                          <span
-                            className={`ban-orb ban-${lim}`}
-                            style={{ position: 'static', width: 14, height: 14, fontSize: 8.5, flexShrink: 0 }}
-                          >
-                            {lim === 0 ? '' : lim}
-                          </span>
-                        )}
-                        <span
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            fontFamily: 'var(--font-ui)',
-                            fontWeight: 800,
-                            fontSize: 13.5,
-                            lineHeight: 1.15,
-                            color: '#f7ebd2',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {entry.card.name_en}
-                        </span>
-                        <span
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 12.5,
-                            fontWeight: 800,
-                            color: avail > 0 ? 'var(--gold-bright)' : '#8d8270',
-                            flexShrink: 0,
-                          }}
-                        >
-                          x{avail}
-                        </span>
-                      </div>
-
-                      {/* Line 2: Official Icons (Attribute / Monster Race + Level Star / Spell-Trap Property) */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                        <img className="ygo-icon" src={attrIcon} alt={attr.label} title={attr.label} width={18} height={18} />
+                    <div className="trunk-row-txt">
+                      <b>
+                        {lim < 3 && <span className={`ban-orb ban-${lim}`}>{lim === 0 ? '' : lim}</span>}
+                        <span>{entry.card.name_en}</span>
+                      </b>
+                      <div className="line">
+                        <img src={attrIcon} alt={attr.label} title={attr.label} />
                         {isMon ? (
                           <>
-                            {raceIcon && (
-                              <img className="ygo-icon" src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} width={18} height={18} />
-                            )}
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 800, color: '#ffd966' }}>
-                              <img className="ygo-icon" src={STAT_ICONS.level} alt="LV" width={16} height={16} />
+                            {raceIcon && <img src={raceIcon.src} alt={raceIcon.title} title={raceIcon.title} />}
+                            <span className="lv">
+                              <img src={STAT_ICONS.level} alt="LV" />
                               {entry.card.level}
+                            </span>
+                            <span className="val">
+                              {entry.card.atk < 0 ? '?' : entry.card.atk}
+                              <i>/</i>
+                              {entry.card.def < 0 ? '?' : entry.card.def}
                             </span>
                           </>
                         ) : (
-                          stIcon && (
-                            <img className="ygo-icon" src={stIcon.src} alt={stIcon.title} title={stIcon.title} width={16} height={16} />
-                          )
-                        )}
-                      </div>
-
-                      {/* Line 3: Tier Pill + Official ATK / DEF Icons */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                        <span
-                          style={{
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: 9.5,
-                            fontWeight: 900,
-                            padding: '0 4px',
-                            borderRadius: 3,
-                            color: tierMeta.color,
-                            background: tierMeta.bg,
-                            border: `1px solid ${tierMeta.border}`,
-                            lineHeight: 1.35,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {entry.rarity}
-                        </span>
-                        {isMon && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'var(--font-mono)', fontSize: 10, fontWeight: 700, color: '#ffe08a', minWidth: 0 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-                              <img className="ygo-icon" src={STAT_ICONS.atk} alt="ATK" width={12} height={12} />
-                              {entry.card.atk < 0 ? '?' : entry.card.atk}
-                            </span>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-                              <img className="ygo-icon" src={STAT_ICONS.def} alt="DEF" width={12} height={12} />
-                              {entry.card.def < 0 ? '?' : entry.card.def}
-                            </span>
-                          </div>
+                          <span>{getCardKindTag(entry.card, lang)}</span>
                         )}
                       </div>
                     </div>
+                    <span className="trunk-row-own">
+                      <i style={{ color: tierMeta.color, background: tierMeta.bg, borderColor: tierMeta.border }}>{entry.rarity}</i>
+                      <b data-none={avail === 0 || undefined}>x{avail}</b>
+                    </span>
 
                     {/* Right: Quick + Button */}
                     <button
