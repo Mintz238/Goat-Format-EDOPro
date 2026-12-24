@@ -1,6 +1,6 @@
-import { CardEntry, CharacterDef, Finish, PackDef, PulledCard, Rarity } from '../types';
-import { CatalogIndex, getOwnedCountForArtId, invKey } from './deckRules';
-import { FALLBACK_ORDER, getArtRarity, GUARANTEED_SS_SLOT, normalizeRarity, PITY_S_FALLBACK_ORDER, PITY_SS_FALLBACK_ORDER, RARITY_META, RARITY_ORDER, SLOT_TABLES } from './rarity';
+import type { CardEntry, CharacterDef, Finish, PackDef, PulledCard, Rarity } from '../types';
+import { type CatalogIndex, getOwnedCountForArtId, invKey } from './deckRules.ts';
+import { FALLBACK_ORDER, getArtRarity, GUARANTEED_SS_SLOT, normalizeRarity, PITY_S_FALLBACK_ORDER, PITY_SS_FALLBACK_ORDER, RARITY_META, RARITY_ORDER, SLOT_TABLES } from './rarity.ts';
 
 function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -168,6 +168,7 @@ export function previewDuelRewardCards(
 
   // Track pending additions per artwork ID so batch never pushes any artId past 3 copies
   const pendingByArt = new Map<number, number>();
+  const inThisPrize = new Set<number>(); // the same card twice in one prize is a let-down
   const canGrantArt = (artId: number) =>
     getOwnedCountForArtId(artId, inventory) + (pendingByArt.get(artId) || 0) < 3;
 
@@ -178,7 +179,8 @@ export function previewDuelRewardCards(
     });
     if (valid.length === 0) return null;
 
-    const picked = pickRandom(valid);
+    const others = valid.filter((c) => !inThisPrize.has(c.id));
+    const picked = pickRandom(others.length > 0 ? others : valid);
     let artId = picked.id;
     let rarity = normalizeRarity(picked.rarity);
     if (picked.alt_ids && picked.alt_ids.length > 0 && Math.random() < 0.15) {
@@ -200,6 +202,7 @@ export function previewDuelRewardCards(
   const makePull = (chosen: { card: CardEntry; artId: number; rarity: Rarity; isAltArt: boolean }, isFromOpp: boolean): PulledCard => {
     const prevOwned = getOwnedCountForArtId(chosen.artId, inventory) + (pendingByArt.get(chosen.artId) || 0);
     pendingByArt.set(chosen.artId, (pendingByArt.get(chosen.artId) || 0) + 1);
+    inThisPrize.add(chosen.card.id);
     return {
       id: chosen.artId,
       baseId: chosen.card.id,

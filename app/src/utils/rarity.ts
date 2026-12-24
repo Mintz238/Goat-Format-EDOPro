@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CardEntry, Language, PackDef, Rarity } from '../types';
+import type { CardEntry, Language, PackDef, Rarity } from '../types';
 
 export const RARITY_ORDER: Rarity[] = ['C', 'B', 'A', 'S', 'SS', 'SSS'];
 export const RARITY_DESC: Rarity[] = ['SSS', 'SS', 'S', 'A', 'B', 'C'];

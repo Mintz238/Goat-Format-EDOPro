@@ -225,6 +225,7 @@ export const PostDuelModal: React.FC<Props> = ({
               name: card?.name_en ?? '',
               note: `${pc.rarity}${pc.isAltArt ? ' Alt' : ''}, ${pc.fromOpponent ? `${lang === 'vi' ? 'từ' : 'from'} ${name}` : lang === 'vi' ? 'ngẫu nhiên' : 'random'}`,
               high: pc.rarity === 'SSS' || pc.rarity === 'SS' || pc.rarity === 'S',
+              fresh: pc.isNew,
               tile: card ? <CardTile card={card} artId={pc.id} rarityOverride={pc.rarity} allowForbidden language={lang} jitterIndex={i} /> : null,
             };
           })}

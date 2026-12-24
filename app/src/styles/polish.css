@@ -485,3 +485,8 @@
 [data-ui='battle'] .gd-first .gd-grid i { align-self: stretch; margin-top: 4px; padding: 10px 12px; font-family: var(--u-title, inherit); font-style: normal; font-size: 17px; font-weight: 800; text-align: center; text-transform: uppercase; color: #fff; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); transform: skewX(-8deg); }
 [data-ui='battle'] .gd-first .gd-grid .first i { color: #16100a; background: var(--u-yellow, #ffd60a); box-shadow: none; }
 @media (hover: hover) { [data-ui='battle'] .gd-first .gd-grid button:hover { transform: translateY(-3px); } }
+
+/* the prizes of a duel: a card you did not have says so, and on the low canvas the names end above the fade */
+[data-ui='battle'] .ux-prizes figure { position: relative; }
+[data-ui='battle'] .ux-prizes .fresh { position: absolute; left: 50%; top: 0; transform: translate(-50%, -35%); z-index: 3; padding: 2px 8px 3px; background: #ffdc1e; color: #0a1030; font: 800 13px/1 'Saira Condensed', sans-serif; text-transform: uppercase; }
+[data-ui='battle'] [data-canvas='low'] .ux-prizes .card-tile { max-width: 70px; }

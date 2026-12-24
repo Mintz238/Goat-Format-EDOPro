@@ -92,6 +92,8 @@ export interface Prize {
   name: string;
   note: string;
   high: boolean;
+  /** the first copy of this card */
+  fresh: boolean;
 }
 
 export const ResultThemed: React.FC<{
@@ -168,6 +170,7 @@ export const ResultThemed: React.FC<{
             {p.prizes.map((x, i) => (
               <figure key={x.key} style={step(i)} className={x.high ? 'high' : ''}>
                 {x.tile}
+                {x.fresh && <em className="fresh">{L('Mới', 'New')}</em>}
                 <figcaption>
                   <b>{x.name}</b>
                   <small>{x.note}</small>

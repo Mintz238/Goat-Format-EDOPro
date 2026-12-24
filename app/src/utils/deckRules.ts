@@ -1,4 +1,4 @@
-import { CardEntry, CatalogData, DeckCardRef, DeckData, Finish } from '../types';
+import type { CardEntry, CatalogData, DeckCardRef, DeckData, Finish } from '../types';
 
 export const FINISH_ORDER: Finish[] = ['normal', 'foil', 'gold', 'prismatic', 'millennium'];
 
