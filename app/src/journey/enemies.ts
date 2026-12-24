@@ -3,7 +3,7 @@
 import type { EnemyDef, EnemyModRow, EnemyPlan, FightKind, JourneyData, MapNode, RunCard } from './types.ts';
 import type { Rng } from './rng.ts';
 import { canGetAnyMod, rollDebuff, rollNewMod } from './cards.ts';
-import { enemyEnv, enemyFitIds, enemySlots } from './env.ts';
+import { enemyEnv, enemyFitIds, enemySlots, tierAt } from './env.ts';
 import { knobsOf } from './tune.ts';
 import { POWER_OF, realmTier } from './world.ts';
 
@@ -97,7 +97,7 @@ export function landEnv(data: JourneyData, enemyId: string, kind: FightKind, dep
   const k = knobsOf(data);
   const env = enemyEnv(data, enemyId, kind, depth, rng, slots, fitFor(data, enemyId, depth, kind), enemyDef(data, enemyId).rage, k.allTricks + (kind === 'fight' ? k.fightTricks : 0));
   const power = kind === 'boss' ? POWER_OF[enemyId] : undefined;
-  if (power) env.splice(1, 0, { id: power, tier: Math.min(3, realmTier(depth) + (final ? 1 : 0)) });
+  if (power) env.splice(1, 0, { id: power, tier: tierAt(data, power, Math.min(3, realmTier(depth) + (final ? 1 : 0)), depth) });
   if (k.enemyAtk && !env.some((e) => e.id === 'B05')) env.push({ id: 'B05', tier: 1 });
   const seen = new Set(env.map((e) => e.id));
   for (const id of mutations) if (!seen.has(id) && data.envDefs.has(id)) env.push({ id, tier: data.envDefs.get(id)!.only_tier ?? Math.min(3, realmTier(depth)) });

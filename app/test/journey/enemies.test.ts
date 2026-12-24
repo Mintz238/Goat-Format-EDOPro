@@ -136,16 +136,20 @@ test('lands: little to read without darkness, a little more with the levels, the
   }
 });
 
-test('elites call one card when their LP get low, a stronger one from floor 9 on; bosses call two', () => {
+test('on a hard road elites call one card when their LP get low, a stronger one from floor 9 on; bosses call one, later two', () => {
+  const hard = { ...d, env: { ...d.env, enemy_rage: { strong: 0, wrath: 20 } } };
   const rageOf = (id: string, kind: 'fight' | 'elite' | 'boss', floor: number) =>
-    enemyEnv(d, id, kind, floor, makeRng(floor), 4, [], enemyDef(d, id).rage).find((e) => envDef(d, e.id).kind === 'rage');
+    enemyEnv(hard, id, kind, floor, makeRng(floor), 4, [], enemyDef(d, id).rage).find((e) => envDef(d, e.id).kind === 'rage');
   for (const id of d.enemies.pools.elite) {
     const cards = enemyDef(d, id).rage!;
     assert.equal(cards.length, 2, id);
     assert.deepEqual([rageOf(id, 'elite', 5)!.id, rageOf(id, 'elite', 5)!.cards], ['R01', [cards[0]]]);
     assert.deepEqual(rageOf(id, 'elite', 16)!.cards, [cards[1]]);
   }
-  for (const id of d.enemies.pools.boss) assert.deepEqual([rageOf(id, 'boss', 24)!.id, rageOf(id, 'boss', 24)!.cards], ['R02', enemyDef(d, id).rage]);
+  for (const id of d.enemies.pools.boss) {
+    assert.deepEqual([rageOf(id, 'boss', 24)!.id, rageOf(id, 'boss', 24)!.cards], ['R02', enemyDef(d, id).rage]);
+    assert.deepEqual([rageOf(id, 'boss', 12)!.id, rageOf(id, 'boss', 12)!.cards], ['R01', [enemyDef(d, id).rage![0]]]);
+  }
   assert.equal(rageOf('kaiba', 'fight', 24), undefined);
 });
 

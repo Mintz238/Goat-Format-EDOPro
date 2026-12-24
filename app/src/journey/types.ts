@@ -97,7 +97,7 @@ export interface FloorRates {
 /** One environment buff (data/journey/environments.json). */
 export interface EnvDef {
   id: string;
-  /** enemy: only enemies have them; rage: what an elite or a boss does when its LP runs low (both rolled/set with the enemy) */
+  /** enemy: only enemies have them; rage: the safety net of an elite or a boss, used when its LP run low (both rolled/set with the enemy) */
   kind:
     | 'pool'
     | 'harm'
@@ -152,6 +152,10 @@ export interface EnvDef {
   value_names?: string[];
   /** roll weight (default 1, narrow buffs narrow_weight) */
   weight?: number;
+  /** a safety net that can turn a duel from this tier on (0: always): enemies only have those tiers on hard roads (env.enemy_rage) */
+  hard_tier?: number;
+  /** rage: a small one, for easy roads */
+  mild?: boolean;
   /** the value counts per 100 gold held when the duel starts; the duel gets the total and text_*_duel ({v} total, {g} gold) */
   per_gold?: boolean;
   text_vi_duel?: string;
@@ -186,6 +190,10 @@ export interface EnvFile {
   enemy_slots: { to_floor: number; fight: number; elite: number; boss: number }[];
   /** an enemy with at most `slots` of them only gets sigils of at most `chars` characters */
   enemy_simple: { slots: number; chars: number };
+  /** from which floor on the safety nets of enemies may turn a duel. Before `strong` a rage is a mild one (R03-R06) and nothing of
+   * hard_tier shows up; from `strong` on it is R01, for bosses from `wrath` on R02. This is the table of the classic journey, the
+   * lands have their own: it depends on the chapter and the darkness (tune.ts) */
+  enemy_rage: { strong: number; wrath: number };
   /** sigils that fit the enemy's deck: each extra slot takes one with probability `chance` */
   enemy_fit: EnemyFit;
   enemy_lp_factor: { ids: string[]; mult: number };

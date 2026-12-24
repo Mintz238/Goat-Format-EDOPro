@@ -136,6 +136,12 @@ case("E25 sentence", "E25", 1, PASS + e("marked", N(1, "MZONE"), 2) + NEXT_TURN 
      + e("the strongest", "T.n(1,LOCATION_REMOVED,%d)" % GEMINI, 1), [field(1, GEMINI), field(1, MOKEY)])
 BEWD, BEUD = 89631139, 11901678
 case("R01 rage", "R01", 500, damage(0, 4500) + e("the ace", atk(0, BEWD), 3500) + e("destroyed one", N(1, "MZONE"), 0) + damage(0, 100) + e("once", N(0, "MZONE"), 1), [field(1, GEMINI)], data=[BEWD])
+case("R03 sets cards", "R03", 2, damage(0, 3900) + e("4100 LP: calm", N(0, "SZONE"), 0) + damage(0, 200) + e("set", N(0, "SZONE"), 2) + damage(0, 100) + e("once", N(0, "SZONE"), 2), [deck(0, CALL), deck(0, PENDANT)] * 4)
+case("R04 heals", "R04", 3000, damage(0, 4500) + e("healed", LP0, 6500) + damage(0, 3000) + e("once", LP0, 3500))
+case("R05 draws", "R05", 2, SAVE + damage(0, 4500) + e("drew 2", DELTA, 2) + damage(0, 100) + e("once", DELTA, 2))
+case("R06 goats", "R06", 2, damage(0, 4500) + e("two goats", N(0, "MZONE"), 2) + e("in Defense", "T.mon(0,73915052):IsDefensePos()", "true") + damage(0, 100) + e("once", N(0, "MZONE"), 2))
+case("R06 goats are no Tributes", "R06", 2, damage(0, 4500) + e("held", "T.mon(0,73915052):IsReleasableByEffect() and T.mon(0,73915052):IsHasEffect(EFFECT_UNRELEASABLE_SUM)~=nil", "true"))
+case("R06 full field", "R06", 3, damage(0, 4500) + e("room for one", N(0, "MZONE"), 5), [field(0, MOKEY)] * 4)
 case("R02 two rages", "R02", 500, damage(0, 3000) + e("5000 LP: calm", N(0, "MZONE"), 0) + damage(0, 1500) + e("first ace", atk(0, BEWD), 3000) + SAVE + damage(0, 2000) + e("second ace", atk(0, BEUD), 3700) + e("drew 2", DELTA, 2), [field(1, GEMINI)], data=[BEWD, BEUD])
 case("R02 both at once", "R02", 500, damage(0, 7000) + e("two aces", N(0, "MZONE"), 2), data=[BEWD, BEUD])
 

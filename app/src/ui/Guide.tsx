@@ -1,4 +1,4 @@
-// What this branch has that the main game does not, with a door to each of it. Opens by itself once; later from the settings.
+// What came with 2.0 and later, with a door to each of it. Opens by itself once; later from the settings.
 import React from 'react';
 import type { AppScreen } from '../types';
 import { audio } from '../utils/audio';

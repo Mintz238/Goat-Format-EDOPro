@@ -95,6 +95,11 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Chúng không rửa trôi được. Ta thử rồi, bằng giấm.', 'They do not wash off. I tried. With vinegar.'),
   },
   {
+    id: 'net', group: 'duel', icon: '🛡️', name: T('Đường lui của địch', 'Safety nets of enemies'), short: T('Đường lui', 'Safety nets'),
+    text: T('Tinh Anh và trùm có một đường lui khi LP dưới 50%. Đường dễ: úp 1 lá, hồi LP, rút 2 lá hoặc gọi Dê đỡ đòn. Đường khó, về cuối chương, chúng mới gọi quái mạnh ra.', 'Elites and bosses have a way out below 50% LP. Easy roads: a Set card, some LP, 2 cards or a few Goats. Only near the end of hard roads do they call their best monster.'),
+    aside: T('Dồn ai đó vào góc thì dễ. Nhớ chừa lại một lá Bẫy cho lúc ấy.', 'Cornering someone is easy. Keep a Trap for what comes next.'),
+  },
+  {
     id: 'mod', group: 'duel', icon: '🔧', name: T('Modify', 'Modifiers'),
     text: T('Gắn vào từng lá bài: thêm công, đổi hiệu ứng, thêm hẳn hiệu ứng mới. Bậc C là nhẹ nhất, rồi B, A, và S là mạnh nhất. Một lá mang được nhiều cái.', 'They sit on a single card: more ATK, a changed effect, a whole new one. Tier C is the lightest, then B, A, and S is the strongest. One card can carry several.'),
     aside: T('Có người gắn chín cái lên một con Kuriboh. Ta đã phải đọc lại hai lần.', 'Someone once put nine on a Kuriboh. I had to read it twice.'),

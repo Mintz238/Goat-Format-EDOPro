@@ -429,6 +429,11 @@ def publish_release(vmeta, summary, commit_sha):
                      "--notes", f"Used by the game to find the newest {channel} build. Nothing to download here."])
         run_cmd(["gh", "release", "upload", fixed, manifest_path, "--repo", repo, "--clobber"])
     verify_live_manifest(repo, vmeta["versionName"], channel)
+    if channel == "main":
+        # branches that were merged into main: their players update to this very build and keep their profiles (joinSaves)
+        for joined in load_json(os.path.join(ROOT, "channels.json")).get("joined", []):
+            run_cmd(["gh", "release", "upload", f"channel-{joined}", manifest_path, "--repo", repo, "--clobber"])
+            verify_live_manifest(repo, vmeta["versionName"], joined)
 
 
 def verify_live_manifest(repo, expected_ver_name, channel="main"):

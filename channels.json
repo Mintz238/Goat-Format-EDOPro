@@ -1,4 +1,5 @@
 {
+  "joined": ["AI_modify"],
   "channels": [
     {
       "id": "main",
@@ -6,15 +7,6 @@
       "about": {
         "vi": "Bản ổn định cho mọi người chơi.",
         "en": "The stable game for every player."
-      }
-    },
-    {
-      "id": "AI_modify",
-      "experimental": true,
-      "name": { "vi": "AI_modify", "en": "AI_modify" },
-      "about": {
-        "vi": "Bản thử nghiệm do AI tự do nâng cấp, nhiều nhất là Hành Trình. Thay đổi nhanh, có thể còn lỗi.",
-        "en": "An experiment the AI is free to rebuild, Journey most of all. It changes fast and may have bugs."
       }
     }
   ]

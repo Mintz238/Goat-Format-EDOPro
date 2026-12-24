@@ -302,6 +302,61 @@ static void SwitchSaves() {
 	WriteFileUtf8(marker, std::string(GOAT_CHANNEL) + "\n");
 }
 
+/** Branches that were merged into main (channels.json "joined"): their players go on in main with their profiles. */
+static const char* const kJoinedChannels[] = { "AI_modify" };
+/** Three slots of main, and room for the three of a joined branch. */
+static constexpr int kMaxSlots = 6;
+
+static fs::path ProfileFile(const fs::path& dir, int slot) {
+	return dir / P("profile_" + std::to_string(slot) + ".json");
+}
+
+/** Moves the profiles in saves_(from) to free slots of saves/, never over one that is there. Only renames, the profile
+ *  itself last: after a crash the next start goes on where this one stopped. The lobby corrects the slot number inside. */
+static void JoinSaves(const std::string& from) {
+	const fs::path src = g_goatDir / P("saves_" + from), dst = g_goatDir / L"saves";
+	if(!fs::exists(src))
+		return;
+	fs::create_directories(dst);
+	bool left = false;
+	for(int s = 1; s <= kMaxSlots; ++s) {
+		if(!fs::exists(ProfileFile(src, s)))
+			continue;
+		int to = fs::exists(ProfileFile(dst, s)) ? 0 : s;
+		for(int t = 1; !to && t <= kMaxSlots; ++t)
+			if(!fs::exists(ProfileFile(dst, t)))
+				to = t;
+		if(!to) {
+			left = true;
+			continue;
+		}
+		for(const char* kind : { "journey_pending_slot", "journey_result_slot" }) { // a Journey duel that was not booked yet
+			const fs::path file = src / P(kind + std::to_string(s) + ".json");
+			if(fs::exists(file))
+				fs::rename(file, dst / P(kind + std::to_string(to) + ".json"));
+		}
+		fs::rename(ProfileFile(src, s), ProfileFile(dst, to));
+	}
+	std::vector<fs::path> replays;
+	if(fs::exists(src / L"replays"))
+		for(auto& e : fs::directory_iterator(src / L"replays"))
+			replays.push_back(e.path());
+	fs::create_directories(dst / L"replays");
+	for(auto& f : replays) {
+		fs::path to = dst / L"replays" / f.filename();
+		if(fs::exists(to))
+			to = dst / L"replays" / (P(from + "_").wstring() + f.filename().wstring());
+		if(!fs::exists(to))
+			fs::rename(f, to);
+	}
+	if(left)
+		return; // no free slot: they stay here until there is one
+	fs::path done = g_goatDir / P("saves_" + from + "_joined");
+	if(fs::exists(done))
+		done = g_goatDir / P("saves_" + from + "_joined" + std::to_string(NowMs()));
+	fs::rename(src, done);
+}
+
 // ---------------------------------------------------------------- version / install info (GoatUpdater.getInstalledInfo)
 
 static json InstalledInfo() {
@@ -1101,7 +1156,7 @@ static std::string BuildDebugLog() {
 
 static std::string ListProfiles() {
 	std::string out = "[";
-	for(int s = 1; s <= 3; ++s) {
+	for(int s = 1; s <= kMaxSlots; ++s) {
 		if(s > 1)
 			out += ",";
 		fs::path f = g_savesDir / W("profile_" + std::to_string(s) + ".json");
@@ -1234,13 +1289,13 @@ static void HandleCall(int64_t id, const std::string& m, const json& a) {
 		int slot = arg(0).is_number() ? arg(0).get<int>() : 0;
 		fs::path target = g_savesDir / W("profile_" + std::to_string(slot) + ".json");
 		fs::path tmp = g_savesDir / W("profile_" + std::to_string(slot) + ".json.tmp");
-		bool ok = slot >= 1 && slot <= 3 && WriteFileUtf8(tmp, str(1)) && MoveFileExW(tmp.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+		bool ok = slot >= 1 && slot <= kMaxSlots && WriteFileUtf8(tmp, str(1)) && MoveFileExW(tmp.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 		Reply(id, ok ? "true" : "false");
 	} else if(m == "deleteProfile") {
 		int slot = arg(0).is_number() ? arg(0).get<int>() : 0;
 		std::error_code ec;
 		fs::path target = g_savesDir / W("profile_" + std::to_string(slot) + ".json");
-		Reply(id, (slot >= 1 && slot <= 3 && (!fs::exists(target, ec) || fs::remove(target, ec))) ? "true" : "false");
+		Reply(id, (slot >= 1 && slot <= kMaxSlots && (!fs::exists(target, ec) || fs::remove(target, ec))) ? "true" : "false");
 	} else if(m == "listCustomBgm") {
 		json arr = json::array();
 		std::error_code ec;
@@ -1731,6 +1786,15 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
 										   "Cannot switch the save folder to this branch. Close every other window of the game and start it again.\n\n") + e.what()).c_str(),
 					L"Classic Goat Pro", MB_OK | MB_ICONERROR);
 		return 1;
+	}
+	if(std::string(GOAT_CHANNEL) == "main") {
+		for(auto* from : kJoinedChannels) {
+			try {
+				JoinSaves(from);
+			} catch(const std::exception& e) { // nothing is lost, the next start tries again
+				OutputDebugStringA((std::string("JoinSaves: ") + e.what() + "\n").c_str());
+			}
+		}
 	}
 	fs::create_directories(g_replaysDir, ec);
 	fs::create_directories(g_savesDir / L"decks", ec);

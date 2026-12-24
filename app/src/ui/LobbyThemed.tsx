@@ -1,9 +1,10 @@
 // Profile choice, settings, replays, album frame and profile card of the themed interfaces.
 // Arranged differently per interface by src/styles/themes-pages.css.
 import React, { useState } from 'react';
-import type { Language, ProfileData, Rarity } from '../types';
+import type { Language, ProfileData, ProfileSlot, Rarity } from '../types';
 import { audio } from '../utils/audio';
 import { cardBack } from '../utils/missingPic';
+import { shownSlots } from '../utils/profileSlots';
 import { MAX_RANK } from '../utils/rankSystem';
 import { Art } from './JourneyRooms';
 import { Icon, IconName, Portrait } from './icons';
@@ -24,8 +25,8 @@ export const LoginThemed: React.FC<{
   texts: { load: string; create: string; empty: string; rank: string; wins: string };
   onLang: (l: Language) => void;
   onLoad: (p: ProfileData) => void;
-  onDelete: (slot: 1 | 2 | 3) => void;
-  onCreate: (slot: 1 | 2 | 3) => void;
+  onDelete: (slot: ProfileSlot) => void;
+  onCreate: (slot: ProfileSlot) => void;
 }> = (p) => (
   <div className="ul">
     <div className="ul-lang">
@@ -40,8 +41,8 @@ export const LoginThemed: React.FC<{
       <p>{p.subtitle}</p>
     </header>
     <h2 className="ul-ask">{p.ask}</h2>
-    <div className="ul-slots">
-      {([1, 2, 3] as const).map((slot) => {
+    <div className={shownSlots(p.profiles).length > 3 ? `ul-slots many n${shownSlots(p.profiles).length}` : 'ul-slots'}>
+      {shownSlots(p.profiles).map((slot) => {
         const x = p.profiles[slot - 1];
         return (
           <article key={slot} style={step(slot - 1)} className={x ? 'ul-slot' : 'ul-slot empty'}>

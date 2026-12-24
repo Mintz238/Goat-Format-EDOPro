@@ -150,7 +150,7 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
           { name: t.autoCheckUpdateLabel, note: t.autoCheckUpdateDesc, options: onOff(s.autoCheckUpdate ?? true, 'autoCheckUpdate') },
           {
             name: L('Có gì mới', 'What is new'),
-            note: L('Mười hai thứ chỉ nhánh này có, kèm lối đi thẳng tới từng thứ.', 'Twelve things only this branch has, with a way straight to each.'),
+            note: L('Những thứ mới trong game, kèm lối đi thẳng tới từng thứ.', 'What is new in the game, with a way straight to each.'),
             body: <button className="u-btn" data-guide="open" onClick={onGuide}>{L('Mở', 'Open')}</button>,
           },
           { name: 'Giftcode', wide: true, body: <GiftcodeBar profile={profile} catalog={catalog} onUpdateProfile={onUpdateProfile} /> },
@@ -265,7 +265,7 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
           <div>
             <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{lang === 'vi' ? 'Có gì mới' : 'What is new'}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-              {lang === 'vi' ? 'Mười hai thứ chỉ nhánh này có, kèm lối đi thẳng tới từng thứ.' : 'Twelve things only this branch has, with a way straight to each.'}
+              {lang === 'vi' ? 'Những thứ mới trong game, kèm lối đi thẳng tới từng thứ.' : 'What is new in the game, with a way straight to each.'}
             </div>
           </div>
           <button className="btn-stone" data-guide="open" onClick={onGuide}>{lang === 'vi' ? 'Mở' : 'Open'}</button>

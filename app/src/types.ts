@@ -347,8 +347,11 @@ export interface PlayerStats {
   modes?: { campaign?: ModeDuelStats; free_duel?: ModeDuelStats };
 }
 
+/** 1-3 are the slots to create in; 4-6 only hold profiles that came with a merged update branch (GoatUpdater.joinSaves) */
+export type ProfileSlot = 1 | 2 | 3 | 4 | 5 | 6;
+
 export interface ProfileData {
-  slot: 1 | 2 | 3;
+  slot: ProfileSlot;
   name: string;
   starterId: string;
   dp: number;
@@ -520,8 +523,8 @@ declare global {
     goatAPI: {
       loadStaticData: () => Promise<StaticGameData>;
       listProfiles: () => Promise<(ProfileData | null)[]>;
-      saveProfile: (slot: 1 | 2 | 3, data: ProfileData) => Promise<boolean>;
-      deleteProfile: (slot: 1 | 2 | 3) => Promise<boolean>;
+      saveProfile: (slot: ProfileSlot, data: ProfileData) => Promise<boolean>;
+      deleteProfile: (slot: ProfileSlot) => Promise<boolean>;
       listCustomBgm: () => Promise<string[]>;
       launchDuel: (payload: {
         slot: number;

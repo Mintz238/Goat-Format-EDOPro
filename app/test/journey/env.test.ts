@@ -6,7 +6,9 @@ import * as R from '../../src/journey/run.ts';
 import * as E from '../../src/journey/env.ts';
 import { makeRng } from '../../src/journey/rng.ts';
 import { generateMap, findNode } from '../../src/journey/map.ts';
-import { assignFoes, buffedLp, enemyLp, fitFor } from '../../src/journey/enemies.ts';
+import { assignFoes, buffedLp, enemyLp, fitFor, landEnv } from '../../src/journey/enemies.ts';
+import { rageFrom, runData } from '../../src/journey/tune.ts';
+import { CHAPTERS, chapterDef, chapterFloors, depthOf, MAX_DARKNESS } from '../../src/journey/world.ts';
 import { rollTier } from '../../src/journey/rewards.ts';
 import type { JourneyRun, MapNode, RunScreen } from '../../src/journey/types.ts';
 
@@ -75,7 +77,7 @@ test('the map shows who waits on every fight node, with the sigils of its kind a
         const field = slots > d.env.enemy_simple.slots && n.foe!.env.some((x) => d.envDefs.get(x.id)!.field);
         assert.equal(n.foe!.env.length, 1 + slots + (field ? 1 : 0), `${n.kind} on floor ${n.floor}`);
         const kinds = n.foe!.env.map((x) => d.envDefs.get(x.id)!.kind);
-        assert.equal(kinds.filter((k) => k === 'rage').length, n.kind === 'boss' || (n.kind === 'elite' && slots >= 2) ? 1 : 0);
+        assert.equal(kinds.filter((k) => k === 'rage').length, n.kind === 'fight' ? 0 : 1);
         assert.equal(kinds.filter((k) => k === 'enemy').length, n.kind === 'boss' ? 2 : slots >= (n.kind === 'elite' ? 3 : 2) ? 1 : 0);
         if (slots <= d.env.enemy_simple.slots) for (const x of n.foe!.env.slice(1)) assert.ok(d.envDefs.get(x.id)!.text_vi.length <= d.env.enemy_simple.chars, `${x.id} is long for a newcomer`);
         // player-only and narrow sigils only when they fit the enemy's deck (and enemy_ok for combo ones)
@@ -91,6 +93,46 @@ test('the map shows who waits on every fight node, with the sigils of its kind a
       } else assert.equal(n.foe, undefined);
     }
   }
+});
+
+test('the safety nets of enemies stay small on easy roads and early on, the harder the road the earlier the strong ones come', () => {
+  const at = (chapter: string, level: number) => rageFrom(chapterDef(chapter), level);
+  const NEVER = 999;
+  for (const chapter of ['kingdom', 'battle_city', 'academy']) assert.deepEqual(at(chapter, 0), { strong: NEVER, wrath: NEVER });
+  for (const ch of CHAPTERS.filter((c) => !c.endless && !c.classic)) {
+    const end = depthOf(ch, chapterFloors(ch)!);
+    let before = at(ch.id, 0);
+    for (let level = 1; level <= MAX_DARKNESS; level++) {
+      const now = at(ch.id, level);
+      assert.ok(now.strong <= before.strong && now.wrath <= before.wrath && now.strong <= now.wrath, `${ch.id} ${level}`);
+      before = now;
+    }
+    assert.ok(before.strong < 1 && before.wrath <= end * 0.3, `${ch.id}: from the start on the last level`);
+  }
+  // what turns a duel: the calls of the cards, the second life, the shared LP, and the high tiers of a few others
+  const strong = (x: { id: string; tier: number }) => x.id === 'R01' || x.id === 'R02' || (d.envDefs.get(x.id)!.hard_tier ?? 9) <= x.tier;
+  const seen = { mild: new Set<string>(), strong: new Set<string>() };
+  for (const [chapter, level] of [['kingdom', 0], ['kingdom', 6], ['battle_city', 2], ['battle_city', 9], ['academy', 13], ['memory', 1], ['last_page', 15], ['tower', 0]] as const) {
+    const data = runData(d, { rules: { chapter, level, soul: '', perks: {} }, relics: [] } as never);
+    const from = data.env.enemy_rage.strong;
+    for (const kind of ['fight', 'elite', 'boss'] as const)
+      for (const id of data.enemies.pools[kind])
+        for (let depth = 1; depth < 30; depth += 2.5) {
+          const env = landEnv(data, id, kind, depth, makeRng(depth * 10 + level), depth > 20, []);
+          for (const x of env) if (strong(x)) { assert.ok(depth >= from, `${chapter} ${level}: ${x.id} at ${depth}`); seen.strong.add(x.id); }
+          const rage = env.filter((x) => d.envDefs.get(x.id)!.kind === 'rage');
+          assert.ok(rage.length <= 1);
+          for (const x of rage) {
+            assert.equal(!!d.envDefs.get(x.id)!.mild, depth < from);
+            if (d.envDefs.get(x.id)!.mild) { seen.mild.add(x.id); assert.notEqual(d.envDefs.get(x.id)!.fx, E.signatureOf(d, id).fx, `${id}: twice the same`); }
+          }
+        }
+  }
+  assert.deepEqual([...seen.mild].sort(), ['R03', 'R04', 'R05', 'R06']);
+  for (const id of ['R01', 'R02', 'E09', 'E21', 'X11']) assert.ok(seen.strong.has(id), id);
+  // classic journey: small ones up to floor 16
+  assert.deepEqual([16, 17].map((floor) => E.tierAt(d, 'B27', 3, floor)), [1, 3]);
+  assert.deepEqual([16, 17].map((floor) => E.enemyOnlyIds(d, floor).includes('E09')), [false, true]);
 });
 
 test('walking the map, no enemy is met twice while the pool has others, and the map stays truthful', () => {

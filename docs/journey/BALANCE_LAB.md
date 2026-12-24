@@ -143,3 +143,14 @@ Hai pack yếu nhất được đổi vài lá sau lượt đo trên. Số dư�
 | Pháp Sư | 50% | 57% |
 
 Các pack còn lại nằm trong khoảng 50% đến 67%. Hỏa Công 51%.
+
+### Đường lui của địch theo độ khó (2026-12-24)
+
+Ấn ký chạy khi địch thấp LP được chia loại nhỏ và loại lật kèo (bảng ở [PACK_LINKS.md](PACK_LINKS.md)). Đo ở hành trình đầu, Bóng Tối 0, trộn pack lung tung:
+
+| Đo ở đâu | Trước | Sau |
+|---|---|---|
+| Trùm cuối (Pegasus), 40 trận mỗi bên | 22% | 42% |
+| Tinh anh cả đường, khoảng 100 trận mỗi bên | 58% | 59% |
+
+Tinh anh gần như không đổi: trước đây chúng có một ấn ký ngẫu nhiên, giờ là một đường lui nhỏ. Token Dê của địch không làm vật tế được, giống lá Scapegoat.

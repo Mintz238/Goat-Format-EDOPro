@@ -126,6 +126,8 @@ export const BranchPanel: React.FC<Props> = ({ language, installed, remote, disa
     );
   };
 
+  if (channels.length < 2) return null; // nothing to choose from
+
   const target = offer ? nameOf(offer.channel ?? '') : '';
   const news = offer ? (language === 'vi' ? offer.changelogVi || offer.changelogEn : offer.changelogEn || offer.changelogVi) : '';
 
@@ -235,7 +237,9 @@ export const BranchPanel: React.FC<Props> = ({ language, installed, remote, disa
 export const BranchCorner: React.FC<{ language: Language; installed: InstalledVersionInfo }> = ({ language, installed }) => {
   const [open, setOpen] = useState(false);
   const current = installed.channel ?? MAIN_CHANNEL;
-  const name = updateChannels(undefined, current).find((c) => c.id === current)?.name[language] ?? current;
+  const channels = updateChannels(undefined, current);
+  if (channels.length < 2) return null;
+  const name = channels.find((c) => c.id === current)?.name[language] ?? current;
   return (
     <>
       <button

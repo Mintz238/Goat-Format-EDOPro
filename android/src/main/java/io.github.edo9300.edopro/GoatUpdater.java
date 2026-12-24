@@ -81,6 +81,74 @@ public class GoatUpdater {
         }
     }
 
+    /** Branches that were merged into main (channels.json "joined"): their players go on in main with their profiles. */
+    private static final String[] JOINED_CHANNELS = {"AI_modify"};
+    /** Three slots of main, and room for the three of a joined branch. */
+    public static final int MAX_SLOTS = 6;
+
+    /** The profiles of the joined branches come into main's saves. Call after switchSaves. */
+    public static void joinSaves(File goatDir) {
+        if (!MAIN_CHANNEL.equals(CHANNEL)) return;
+        for (String from : JOINED_CHANNELS) {
+            try {
+                joinSaves(goatDir, from);
+            } catch (IOException e) { // nothing is lost, the next start tries again
+                Log.e(TAG, "joinSaves " + from, e);
+            }
+        }
+    }
+
+    private static File profileFile(File dir, int slot) {
+        return new File(dir, "profile_" + slot + ".json");
+    }
+
+    private static void move(File from, File to) throws IOException {
+        if (!from.renameTo(to)) throw new IOException("cannot move " + from + " to " + to);
+    }
+
+    /**
+     * Moves the profiles in saves_(from) to free slots of saves/, never over one that is there. Only renames, the profile
+     * itself last: after a crash the next start goes on where this one stopped. The lobby corrects the slot number inside.
+     */
+    private static void joinSaves(File goatDir, String from) throws IOException {
+        File src = new File(goatDir, "saves_" + from);
+        File dst = new File(goatDir, "saves");
+        if (!src.exists()) return;
+        dst.mkdirs();
+        boolean left = false;
+        for (int s = 1; s <= MAX_SLOTS; s++) {
+            if (!profileFile(src, s).exists()) continue;
+            int to = profileFile(dst, s).exists() ? 0 : s;
+            for (int t = 1; to == 0 && t <= MAX_SLOTS; t++) {
+                if (!profileFile(dst, t).exists()) to = t;
+            }
+            if (to == 0) {
+                left = true;
+                continue;
+            }
+            for (String kind : new String[]{"journey_pending_slot", "journey_result_slot"}) { // a Journey duel that was not booked yet
+                File file = new File(src, kind + s + ".json");
+                if (file.exists()) move(file, new File(dst, kind + to + ".json"));
+            }
+            move(profileFile(src, s), profileFile(dst, to));
+            Log.i(TAG, "saves: profile " + s + " of " + from + " -> slot " + to);
+        }
+        File replays = new File(dst, "replays");
+        replays.mkdirs();
+        File[] list = new File(src, "replays").listFiles();
+        if (list != null) {
+            for (File f : list) {
+                File to = new File(replays, f.getName());
+                if (to.exists()) to = new File(replays, from + "_" + f.getName());
+                if (!to.exists()) move(f, to);
+            }
+        }
+        if (left) return; // no free slot: they stay here until there is one
+        File done = new File(goatDir, "saves_" + from + "_joined");
+        if (done.exists()) done = new File(goatDir, "saves_" + from + "_joined" + System.currentTimeMillis());
+        move(src, done);
+    }
+
     private static void moveSaves(File goatDir, String from, String to) throws IOException {
         File saves = new File(goatDir, "saves");
         File aside = new File(goatDir, "saves_" + from);

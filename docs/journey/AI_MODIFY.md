@@ -290,6 +290,16 @@ A tab of the hub: a board is laid out, the player has this one turn to win. No r
 (no simulation). The GOAT duel mode contains `DUEL_1ST_TURN_DRAW`: both players play their first turn with 6 cards, so there is no
 first/second switch. Rules of a land or a soul that change the hand are not counted.
 
+## Safety nets of enemies
+
+What an enemy does when it is losing. The player's LP go from duel to duel, so on an easy road one turned duel ends the run.
+
+- `EnvDef.mild` marks the small ones (R03-R06: Set a card, gain LP, draw, Goat Tokens). `EnvDef.hard_tier` marks the tier from which a sigil or
+  a power can turn a duel (E09, E21: always; B27, X11, X13: from epic). R01 and R02 call monsters and are always strong.
+- `env.enemy_rage` says from which floor the strong ones are allowed; `rageFrom` in `tune.ts` works it out from the chapter and the level of
+  darkness. `env.ts` does the rest: `rageOf` chooses the rage, `tierAt` caps tiers, `enemyOnlyIds` leaves the others out.
+- A new sigil that saves its owner needs a `hard_tier` if it can turn a duel. The full table: PACK_LINKS.md.
+
 ## Letters ("Hộp thư")
 
 Duelists write to the player and ask for things all over the game. The envelope in the header opens the box (`ui/Mailbox.tsx`).

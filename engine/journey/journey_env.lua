@@ -1158,16 +1158,25 @@ end
 
 ---- goat
 local function is_token(e,tc) return tc:IsType(TYPE_TOKEN) end
---B109: when the duel starts, v Goat Tokens come to the owner's field in Defense Position.
-RULES.B109=function(c,p,v)
-	at_start(c,p,function()
-		local n=math.min(v,Duel.GetLocationCount(p,LOCATION_MZONE))
-		for i=1,n do
-			Duel.SpecialSummonStep(Duel.CreateToken(p,73915051+i),0,p,p,false,false,POS_FACEUP_DEFENSE)
+--v Goat Tokens come to p's field in Defense Position. held: like those of Scapegoat, no Tributes for a Tribute Summon.
+function E.goats(p,v,held)
+	local n=math.min(v,Duel.GetLocationCount(p,LOCATION_MZONE))
+	for i=1,n do
+		local tc=Duel.CreateToken(p,73915051+i)
+		if Duel.SpecialSummonStep(tc,0,p,p,false,false,POS_FACEUP_DEFENSE) and held then
+			local e=Effect.CreateEffect(tc)
+			e:SetType(EFFECT_TYPE_SINGLE)
+			e:SetProperty(EFFECT_FLAG_CANNOT_DISABLE)
+			e:SetCode(EFFECT_UNRELEASABLE_SUM)
+			e:SetValue(1)
+			e:SetReset(RESET_EVENT+RESETS_STANDARD)
+			tc:RegisterEffect(e)
 		end
-		Duel.SpecialSummonComplete()
-	end)
+	end
+	Duel.SpecialSummonComplete()
 end
+--B109: when the duel starts, v Goat Tokens come to the owner's field.
+RULES.B109=function(c,p,v) at_start(c,p,function() E.goats(p,v) end) end
 --B110: Tokens of the owner gain v ATK and DEF.
 RULES.B110=function(c,p,v) stats(c,p,v,true,false,is_token,nil,true) end
 --B111: when Tokens of the owner leave the field, they gain v LP each; the first time each turn they also draw 1.
@@ -2236,6 +2245,17 @@ RULES.R02=function(c,p,v,data)
 		aura(c,p,EFFECT_INDESTRUCTABLE_EFFECT,1,true,false,nil,nil,nil,PHASE_END)
 	end)
 end
+
+--R03-R06 (elites and bosses of easy roads): below 50% they Set v Spells/Traps from the Deck, gain v LP, draw v cards or call
+--v Goat Tokens.
+RULES.R03=function(c,p,v)
+	below(c,p,50,function()
+		set_from_deck(p,v,function(tc) return tc:IsType(TYPE_SPELL+TYPE_TRAP) and not tc:IsType(TYPE_FIELD) end)
+	end)
+end
+RULES.R04=function(c,p,v) below(c,p,50,function() heal(p,v) end) end
+RULES.R05=function(c,p,v) below(c,p,50,function() draw(p,v) end) end
+RULES.R06=function(c,p,v) below(c,p,50,function() E.goats(p,v,true) end) end
 
 --Groups of the data of B50/B51 (run.ts runtimeModData): flat numbers, per group
 --[member count, member codes..., mod count, hidden variant codes...]. Returns

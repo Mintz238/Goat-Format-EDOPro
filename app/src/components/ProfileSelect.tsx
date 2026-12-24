@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { InstalledVersionInfo, Language, ProfileData, StarterDef } from '../types';
+import { InstalledVersionInfo, Language, ProfileData, ProfileSlot, StarterDef } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
 import { LoginThemed } from '../ui/LobbyThemed';
 import { BranchCorner } from './BranchPanel';
+import { shownSlots } from '../utils/profileSlots';
 
 interface Props {
   profiles: (ProfileData | null)[];
@@ -13,8 +14,8 @@ interface Props {
   versionInfo: InstalledVersionInfo;
   onChangeLanguage: (lang: Language) => void;
   onSelectProfile: (profile: ProfileData) => void;
-  onCreateProfile: (slot: 1 | 2 | 3, name: string, starter: StarterDef) => void;
-  onDeleteProfile: (slot: 1 | 2 | 3) => void;
+  onCreateProfile: (slot: ProfileSlot, name: string, starter: StarterDef) => void;
+  onDeleteProfile: (slot: ProfileSlot) => void;
 }
 
 export const ProfileSelect: React.FC<Props> = ({
@@ -29,7 +30,7 @@ export const ProfileSelect: React.FC<Props> = ({
 }) => {
   const t = UI_TEXT[language];
   const themed = useUi() !== 'classic';
-  const [creatingSlot, setCreatingSlot] = useState<1 | 2 | 3 | null>(null);
+  const [creatingSlot, setCreatingSlot] = useState<ProfileSlot | null>(null);
   const [isFirstTimePrompt, setIsFirstTimePrompt] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [selectedStarterId, setSelectedStarterId] = useState(starters[0]?.id || 'starter_yugi');
@@ -107,7 +108,7 @@ export const ProfileSelect: React.FC<Props> = ({
       <div className="gold-title" style={{ fontSize: 14 }}>{t.selectProfile}</div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(240px, 310px))', gap: 16, width: '100%', justifyContent: 'center' }}>
-        {([1, 2, 3] as (1 | 2 | 3)[]).map((slot) => {
+        {shownSlots(profiles).map((slot) => {
           const prof = profiles[slot - 1];
           return (
             <div key={slot} className="stone-panel gold-frame" style={{ padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 210 }}>

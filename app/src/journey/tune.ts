@@ -2,7 +2,7 @@
 // relics change. Run logic and screens read the result like the plain data and never ask who changed a number.
 
 import type { EnemiesFile, Knobs, JourneyData, JourneyRun } from './types.ts';
-import { chapterDef } from './world.ts';
+import { chapterDef, chapterFloors, depthOf, type ChapterDef } from './world.ts';
 import { fusionPrices, goldGain, relicDef, shopPrices, type RelicTune } from './relics.ts';
 import { twistDef } from './twists.ts';
 import { perkDef } from './meta.ts';
@@ -128,6 +128,18 @@ const CHAPTER_RULES: Record<string, (t: Tuned) => void> = {
   arena: endless,
 };
 
+/** How many levels of darkness a chapter counts as when it comes to the safety nets of its enemies. */
+const HARDNESS: Record<string, number> = { battle_city: 1, academy: 1, memory: 4, last_page: 5 };
+/** From where on enemies may turn a duel they are losing (env.enemy_rage): not at all on an easy road, then only at its very
+ * end, and one floor in ten earlier with every level. */
+export function rageFrom(ch: ChapterDef, level: number): { strong: number; wrath: number } {
+  const floors = chapterFloors(ch);
+  if (floors === null) return { strong: 17, wrath: 26 };
+  const hard = level + (HARDNESS[ch.id] ?? 0);
+  const from = (first: number) => (hard < first ? 999 : depthOf(ch, floors) * Math.max(0, 1 - (hard - first + 1) / 10));
+  return { strong: from(4), wrath: from(8) };
+}
+
 const cache = new WeakMap<JourneyData, Map<string, JourneyData>>();
 const plainOf = new WeakMap<JourneyData, JourneyData>();
 
@@ -148,6 +160,7 @@ export function runData(data: JourneyData, run: Pick<JourneyRun, 'rules' | 'reli
   for (const [id, rank] of Object.entries(rules.perks)) if (rank > 0) perkDef(id)?.tune?.(t, rank);
   SOUL_GIFTS[rules.soul]?.(t);
   for (let i = 0; i < Math.min(rules.level, DARK.length); i++) DARK[i](t);
+  t.env.enemy_rage = rageFrom(chapterDef(rules.chapter), rules.level);
   for (const id of rules.twists ?? []) twistDef(id)?.tune?.(t);
   for (const id of relics) relicDef(id)?.tune?.(t);
   t.economy.player_lp_start = Math.max(1000, t.economy.player_lp_start);

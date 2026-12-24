@@ -3,6 +3,7 @@
 
 import type { EnvDef, EnvInst, FightKind, FloorRates, JourneyData, Lang } from './types.ts';
 import type { Rng } from './rng.ts';
+import { realmTier } from './world.ts';
 
 /** Codes of the rule cards of a duel: RULE_BASE + 1, + 2, ... */
 export const RULE_BASE = 1_950_000_000;
@@ -33,9 +34,20 @@ export function playerPoolIds(data: JourneyData, owned: readonly EnvInst[] = [])
 export const giftPoolIds = (data: JourneyData, owned: readonly EnvInst[] = []) =>
   playerPoolIds(data, owned).filter((id) => !envDef(data, id).narrow);
 
+/** May the safety nets of the enemies on this floor turn a duel? The player's LP go from duel to duel, so on an easy road or
+ * early on one lost lead can end the run: there the enemies only have small ones. */
+const hardAt = (data: JourneyData, floor: number) => floor >= data.env.enemy_rage.strong;
+/** The tier an enemy on `floor` may have of a sigil. */
+export function tierAt(data: JourneyData, id: string, tier: number, floor: number): number {
+  const from = envDef(data, id).hard_tier;
+  return from === undefined || hardAt(data, floor) ? tier : Math.min(tier, Math.max(0, from - 1));
+}
+
 /** Sigils only enemies have. */
 export const enemyOnlyIds = (data: JourneyData, floor = 99) =>
-  data.env.defs.filter((d) => d.kind === 'enemy' && !d.retired && floor >= (d.from_floor ?? 1)).map((d) => d.id);
+  data.env.defs
+    .filter((d) => d.kind === 'enemy' && !d.retired && floor >= (d.from_floor ?? 1) && (d.hard_tier !== 0 || hardAt(data, floor)))
+    .map((d) => d.id);
 
 /** Value of a sigil at `tier` for its owner. */
 export const envValueAt = (d: EnvDef, tier: number, owner: 'player' | 'enemy') => (owner === 'enemy' ? (d.values_enemy ?? d.values) : d.values)[tier];
@@ -114,11 +126,11 @@ export function rollEnvs(
 }
 
 /** What fills the slots of an enemy after its own sigil (and the power of a boss), in this order: a sigil of the
- * shared pool, a trick only enemies know, or the card they call when their LP get low (rage). */
+ * shared pool, a trick only enemies know, or what they do when their LP get low (rage). */
 type Filler = 'pool' | 'trick' | 'rage';
 const FILL: Record<FightKind, Filler[]> = {
   fight: ['pool', 'trick', 'pool', 'trick', 'pool'],
-  elite: ['pool', 'rage', 'trick', 'pool', 'trick', 'pool'],
+  elite: ['rage', 'pool', 'trick', 'pool', 'trick', 'pool'],
   boss: ['rage', 'trick', 'pool', 'pool', 'trick', 'pool'],
 };
 
@@ -175,11 +187,20 @@ export function enemyEnv(
   const weight = (_: JourneyData, d: EnvDef) => (d.weight ?? 1) * (d.suits?.includes(enemyId) ? 5 : 1);
   list.push(...rollEnvs(data, enemyOnlyIds(data, floor), tricks, rates, rng, 0, weight));
   // elites and bosses do not go down quietly
-  if (raging) {
-    const d = envDef(data, kind === 'boss' ? 'R02' : 'R01');
-    list.push({ id: d.id, tier: d.only_tier ?? rollEnvTier(rates, rng), cards: kind === 'boss' ? rage.slice(0, 2) : [(floor <= 8 ? rage[0] : rage[1]) ?? rage[0]] });
+  if (raging) list.push(rageOf(data, kind, floor, rng, rage, own));
+  return list.map((e) => ({ ...e, tier: tierAt(data, e.id, e.tier, floor) }));
+}
+
+/** What an elite or a boss does when its LP run low: a small thing (not the same as its own sigil) on easy roads, else it calls
+ * its cards. */
+function rageOf(data: JourneyData, kind: FightKind, floor: number, rng: Rng, cards: readonly number[], own: EnvDef): EnvInst {
+  if (!hardAt(data, floor)) {
+    const mild = data.env.defs.filter((d) => d.kind === 'rage' && d.mild && !d.retired && d.fx !== own.fx);
+    return { id: rng.pick(mild).id, tier: realmTier(floor) };
   }
-  return list;
+  const tier = rollEnvTier(ratesOn(data.env.rates.enemy, floor), rng);
+  if (kind === 'boss' && floor >= data.env.enemy_rage.wrath) return { id: 'R02', tier, cards: cards.slice(0, 2) };
+  return { id: 'R01', tier, cards: [(kind === 'boss' || floor <= 8 ? cards[0] : cards[1]) ?? cards[0]] };
 }
 
 /** Sigils (besides its own and the power of a boss) an enemy of `kind` gets on `floor`. */

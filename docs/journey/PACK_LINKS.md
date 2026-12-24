@@ -128,3 +128,25 @@ Số ấn ký của địch tăng theo tầng và theo mức Bóng tối (`enemy
 | --- | --- | --- | --- | --- |
 | Mức 0 | 1 | 2 | 2 | 3 |
 | Mức 15 | 4 đến 6 | khoảng 7 | khoảng 8 | khoảng 9 |
+
+## Bảo hiểm của kẻ địch: nhỏ ở đường dễ, lật kèo ở đường khó
+
+LP của người chơi đi theo từ trận này sang trận khác, nên ở đường dễ, một cú lật kèo của địch là đủ kết thúc chuyến đi. Vì vậy mỗi ấn ký cứu nguy của địch thuộc một trong hai loại.
+
+| Loại | Ấn ký |
+| --- | --- |
+| Nhỏ (có `mild`) | Phòng xa (R03, úp 1 Phép/Bẫy từ Deck), Lấy lại sức (R04, hồi 1500 đến 5000 LP), Tính lại nước cờ (R05, rút 2 lá), Dê chắn đường (R06, gọi Token Dê) |
+| Lật kèo (`hard_tier` hoặc R01, R02) | Tung hết sức, Nổi cơn thịnh nộ, Bất tử thân, Cán cân, Phản công từ bậc Cực hiếm, quyền năng của Marik và Yugi từ bậc Cực hiếm |
+
+Tinh anh luôn mang một ấn ký loại này, trùm mang khi có ô ấn ký. Loại nhỏ không bao giờ trùng tác dụng với ấn ký riêng của kẻ địch.
+
+Từ tầng nào được dùng loại lật kèo (`rageFrom` trong `tune.ts`): lấy mức Bóng Tối cộng độ khó của chương (Vương Quốc 0, Thành Phố và Học Viện 1, Ký Ức 4, Trang Cuối 5).
+
+| Tổng | Loại lật kèo | Trùm gọi hai quái (R02) |
+| --- | --- | --- |
+| 0 đến 3 | không có | không có |
+| 4 | 10% cuối đường | không có |
+| 8 | nửa sau của đường | 10% cuối đường |
+| 13 trở lên | cả đường | 60% cuối đường, thêm 10% mỗi mức |
+
+Tháp Vô Tận và Võ Đài: từ độ sâu 17, R02 từ 26. Đường Xưa: từ tầng 17, R02 ở trùm cuối. Trùm của tuần luôn dùng loại lật kèo.

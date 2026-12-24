@@ -7,6 +7,7 @@ import {
   InstalledVersionInfo,
   Language,
   ProfileData,
+  ProfileSlot,
   PulledCard,
   SettingsData,
   StarterDef,
@@ -142,9 +143,11 @@ export const App: React.FC = () => {
       ]);
       setStaticData(sData);
       const migratedProfs = await Promise.all(
-        profs.map(async (p) => {
+        profs.map(async (p, i) => {
           if (!p) return null;
           let m = migrateProfileToV2(p);
+          // the file decides: a profile of a merged update branch may have come to another slot than it was written for
+          if (m.slot !== i + 1) m = { ...m, slot: (i + 1) as ProfileSlot };
           // Auto-resolve Standby became ON by default: turn it on once for existing profiles
           if (!m.settings.autoStandbyDefaulted) {
             m = { ...m, settings: { ...m.settings, autoStandby: true, autoStandbyDefaulted: true } };
@@ -705,7 +708,7 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleCreateProfile = async (slot: 1 | 2 | 3, name: string, starter: StarterDef) => {
+  const handleCreateProfile = async (slot: ProfileSlot, name: string, starter: StarterDef) => {
     const inventory: Record<string, number> = {};
     for (const id of [...starter.main, ...starter.extra, ...starter.side]) {
       const k = invKey(id, 'normal');
@@ -765,7 +768,7 @@ export const App: React.FC = () => {
     setScreen('home');
   };
 
-  const handleDeleteProfile = async (slot: 1 | 2 | 3) => {
+  const handleDeleteProfile = async (slot: ProfileSlot) => {
     await window.goatAPI.deleteProfile(slot);
     setProfiles((prev) => prev.map((it, i) => (i === slot - 1 ? null : it)));
   };

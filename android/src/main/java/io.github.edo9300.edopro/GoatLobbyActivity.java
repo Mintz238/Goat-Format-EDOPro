@@ -104,6 +104,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         replaysDir = new File(savesDir, "replays");
         goatDir.mkdirs();
         GoatUpdater.switchSaves(goatDir);
+        GoatUpdater.joinSaves(goatDir);
         savesDir.mkdirs();
         decksDir.mkdirs();
         replaysDir.mkdirs();
@@ -843,7 +844,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         @JavascriptInterface
         public String listProfiles() {
             JSONArray arr = new JSONArray();
-            for (int s = 1; s <= 3; s++) {
+            for (int s = 1; s <= GoatUpdater.MAX_SLOTS; s++) {
                 File f = new File(savesDir, "profile_" + s + ".json");
                 if (f.exists()) {
                     try {

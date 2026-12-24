@@ -105,7 +105,9 @@ export function raidEnemy(plain: JourneyData, s: RaidState, i: number, hall: rea
   const rng = rngOf(s.week, `face ${i}`);
   const mutations = hungerOf(s);
   // the deck first: it stays the same for the whole week, whatever the hunger adds later
-  const env = landEnv(plain, f.boss, 'boss', depth, rng, i === LAST_FACE, mutations, FACE_SIGILS);
+  // it is meant to be hard: its safety nets are the strong ones, whatever the depth
+  const hard = { ...plain, env: { ...plain.env, enemy_rage: { strong: 0, wrath: 0 } } };
+  const env = landEnv(hard, f.boss, 'boss', depth, rng, i === LAST_FACE, mutations, FACE_SIGILS);
   const enemy = planEnemy(plain, 'boss', depth, [], rngOf(s.week, `deck ${i}`), { enemyId: f.boss, env }, undefined, false, { depth, pools: { fight: [f.boss], elite: [f.boss], boss: [f.boss] }, mutations, final: i === LAST_FACE });
   const own = i === LAST_FACE && hall.length ? hall[seedOf(s.week) % hall.length] : null;
   if (own) {
