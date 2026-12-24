@@ -312,7 +312,7 @@ export const PUZZLES: PuzzleDef[] = [
     hint_vi: 'Mọi thứ trên sân đều là đạn. Kể cả khẩu pháo.',
     hint_en: 'Everything on the field is ammunition. Even the cannon.',
     line: [use(SCAPEGOAT), use(CONTROLLER), 'option2', pick(SHEEP), pick(SKULL), 'battle', attack(CANNON), attack(SKULL), 'main2', use(CANNON), pick(SKULL), use(CANNON), pick(SHEEP + 1), use(CANNON), pick(SHEEP + 2), use(CANNON), pick(SHEEP + 3), use(CANNON)],
-    why_vi: 'Một chú cừu đổi lấy Summoned Skull. Đánh hết đã: 3900. Sang Main Phase 2 mới bắn từng con một, sau cùng là chính khẩu pháo: 5 × 500.',
+    why_vi: 'Một chú cừu đổi lấy Summoned Skull. Đánh hết đã: 3900. Sang Pha Chính 2 mới bắn từng con một, sau cùng là chính khẩu pháo: 5 × 500.',
     why_en: 'One sheep buys Summoned Skull. Attack with everything first: 3900. Only in Main Phase 2 fire them one by one, the cannon itself last: 5 × 500.',
   },
   {

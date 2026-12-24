@@ -1504,7 +1504,7 @@ void DrawRemind() {
 	AddHit(NEVER_AGAIN, 0, never);
 	const int h = U(50), w = (x1 - x0 - U(12)) / 2;
 	y = r.LowerRightCorner.Y - U(14) - h;
-	Button(LEAVE_ANYWAY, 0, { x0, y, x0 + w, y + h }, T::BTN, s_holdButton == BUTTON_M2 ? L(L"Cứ sang Main 2", L"Go to Main 2") : L(L"Kết thúc luôn", L"End anyway"));
+	Button(LEAVE_ANYWAY, 0, { x0, y, x0 + w, y + h }, T::BTN, s_holdButton == BUTTON_M2 ? L(L"Cứ sang Chính 2", L"Go to Main 2") : L(L"Kết thúc luôn", L"End anyway"));
 	if(s_holdBattle)
 		Button(TO_BATTLE, 0, { x1 - w, y, x1, y + h }, T::BTN_PRIMARY, L(L"Vào chiến đấu", L"Battle"));
 	else

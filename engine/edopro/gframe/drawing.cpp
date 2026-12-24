@@ -1097,7 +1097,7 @@ void Game::DrawThemedPhases(int first) {
 	static constexpr const wchar_t* codes[6]{ L"DP", L"SP", L"M1", L"BP", L"M2", L"EP" };
 	static constexpr const wchar_t* captions[2][6]{
 		{ L"Draw", L"Standby", L"Main 1", L"Battle", L"Main 2", L"End" },
-		{ L"Rút", L"Chờ", L"Chính 1", L"Chiến đấu", L"Chính 2", L"Kết thúc" },
+		{ L"Rút", L"Chuẩn bị", L"Chính 1", L"Chiến đấu", L"Chính 2", L"Kết thúc" },
 	};
 	const bool lowSlots = buttons[0]->getAbsolutePosition().getHeight() < Scale(34);
 	for(int i = first; i < 6; i++) {

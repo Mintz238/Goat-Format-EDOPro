@@ -450,7 +450,7 @@
    "impl": "standby_recover",
    "name_vi": "Duy Trì",
    "name_en": "Upkeep",
-   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: hồi {v}% LP tối đa.",
+   "text_vi": "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: hồi {v}% LP tối đa.",
    "text_en": "During each of your Standby Phases, if this card is face-up: gain {v}% of your max LP.",
    "levels": [
     {
@@ -493,7 +493,7 @@
    "impl": "extra_attack",
    "name_vi": "Song Kích",
    "name_en": "Double Strike",
-   "text_vi": "Lá này có thể tấn công 2 lần mỗi Battle Phase.",
+   "text_vi": "Lá này có thể tấn công 2 lần mỗi Pha Chiến Đấu.",
    "text_en": "This card can make a second attack during each Battle Phase.",
    "levels": [
     {
@@ -642,7 +642,7 @@
    "impl": "standby_recover",
    "name_vi": "Mạch Sống",
    "name_en": "Lifeline",
-   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: hồi {v}% LP tối đa.",
+   "text_vi": "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: hồi {v}% LP tối đa.",
    "text_en": "During each of your Standby Phases, if this card is face-up: gain {v}% of your max LP.",
    "levels": [
     {
@@ -702,7 +702,7 @@
    "impl": "end_phase_damage",
    "name_vi": "Hoàng Hôn",
    "name_en": "Dusk",
-   "text_vi": "Mỗi End Phase của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
+   "text_vi": "Mỗi Pha Kết Thúc của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
    "text_en": "During each of your End Phases, if this card is face-up: your opponent takes damage equal to {v}% of their starting LP.",
    "levels": [
     {
@@ -1297,7 +1297,7 @@
    "impl": "standby_damage",
    "name_vi": "Thu Thuế",
    "name_en": "Tithe",
-   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
+   "text_vi": "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
    "text_en": "During each of your Standby Phases, if this card is face-up: your opponent takes damage equal to {v}% of their starting LP.",
    "levels": [
     {
@@ -1318,7 +1318,7 @@
    "impl": "end_phase_draw_if_empty",
    "name_vi": "Thư Viện",
    "name_en": "Library",
-   "text_vi": "Mỗi End Phase của bạn, nếu lá này mặt ngửa và tay bạn có không quá 2 lá: rút 1 lá.",
+   "text_vi": "Mỗi Pha Kết Thúc của bạn, nếu lá này mặt ngửa và tay bạn có không quá 2 lá: rút 1 lá.",
    "text_en": "During each of your End Phases, if this card is face-up and you have 2 or fewer cards in your hand: draw 1 card.",
    "levels": [
     {
@@ -1374,7 +1374,7 @@
    "impl": "equip_extra_attack",
    "name_vi": "Song Kiếm",
    "name_en": "Twin Blades",
-   "text_vi": "Quái được trang bị lá này có thể tấn công 2 lần mỗi Battle Phase.",
+   "text_vi": "Quái được trang bị lá này có thể tấn công 2 lần mỗi Pha Chiến Đấu.",
    "text_en": "The equipped monster can make a second attack during each Battle Phase.",
    "levels": [
     {
@@ -3113,7 +3113,7 @@
    "impl": "standby_self_atk_down",
    "name_vi": "Mục Rữa",
    "name_en": "Decay",
-   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: nó mất {v} ATK.",
+   "text_vi": "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: nó mất {v} ATK.",
    "text_en": "During each of your Standby Phases, if this card is face-up: it loses {v} ATK.",
    "levels": [
     {
@@ -3192,7 +3192,7 @@
    "impl": "standby_self_damage",
    "name_vi": "Bất Ổn",
    "name_en": "Unstable",
-   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
+   "text_vi": "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
    "text_en": "During each of your Standby Phases, if this card is face-up: you lose {v} LP.",
    "levels": [
     {
@@ -3236,7 +3236,7 @@
    "impl": "standby_self_damage",
    "name_vi": "Chảy Máu",
    "name_en": "Bleeder",
-   "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
+   "text_vi": "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
    "text_en": "During each of your Standby Phases, if this card is face-up: you lose {v} LP.",
    "levels": [
     {
@@ -4589,7 +4589,7 @@
    "impl": "skip_draw",
    "name_vi": "Nhảy Cóc",
    "name_en": "Time Skip",
-   "text_vi": "Sau khi lá này giải quyết xong: đối thủ bỏ qua Draw Phase kế tiếp.",
+   "text_vi": "Sau khi lá này giải quyết xong: đối thủ bỏ qua Pha Rút Bài kế tiếp.",
    "text_en": "After this card resolves: your opponent skips their next Draw Phase.",
    "levels": [
     {
