@@ -5,6 +5,7 @@ import type { JourneyRun, MapNode, NodeKind } from '../journey/types';
 import { currentFloor } from '../journey/run';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
+import { lpNum, numLang } from '../utils/num';
 import { Icon, IconName, Portrait } from './icons';
 import { mapModel } from './mapModel';
 import { WonderFace } from './JourneyWonders';
@@ -71,14 +72,14 @@ export const JourneyHud: React.FC<{
           <u style={{ width: `${Math.max(0, Math.min(100, (run.lp / run.maxLp) * 100))}%` }} />
         </i>
         <span>
-          <b>{run.lp}</b>
-          <span className="max">/{run.maxLp}</span>
+          <b>{lpNum(run.lp)}</b>
+          <span className="max">/{lpNum(run.maxLp)}</span>
         </span>
       </span>
       <span className="gold" data-journey-gold={run.gold}>
         <Icon name="coin" size={18} />
         <span>
-          <b>{run.gold}</b> {!onBag && L('vàng', 'gold')}
+          <b>{run.gold.toLocaleString(numLang.id)}</b> {!onBag && L('vàng', 'gold')}
         </span>
       </span>
       <span className="floor">
@@ -94,10 +95,13 @@ export const JourneyHud: React.FC<{
       <div className="u-gap" />
       <button className={handNew ? 'fresh' : ''} data-journey="hand" onClick={onHand} aria-label={L('Sổ tay', 'Handbook')} title={L('Sổ tay', 'Handbook')}>
         <Icon name="book" size={16} />
+        <span>
+          <em>{L('Sổ tay', 'Handbook')}</em>
+        </span>
       </button>
       {onBag && (
         <button data-journey="bag" onClick={onBag}>
-          <Icon name="chest" size={16} />
+          <Icon name="bag" size={16} />
           <span>
             <em>{L('Túi đồ', 'Bag')}</em> <b>{run.relics?.length ?? 0}</b>
           </span>
@@ -307,11 +311,11 @@ export const JourneyDuel: React.FC<{
       <div className="foot">
         <div className="lps">
           <span>
-            {p.myName} <b>{p.myLp}</b>
+            {p.myName} <b>{lpNum(p.myLp)}</b>
           </span>
           <em>LP</em>
           <span className="foe">
-            <b>{p.foeLp}</b> {p.name}
+            <b>{lpNum(p.foeLp)}</b> {p.name}
           </span>
         </div>
         <button className="u-cta big" data-journey="duel" disabled={p.busy} onClick={p.onStart}>
@@ -357,14 +361,19 @@ export const JourneyReward: React.FC<{ title: string; note?: React.ReactNode; to
           <button className="pic" onClick={c.onInspect} aria-label={c.name}>
             <img src={`goat://pics/${c.id}.jpg`} alt="" draggable={false} onError={missingPic} />
             {c.gems}
+            <i className="zoom">
+              <Icon name="search" size={13} />
+            </i>
           </button>
           <div className="head">
             <b>{c.name}</b>
             <small>{c.line}</small>
             {c.why}
           </div>
-          <div className="mods">{c.mods}</div>
-          <p className="text">{c.text}</p>
+          <div className="body">
+            <div className="mods">{c.mods}</div>
+            <p className="text">{c.text}</p>
+          </div>
           <button className="u-cta" data-journey="reward-take" onClick={c.onTake}>
             {c.take}
           </button>

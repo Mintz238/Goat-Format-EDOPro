@@ -11,6 +11,7 @@ import { bundleCards } from '../journey/rewards';
 import { enemyDef } from '../journey/enemies';
 import { newSeed } from '../journey/rng';
 import { missingPic } from '../utils/missingPic';
+import { lpNum } from '../utils/num';
 import { getCardKindTag } from '../utils/rarity';
 import { isMonsterCard } from '../utils/deckRules';
 import { useUi } from '../ui/context';
@@ -19,7 +20,7 @@ import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } fro
 import { CardTies, DeckCheckup, DeckStrip, FitBar, formulaName, PackAbout, packFits, STYLE_TEXT, WhyTag } from '../ui/DeckTies';
 import { formulasDone, formulasWith, whyFits } from '../journey/synergy';
 import { Gem, Gems, lookAs, lookName, lookOf, ModChips, modName, ModRow, ModRows, TierBand, type ModLine } from '../ui/TierMark';
-import { eventScene, Gold, Options, PackDraft, RollBtn, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
+import { effectIcon, eventScene, Gold, Options, PackDraft, RollBtn, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
 import type { RaidGain } from '../journey/raid';
@@ -71,7 +72,7 @@ const TX = {
     } as Record<NodeKind, string>,
     enemyLp: 'LP đối thủ',
     yourLp: 'LP của bạn',
-    moddedCards: 'Lá có modify của đối thủ (đỏ = debuff)',
+    moddedCards: 'Bài có modify của đối thủ',
     enterDuel: '⚔ Vào trận',
     duelWarn: 'Thoát giữa trận = thua trận và mất cả hành trình.',
     rewardTitle: 'Chọn 1 lá cường hóa',
@@ -624,7 +625,7 @@ const CardCaption: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCar
 const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language }> = ({ data, idx, card, lang }) => (
   <div className="tm-names" style={{ width: '100%', minWidth: 0, textAlign: 'center' }}>
     {/* two lines for every name, so that the tiles of a row stay level */}
-    <div style={{ fontSize: 10, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15, minHeight: '2.3em', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
+    <div className="nm" style={{ fontSize: 10, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15, minHeight: '2.3em', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
       {cardName(idx, card.base, lang)}
     </div>
     <ModChips data={data} card={card} lang={lang} />
@@ -1676,7 +1677,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         const buffed = c.mods.some((m) => !isDebuff(data, m));
         const tier = buffed ? cardView(data, c, 'en').tier : null;
         return (
-          <div key={id} style={{ width: link ? 60 : 96, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div key={id} className="ot" style={{ width: link ? 60 : 96, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div
               data-journey={id}
               className={tier ? `journey-mod-glow journey-mod-glow-${tier}` : undefined}
@@ -2585,7 +2586,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     const modded = groupDeck(s.enemy.main.filter((c) => c.mods.length));
     const moddedBox = modded.length > 0 && (
       <div className="stone-panel" style={{ padding: '8px 10px', width: '100%' }}>
-        <div style={{ fontSize: 11.5, color: '#ffb0b0', fontWeight: 800, marginBottom: 6 }}>{t.moddedCards}</div>
+        <div className="uj-cap" style={{ fontSize: 11.5, color: '#ffb0b0', fontWeight: 800, marginBottom: 6 }}>{t.moddedCards}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {modded.map((g) => (
             <div key={variantKey(g.card)} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flex: '1 1 235px', minWidth: 0 }}>
@@ -2764,13 +2765,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               icon: 'heart',
               tone: 'main',
               title: t.restHeal(R.lpShare(run, data.economy.rest.heal_pct)),
-              note: `LP ${run.lp} → ${Math.min(run.maxLp, run.lp + R.lpShare(run, data.economy.rest.heal_pct))}/${run.maxLp}`,
+              note: `LP ${lpNum(run.lp)} → ${lpNum(Math.min(run.maxLp, run.lp + R.lpShare(run, data.economy.rest.heal_pct)))}/${lpNum(run.maxLp)}`,
               why: s.done?.includes('heal') ? did : run.lp >= run.maxLp ? (lang === 'vi' ? 'LP đã đầy' : 'LP is full') : undefined,
               onClick: () => act(() => R.restHeal(run, data)),
             },
             {
               key: 'rest-mod',
-              icon: 'sigil',
+              icon: 'gem',
               title: t.restAddMod,
               note: lang === 'vi' ? 'Chọn 1 trong 3 lá để cường hóa' : 'Choose 1 of 3 cards to improve',
               disabled: s.offers.length === 0,
@@ -2839,7 +2840,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             <div className="ur-servs">
               <Service
                 dj="shop-mod"
-                icon="sigil"
+                icon="gem"
                 label={t.addMod}
                 note={t.oncePerVisit}
                 price={Number.isFinite(minModPrice) ? <Gold n={`${minModPrice}+`} /> : '—'}
@@ -2851,7 +2852,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 icon="cross"
                 label={t.removeCard}
                 note={t.oncePerVisit}
-                price={<Gold n={data.economy.shop.remove_card} />}
+                price={data.economy.shop.remove_card ? <Gold n={data.economy.shop.remove_card} /> : lang === 'vi' ? 'Miễn phí' : 'Free'}
                 disabled={s.removeUsed || !canPay(data.economy.shop.remove_card)}
                 onClick={() => openPicker({ count: 1, title: t.pickCards(1, t.pickVerb.remove), onConfirm: ([i]) => act(() => R.shopRemoveCard(run, data, i)) })}
               />
@@ -3198,7 +3199,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               const blocked = R.eventChoiceBlocked(run, data, c.effect);
               return {
                 key: `event-${i}`,
-                icon: 'ask' as const,
+                icon: effectIcon(c.effect),
+                tone: Object.keys(c.effect).length ? undefined : ('leave' as const),
                 title: lang === 'vi' ? c.vi : c.en,
                 why: blocked ? t.blocked[blocked] : undefined,
                 onClick: () => act(() => R.eventChoose(run, data, i)),
@@ -3207,7 +3209,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           />
         ) : s.pick ? (
           <button className="u-cta big" data-journey="event-pick" onClick={openPick}>
-            <Icon name={s.pick.action === 'add_mod' ? 'sigil' : 'cards'} size={20} /> {pickLabel}
+            <Icon name={s.pick.action === 'add_mod' ? 'gem' : 'cards'} size={20} /> {pickLabel}
           </button>
         ) : (
           <div className="ur-out">{outcome}</div>

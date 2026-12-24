@@ -366,3 +366,63 @@
 [data-ui='battle'] [data-canvas='xtall'] .ux-main > :first-child { margin-top: 26px; }
 [data-ui='battle'] [data-canvas='low'] .ux-lines { padding: 6px 16px; font-size: 14.5px; }
 [data-ui='battle'] [data-canvas='low'] .ux-lines li { padding: 1.5px 0; }
+
+/* ================================================================ the journey */
+/* a reward: modifiers and card text scroll together, nothing slides under the button */
+.uj-cards .body { display: contents; }
+[data-ui='battle'] .uj-cards article { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+[data-ui='battle'] .uj-cards .body { display: block; grid-column: 1 / 3; min-height: 0; margin: 0 11px; padding-bottom: 14px; overflow-y: auto; -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+[data-ui='battle'] .uj-cards .body > .mods, [data-ui='battle'] .uj-cards .body > .text { margin: 0 !important; padding-bottom: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+[data-ui='battle'] .uj-cards .body > .text { margin-top: 7px !important; font-size: 13px; line-height: 1.36; }
+[data-ui='battle'] .uj-cards .body > .mods:empty + .text { margin-top: 0 !important; }
+[data-ui='battle'] .uj-cards[data-many] .body { grid-row: 5 / 7; margin: 0 8px; }
+.uj-cards .zoom { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 22px; height: 20px; color: #fff; background: rgba(8, 14, 38, 0.86); }
+[data-ui='battle'] .uj-cards[data-n='4'] .u-cta { font-size: 16px; }
+
+/* status bar: the page buttons answer the finger */
+[data-ui='battle'] .uj-hud button { transition: background 0.12s; }
+[data-ui='battle'] .uj-hud button:active { background: rgba(255, 255, 255, 0.16); }
+
+/* leaving is a way out, not a choice */
+[data-ui='battle'] .ur-opt.leave { min-height: 48px; background: rgba(27, 42, 102, 0.55); border-left-color: #7f93dd; }
+[data-ui='battle'] .ur-opt.leave i { color: #b9c6f5; height: 32px; }
+[data-ui='battle'] .ur-opt.leave b { color: #dbe3ff; }
+
+/* the shop */
+[data-ui='battle'] .ur-goods .nm { font: 600 14.5px/1.08 'Saira Condensed', sans-serif !important; min-height: 2.16em !important; -webkit-line-clamp: 2 !important; }
+[data-ui='battle'] .ur-goods button { gap: 5px; padding: 8px 5px 5px; }
+[data-ui='battle'] .ur-goods em { font-size: 17px; }
+[data-ui='battle'] .ur-serv b { font: 700 17px/1.1 'Saira Condensed', sans-serif; }
+[data-ui='battle'] .ur-serv small { font-size: 12.5px; }
+[data-ui='battle'] .ur-serv em { font-size: 16.5px; }
+[data-ui='battle'] .ur-serv > .u-ic { color: #ffd60a; }
+[data-ui='battle'] .uj-cap { font: 700 16px/1.1 'Saira Condensed', sans-serif !important; }
+
+/* 4:3 canvas: there is room, so let cards, sigils and choices use it */
+[data-canvas='xtall'] .ur-opened .ur-cards[data-link] { flex-wrap: wrap; align-content: center; gap: 12px 16px; }
+[data-canvas='xtall'] .ur-opened .ur-cards .ot { width: 104px !important; }
+[data-canvas='xtall'] .ur-opened .ur-cards:not([data-link]) .ot { width: 118px !important; }
+[data-canvas='xtall'] .ur-opened .ur-link { flex: 0 0 100%; }
+[data-canvas='xtall'] .ur-opened .ur-link > div { gap: 26px; justify-content: center; }
+[data-canvas='xtall'] .ur-pick .ur-sigil { min-height: 212px; }
+[data-canvas='xtall'] .ur-pick .ur-sigil > p { font-size: 16px; line-height: 1.42; }
+[data-canvas='xtall'] .ur-pick .ur-sigil .nm { font-size: 24px; }
+[data-ui='battle'] [data-canvas='xtall'] .ur-opt { min-height: 80px; }
+[data-ui='battle'] [data-canvas='xtall'] .ur-opt b { font-size: 23px; }
+[data-ui='battle'] [data-canvas='xtall'] .ur-opt small, [data-ui='battle'] [data-canvas='xtall'] .ur-opt em { font-size: 15px; }
+[data-ui='battle'] [data-canvas='xtall'] .ur-opt.leave { min-height: 60px; }
+[data-ui='battle'] [data-canvas='xtall'] .ur-text { font-size: 17px; }
+[data-canvas='xtall'] .jl-camp { gap: 24px; }
+[data-canvas='xtall'] .jl-camp figure { flex-basis: 290px; height: min(100%, 430px); }
+[data-canvas='xtall'] .jl-camp .talk { gap: 12px; }
+[data-canvas='xtall'] .jl-camp .deal { padding: 15px 18px; gap: 8px; }
+[data-ui='battle'] [data-canvas='xtall'] .jl-camp .deal > b { font-size: 22px; }
+[data-canvas='xtall'] .jl-camp blockquote { font-size: 18px; padding: 15px 19px; }
+[data-canvas='xtall'] .uj-cards article { max-height: 548px; }
+[data-ui='battle'] [data-canvas='xtall'] .uj-cards .body > .text { font-size: 14px; }
+[data-canvas='xtall'] .ur-goods button > div:first-child { width: 104px !important; height: 104px !important; }
+[data-canvas='xtall'] .ur-goods button { padding-top: 12px; }
+[data-ui='battle'] [data-canvas='xtall'] .ur-goods .nm { font-size: 16.5px !important; }
+[data-ui='battle'] [data-canvas='xtall'] .ur-serv b { font-size: 20px; }
+[data-ui='battle'] [data-canvas='xtall'] .ur-serv small { font-size: 14px; }
+[data-canvas='xtall'] .ur-packs .see > div { max-height: 232px; }

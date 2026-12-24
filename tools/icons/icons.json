@@ -274,6 +274,11 @@
     "pen": "lorc/quill-ink",
     "pawn": "lorc/pawn",
     "chat": "phosphor/chat-text-fill",
-    "update": "phosphor/arrow-clockwise-bold"
+    "update": "phosphor/arrow-clockwise-bold",
+    "gem": "lorc/cut-diamond",
+    "exit": "lorc/walking-boot",
+    "bag": "delapouite/light-backpack",
+    "shine": "delapouite/sparkles",
+    "curse": "lorc/skull-crossed-bones"
   }
 }

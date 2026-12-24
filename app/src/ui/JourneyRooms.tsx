@@ -3,7 +3,7 @@
 import React from 'react';
 import { Icon, IconName } from './icons';
 import { lookAs, TierBand, TierText } from './TierMark';
-import type { Tier } from '../journey/types';
+import type { EventEffect, Tier } from '../journey/types';
 
 /** Artwork (a card id) of each room and of each event. */
 export const SCENES: Record<string, number> = {
@@ -109,6 +109,24 @@ export const Room: React.FC<{
   </section>
 );
 
+/** The picture of an event's choice: what the player gets out of it, or what it takes when there is nothing to get. */
+export const effectIcon = (e: EventEffect): IconName => {
+  const has = (...keys: (keyof EventEffect)[]) => keys.some((k) => e[k] !== undefined);
+  if (!Object.keys(e).length) return 'exit';
+  if (has('chance', 'coin')) return 'dice';
+  if (has('env_random', 'env_choose', 'env_upgrade')) return 'sigil';
+  if (has('add_mod_random', 'add_mod_choose')) return 'gem';
+  if (has('bundle')) return 'swirl';
+  if (has('duplicate_card', 'random_card', 'reward_tier')) return 'cards';
+  if (has('env_cleanse', 'cleanse_card')) return 'shine';
+  if (has('transform_card')) return 'swap';
+  if (has('gain_gold')) return 'coin';
+  if (has('heal_pct') || (e.max_lp ?? 0) > 0) return 'heart';
+  if (has('remove_card')) return 'fire';
+  if (has('lose_pct', 'lose_cards', 'harm_random', 'debuff_random', 'cursed_card', 'env_lose', 'max_lp')) return 'curse';
+  return 'coin';
+};
+
 export interface Option {
   key: string;
   icon: IconName;
@@ -117,7 +135,7 @@ export interface Option {
   /** why it cannot be chosen */
   why?: string;
   disabled?: boolean;
-  tone?: 'main' | 'danger' | 'plain';
+  tone?: 'main' | 'danger' | 'plain' | 'leave';
   onClick: () => void;
 }
 export const Options: React.FC<{ list: Option[] }> = ({ list }) => (
