@@ -1,4 +1,5 @@
 // "Trò Lạ" (odd/odd.ts): the strange game of the day, and an album with a stamp for every kind that was won.
+import { useGo } from './context';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CharacterDef } from '../types';
 import { audio } from '../utils/audio';
@@ -38,6 +39,7 @@ export const OddDuelView: React.FC<{
   const nameOf = (c: string) => { const x = characters.find((y) => y.id === c); return plain(x ? (lang === 'vi' ? x.name_vi : x.name_en) : c); };
   const hours = Math.max(1, 24 - new Date().getHours());
   const power = (c: string, side: 'player' | 'enemy') => { const p = powerOf(ctx.data, c, 3); return p ? instText(ctx.data, p, side, lang) : null; };
+  const goTo = useGo();
   const blocked = def.own && !deckValid;
   const go = async () => {
     setLast(null);
@@ -113,8 +115,8 @@ export const OddDuelView: React.FC<{
             {id === 'tribe' && <small>{L('Phe', 'Clan')}: {clan(d.foeClan).icon} {lang === 'vi' ? clan(d.foeClan).name_vi : clan(d.foeClan).name_en}</small>}
           </div>
           {def.own && (!last || blocked) && <div className={`own ${blocked ? 'bad' : ''}`}><small>{L('Bộ bài của bạn', 'Your deck')}</small><b>{blocked ? L('Chưa hợp lệ', 'Not legal') : deckName}</b></div>}
-          <Btn themed={themed} main big dj="odd-go" disabled={busy || blocked} onClick={() => (audio.playSfx('confirm'), void go())}>
-            <Icon name="sword" size={20} /> {last ? L('Đấu nữa', 'Once more') : L('Vào trận', 'Duel')}
+          <Btn themed={themed} main big dj="odd-go" disabled={busy} onClick={() => (blocked ? (audio.playSfx('click'), goTo('deck_builder')) : (audio.playSfx('confirm'), void go()))}>
+            <Icon name={blocked ? 'cards' : 'sword'} size={20} /> {blocked ? L('Sửa bộ bài', 'Repair deck') : last ? L('Đấu nữa', 'Once more') : L('Vào trận', 'Duel')}
           </Btn>
         </footer>
       </section>

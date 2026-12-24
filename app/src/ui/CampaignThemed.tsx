@@ -14,6 +14,7 @@ import {
   MAX_RANK,
 } from '../utils/rankSystem';
 import { OpponentInspectModal } from '../components/OpponentInspectModal';
+import { useGo } from './context';
 import { Icon, Portrait } from './icons';
 import { nextFoe } from './homeModel';
 import { botLabel } from '../utils/botMode';
@@ -29,6 +30,7 @@ export const CampaignThemed: React.FC<{
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
   const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
+  const goTo = useGo();
   const [rank, setRank] = useState(profile.rank);
   const [match, setMatch] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -63,7 +65,20 @@ export const CampaignThemed: React.FC<{
       <section className="uc-hero">
         <Portrait id={cur.id} className={lock ? 'locked' : ''} />
         <div className="uc-info">
-          <div className="uc-kick">{cur.is_mystery_boss ? 'APEX BOSS' : `${L('Độ khó', 'Level')} ${tier}/5 (${lang === 'vi' ? ts.short_vi : ts.short_en}) · ${botLabel(profile.settings.botMode, ts.difficulty, lang)}`}</div>
+          <div className="uc-kick">
+            {cur.is_mystery_boss ? (
+              'APEX BOSS'
+            ) : (
+              <>
+                <span className="uc-lv" aria-label={`${L('Độ khó', 'Level')} ${tier}/5`}>
+                  {([1, 2, 3, 4, 5] as ColorTier[]).map((n) => (
+                    <i key={n} style={n <= tier ? { background: `var(--lv${n})` } : undefined} />
+                  ))}
+                </span>
+                {L('Màu', 'Colour')} {lang === 'vi' ? ts.short_vi : ts.short_en} · {botLabel(profile.settings.botMode, ts.difficulty, lang)}
+              </>
+            )}
+          </div>
           <h1>{name(cur)}</h1>
           <div className="uc-deck">{lang === 'vi' ? cur.archetype_vi : cur.archetype_en}</div>
           <p className="uc-quote">“{lang === 'vi' ? cur.quote_vi : cur.quote_en}”</p>
@@ -112,16 +127,26 @@ export const CampaignThemed: React.FC<{
             <div className="uc-lock">
               <Icon name="lock" /> {lock}
             </div>
-          ) : (
+          ) : deckValid ? (
             <button
               className="u-cta big"
-              disabled={!deckValid}
               onClick={() => {
                 audio.playSfx('confirm');
                 onChallenge(cur, match);
               }}
             >
-              <Icon name="sword" size={21} /> {deckValid ? L('Vào trận', 'Duel') : t.deckInvalid}
+              <Icon name="sword" size={21} /> {L('Vào trận', 'Duel')}
+            </button>
+          ) : (
+            <button
+              className="u-cta big"
+              data-campaign="deck"
+              onClick={() => {
+                audio.playSfx('click');
+                goTo('deck_builder');
+              }}
+            >
+              <Icon name="cards" size={21} /> {L('Bộ bài chưa hợp lệ: sửa ngay', 'Deck not legal: repair it')}
             </button>
           )}
         </div>
@@ -149,11 +174,16 @@ export const CampaignThemed: React.FC<{
       </div>
       <div className="uc-line">
         <b>{lang === 'vi' ? rankDef.name_vi : rankDef.name_en}</b>
+        {rank === profile.rank && next && (
+          <i className="uc-rp" aria-hidden="true">
+            <i style={{ width: `${Math.min(100, ((rp - (rankDef.min_rp ?? 0)) / Math.max(1, next.min_rp - (rankDef.min_rp ?? 0))) * 100)}%` }} />
+          </i>
+        )}
         <span>
           {rank > profile.rank
             ? L(`Mở khi đạt ${rankDef.min_rp ?? 0} RP`, `Opens at ${rankDef.min_rp ?? 0} RP`)
             : next && profile.rank < MAX_RANK
-              ? L(`${rp}/${next.min_rp} RP để lên hạng ${next.rank}`, `${rp}/${next.min_rp} RP to rank ${next.rank}`)
+              ? `${rp}/${next.min_rp} RP`
               : L('Đã đạt hạng cao nhất', 'Highest rank reached')}
         </span>
         {gift && (
@@ -161,7 +191,7 @@ export const CampaignThemed: React.FC<{
             {gotGift ? L('Quà hạng: đã nhận', 'Rank gift: received') : `${L('Quà hạng', 'Rank gift')}: ${gift.dp} DP + ${gift.cards.map((c) => `${c.count} ${c.rarity}`).join(', ')}`}
           </span>
         )}
-        {rankDef.unlock_packs.length > 0 && <span className="uc-gift">Pack: {rankDef.unlock_packs.join(', ')}</span>}
+        {rankDef.unlock_packs.length > 0 && <span className="uc-gift">{L('Mở gói', 'Opens')} {rankDef.unlock_packs.join(', ')}</span>}
       </div>
       <div className="uc-main">
         {hero}

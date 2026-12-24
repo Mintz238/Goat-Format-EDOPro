@@ -65,10 +65,7 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
 
   if (ui !== 'classic') {
     const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
-    const onOff = (value: boolean, key: 'gameMusic' | 'gyroFoil' | 'autoStandby' | 'autoPlace' | 'autoCheckUpdate' | 'safeArea') => [
-      { on: value, label: L('Bật', 'On'), set: () => onUpdateSettings({ [key]: true }) },
-      { on: !value, label: L('Tắt', 'Off'), set: () => onUpdateSettings({ [key]: false }) },
-    ];
+    const onOff = (on: boolean, key: 'gameMusic' | 'gyroFoil' | 'autoStandby' | 'autoPlace' | 'autoCheckUpdate' | 'safeArea' | 'allowForbidden') => ({ on, set: (v: boolean) => onUpdateSettings({ [key]: v }) });
     const pages: SettingPage[] = [
       {
         id: 'duel',
@@ -81,15 +78,12 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
             options: ([[2, 'Đầy đủ', 'Full'], [1, 'Nhẹ', 'Light'], [0, 'Tắt', 'Off']] as const).map(([v, vi, en]) => ({ on: (s.fxLevel ?? 2) === v, label: L(vi, en), set: () => onUpdateSettings({ fxLevel: v }) })),
           },
           { name: t.botModeLabel, note: t.botModeDesc, options: BOT_LEVELS.map((m) => ({ on: (s.botMode ?? 'auto') === m, label: BOT_MODE_NAMES[m][lang], set: () => onUpdateSettings({ botMode: m }) })) },
-          { name: t.autoStandbyLabel, note: t.autoStandbyDesc, options: onOff(s.autoStandby ?? true, 'autoStandby') },
-          { name: t.autoPlaceLabel, note: t.autoPlaceDesc, options: onOff(s.autoPlace ?? false, 'autoPlace') },
+          { name: t.autoStandbyLabel, note: t.autoStandbyDesc, toggle: onOff(s.autoStandby ?? true, 'autoStandby') },
+          { name: t.autoPlaceLabel, note: t.autoPlaceDesc, toggle: onOff(s.autoPlace ?? false, 'autoPlace') },
           {
             name: t.allowForbiddenLabel,
             note: t.allowForbiddenDesc,
-            options: [
-              { on: !s.allowForbidden, label: L('Tắt', 'Off'), set: () => onUpdateSettings({ allowForbidden: false }) },
-              { on: s.allowForbidden, label: L('Bật, 1 lá', 'On, 1 copy'), set: () => onUpdateSettings({ allowForbidden: true }) },
-            ],
+            toggle: onOff(s.allowForbidden, 'allowForbidden'),
           },
         ],
       },
@@ -103,7 +97,7 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
           {
             name: L('Nhạc của game', 'The game\'s music'),
             note: L('Sảnh và mỗi vùng đất có giai điệu riêng. Nghe lại ở Hành Trình, mục Cuốn sách, ngăn Hộp nhạc.', 'The lobby and every land have a tune. Hear them again in Journey, The book, Music box.'),
-            options: onOff(s.gameMusic ?? true, 'gameMusic'),
+            toggle: onOff(s.gameMusic ?? true, 'gameMusic'),
           },
           {
             name: L('Nhạc của bạn', 'Your own music'),
@@ -130,8 +124,8 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
               ...ASPECT_PRESETS.map((p) => ({ on: currentRatio === p.id, label: p.label, set: () => onUpdateSettings({ aspectRatio: p.id }) })),
             ],
           },
-          { name: L('Tránh tai thỏ và camera', 'Avoid the notch and camera'), options: onOff(s.safeArea ?? true, 'safeArea') },
-          { name: t.gyroFoilLabel, note: t.gyroFoilDesc, options: onOff(s.gyroFoil ?? false, 'gyroFoil') },
+          { name: L('Tránh tai thỏ và camera', 'Avoid the notch and camera'), toggle: onOff(s.safeArea ?? true, 'safeArea') },
+          { name: t.gyroFoilLabel, note: t.gyroFoilDesc, toggle: onOff(s.gyroFoil ?? false, 'gyroFoil') },
         ],
       },
       {
@@ -147,7 +141,7 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
               { on: s.language === 'en', label: 'English', set: () => onUpdateSettings({ language: 'en' }) },
             ],
           },
-          { name: t.autoCheckUpdateLabel, note: t.autoCheckUpdateDesc, options: onOff(s.autoCheckUpdate ?? true, 'autoCheckUpdate') },
+          { name: t.autoCheckUpdateLabel, note: t.autoCheckUpdateDesc, toggle: onOff(s.autoCheckUpdate ?? true, 'autoCheckUpdate') },
           {
             name: L('Có gì mới', 'What is new'),
             note: L('Những thứ mới trong game, kèm lối đi thẳng tới từng thứ.', 'What is new in the game, with a way straight to each.'),

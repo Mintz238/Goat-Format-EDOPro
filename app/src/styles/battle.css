@@ -25,15 +25,7 @@
 [data-ui='battle'] .uj-map .uj-road .act .u-btn { order: 2; width: 42px; min-height: 40px; margin-left: -7px; padding: 0; color: #ffd60a; background: #24357a; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 
 /* ---------------------------------------------------------------- free duel */
-[data-ui='battle'] .uf-arenas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 5px 0; }
-[data-ui='battle'] .uf-arenas button { min-height: 0; padding: 0 13px 0 16px; font-size: 15px; line-height: 0.98; text-align: center; background: #14205a; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); margin-right: -6px; }
-[data-ui='battle'] .uf-arenas button:nth-child(even) { margin: 0 0 0 -2px; }
-[data-ui='battle'] .uf-arenas button:first-child:nth-last-child(odd) { grid-column: 1 / 3; margin-right: 0; }
-[data-ui='battle'] .uf-roster { padding: 6px 14px 6px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 46px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 46px), transparent); }
-[data-ui='battle'] .uf-roster button { flex-basis: 96px; }
-[data-ui='battle'] .uf-roster .u-face { height: 76px; }
 [data-ui='battle'] .uf-info { gap: 6px; padding-top: 4px; padding-bottom: 4px; }
-[data-ui='battle'] .uf-pips i { background: rgba(255, 255, 255, 0.24); }
 
 /* ---------------------------------------------------------------- updates */
 [data-ui='battle'] .uu-now { gap: 10px !important; padding-right: 52px !important; }

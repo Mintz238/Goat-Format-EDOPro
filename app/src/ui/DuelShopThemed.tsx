@@ -5,6 +5,7 @@ import type { CharacterDef, ColorTier, Language, MysteryDeckDef, PackDef, Settin
 import { audio } from '../utils/audio';
 import { clampColorTier, COLOR_TIERS } from '../utils/rankSystem';
 import { Art } from './JourneyRooms';
+import { useGo } from './context';
 import { Icon, Portrait } from './icons';
 import { botLabel, type BotModeSetting } from '../utils/botMode';
 
@@ -45,6 +46,7 @@ export const FreeDuelThemed: React.FC<{
 }> = (p) => {
   const L = (vi: string, en: string) => (p.lang === 'vi' ? vi : en);
   const name = (c: CharacterDef) => (p.lang === 'vi' ? c.name_vi : c.name_en);
+  const goTo = useGo();
   const [id, setId] = useState(() => (p.foes.find((f) => f.cleared) ?? p.foes[0])?.ch.id);
   const [tiers, setTiers] = useState<Record<string, ColorTier>>({});
   const cur = p.foes.find((f) => f.ch.id === id) ?? p.foes[0];
@@ -113,15 +115,25 @@ export const FreeDuelThemed: React.FC<{
               </em>
             </div>
           )}
+          {(!open || !p.deckValid) && (
+            <span className="uc-lock">
+              <Icon name="lock" size={16} />
+              {open ? p.badDeck : !cleared ? L('Thắng ở Chiến dịch một lần để đấu lại ở đây', 'Beat them once in the Campaign to duel here') : L(`Hạ màu ${ts.short_vi} ở Chiến dịch để mở`, `Beat ${ts.short_en} in the Campaign first`)}
+            </span>
+          )}
           <div className="uf-go">
-            {open ? (
-              <button className="u-cta big" disabled={!p.deckValid} onClick={() => (audio.playSfx('confirm'), p.onDuel(ch, tier, deck))}>
-                <Icon name="sword" size={21} /> {p.deckValid ? L('Vào trận', 'Duel') : p.badDeck}
+            {!open ? (
+              <button className="u-cta big uf-way" data-free="campaign" onClick={() => (click(), goTo('campaign'))}>
+                {L('Tới Chiến dịch', 'To the Campaign')} <Icon name="next" size={18} />
+              </button>
+            ) : p.deckValid ? (
+              <button className="u-cta big" onClick={() => (audio.playSfx('confirm'), p.onDuel(ch, tier, deck))}>
+                <Icon name="sword" size={21} /> {L('Vào trận', 'Duel')}
               </button>
             ) : (
-              <span className="uc-lock">
-                <Icon name="lock" /> {!cleared ? L('Thắng ở Chiến dịch trước', 'Beat them in the Campaign') : L(`Hạ màu ${ts.short_vi} ở Chiến dịch`, `Beat ${ts.short_en} in the Campaign`)}
-              </span>
+              <button className="u-cta big uf-way" data-free="deck" onClick={() => (click(), goTo('deck_builder'))}>
+                <Icon name="cards" size={21} /> {L('Sửa bộ bài', 'Repair the deck')}
+              </button>
             )}
             <button className="u-btn big uf-eye" aria-label={L('Soi bộ bài đối thủ', 'Inspect opponent deck')} onClick={() => (click(), p.onInspect(ch, tier, deck))}>
               <Icon name="eye" size={21} />
@@ -156,18 +168,13 @@ export const FreeDuelThemed: React.FC<{
           ))}
         </div>
       </div>
-      <div className="uf-arenas" aria-label={L('Sàn đấu', 'Arena')}>
-        {p.arenas.map((a) => (
-          <button key={a.id} className={a.id === p.arena ? 'on' : ''} aria-pressed={a.id === p.arena} onClick={() => (click(), p.onArena(a.id))}>
-            {a.name}
-          </button>
-        ))}
-      </div>
-
       <div className="uf-roster">
         {p.foes.map((f, i) => (
           <button key={f.ch.id} style={step(i)} className={`${f === cur ? 'on' : ''} ${f.cleared ? '' : 'locked'}`} aria-pressed={f === cur} onClick={() => (click(), setId(f.ch.id))}>
-            <Portrait id={f.ch.id}>{!f.cleared && <Icon name="lock" size={17} />}</Portrait>
+            <Portrait id={f.ch.id}>
+              <em>{f.ch.rank}</em>
+              {!f.cleared && <Icon name="lock" size={17} />}
+            </Portrait>
             <b>{name(f.ch)}</b>
             <span className="uf-pips" aria-label={`${f.cleared}/5`}>
               {([1, 2, 3, 4, 5] as ColorTier[]).map((n) => (

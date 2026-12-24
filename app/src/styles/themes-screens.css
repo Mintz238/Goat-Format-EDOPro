@@ -64,7 +64,6 @@
 [data-ui='pharaoh'] .uf-roster b { text-align: center; }
 
 /* battle: fighter select. The duelist cuts across the screen, everybody else waits in a slanted row below */
-[data-ui='battle'] .uf { gap: 8px 12px; grid-template-columns: minmax(0, 1fr) 292px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'hero set' 'hero arenas' 'roster roster'; }
 [data-ui='battle'] .uf-hero { background: linear-gradient(100deg, #0b1330 0 45%, var(--tier) 45.3% 46.6%, #14205a 47%); flex-direction: row-reverse; }
 [data-ui='battle'] .uf-ace { left: 40%; opacity: 0.35; clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); }
 [data-ui='battle'] .uf-hero > .u-face { width: 52%; margin-left: -8%; clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%); animation-name: ux-right; }
@@ -75,21 +74,6 @@
 [data-ui='battle'] .uf-tiers { --k: 32px; }
 [data-ui='battle'] .uf-tiers button { border-radius: 0; transform: skewX(-12deg); }
 [data-ui='battle'] .uf-tiers button.on { transform: skewX(-12deg) scale(1.16); }
-[data-ui='battle'] .uf-arena { display: none; }
-[data-ui='battle'] .uf-arenas { grid-area: arenas; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
-[data-ui='battle'] .uf-arenas button { flex: 1 1 0; min-height: 0; padding: 0 22px; font: 800 17px/1 'Saira Condensed', sans-serif; background: #14205a; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); animation: ux-right 0.26s ease-out backwards; }
-[data-ui='battle'] .uf-arenas .on { background: #ffd60a; color: #0b1330; }
-[data-ui='battle'] .uf-roster { display: flex; overflow: auto hidden; gap: 2px; padding: 5px 14px 4px; }
-[data-ui='battle'] .uf-roster button { flex: 0 0 88px; gap: 2px; }
-[data-ui='battle'] .uf-roster .u-face { height: 74px; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
-[data-ui='battle'] .uf-roster .u-face .u-ic { right: 17px; }
-[data-ui='battle'] .uf-roster .on .u-face { box-shadow: inset 0 -7px 0 #ffd60a; }
-[data-ui='battle'] .uf-roster .on .u-face::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: #ffd60a; }
-[data-ui='battle'] .uf-roster b { font: 800 14px/1 'Saira Condensed', sans-serif; text-transform: uppercase; }
-[data-ui='battle'] .uf-roster .on b { color: #ffd60a; }
-[data-ui='battle'] .uf-pips { padding-right: 16px; }
-[data-ui='battle'] [data-canvas='xtall'] .uf-roster button { flex-basis: 122px; }
-[data-ui='battle'] [data-canvas='xtall'] .uf-roster .u-face { height: 112px; }
 [data-ui='battle'] [data-canvas='xtall'] .uf-info h1 { font-size: 60px; }
 
 /* map: wanted posters on the notice board, the chosen one torn off and held up */

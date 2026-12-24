@@ -93,6 +93,8 @@ const Lobby: React.FC<Props> = (p) => {
   const L = say(lang);
   const faces = useMemo(() => LEVELS.map((l) => p.characters.filter((c) => c.rank >= l.ranks[0] && c.rank <= l.ranks[1] && !c.is_mystery_boss).sort((a, b) => b.rank - a.rank)
     .filter((_, i) => i % 2 === l.id % 2).slice(0, 5)), [p.characters]);
+  // the table to try next: the first one not won yet that the purse allows
+  const next = Math.max(0, LEVELS.findIndex((l, i) => !p.stats.won[i] && p.dp >= l.fee));
   return (
     <>
       <header className="dr-top">
@@ -110,8 +112,8 @@ const Lobby: React.FC<Props> = (p) => {
               <li><Icon name="cards" size={15} /> {l.rarity === 'SSS' ? L('Giữ được mọi lá', 'Any card may be kept') : L(`Giữ được lá tới bậc ${l.rarity}`, `Cards up to rarity ${l.rarity} may be kept`)}</li>
               {p.stats.won[i] > 0 && <li className="won"><Icon name="medal" size={15} /> {L(`Bạn đã vô địch ${p.stats.won[i]} lần`, `You won it ${p.stats.won[i] === 1 ? 'once' : `${p.stats.won[i]} times`}`)}</li>}
             </ul>
-            <Btn themed={themed} main={i === 1} dj={`sit-${i}`} disabled={p.dp < l.fee || p.busy} onClick={() => (audio.playSfx('confirm'), p.onSit(l.id))}>
-              {L('Ngồi vào', 'Sit down')} · {l.fee ? `${l.fee} DP` : L('miễn phí', 'free')}
+            <Btn themed={themed} main={i === next} dj={`sit-${i}`} disabled={p.dp < l.fee || p.busy} onClick={() => (audio.playSfx('confirm'), p.onSit(l.id))}>
+              {p.dp < l.fee ? L(`Thiếu ${num(l.fee - p.dp, lang)} DP`, `${num(l.fee - p.dp, lang)} DP short`) : <>{L('Ngồi vào', 'Sit down')} · {l.fee ? `${num(l.fee, lang)} DP` : L('miễn phí', 'free')}</>}
             </Btn>
           </section>
         ))}

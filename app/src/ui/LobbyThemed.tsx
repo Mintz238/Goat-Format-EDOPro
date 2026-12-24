@@ -7,6 +7,7 @@ import { cardBack } from '../utils/missingPic';
 import { shownSlots } from '../utils/profileSlots';
 import { MAX_RANK } from '../utils/rankSystem';
 import { Art } from './JourneyRooms';
+import { useGo } from './context';
 import { Icon, IconName, Portrait } from './icons';
 
 const click = () => audio.playSfx('click');
@@ -102,6 +103,8 @@ export interface SettingRow {
   note?: string;
   /** buttons: value, label */
   options?: { on: boolean; label: string; set: () => void }[];
+  /** on or off */
+  toggle?: { on: boolean; set: (on: boolean) => void };
   slider?: { value: number; set: (v: number) => void };
   /** anything else, on its own line when `wide` */
   body?: React.ReactNode;
@@ -134,6 +137,11 @@ export const SettingsThemed: React.FC<{ pages: SettingPage[] }> = ({ pages }) =>
               <b>{r.name}</b>
               {r.note && <small>{r.note}</small>}
             </div>
+            {r.toggle && (
+              <button className="uo-switch" role="switch" aria-checked={r.toggle.on} aria-label={r.name} onClick={() => (audio.playSfx('confirm'), r.toggle!.set(!r.toggle!.on))}>
+                <i />
+              </button>
+            )}
             {r.options && (
               <div className="uo-opts" data-n={r.options.length}>
                 {r.options.map((o) => (
@@ -184,6 +192,7 @@ export const ReplaysThemed: React.FC<{
   onRemove: (file: string) => void;
 }> = (p) => {
   const [sure, setSure] = useState(false);
+  const goTo = useGo();
   return (
     <div className="ur2">
       <header className="ur2-bar">
@@ -206,8 +215,29 @@ export const ReplaysThemed: React.FC<{
       </header>
       {p.rows.length === 0 ? (
         <div className="ur2-none">
-          <Icon name="play" size={54} />
-          <p>{p.empty}</p>
+          <div className="faces" aria-hidden="true">
+            {['yugi', 'kaiba', 'marik'].map((c) => (
+              <Portrait key={c} id={c} />
+            ))}
+            <span className="play">
+              <Icon name="play" size={34} />
+            </span>
+          </div>
+          <h2>{p.empty}</h2>
+          <p>
+            {p.auto
+              ? p.lang === 'vi' ? 'Đấu xong một trận là trận đó nằm ở đây để xem lại.' : 'Finish a duel and it waits here to be watched again.'
+              : p.lang === 'vi' ? 'Tự ghi đang tắt. Bật lên để giữ lại những trận sau này.' : 'Recording is off. Turn it on to keep the next duels.'}
+          </p>
+          {p.auto ? (
+            <button className="u-cta big" data-replay="duel" onClick={() => (click(), goTo('campaign'))}>
+              <Icon name="sword" size={21} /> {p.lang === 'vi' ? 'Đấu một trận' : 'Play a duel'}
+            </button>
+          ) : (
+            <button className="u-cta big" data-replay="record" onClick={p.onAuto}>
+              <Icon name="check" size={21} /> {p.lang === 'vi' ? 'Bật tự ghi' : 'Turn it on'}
+            </button>
+          )}
         </div>
       ) : (
         <div className="ur2-reel">
