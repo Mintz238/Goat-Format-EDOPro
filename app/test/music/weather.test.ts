@@ -15,7 +15,7 @@ test('no short class of one stylesheet changes an element of another', () => {
   const dir = new URL('styles/', src);
   const sheets = readdirSync(dir).map((f) => ({ f, css: readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') }));
   const selectors = (css: string) => [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
-  const known = new Set(['pill', 'jl', 'hp', 'up']); // shared on purpose, or neutralised where it is used again
+  const known = new Set(['pill', 'jl', 'hp', 'up', 'cdp']); // shared on purpose (cdp: the card panel, given its place by the pages), or neutralised where it is used again
   for (const { f, css } of sheets)
     for (const s of selectors(css)) {
       const own = /^\.([a-z][a-z0-9]{0,4})$/.exec(s)?.[1];

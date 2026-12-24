@@ -1,3 +1,4 @@
+import { dec } from '../../utils/num';
 import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { UI_TEXT } from '../../i18n';
@@ -85,7 +86,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
   const facts: { icon: string; text: React.ReactNode }[] = [
     {
       icon: '📅',
-      text: L(lang, `Bạn đã là bài thủ được ${days} ngày, trung bình ${(duelsAll / days).toFixed(1)} trận mỗi ngày.`, `Dueling for ${days} days — ${(duelsAll / days).toFixed(1)} duels a day.`),
+      text: L(lang, `Bạn đã là bài thủ được ${days} ngày, trung bình ${dec(duelsAll / days)} trận mỗi ngày.`, `Dueling for ${days} days — ${dec(duelsAll / days)} duels a day.`),
     },
   ];
   if (stats.totalDamageDealt > 0)
@@ -96,12 +97,12 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
   if (stats.cardsDrawn > 0)
     facts.push({
       icon: '🃏',
-      text: L(lang, `Đã rút ${fmt(stats.cardsDrawn)} lá — xếp chồng lên cao khoảng ${(stats.cardsDrawn * 0.032).toFixed(1)} cm.`, `${fmt(stats.cardsDrawn)} cards drawn — a stack about ${(stats.cardsDrawn * 0.032).toFixed(1)} cm tall.`),
+      text: L(lang, `Đã rút ${fmt(stats.cardsDrawn)} lá — xếp chồng lên cao khoảng ${dec(stats.cardsDrawn * 0.032)} cm.`, `${fmt(stats.cardsDrawn)} cards drawn — a stack about ${dec(stats.cardsDrawn * 0.032)} cm tall.`),
     });
   if (stats.monstersSummoned > 0 && totalDuels > 0)
     facts.push({
       icon: '🐉',
-      text: L(lang, `${fmt(stats.monstersSummoned)} quái thú được triệu hồi, ${(stats.monstersSummoned / totalDuels).toFixed(1)} con mỗi trận.`, `${fmt(stats.monstersSummoned)} monsters summoned, ${(stats.monstersSummoned / totalDuels).toFixed(1)} per duel.`),
+      text: L(lang, `${fmt(stats.monstersSummoned)} quái thú được triệu hồi, ${dec(stats.monstersSummoned / totalDuels)} con mỗi trận.`, `${fmt(stats.monstersSummoned)} monsters summoned, ${dec(stats.monstersSummoned / totalDuels)} per duel.`),
     });
   if (stats.totalDurationSec > 0)
     facts.push({ icon: '⏱', text: L(lang, `Tổng thời gian trên sàn đấu: ${formatDurationHuman(stats.totalDurationSec, lang)}.`, `Total time on the mat: ${formatDurationHuman(stats.totalDurationSec, lang)}.`) });

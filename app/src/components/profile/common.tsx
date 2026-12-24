@@ -1,4 +1,5 @@
 // Pieces used by more than one profile tab, and the props every tab gets.
+import { dec } from '../../utils/num';
 import React from 'react';
 import {
   CampaignData,
@@ -73,14 +74,14 @@ export const ModeCombat: React.FC<{ m: ModeDuelStats | null; lang: Language }> =
       <Stat icon="☄" label={L(lang, 'Đòn mạnh nhất', 'Biggest hit')} value={fmt(m.highestHit)} color="#ff9d7a" />
       <Stat icon="⚡" label={L(lang, 'Thắng nhanh nhất', 'Fastest win')} value={m.fastestWinTurns > 0 ? `${m.fastestWinTurns} ${L(lang, 'lượt', 'turns')}` : '—'} color="#7ef2a6" />
       <Stat icon="⏳" label={L(lang, 'Trận dài nhất', 'Longest duel')} value={`${m.longestTurns} ${L(lang, 'lượt', 'turns')}`} color="#9ee0ff" />
-      <Stat icon="🔄" label={L(lang, 'TB lượt / trận', 'Avg turns')} value={avgTurns.toFixed(1)} color="#9ee0ff" />
+      <Stat icon="🔄" label={L(lang, 'TB lượt / trận', 'Avg turns')} value={dec(avgTurns)} color="#9ee0ff" />
       <Stat icon="❤" label={L(lang, 'LP TB khi thắng', 'Avg LP on wins')} value={m.wins > 0 ? fmt(avgLp) : '—'} color="#8ef5aa" />
       <Stat icon="⏱" label={L(lang, 'Thời gian đấu', 'Time dueling')} value={formatDurationHuman(m.durationSec, lang)} color="var(--pf-soft, #e5d8c0)" />
       <Stat icon="🌟" label={L(lang, 'Thắng hoàn hảo', 'Flawless wins')} value={m.perfectWins} color="#f5d16c" title="8000 LP" />
       <Stat icon="💎" label={L(lang, 'Lội ngược dòng', 'Clutch wins')} value={m.clutchWins} color="#c9a6ff" title="≤ 2000 LP" />
       <Stat icon="⚡" label={L(lang, 'Thắng chớp nhoáng', 'Blitz wins')} value={m.blitzWins} color="#ffd36e" title="≤ 5" />
       <Stat icon="🏳" label={L(lang, 'Đầu hàng', 'Surrenders')} value={m.surrenders} color="var(--pf-soft, #cdbfa6)" />
-      <Stat icon="🐉" label={L(lang, 'Triệu hồi / trận', 'Summons / duel')} value={(m.summons / m.duels).toFixed(1)} color="#e5c28a" />
+      <Stat icon="🐉" label={L(lang, 'Triệu hồi / trận', 'Summons / duel')} value={dec(m.summons / m.duels)} color="#e5c28a" />
       <Stat icon="✨" label={L(lang, 'Phép / Bẫy', 'Spells / Traps')} value={`${m.spells}/${m.traps}`} color="#7fd8c6" />
       <Stat icon="💀" label={L(lang, 'Quái tiêu diệt', 'Destroyed')} value={m.destroyed} color="#ff9e9e" />
       <Stat icon="💰" label={L(lang, 'DP kiếm được', 'DP earned')} value={fmt(m.dpEarned)} color="#ffe07d" />

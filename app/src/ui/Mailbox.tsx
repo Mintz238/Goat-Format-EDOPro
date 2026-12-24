@@ -6,6 +6,7 @@ import { missingPic } from '../utils/missingPic';
 import { regionDef } from '../journey/world';
 import { answeredCount, canToss, goalOf, heartsOf, isReady, letterOf, newCount, payOf, readyCount, SPARE, type Ask, type MailState, type Reply } from '../mail/mail';
 import { WRITERS } from '../mail/letters';
+import { lpNum } from '../utils/num';
 import { Icon, Portrait } from './icons';
 import { Art } from './JourneyRooms';
 import { say, tr, type Lang } from './JourneyLands';
@@ -20,7 +21,7 @@ export const shortName = (id: string, lang: Lang) => SHORT[id]?.[lang === 'vi' ?
 /** What a letter wants, in plain words. */
 export function askText(ask: Ask, lang: Lang, nameOf: (id: string) => string): string {
   const L = say(lang);
-  const n = 'n' in ask ? ask.n.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US') : '';
+  const n = 'n' in ask ? lpNum(ask.n) : '';
   switch (ask.k) {
     case 'land':
       return L(`Thắng 1 trận ở ${regionDef(ask.land).name.vi}`, `Win a duel in: ${regionDef(ask.land).name.en}`);
@@ -180,7 +181,7 @@ export const Mailbox: React.FC<{
                     {goal > 1 && (
                       <span className="ml-bar">
                         <i style={{ width: `${(l.done / goal) * 100}%` }} />
-                        <em>{`${l.done.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}/${goal.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}`}</em>
+                        <em>{`${lpNum(l.done)}/${lpNum(goal)}`}</em>
                       </span>
                     )}
                   </div>

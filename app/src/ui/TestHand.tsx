@@ -1,5 +1,6 @@
 // "Thử tay": draw opening hands from a deck and read the exact chances (utils/openingHand.ts). Used by the deck builder and by a run.
 // The GOAT duel mode has DUEL_1ST_TURN_DRAW: whoever goes first draws too, so both players start with 5 cards and play their first turn with 6.
+import { dec } from '../utils/num';
 import React, { useMemo, useState } from 'react';
 import type { CardEntry } from '../types';
 import { audio } from '../utils/audio';
@@ -60,7 +61,7 @@ export const TestHand: React.FC<{ deck: HandCard[]; lang: Lang; onClose: () => v
     ['good', pc(odds.good), L('Tay chơi được: có quái ra sân ngay và có phép hoặc bẫy', 'A playable hand: a monster to Summon and a Spell or Trap')],
     ['bad', pc(odds.stuck), L('Kẹt tay: không quái nào Triệu hồi Thường ngay được', 'Stuck: no monster to Normal Summon right away')],
     ['bad', pc(odds.onlyMonsters), L('Toàn quái, không phép không bẫy', 'Monsters only, no Spell or Trap')],
-    ['', odds.monsters.toFixed(1), L('Quái trung bình trên tay', 'Monsters in hand on average')],
+    ['', dec(odds.monsters), L('Quái trung bình trên tay', 'Monsters in hand on average')],
   ];
   return (
     <div className="modal-backdrop" style={{ zIndex: 70 }} onClick={onClose}>

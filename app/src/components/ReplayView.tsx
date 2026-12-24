@@ -1,3 +1,4 @@
+import { dec } from '../utils/num';
 import { say } from '../ui/Ask';
 import React, { useEffect, useState } from 'react';
 import { CharacterDef, DuelUi, Language, ReplayEntry } from '../types';
@@ -18,7 +19,7 @@ interface Props {
 function formatSize(bytes: number): string {
   if (!bytes || bytes <= 0) return '0 B';
   if (bytes < 1024) return `${bytes} B`;
-  return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${dec(bytes / 1024)} KB`;
 }
 
 export const ReplayView: React.FC<Props> = ({

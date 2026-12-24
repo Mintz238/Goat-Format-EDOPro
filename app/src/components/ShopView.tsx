@@ -1,4 +1,4 @@
-import { numLang } from '../utils/num';
+import { dec, numLang } from '../utils/num';
 import { say } from '../ui/Ask';
 import React, { useMemo, useRef, useState } from 'react';
 import { CardEntry, PackDef, ProfileData, PulledCard, Rarity } from '../types';
@@ -33,9 +33,9 @@ interface Props {
 }
 
 function fmtPct(val: number): string {
-  if (val >= 10) return `${val.toFixed(1)}%`;
-  if (val >= 1) return `${val.toFixed(2)}%`;
-  return `${val.toFixed(2)}%`;
+  if (val >= 10) return `${dec(val)}%`;
+  if (val >= 1) return `${dec(val, 2)}%`;
+  return `${dec(val, 2)}%`;
 }
 
 export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile }) => {
