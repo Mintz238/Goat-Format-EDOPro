@@ -75,7 +75,7 @@ def main():
     with open(os.path.join(DATA, "packs.json"), "r", encoding="utf-8") as f:
         packs = json.load(f)
     for pk in packs:
-        p = os.path.join(ASSETS, "packs", f"{pk['code']}.png")
+        p = os.path.join(ASSETS, "packs", f"{pk['code']}.webp")
         if not os.path.exists(p) or os.path.getsize(p) < 5000:
             failures.append(f"Invalid/missing pack cover: {p}")
 

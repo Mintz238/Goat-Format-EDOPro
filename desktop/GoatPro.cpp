@@ -1415,6 +1415,8 @@ static HRESULT ServeGoat(ICoreWebView2WebResourceRequestedEventArgs* args) {
 		mime = L"image/jpeg";
 	else if(ends(".png"))
 		mime = L"image/png";
+	else if(ends(".webp"))
+		mime = L"image/webp";
 	else if(ends(".wav"))
 		mime = L"audio/wav";
 	else if(ends(".mp3"))

@@ -353,6 +353,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             String mime = "application/octet-stream";
             if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) mime = "image/jpeg";
             else if (lower.endsWith(".png")) mime = "image/png";
+            else if (lower.endsWith(".webp")) mime = "image/webp";
             else if (lower.endsWith(".wav")) mime = "audio/wav";
             else if (lower.endsWith(".mp3")) mime = "audio/mpeg";
             else if (lower.endsWith(".ogg")) mime = "audio/ogg";

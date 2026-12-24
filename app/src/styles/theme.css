@@ -625,7 +625,7 @@ button, select, input {
   top: 0;
   left: 0;
   right: 0;
-  height: 20%;
+  height: 12%;
   overflow: hidden;
   border-radius: 8px 8px 0 0;
   z-index: 3;
@@ -635,7 +635,7 @@ button, select, input {
 }
 .pack-rip-tear-line {
   position: absolute;
-  top: 20%;
+  top: 12%;
   left: -8px;
   right: -8px;
   height: 3px;

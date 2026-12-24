@@ -9,7 +9,6 @@ DATA = os.path.join(ROOT, "data")
 PICS = os.path.join(ROOT, "engine", "runtime", "pics")
 CHARS_DIR = os.path.join(ROOT, "assets", "characters")
 MATS_DIR = os.path.join(ROOT, "assets", "mats")
-PACKS_DIR = os.path.join(ROOT, "assets", "packs")
 
 os.makedirs(CHARS_DIR, exist_ok=True)
 os.makedirs(MATS_DIR, exist_ok=True)
@@ -172,112 +171,12 @@ def generate_mats():
         im.save(os.path.join(MATS_DIR, f"{slug}.png"), "PNG")
     print(f"Generated {len(configs)} duel mats.")
 
-PACK_COLORS = {
-    "LOB": ((16, 30, 62), (75, 165, 245)),
-    "MRD": ((32, 34, 40), (175, 185, 205)),
-    "MRL": ((26, 16, 46), (175, 95, 235)),
-    "PSV": ((42, 26, 14), (230, 165, 65)),
-    "LON": ((18, 14, 34), (135, 100, 215)),
-    "LOD": ((34, 14, 18), (215, 75, 95)),
-    "PGD": ((38, 28, 14), (240, 195, 80)),
-    "MFC": ((18, 22, 48), (120, 130, 245)),
-    "DCR": ((22, 12, 28), (195, 65, 145)),
-    "IOC": ((14, 24, 36), (95, 195, 225)),
-    "AST": ((28, 28, 16), (220, 195, 85)),
-    "SOD": ((34, 18, 12), (235, 115, 55)),
-    "RDS": ((16, 26, 22), (80, 205, 155)),
-    "FET": ((42, 16, 10), (245, 95, 45)),
-    "TLM": ((36, 26, 14), (235, 185, 72)),
-    "LEG": ((30, 20, 8), (255, 212, 92)),
-}
-
-FEATURE_CARDS = {
-    "LOB": 89631139,  # Blue-Eyes White Dragon
-    "MRD": 74677422,  # Red-Eyes Black Dragon
-    "MRL": 64631466,  # Relinquished
-    "PSV": 77585513,  # Jinzo
-    "LON": 94212438,  # Destiny Board
-    "LOD": 24094653,  # Polymerization / Yata or Dark Ruler
-    "PGD": 102380,    # Lava Golem
-    "MFC": 38033121,  # Dark Magician Girl
-    "DCR": 53582587,  # Torrential Tribute / Vampire Lord
-    "IOC": 72989439,  # Black Luster Soldier - EOTB
-    "AST": 82301904,  # Chaos Emperor Dragon / End of Anubis
-    "SOD": 48229808,  # Horus LV8 / Armed Dragon
-    "RDS": 71413901,  # Silent Swordsman / Phoenix
-    "FET": 12071500,  # Sacred Phoenix of Nephthys
-    "TLM": 83104731,  # Ancient Gear Golem
-    "LEG": 46986414,  # Dark Magician
-}
-
-def fit_font_and_text(draw, text, max_w, max_sz, min_sz, bold=True):
-    for sz in range(max_sz, min_sz - 1, -1):
-        fnt = load_font(sz, bold=bold)
-        if draw.textlength(text, font=fnt) <= max_w:
-            return fnt, text
-    fnt = load_font(min_sz, bold=bold)
-    trimmed = text
-    while len(trimmed) > 6 and draw.textlength(trimmed + "…", font=fnt) > max_w:
-        trimmed = trimmed[:-1]
-    return fnt, (trimmed + "…" if trimmed != text else text)
-
-def generate_packs(packs):
-    W, H = 320, 480
-    f_sub = load_font(12, bold=True)
-    for idx, pk in enumerate(packs):
-        code = pk["code"]
-        base, accent = PACK_COLORS.get(code, ((24, 22, 28), (214, 173, 84)))
-        im = make_stone_bg(W, H, base, accent, seed=500 + idx)
-        draw = ImageDraw.Draw(im, "RGBA")
-
-        # Metallic foil diagonal sheen streaks
-        for sx in range(-80, W + 80, 46):
-            draw.polygon([(sx, 0), (sx + 18, 0), (sx - 120, H), (sx - 138, H)], fill=(255, 255, 255, 14))
-
-        # Top & bottom crimped foil wrapper bars
-        for y0 in (0, H - 28):
-            draw.rectangle([0, y0, W, y0 + 28], fill=(32, 28, 24, 245))
-            for cx in range(4, W, 8):
-                draw.line([(cx, y0 + 2), (cx, y0 + 26)], fill=(214, 173, 84, 95), width=2)
-
-        # Featured monster artwork center
-        cand = [FEATURE_CARDS.get(code)] + [c["id"] for c in pk.get("cards", [])[:8]]
-        art = None
-        for cid in cand:
-            if cid:
-                art = crop_card_artwork(cid)
-                if art is not None:
-                    break
-        if art is not None:
-            art_resized = ImageEnhance.Contrast(art).enhance(1.15).resize((244, 244), Image.Resampling.LANCZOS)
-            im.paste(art_resized, ((W - 244) // 2, 104))
-            draw = ImageDraw.Draw(im, "RGBA")
-            draw.rectangle([(W - 244) // 2, 104, (W + 244) // 2, 348], outline=accent + (255,), width=3)
-
-        # Header banner (auto-fitted inside banner padding — zero horizontal overflow)
-        draw.rounded_rectangle([24, 40, W - 24, 92], radius=8, fill=(14, 12, 16, 235), outline=(235, 195, 95, 255), width=2)
-        hdr_txt = f"{code} • BOOSTER PACK"
-        f_hdr, hdr_fit = fit_font_and_text(draw, hdr_txt, W - 70, 20, 13, bold=True)
-        draw.text((W // 2, 66), hdr_fit, font=f_hdr, fill=(255, 224, 130), anchor="mm")
-
-        # Footer title banner
-        draw.rounded_rectangle([18, 360, W - 18, 440], radius=8, fill=(12, 10, 14, 240), outline=accent + (240,), width=2)
-        f_title, title_fit = fit_font_and_text(draw, pk["name_en"], W - 56, 15, 11, bold=True)
-        draw.text((W // 2, 386), title_fit, font=f_title, fill=(248, 240, 220), anchor="mm")
-        draw.text((W // 2, 416), f"Rank {pk['unlock_rank']} • {pk['cards_per_pack']} Cards • {pk['price']} DP", font=f_sub, fill=(214, 173, 84), anchor="mm")
-
-        draw_gold_frame(draw, W, H, pad=8, accent=accent)
-        im.save(os.path.join(PACKS_DIR, f"{code}.png"), "PNG")
-    print(f"Generated {len(packs)} pack covers.")
-
 def main():
     with open(os.path.join(DATA, "campaign.json"), "r", encoding="utf-8") as f:
         camp = json.load(f)
-    with open(os.path.join(DATA, "packs.json"), "r", encoding="utf-8") as f:
-        packs = json.load(f)
     # Preserve real anime character portraits fetched by fetch_web_assets.py
     generate_mats()
-    generate_packs(packs)
+    # the booster packs of the shop: tools/make_pack_covers.py
 
 if __name__ == "__main__":
     main()

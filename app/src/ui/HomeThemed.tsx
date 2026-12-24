@@ -59,7 +59,7 @@ export const HomeThemed: React.FC<{
       {jGo} <Icon name="next" size={20} />
     </button>
   );
-  const pack = (code: string) => <img src={`goat://packs/${code}.png`} alt="" draggable={false} />;
+  const pack = (code: string) => <img src={`goat://packs/${code}.webp`} alt="" draggable={false} />;
   const leadPic = lead ? <img src={`goat://pics/${lead}.jpg`} alt="" draggable={false} onError={missingPic} /> : null;
   const deckLine = `${deck?.main?.length ?? 0} ${L('lá', 'cards')}, ${deckValid ? L('hợp lệ', 'legal') : L('chưa hợp lệ', 'not legal')}`;
   const giftText = gifts ? L(`${gifts} quà thành tựu chờ nhận`, `${gifts} achievement rewards to claim`) : L('Hồ sơ và thành tựu', 'Profile and achievements');

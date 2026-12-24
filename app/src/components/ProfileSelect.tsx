@@ -5,8 +5,16 @@ import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
 import { LoginThemed } from '../ui/LobbyThemed';
+import { Art } from '../ui/JourneyRooms';
 import { BranchCorner } from './BranchPanel';
 import { shownSlots } from '../utils/profileSlots';
+
+/** What each first deck is good at, seen from its own cards. */
+const STARTER_FACE: Record<string, { art: number; name: string; vi: string; en: string }> = {
+  starter_yugi: { art: 46986414, name: 'Yugi', vi: 'Dark Magician cùng nhiều Phép, Bẫy để xoay xở', en: 'Dark Magician, with Spells and Traps for every trouble' },
+  starter_kaiba: { art: 89631139, name: 'Kaiba', vi: 'Blue-Eyes White Dragon 3000 ATK, cứ thế mà tấn công', en: 'Blue-Eyes White Dragon, 3000 ATK and straight ahead' },
+  starter_jonouchi: { art: 74677422, name: 'Jonouchi', vi: 'Chiến binh khỏe từ lượt đầu, thêm chút may rủi', en: 'Strong warriors from the first turn, and a little luck' },
+};
 
 interface Props {
   profiles: (ProfileData | null)[];
@@ -176,87 +184,59 @@ export const ProfileSelect: React.FC<Props> = ({
 
       {creatingSlot && (
         <div className="modal-backdrop">
-          <div className="stone-panel gold-frame u-modal ul-new" style={{ width: 620, maxWidth: '94%', maxHeight: '92%', padding: 18, display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-              <div style={{ minWidth: 0 }}>
-                <div className="gold-title" style={{ fontSize: 16.5 }}>
-                  {isFirstTimePrompt ? t.welcomeTitle : `${t.createNewDuelist} (Slot #${creatingSlot})`}
-                </div>
-                {isFirstTimePrompt && (
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-                    {t.welcomeSubtitle}
-                  </div>
-                )}
+          <div className="stone-panel gold-frame u-modal ul-new">
+            <header>
+              <h2>
+                {isFirstTimePrompt ? t.welcomeTitle : t.createNewDuelist}
+                {isFirstTimePrompt && <small>{t.welcomeSubtitle}</small>}
+              </h2>
+              <div className="ul-lang2">
+                {(['vi', 'en'] as Language[]).map((l) => (
+                  <button key={l} className={l === language ? 'on' : ''} aria-pressed={l === language} onClick={() => { audio.playSfx('click'); onChangeLanguage(l); }}>
+                    {l.toUpperCase()}
+                  </button>
+                ))}
               </div>
-              <div style={{ display: 'flex', border: '1px solid var(--gold-dark)', borderRadius: 4, overflow: 'hidden', flexShrink: 0 }}>
-                <button
-                  className={language === 'vi' ? 'btn-gold' : 'btn-stone'}
-                  style={{ border: 'none', borderRadius: 0, padding: '3px 9px', fontSize: 11 }}
-                  onClick={() => { audio.playSfx('click'); onChangeLanguage('vi'); }}
-                >
-                  VI
-                </button>
-                <button
-                  className={language === 'en' ? 'btn-gold' : 'btn-stone'}
-                  style={{ border: 'none', borderRadius: 0, padding: '3px 9px', fontSize: 11 }}
-                  onClick={() => { audio.playSfx('click'); onChangeLanguage('en'); }}
-                >
-                  EN
-                </button>
-              </div>
-            </div>
+            </header>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{t.duelistName}:</div>
+            <label className="ul-field">
+              <span>{t.duelistName}</span>
               <input
                 className="input-stone"
-                style={{ flex: 1 }}
                 value={nameInput}
                 maxLength={24}
                 autoFocus
                 placeholder={t.enterNamePlaceholder}
                 onChange={(e) => setNameInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && nameInput.trim() && chosenStarter) {
-                    handleSubmitCreate();
-                  }
+                  if (e.key === 'Enter' && nameInput.trim() && chosenStarter) handleSubmitCreate();
                 }}
               />
+            </label>
+
+            <p className="ul-pick">{t.chooseStarter}</p>
+            <div className="ul-starters">
+              {starters.map((st) => {
+                const face = STARTER_FACE[st.id] ?? STARTER_FACE.starter_yugi;
+                const active = st.id === selectedStarterId;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    data-starter={st.id}
+                    aria-pressed={active}
+                    className={`ul-starter${active ? ' on' : ''}`}
+                    onClick={() => { audio.playSfx('click'); setSelectedStarterId(st.id); }}
+                  >
+                    <Art id={face.art} top />
+                    <b>{face.name}</b>
+                    <span>{language === 'vi' ? face.vi : face.en}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{t.chooseStarter}</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-                {starters.map((st) => {
-                  const active = st.id === selectedStarterId;
-                  const leadId = st.id.includes('kaiba') ? 89631139 : st.id.includes('jonouchi') ? 74677422 : 46986414;
-                  return (
-                    <div
-                      key={st.id}
-                      onClick={() => { audio.playSfx('click'); setSelectedStarterId(st.id); }}
-                      className={`stone-panel ul-starter ${active ? 'on' : ''}`}
-                      style={{
-                        padding: 8,
-                        cursor: 'pointer',
-                        borderColor: active ? 'var(--gold-bright)' : 'var(--gold-dark)',
-                        boxShadow: active ? '0 0 14px rgba(244,207,106,0.35)' : undefined,
-                        textAlign: 'center',
-                      }}
-                    >
-                      <img src={`goat://pics/${leadId}.jpg`} style={{ width: 78, borderRadius: 4, marginBottom: 4 }} alt={st.name_en} />
-                      <div style={{ fontSize: 12, fontWeight: 700, color: active ? 'var(--gold-bright)' : 'var(--text-main)' }}>
-                        {language === 'vi' ? st.name_vi : st.name_en}
-                      </div>
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
-                        Main: {st.main.length} | Extra: {st.extra.length}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <footer>
               <button
                 className="btn-stone"
                 onClick={() => {
@@ -266,14 +246,10 @@ export const ProfileSelect: React.FC<Props> = ({
               >
                 {t.cancel}
               </button>
-              <button
-                className="btn-gold"
-                disabled={!nameInput.trim() || !chosenStarter}
-                onClick={handleSubmitCreate}
-              >
-                {t.startJourney}
+              <button className="btn-gold" data-create disabled={!nameInput.trim() || !chosenStarter} onClick={handleSubmitCreate}>
+                {nameInput.trim() ? t.startJourney : language === 'vi' ? 'Nhập tên trước đã' : 'Type a name first'}
               </button>
-            </div>
+            </footer>
           </div>
         </div>
       )}

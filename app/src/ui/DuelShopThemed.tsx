@@ -221,7 +221,7 @@ export const ShopThemed: React.FC<{
         <i className="us-rays" />
         <div className="us-fan">{p.chase(k).map((c, i) => <div key={i} style={step(i)}>{c}</div>)}</div>
         <button className="us-pack" aria-label={L('Xem bài trong pack', 'See the cards inside')} onClick={() => p.onOpen(k)}>
-          <img src={`goat://packs/${k.code}.png`} alt="" draggable={false} />
+          <img src={`goat://packs/${k.code}.webp`} alt="" draggable={false} />
         </button>
         <div className="us-info">
           <span className="us-code">
@@ -264,7 +264,7 @@ export const ShopThemed: React.FC<{
         {p.packs.map((x, i) => (
           <button key={x.pack.code} data-pack={x.pack.code} style={step(i)} className={`${x === cur ? 'on' : ''} ${x.open ? '' : 'locked'}`} aria-pressed={x === cur} onClick={() => (click(), setCode(x.pack.code))}>
             <span className="pic">
-              <img src={`goat://packs/${x.pack.code}.png`} alt="" draggable={false} />
+              <img src={`goat://packs/${x.pack.code}.webp`} alt="" draggable={false} />
               {!x.open && <Icon name="lock" size={20} />}
             </span>
             <span className="txt">

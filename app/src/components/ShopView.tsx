@@ -295,7 +295,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     ⓘ
                   </span>
                   <img
-                    src={`goat://packs/${pk.code}.png`}
+                    src={`goat://packs/${pk.code}.webp`}
                     alt={pk.code}
                     style={{
                       width: 118,
@@ -437,162 +437,94 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
               />
             </div>
 
-            {/* Right Column: Header + Tier Filter Bar + Card Grid + Drop Rate & Pity Footer */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, height: '100%', minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
-              {/* Modal Top Header: name on one line, buy buttons and close on the right */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexShrink: 0, minWidth: 0 }}>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div
-                    className="gold-title"
-                    style={{ fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
-                    title={`[${inspectPack.code}] ${inspectPack.name_en} — ${inspectPack.name_vi}`}
+            {/* Right: the name and the three buy buttons, the ranks with their chances, the cards, and what is guaranteed */}
+            <div className="us-list">
+              <header>
+                <h2 title={`${inspectPack.name_en} — ${inspectPack.name_vi}`}>
+                  {lang === 'vi' ? inspectPack.name_vi : inspectPack.name_en}
+                  <small>{inspectPack.code}</small>
+                </h2>
+                {([1, 5, 20] as const).map((n) => (
+                  <button
+                    key={n}
+                    className={n === 1 ? 'btn-gold' : 'btn-stone'}
+                    data-buy={n}
+                    disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price * n}
+                    onClick={() => handleBuy(inspectPack, n)}
                   >
-                    [{inspectPack.code}] {lang === 'vi' ? inspectPack.name_vi : inspectPack.name_en}
-                  </div>
-                </div>
+                    {lang === 'vi' ? `${n} gói` : n === 1 ? '1 pack' : `${n} packs`}
+                    <small>{(inspectPack.price * n).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')} DP</small>
+                  </button>
+                ))}
+                <button className="btn-danger" aria-label={lang === 'vi' ? 'Đóng' : 'Close'} onClick={() => setInspectPack(null)}>
+                  ✕
+                </button>
+              </header>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
-                  <button
-                    className="btn-gold"
-                    style={{ fontSize: 10.5, padding: '4px 8px', whiteSpace: 'nowrap' }}
-                    disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price}
-                    onClick={() => handleBuy(inspectPack, 1)}
-                  >
-                    {t.buyOne} ({inspectPack.price} DP)
-                  </button>
-                  <button
-                    className="btn-stone"
-                    style={{ fontSize: 10.5, padding: '4px 8px', whiteSpace: 'nowrap' }}
-                    disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price * 5}
-                    onClick={() => handleBuy(inspectPack, 5)}
-                  >
-                    x5 ({inspectPack.price * 5})
-                  </button>
-                  <button
-                    className="btn-stone"
-                    style={{ fontSize: 10.5, padding: '4px 8px', borderColor: 'var(--gold-mid)', color: 'var(--gold-bright)', whiteSpace: 'nowrap' }}
-                    disabled={inspectPack.unlock_rank > profile.rank || profile.dp < inspectPack.price * 20}
-                    onClick={() => handleBuy(inspectPack, 20)}
-                  >
-                    x20 ({inspectPack.price * 20})
-                  </button>
-                  <button className="btn-danger" style={{ fontSize: 10.5, padding: '4px 8px' }} onClick={() => setInspectPack(null)}>
-                    ✕
-                  </button>
-                </div>
-              </div>
-
-              {/* Tier Filter & Drop Rate Bar */}
-              <div className="us-tiers" style={{ display: 'flex', gap: 5, flexWrap: 'nowrap', overflowX: 'auto', flexShrink: 0, paddingBottom: 1 }}>
-                <button
-                  className={tierFilter === 'ALL' ? 'btn-gold' : 'btn-stone'}
-                  style={{ fontSize: 10.5, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}
-                  onClick={() => setTierFilter('ALL')}
-                >
-                  {lang === 'vi' ? 'Tất cả' : 'All'} ({inspectPack.card_count})
+              <div className="us-tiers">
+                <button className={tierFilter === 'ALL' ? 'btn-gold' : 'btn-stone'} onClick={() => setTierFilter('ALL')}>
+                  {lang === 'vi' ? 'Tất cả' : 'All'} <small>{inspectPack.card_count}</small>
                 </button>
                 {RARITY_DESC.map((tier) => {
                   const cnt = inspectDropSummary.tierCounts[tier];
                   if (cnt === 0) return null;
-                  const chance = inspectDropSummary.tierSlotPct[tier];
                   const meta = RARITY_META[tier];
                   const active = tierFilter === tier;
                   return (
                     <button
                       key={tier}
                       data-on={active ? 1 : undefined}
+                      title={lang === 'vi' ? `${cnt} lá hạng ${tier}` : `${cnt} cards of rank ${tier}`}
                       onClick={() => setTierFilter(active ? 'ALL' : tier)}
                       style={{
-                        fontSize: 10.5,
-                        fontWeight: 800,
-                        padding: '3px 8px',
-                        borderRadius: 4,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
                         color: active ? '#110d07' : meta.color,
                         background: active ? meta.color : meta.bg,
                         border: `1px solid ${meta.border}`,
                       }}
                     >
-                      {tier}: {fmtPct(chance)} ({cnt})
+                      {tier} <small>{fmtPct(inspectDropSummary.tierSlotPct[tier])}</small>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Pack Card Grid */}
-              <div className="stone-panel scroll-pane" style={{ flex: 1, minHeight: 0, padding: 8 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(58px, 1fr))', gap: 6 }}>
-                  {inspectedCards.map(({ card, rarity }, cIdx) => {
-                    const owned = getOwnedCountForCard(card, profile.inventory);
-                    const pct = inspectDropSummary.perCardSlotPct[card.id] || 0;
-                    return (
-                      <div key={card.id} style={{ display: 'flex', flexDirection: 'column', gap: 2, ...(owned === 0 ? { opacity: 0.62, filter: 'grayscale(0.55)' } : null) }}>
-                        <CardTile
-                          card={card}
-                          rarityOverride={rarity}
-                          allowForbidden={allowForbidden}
-                          language={lang}
-                          jitterIndex={cIdx}
-                          count={owned > 0 ? owned : undefined}
-                          selected={selectedCard?.card.id === card.id}
-                          onClick={() => {
-                            audio.playSfx('click');
-                            setSelectedCard({ card, rarity });
-                          }}
-                        />
-                        <div
-                          style={{
-                            fontSize: 9.5,
-                            textAlign: 'center',
-                            color: RARITY_META[rarity].color,
-                            fontWeight: 700,
-                          }}
-                        >
-                          {fmtPct(pct)}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="scroll-pane us-cards">
+                {inspectedCards.map(({ card, rarity }, cIdx) => {
+                  const owned = getOwnedCountForCard(card, profile.inventory);
+                  return (
+                    <div key={card.id} className={owned === 0 ? 'none' : ''}>
+                      <CardTile
+                        card={card}
+                        rarityOverride={rarity}
+                        allowForbidden={allowForbidden}
+                        language={lang}
+                        jitterIndex={cIdx}
+                        count={owned > 0 ? owned : undefined}
+                        selected={selectedCard?.card.id === card.id}
+                        onClick={() => {
+                          audio.playSfx('click');
+                          setSelectedCard({ card, rarity });
+                        }}
+                      />
+                    </div>
+                  );
+                })}
               </div>
 
-              {/* Compact Drop Rate & Pity Rule Footer */}
-              <div
-                style={{
-                  flexShrink: 0,
-                  fontSize: 9.5,
-                  lineHeight: 1.35,
-                  color: 'var(--text-muted)',
-                  background: 'rgba(12, 9, 7, 0.92)',
-                  border: '1px solid #4d3b1f',
-                  borderRadius: 5,
-                  padding: '4px 8px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '2px 12px', fontSize: 10, color: '#dcd0b8' }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>
-                    {selectedCard && (
-                      <>
-                        <span>
-                          {t.dropRatePerDraw}: <strong style={{ color: '#ffe07d' }}>{fmtPct(inspectDropSummary.perCardSlotPct[selectedCard.card.id] || 0)}</strong>
-                        </span>
-                        <span>
-                          {t.dropRatePerPack}: <strong style={{ color: '#8ef5aa' }}>{fmtPct(inspectDropSummary.perCardPackChance[selectedCard.card.id] || 0)}</strong>
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  <span>
-                    Alt-Art: <strong style={{ color: '#e6b8ff' }}>{Math.round(inspectPack.alt_art_chance * 100)}%</strong>
-                  </span>
-                </div>
-                <div style={{ color: '#ffe08a', fontSize: 9.5 }}>★ {t.packPityRule}</div>
-              </div>
+              <footer>
+                <p>
+                  {selectedCard && (
+                    <>
+                      {lang === 'vi' ? 'Lá đang xem: ' : 'This card: '}
+                      <b>{fmtPct(inspectDropSummary.perCardPackChance[selectedCard.card.id] || 0)}</b>
+                      {lang === 'vi' ? ' có trong mỗi gói. ' : ' chance in each pack. '}
+                    </>
+                  )}
+                  {lang === 'vi' ? 'Tranh khác: ' : 'Alt art: '}
+                  <b>{Math.round(inspectPack.alt_art_chance * 100)}%</b>
+                </p>
+                <p className="sure">{t.packPityRule}</p>
+              </footer>
             </div>
           </div>
         </div>
@@ -617,9 +549,9 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span className="gold-title" style={{ fontSize: 16 }}>
-                [{packRip.pack.code}] {lang === 'vi' ? packRip.pack.name_vi : packRip.pack.name_en}
+                {lang === 'vi' ? packRip.pack.name_vi : packRip.pack.name_en}
               </span>
-              <span className="pill pill-gold">x{packRip.qty}</span>
+              {packRip.qty > 1 && <span className="pill pill-gold">×{packRip.qty}</span>}
             </div>
 
             <div
@@ -643,7 +575,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
             >
               {/* Bottom 80% Pack Body */}
               <img
-                src={`goat://packs/${packRip.pack.code}.png`}
+                src={`goat://packs/${packRip.pack.code}.webp`}
                 alt={packRip.pack.code}
                 draggable={false}
                 style={{
@@ -651,17 +583,17 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                   height: '100%',
                   objectFit: 'cover',
                   borderRadius: 8,
-                  clipPath: 'inset(20% 0 0 0)',
+                  clipPath: 'inset(12% 0 0 0)',
                   boxShadow: '0 8px 22px rgba(0, 0, 0, 0.85)',
                 }}
               />
               {/* Top 20% Foil Crimp Cap (tears off) */}
               <div className="pack-rip-top-cap">
                 <img
-                  src={`goat://packs/${packRip.pack.code}.png`}
+                  src={`goat://packs/${packRip.pack.code}.webp`}
                   alt=""
                   draggable={false}
-                  style={{ width: '100%', height: '500%', objectFit: 'cover', display: 'block' }}
+                  style={{ width: '100%', height: '833.4%', objectFit: 'cover', display: 'block' }}
                 />
               </div>
               <div className="pack-rip-tear-line" />
@@ -680,7 +612,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                 finishPackRipToReveal(packRip);
               }}
             >
-              {t.skipAnim} ⏭
+              {t.skipAnim}
             </button>
           </div>
         </div>
@@ -708,17 +640,25 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <div className="gold-title" style={{ fontSize: 17 }}>{t.packOpeningTitle} ({revealCards.length})</div>
-                    {sssCnt > 0 && <span className="pill" style={{ background: '#5b1840', borderColor: '#ffd86b', color: '#fff4b8', fontSize: 10 }}>SSS ×{sssCnt}</span>}
-                    {ssCnt > 0 && <span className="pill pill-red" style={{ fontSize: 10 }}>SS ×{ssCnt}</span>}
-                    {sCnt > 0 && <span className="pill pill-gold" style={{ fontSize: 10 }}>S ×{sCnt}</span>}
-                    {altCnt > 0 && <span className="pill pill-blue" style={{ fontSize: 10 }}>ALT ×{altCnt}</span>}
+                    <div className="gold-title" style={{ fontSize: 17 }}>{t.packOpeningTitle}</div>
+                    {sssCnt > 0 && <span className="pill" style={{ background: '#5b1840', borderColor: '#ffd86b', color: '#fff4b8', fontSize: 10 }}>{sssCnt} SSS</span>}
+                    {ssCnt > 0 && <span className="pill pill-red" style={{ fontSize: 10 }}>{ssCnt} SS</span>}
+                    {sCnt > 0 && <span className="pill pill-gold" style={{ fontSize: 10 }}>{sCnt} S</span>}
+                    {altCnt > 0 && <span className="pill pill-blue" style={{ fontSize: 10 }}>{altCnt} {t.altArtTag}</span>}
                   </div>
-                  {allRevealed && refundTotal > 0 && (
-                    <div style={{ fontSize: 11.5, color: 'var(--gold-bright)', marginTop: 2 }}>
-                      +{refundTotal} DP ({lang === 'vi' ? 'Quy đổi bản dư >3' : 'Extra copy DP refund'})
-                    </div>
-                  )}
+                  <p className="us-hint">
+                    {!allRevealed
+                      ? lang === 'vi'
+                        ? `Chạm vào lá bài để lật, còn ${revealCards.length - revealedPulls.length} lá.`
+                        : `Tap a card to turn it over, ${revealCards.length - revealedPulls.length} left.`
+                      : refundTotal > 0
+                        ? lang === 'vi'
+                          ? `Bản thứ tư trở đi được đổi thành ${refundTotal} DP.`
+                          : `Fourth copies and beyond became ${refundTotal} DP.`
+                        : lang === 'vi'
+                          ? 'Tất cả đã vào kho bài của bạn.'
+                          : 'All of them are in your collection.'}
+                  </p>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {revealCards.length > 10 && (
@@ -733,15 +673,15 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                       {highOnlyFilter ? `${t.showAllPulled} (${revealCards.length})` : `${t.filterHighRarity} (${highPulls.length})`}
                     </button>
                   )}
-                  <button className="btn-stone" style={{ fontSize: 11, padding: '5px 10px' }} onClick={revealAll}>{t.flipAll}</button>
-                  <button className="btn-gold" style={{ fontSize: 11, padding: '5px 10px' }} onClick={() => setRevealCards(null)}>{t.closeReveal}</button>
+                  {!allRevealed && <button className="btn-gold" onClick={revealAll}>{t.flipAll}</button>}
+                  <button className={allRevealed ? 'btn-gold' : 'btn-stone'} onClick={() => setRevealCards(null)}>{t.closeReveal}</button>
                 </div>
               </div>
 
               <div className="scroll-pane">
                 {visiblePulls.length === 0 && (
                   <div style={{ padding: '18px 8px', textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
-                    {lang === 'vi' ? 'Chưa lật được lá S trở lên nào. Bấm "Lật Tất Cả" hoặc xem tất cả.' : 'No S-or-better card revealed yet. Tap "Reveal All" or show all.'}
+                    {lang === 'vi' ? 'Chưa có lá S trở lên nào được lật.' : 'No card of rank S or better has been turned over yet.'}
                   </div>
                 )}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))', gap: 8, padding: 3 }}>
@@ -750,7 +690,6 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     const card = idx.byId.get(pull.baseId);
                     if (!card) return null;
                     const r = normalizeRarity(pull.rarity);
-                    const meta = RARITY_META[r];
                     const isChase = pull.isAltArt || r === 'SSS' || r === 'SS' || r === 'S';
                     return (
                       <div key={idxPos} className={`us-pull ${isFaceUp ? 'up' : ''}`} data-r={isFaceUp ? r : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 3, ['--i' as string]: Math.min(idxPos, 24) }}>
@@ -811,20 +750,14 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                           </div>
                         </div>
 
-                        {isFaceUp ? (
-                          <>
-                            <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--gold-bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {card.name_en}
-                            </div>
-                            <div style={{ fontSize: 9.5, color: meta.color }}>
-                              Tier {r}{pull.refundedDp > 0 ? ` • +${pull.refundedDp} DP` : ''}
-                            </div>
-                          </>
-                        ) : (
-                          <div style={{ fontSize: 9.5, color: 'var(--text-muted)', textAlign: 'center' }}>
-                            {lang === 'vi' ? 'Chạm để lật' : 'Tap to flip'}
-                          </div>
-                        )}
+                        <div className="us-name">
+                          {isFaceUp && (
+                            <>
+                              <b>{lang === 'vi' && card.name_vi ? card.name_vi : card.name_en}</b>
+                              {pull.refundedDp > 0 && <span>+{pull.refundedDp} DP</span>}
+                            </>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
