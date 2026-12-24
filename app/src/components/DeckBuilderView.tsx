@@ -38,6 +38,8 @@ import { DeckMeter } from '../ui/DeckMeter';
 import { handCard, TestHand } from '../ui/TestHand';
 import { DeckFriend } from '../ui/DeckFriend';
 import { missingPic } from '../utils/missingPic';
+import { FindBox, MoreBelow, NothingFound } from '../ui/Find';
+import { cardMatcher } from '../utils/cardSearch';
 
 interface Props {
   profile: ProfileData;
@@ -134,7 +136,8 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
   const groupedSide = useMemo(() => groupZoneCards(deck.side, idx), [deck.side, idx]);
 
   const ownedList = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const match = cardMatcher(search);
+    const score = new Map<OwnedEntry, number>();
     const byArt = new Map<number, number>();
     for (const [k, cnt] of Object.entries(profile.inventory)) {
       if (cnt <= 0) continue;
@@ -154,16 +157,17 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
       const lim = getCardLimit(card, allowForbidden);
       if (banFilter !== 'all' && String(lim) !== banFilter) continue;
       if (effectMask !== 0 && (((card.category || 0) & effectMask) !== effectMask)) continue;
-      if (q) {
-        const hit =
-          card.name_en.toLowerCase().includes(q) ||
-          card.desc_en.toLowerCase().includes(q) ||
-          card.desc_vi.toLowerCase().includes(q);
-        if (!hit) continue;
+      const entry = { card, artId, owned: cnt, rarity };
+      if (match) {
+        const s = match(card);
+        if (s === 0) continue;
+        score.set(entry, s);
       }
-      res.push({ card, artId, owned: cnt, rarity });
+      res.push(entry);
     }
     res.sort((a, b) => {
+      const best = (score.get(b) ?? 0) - (score.get(a) ?? 0);
+      if (best) return best;
       if (sortBy === 'atk') {
         const am = isMonsterCard(a.card) ? a.card.atk : -99999;
         const bm = isMonsterCard(b.card) ? b.card.atk : -99999;
@@ -736,13 +740,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
         >
           {/* Compact Row 1: Search (with count) + Effect Filter */}
           <div className="db-find" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <input
-              className="input-stone"
-              style={{ flex: 1, fontSize: 11, padding: '4px 7px', minWidth: 0 }}
-              placeholder={lang === 'vi' ? `Kho (${ownedList.length}): tên hoặc hiệu ứng` : `Trunk (${ownedList.length}): name or effect`}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <FindBox lang={lang} value={search} onChange={setSearch} hint={lang === 'vi' ? 'Tên, tộc, hiệu ứng…' : 'Name, type, effect…'} found={ownedList.length} />
             <button
               className={effectCount > 0 ? 'btn-gold' : 'btn-stone'}
               title={t.effectFilterBtn}
@@ -879,17 +877,19 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
                 );
               })}
 
-              {ownedList.length > visibleLimit && (
-                <button
-                  type="button"
-                  className="btn-stone"
-                  style={{ width: '100%', padding: '7px 10px', fontSize: 11, marginTop: 2 }}
-                  onClick={() => setVisibleLimit((v) => v + 120)}
-                >
-                  {lang === 'vi'
-                    ? `Hiển thị thêm (${Math.min(120, ownedList.length - visibleLimit)} / còn ${ownedList.length - visibleLimit})`
-                    : `Show More (${Math.min(120, ownedList.length - visibleLimit)} / ${ownedList.length - visibleLimit} left)`}
-                </button>
+              {ownedList.length > visibleLimit && <MoreBelow key={visibleLimit} onMore={() => setVisibleLimit((v) => v + 120)} />}
+              {ownedList.length === 0 && (
+                <NothingFound
+                  text={lang === 'vi' ? 'Kho không có lá nào khớp.' : 'No card in your trunk matches.'}
+                  go={lang === 'vi' ? 'Bỏ hết bộ lọc' : 'Clear the filters'}
+                  onGo={() => {
+                    setSearch('');
+                    setTypeFilter('all');
+                    setTierFilter('all');
+                    setBanFilter('all');
+                    setEffectMask(0);
+                  }}
+                />
               )}
             </div>
           </div>

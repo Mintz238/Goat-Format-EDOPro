@@ -9,6 +9,7 @@ import { MAX_RANK } from '../utils/rankSystem';
 import { Art } from './JourneyRooms';
 import { useGo } from './context';
 import { Icon, IconName, Portrait } from './icons';
+import { FindBox } from './Find';
 
 const click = () => audio.playSfx('click');
 const step = (i: number) => ({ '--i': Math.min(i, 14) }) as React.CSSProperties;
@@ -287,6 +288,8 @@ export const AlbumThemed: React.FC<{
   search: string;
   setSearch: (v: string) => void;
   hint: string;
+  /** how many cards the page holds */
+  found: number;
   effects: number;
   effectLabel: string;
   onEffects: () => void;
@@ -327,10 +330,7 @@ export const AlbumThemed: React.FC<{
         ))}
       </div>
       <div className="ua-find">
-        <label className="ua-in">
-          <Icon name="search" size={17} />
-          <input className="input-stone" placeholder={p.hint} value={p.search} onChange={(e) => p.setSearch(e.target.value)} />
-        </label>
+        <FindBox lang={p.lang} value={p.search} onChange={p.setSearch} hint={p.hint} found={p.found} />
         <button className={`u-btn ${p.effects ? 'on' : ''}`} onClick={() => (click(), p.onEffects())}>
           <Icon name="filter" size={17} /> {p.effectLabel}
           {p.effects > 0 && ` ${p.effects}`}

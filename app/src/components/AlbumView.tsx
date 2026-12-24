@@ -10,6 +10,11 @@ import { EffectFilterModal } from './EffectFilterModal';
 import { audio } from '../utils/audio';
 import { useUi } from '../ui/context';
 import { AlbumThemed } from '../ui/LobbyThemed';
+import { MoreBelow, NothingFound } from '../ui/Find';
+import { cardMatcher } from '../utils/cardSearch';
+
+/** How many tiles are drawn at first and each time the player nears the end. */
+const PART = 120;
 
 interface Props {
   profile: ProfileData;
@@ -35,19 +40,24 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
     [cards, totalUnique, totalArtworks, profile.inventory]
   );
 
-  const filteredCards = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return cards.filter((c) => {
+  const { filteredCards, unowned } = useMemo(() => {
+    const match = cardMatcher(search);
+    const fits = cards.filter((c) => {
       if (tab === 'alt' && (!c.alt_ids || c.alt_ids.length === 0)) return false;
       const tier = tab === 'alt' ? 'SSS' : normalizeRarity(c.rarity);
       if (tierFilter !== 'ALL' && tier !== tierFilter) return false;
-      const owned = getOwnedCountForCard(c, profile.inventory);
-      if (!showMissing && owned === 0) return false;
       if (effectMask !== 0 && (((c.category || 0) & effectMask) !== effectMask)) return false;
-      if (!q) return true;
-      return c.name_en.toLowerCase().includes(q) || c.desc_en.toLowerCase().includes(q) || c.desc_vi.toLowerCase().includes(q);
+      return !match || match(c) > 0;
     });
+    const mine = showMissing ? fits : fits.filter((c) => getOwnedCountForCard(c, profile.inventory) > 0);
+    return {
+      filteredCards: match ? mine.map((c) => ({ c, s: match(c) })).sort((a, b) => b.s - a.s).map((x) => x.c) : mine,
+      /** cards that fit but are hidden because the player has none */
+      unowned: fits.length - mine.length,
+    };
   }, [cards, tab, tierFilter, search, showMissing, effectMask, profile.inventory]);
+  const [shown, setShown] = useState(PART);
+  useEffect(() => setShown(PART), [tab, tierFilter, search, showMissing, effectMask]);
 
   // Auto-select first visible card so the framed Card Detail Panel is always richly populated
   useEffect(() => {
@@ -69,7 +79,7 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
 
   const tiles =
     tab === 'all'
-              ? filteredCards.slice(0, 320).map((c, idx) => {
+              ? filteredCards.slice(0, shown).map((c, idx) => {
                   const owned = getOwnedCountForCard(c, profile.inventory);
                   const r = normalizeRarity(c.rarity);
                   return (
@@ -117,6 +127,27 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
                     })
                 );
 
+  const clear = () => {
+    setSearch('');
+    setTierFilter('ALL');
+    setEffectMask(0);
+    setTab('all');
+  };
+  const vi = lang === 'vi';
+  const list =
+    tiles.length === 0 ? (
+      unowned === 0 ? (
+        <NothingFound text={vi ? 'Không có lá bài nào khớp.' : 'No card matches.'} go={vi ? 'Bỏ hết bộ lọc' : 'Clear the filters'} onGo={clear} />
+      ) : (
+        <NothingFound text={vi ? `Bạn chưa có lá nào khớp. Còn ${unowned} lá chưa mở.` : `You own no card that matches. ${unowned} still to find.`} go={vi ? 'Xem lá chưa có' : 'Show the missing ones'} onGo={() => setShowMissing(true)} />
+      )
+    ) : (
+      <>
+        {tiles}
+        {tab === 'all' && filteredCards.length > shown && <MoreBelow key={shown} onMore={() => setShown((n) => n + PART)} />}
+      </>
+    );
+
   if (themed) {
     return (
       <>
@@ -137,14 +168,15 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
           missingLabel={t.showMissing}
           search={search}
           setSearch={setSearch}
-          hint={t.searchPlaceholder}
+          hint={vi ? 'Tên, tộc, hiệu ứng…' : 'Name, type, effect…'}
+          found={tiles.length < shown ? tiles.length : filteredCards.length}
           effects={effectCount}
           effectLabel={t.effectFilterBtn}
           onEffects={() => setShowEffectModal(true)}
           pageKey={`${tab}${tierFilter}${showMissing}${effectMask}`}
           detail={<CardDetailPanel card={selected?.card || null} artId={selected?.artId} rarityOverride={selected?.rarity} language={lang} allowForbidden={profile.settings.allowForbidden} />}
         >
-          {tiles}
+          {list}
         </AlbumThemed>
         {showEffectModal && <EffectFilterModal language={lang} valueMask={effectMask} onApply={setEffectMask} onClose={() => setShowEffectModal(false)} />}
       </>
@@ -257,7 +289,7 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
         {/* Card Grid */}
         <div className="stone-panel scroll-pane" style={{ padding: 9, flex: 1, minHeight: 0 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 7 }}>
-            {tiles}
+            {list}
           </div>
         </div>
       </div>

@@ -490,3 +490,15 @@
 [data-ui='battle'] .ux-prizes figure { position: relative; }
 [data-ui='battle'] .ux-prizes .fresh { position: absolute; left: 50%; top: 0; transform: translate(-50%, -35%); z-index: 3; padding: 2px 8px 3px; background: #ffdc1e; color: #0a1030; font: 800 13px/1 'Saira Condensed', sans-serif; text-transform: uppercase; }
 [data-ui='battle'] [data-canvas='low'] .ux-prizes .card-tile { max-width: 70px; }
+
+/* ---------------------------------------------------------------- looking for a card */
+.find { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.find > .u-ic { position: absolute; left: 9px; opacity: 0.7; pointer-events: none; }
+.find input { flex: 1; min-width: 0; width: 100%; height: 37px; padding: 0 62px 0 32px; font-size: 14.5px; font-family: inherit; }
+.find > small { position: absolute; right: 9px; font: 800 14px/1 'Saira Condensed', sans-serif; color: #ffd60a; pointer-events: none; }
+.find > button { position: absolute; right: 0; top: 0; bottom: 0; width: 36px; display: grid; place-items: center; border: 0; background: none; color: #fff; cursor: pointer; }
+.find > small:has(+ button) { right: 36px; }
+.db-find .find > button { min-width: 0 !important; padding: 0 !important; }
+.find-more { grid-column: 1 / -1; height: 1px; }
+.find-none { grid-column: 1 / -1; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; color: #c9d4ff; }
+.find-none p { margin: 0; font-size: 17px; line-height: 1.3; }

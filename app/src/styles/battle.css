@@ -8,7 +8,7 @@
 /* the second choice: dark, with a light rim above and below (it has to show on the blue of a page and on the navy of a panel) */
 [data-ui='battle'] .u-btn, [data-ui='battle'] .btn-stone, [data-ui='battle'] .tm-roll { --rim: #8ea4ff; color: #fff; background: linear-gradient(var(--rim), var(--rim)) 0 0 / 100% 2px no-repeat, linear-gradient(var(--rim), var(--rim)) 0 100% / 100% 2px no-repeat, #17256b; }
 [data-ui='battle'] .tm-roll { --rim: #ffd60a; }
-[data-ui='battle'] .u-btn:hover:not(:disabled), [data-ui='battle'] .btn-stone:hover:not(:disabled), [data-ui='battle'] .tm-roll:hover:not(:disabled) { background-color: #2a3d96; }
+[data-ui='battle'] .u-btn:hover:not(:disabled, .on), [data-ui='battle'] .btn-stone:hover:not(:disabled), [data-ui='battle'] .tm-roll:hover:not(:disabled) { background-color: #2a3d96; }
 [data-ui='battle'] .btn-stone, [data-ui='battle'] .btn-gold { padding-left: 14px !important; padding-right: 14px !important; }
 [data-ui='battle'] .trunk-add-btn { padding: 0 !important; }
 [data-ui='battle'] .btn-gold:hover:not(:disabled) { background: #ffe45c; }
