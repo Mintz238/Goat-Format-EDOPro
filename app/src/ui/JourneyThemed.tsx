@@ -350,7 +350,7 @@ export const JourneyReward: React.FC<{ title: string; note?: React.ReactNode; to
       {tools && <div className="uj-tools">{tools}</div>}
     </div>
     {note}
-    <div className="uj-cards" data-n={cards.length}>
+    <div className="uj-cards" data-n={cards.length} data-many={cards.length > 4 ? 1 : undefined}>
       {cards.map((c, i) => (
         <article key={i} className={`f-${c.frame}`} data-tier={c.tier} data-journey={`reward-${i}`}>
           <TierBand look={c.tier as Look}>{c.tierName}</TierBand>

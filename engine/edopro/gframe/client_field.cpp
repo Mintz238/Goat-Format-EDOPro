@@ -586,6 +586,8 @@ void ClientField::ShowSelectOption(uint64_t select_hint, bool should_lock) {
 	std::unique_lock<epro::mutex> lock = (should_lock ? std::unique_lock<epro::mutex>(mainGame->gMutex) : std::unique_lock<epro::mutex>());
 	selected_option = 0;
 	auto count = select_options.size();
+	// heads or tails: under the box with the coin
+	mainGame->wOptions->setRelativePosition(IsCoinCall() ? mainGame->ResizeWin(490, 324, 840, 464) : mainGame->ResizeWin(490, 200, 840, 340));
 	bool quickmode = true;// (count <= 5);
 	for(auto option : select_options) {
 		if(mainGame->guiFont->getDimensionustring(gDataManager->GetDesc(option, mainGame->dInfo.compat_mode)).Width > 310) {
@@ -629,6 +631,9 @@ void ClientField::ShowSelectOption(uint64_t select_hint, bool should_lock) {
 	}
 	mainGame->wOptions->setText(gDataManager->GetDesc(select_hint ? select_hint : 555, mainGame->dInfo.compat_mode).data());
 	mainGame->PopupElement(mainGame->wOptions);
+}
+bool ClientField::IsCoinCall() const {
+	return select_options.size() == 2 && std::min(select_options[0], select_options[1]) == 60 && std::max(select_options[0], select_options[1]) == 61;
 }
 void ClientField::ReplaySwap() {
 	auto reset = [](ClientCard* const& pcard)->void {

@@ -203,7 +203,7 @@ def deck(p, code):
 
 
 case("fx_draw", 2, POT, SAVE + USE + e("2 + 2 more, minus Pot", DELTA, 3), where=HAND)
-case("fx_select", 1, POT, SAVE + USE + e("drew 2, bottomed 1, minus Pot", DELTA, 0), where=HAND)
+case("fx_select", 1, POT, SAVE + USE + e("drew 2 + 1, bottomed 1, minus Pot", DELTA, 1), where=HAND)
 case("fx_discard", 1, DUO, USE + e("random + chosen + 1 more", N(1, "HAND"), 2), [hand(1, MOKEY)] * 5, where=HAND)
 case("fx_search", 1, REINFORCE, SAVE + USE + e("searched 1 + 1 more, minus spell", DELTA, 1),
      [deck(0, CELTIC)] * 2 + [deck(0, MOKEY)] * 2, where=HAND)

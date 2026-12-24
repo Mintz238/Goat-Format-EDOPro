@@ -2,6 +2,13 @@ import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { UI_TEXT } from '../../i18n';
 import { emptyRecords } from '../../journey/run';
+import { emptyMeta } from '../../journey/meta';
+import { journeyProgress } from '../../journey/progress';
+import { PUZZLES, puzzlesWon } from '../../journey/puzzles';
+import { MAX_DARKNESS } from '../../journey/world';
+import { answeredCount } from '../../mail/mail';
+import { WRITERS } from '../../mail/letters';
+import { ODDS } from '../../odd/odd';
 import { isMonsterCard } from '../../utils/deckRules';
 import { getCardKindTag, normalizeRarity } from '../../utils/rarity';
 import {
@@ -21,7 +28,7 @@ import { CardArtwork } from '../CardArtwork';
 import { CardTile } from '../CardTile';
 import { GiftcodeBar } from '../GiftcodeBar';
 import { modeView, ProfileTab, TabProps } from './common';
-import { Bar, Cols, daysSince, Facts, fmt, L, MiniBars, MODE_COLOR, pct, Panel, Ring, Row, Stat } from './ui';
+import { Bar, Cols, daysSince, DoneRing, Facts, fmt, L, MiniBars, MODE_COLOR, pct, Panel, Ring, Row, Stat, StatGrid } from './ui';
 
 export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; onClaimAll: () => void }> = (props) => {
   const { profile, catalog, campaign, idx, stats, lang, onInspect, onGo, onUpdateProfile, claimable, onClaimAll } = props;
@@ -39,6 +46,9 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
   const camp = modeView(stats, 'campaign');
   const free = modeView(stats, 'free_duel');
   const jr = profile.journey?.records ?? emptyRecords();
+  const meta = profile.journey?.meta ?? emptyMeta();
+  const way = useMemo(() => journeyProgress(meta, jr), [meta, jr]);
+  const cups = profile.draft?.stats;
   const journeyDuels = jr.totals?.duels ?? 0;
   const duelsAll = profile.totalWins + profile.totalLosses + stats.totalDraws + journeyDuels;
   const winsAll = profile.totalWins + (jr.totals ? jr.totals.fights + jr.totals.elites + jr.totals.bosses : 0);
@@ -112,15 +122,16 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
     { id: 'worlds', icon: '🌍', vi: 'Thế giới', en: 'Worlds' },
   ];
 
+  const wld = (m: { w: number; d: number; l: number }) => `${m.w}W · ${m.l}L${m.d > 0 ? ` · ${m.d}D` : ''}`;
   const modeCards: {
     tab: ProfileTab;
     icon: string;
     title: string;
     color: string;
     bg: string;
-    w: number;
-    d: number;
-    l: number;
+    ring: React.ReactNode;
+    /** the line under the name */
+    record: string;
     lines: [string, string][];
   }[] = [
     {
@@ -129,9 +140,8 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       title: L(lang, 'Chiến Dịch', 'Campaign'),
       color: MODE_COLOR.campaign,
       bg: 'rgba(120, 82, 20, 0.32)',
-      w: camp.w,
-      d: camp.d,
-      l: camp.l,
+      ring: <Ring w={camp.w} d={camp.d} l={camp.l} size={64} />,
+      record: wld(camp),
       lines: [
         [L(lang, 'Hạng', 'Rank'), `${profile.rank}/${MAX_RANK}`],
         [L(lang, 'Đã hạ', 'Defeated'), `${highlights.clearedCount}/${highlights.totalOpponents}`],
@@ -144,9 +154,8 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       title: L(lang, 'Đấu Tự Do', 'Free Duel'),
       color: MODE_COLOR.free,
       bg: 'rgba(30, 80, 140, 0.32)',
-      w: free.w,
-      d: free.d,
-      l: free.l,
+      ring: <Ring w={free.w} d={free.d} l={free.l} size={64} />,
+      record: wld(free),
       lines: [
         [L(lang, 'Trận', 'Duels'), String(free.duels)],
         ['BO3', `${free.m?.matchWins ?? 0}-${free.m?.matchLosses ?? 0}`],
@@ -159,13 +168,13 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       title: L(lang, 'Hành Trình', 'Journey'),
       color: MODE_COLOR.journey,
       bg: 'rgba(20, 110, 90, 0.32)',
-      w: jr.wins,
-      d: 0,
-      l: jr.losses,
+      // chapters done, not a win rate: a journey is meant to be lost many times
+      ring: <DoneRing v={way.done} max={way.total} size={64} label={L(lang, 'chương', 'chapters')} color={MODE_COLOR.journey} />,
+      record: L(lang, `Về đích ${jr.wins} lần`, `Finished ${jr.wins}×`),
       lines: [
-        [L(lang, 'Số lần đi', 'Journeys'), String(jr.runs)],
-        [L(lang, 'Tầng cao nhất', 'Best floor'), String(jr.bestFloor)],
-        [L(lang, 'Trùm đã hạ', 'Bosses beaten'), String(jr.totals?.bosses ?? 0)],
+        [L(lang, 'Bóng Tối', 'Darkness'), way.dark >= 0 ? `${way.dark}/${MAX_DARKNESS}` : '—'],
+        [L(lang, 'Tháp Vô Tận', 'Endless Tower'), meta.tower ? L(lang, `Tầng ${meta.tower}`, `Floor ${meta.tower}`) : '—'],
+        [L(lang, 'Trùm đã hạ', 'Bosses beaten'), String(way.bosses)],
       ],
     },
   ];
@@ -304,7 +313,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
               minWidth: 0,
             }}
           >
-            <Ring w={mc.w} d={mc.d} l={mc.l} size={64} />
+            {mc.ring}
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <span className="up-title" style={{ fontSize: 13.5, fontWeight: 900, color: mc.color, fontFamily: 'var(--font-display)' }}>
@@ -313,7 +322,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
                 <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>›</span>
               </div>
               <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: '#e5d8c0' }}>
-                {mc.w}W · {mc.l}L{mc.d > 0 ? ` · ${mc.d}D` : ''}
+                {mc.record}
               </div>
               {mc.lines.map(([k, v]) => (
                 <Row key={k} k={k} v={v} />
@@ -323,7 +332,16 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
         ))}
       </div>
 
-      <Cols min={290}>
+      <Panel title={`🎲 ${L(lang, 'NHỮNG BÀN CHƠI KHÁC', 'OTHER TABLES')}`}>
+        <StatGrid cols={4}>
+          <Stat icon="🎴" label={L(lang, 'Bàn Draft', 'Draft Table')} value={L(lang, `${cups ? cups.won[0] + cups.won[1] + cups.won[2] : 0} cúp`, `${cups ? cups.won[0] + cups.won[1] + cups.won[2] : 0} cups`)} sub={L(lang, `qua ${cups?.cups ?? 0} giải`, `in ${cups?.cups ?? 0} tournaments`)} color="#ffe07d" />
+          <Stat icon="🎲" label={L(lang, 'Trò Lạ', 'Odd Duel')} value={L(lang, `${profile.odd?.stamps.length ?? 0}/${ODDS.length} tem`, `${profile.odd?.stamps.length ?? 0}/${ODDS.length} stamps`)} sub={L(lang, `thắng ${profile.odd?.wins ?? 0} trận`, `${profile.odd?.wins ?? 0} duels won`)} color="#c9a6ff" />
+          <Stat icon="♟" label={L(lang, 'Cờ Thế', 'Endgames')} value={`${puzzlesWon(meta)}/${PUZZLES.length}`} sub={L(lang, 'thế cờ đã giải', 'solved')} color="#a8e0b4" />
+          <Stat icon="✉" label={L(lang, 'Bạn thư', 'Pen friends')} value={`${profile.mail?.gifts.length ?? 0}/${WRITERS.length}`} sub={L(lang, `trả lời ${profile.mail ? answeredCount(profile.mail) : 0} lá thư`, `${profile.mail ? answeredCount(profile.mail) : 0} letters answered`)} color="#9ee0ff" />
+        </StatGrid>
+      </Panel>
+
+      <Cols min={255}>
         <Panel
           title={`🎭 ${L(lang, 'PHONG CÁCH BÀI THỦ', 'PLAYSTYLE')}`}
           right={
@@ -383,7 +401,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
         </Panel>
       </Cols>
 
-      <Cols min={290}>
+      <Cols min={255}>
         <Panel gold title={`★ ${L(lang, 'LÁ BÀI CHỦ ĐẠO', 'SIGNATURE CARD')}`}>
           {signature ? (
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
@@ -434,19 +452,21 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
             )
           }
         >
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '4px 10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px 12px' }}>
             {cats.map((c) => {
               const list = achievements.filter((a) => a.category === c.id);
               const got = list.filter((a) => a.unlocked).length;
               return (
-                <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, minWidth: 0 }}>
-                  <span style={{ width: 82, color: '#dcd0b8', flexShrink: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {themed ? '' : c.icon} {L(lang, c.vi, c.en)}
-                  </span>
-                  <Bar value={pct(got, list.length)} color="#c79838" h={5} />
-                  <span style={{ width: 30, textAlign: 'right', fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>
-                    {got}/{list.length}
-                  </span>
+                <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 10.5, minWidth: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                    <span style={{ color: '#dcd0b8' }}>
+                      {themed ? '' : c.icon} {L(lang, c.vi, c.en)}
+                    </span>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: '#e5d8c0' }}>
+                      {got}/{list.length}
+                    </span>
+                  </div>
+                  <Bar value={pct(got, list.length)} color="#c79838" h={4} />
                 </div>
               );
             })}

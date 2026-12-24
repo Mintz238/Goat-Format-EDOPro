@@ -50,7 +50,17 @@ bool CoinVerdict(bool first);          // what the opponent chose; false: there 
 bool CoinBusy();                       // still something to see: the duel waits
 bool CoinShown();
 void CoinEnd();                        // it fades out
-void CoinClear();
+void CoinClear();                      // and what an effect tosses
+
+// Coins and dice of a card, a sigil or a modifier (name: which one), in a box like the one before the duel.
+// They fly in real time, like their sounds; how long the result stays follows the speed of the duel.
+void AskToss(const std::wstring& name); // the player calls heads or tails: the box waits above the window with the answers
+void TossAnswer(int call);              // 1 heads, 0 tails
+// results: 1 heads and 0 tails, or the faces of the dice; mine: the human's; call: what this player called, -1 without a call
+void TossPieces(bool dice, const std::vector<uint8_t>& results, bool mine, const std::wstring& name, int call);
+bool TossBusy();                        // the duel waits
+bool TossShown();
+bool TossCloses();                      // closes it; false once the field can be seen again
 
 // counters at the side of the field
 void ChainLink(int player, int link);  // a link was added

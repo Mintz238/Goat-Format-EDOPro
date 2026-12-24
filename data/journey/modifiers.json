@@ -3403,8 +3403,8 @@
    "impl": "amp_fx_select",
    "name_vi": "Chọn Lọc",
    "name_en": "Selective Draw",
-   "text_vi": "Nếu hiệu ứng của lá này khiến bạn rút bài: sau đó đặt 1 lá trên tay xuống đáy Deck.",
-   "text_en": "If this card's effect makes you draw: then put 1 card from your hand on the bottom of your Deck.",
+   "text_vi": "Nếu hiệu ứng của lá này khiến bạn rút bài: rút thêm 1 lá, rồi đặt 1 lá trên tay xuống đáy Deck.",
+   "text_en": "If this card's effect makes you draw: draw 1 more, then put 1 card from your hand on the bottom of your Deck.",
    "levels": [
     {
      "v": 1,

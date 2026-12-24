@@ -24,6 +24,9 @@
 //                             applied at once during your Main Phase, otherwise at
 //                             the engine's next adjust
 //   coin heads|tails          plays the toss before a duel again; then "coin first|second" (the opponent chose), "coin end"
+//   toss coin|dice <results> [mine|foe] [heads|tails|-] [name]
+//                             plays the toss of an effect: "toss coin 101 foe", "toss coin 1 mine tails Time Wizard",
+//                             "toss dice 35 mine - Roulette Barrel"; "toss ask <name>": waits for the call
 //   shot [n step]             screenshots of the next n frames, every step frames: <debug_dir>/shot_NN.png;
 //                             "left" is 0 once they are written
 // Duel events and core/Lua messages go to the event log.

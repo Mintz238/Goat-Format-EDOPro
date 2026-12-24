@@ -577,7 +577,7 @@
 .uj-hud.lands { gap: 11px; }
 [data-ui='battle'] .uj-hud.lands > span, [data-ui='battle'] .uj-hud.lands button { padding: 0 6px; font-size: 13px; gap: 4px; }
 [data-ui='battle'] .jl-gains { padding-right: 54px; }
-.uj-cards[data-n='4'] .head small, .uj-cards[data-n='5'] .head small { display: block; line-height: 1.25; }
+.uj-cards[data-n='4'] .head small { display: block; line-height: 1.25; }
 [data-ui='battle'] .uj-hud.lands .lp, [data-ui='battle'] .uj-hud.lands .gold { padding: 0 15px; }
 .uj-hud.lands .lp i { width: 60px; }
 [data-ui='pharaoh'] .viewport-stage:not([data-canvas='low']) .uj-hud.lands { gap: 8px; }
@@ -586,10 +586,24 @@
 .uj-top h1 { flex: 1; min-width: 0; }
 .uj-tools { display: flex; gap: 9px; }
 .uj-cards .mods { min-height: 0; overflow-y: auto; }
-.uj-cards[data-n='4'] article, .uj-cards[data-n='5'] article { padding: 9px; gap: 6px 9px; grid-template-columns: 78px minmax(0, 1fr); }
-.uj-cards[data-n='4'], .uj-cards[data-n='5'] { gap: 9px; }
-.uj-cards[data-n='4'] .mods p, .uj-cards[data-n='5'] .mods p { font-size: 12.3px; line-height: 1.25; padding: 4px 7px; }
-.uj-cards[data-n='4'] .u-cta, .uj-cards[data-n='5'] .u-cta { padding: 0 6px; font-size: 14px; }
+.uj-cards[data-n='4'] article { padding: 9px; gap: 6px 9px; grid-template-columns: 78px minmax(0, 1fr); }
+.uj-cards[data-n='4'] { gap: 9px; }
+.uj-cards[data-n='4'] .mods p, .uj-cards[data-many] .mods p { font-size: 12.3px; line-height: 1.25; padding: 4px 7px; }
+.uj-cards[data-n='4'] .u-cta, .uj-cards[data-many] .u-cta { padding: 0 6px; font-size: 14px; }
+/* five or more: the name over the whole width, under it the picture beside the card's line; the button always keeps its place */
+.uj-cards[data-many] { gap: 8px; overflow-x: auto; }
+.uj-cards[data-many] article { min-width: 132px; gap: 4px 8px; grid-template-columns: 62px minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, auto) minmax(0, 1fr) auto !important; }
+.uj-cards[data-many] .tm-band { grid-row: 1; }
+.uj-cards[data-many] .head { display: contents; }
+.uj-cards[data-many] .head b { grid-area: 2 / 1 / 3 / 3; margin: 3px 8px 0; font-size: 17px !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.uj-cards[data-many] .pic { grid-area: 3 / 1 / 5 / 2; align-self: start; margin-left: 8px !important; }
+.uj-cards[data-many] .head small { grid-area: 3 / 2 / 4 / 3; margin-right: 6px; font-size: 12px; line-height: 1.2; }
+.uj-cards[data-many] .head > :last-child:not(small) { grid-area: 4 / 2 / 5 / 3; align-self: start; justify-self: start; margin-right: 6px; max-width: calc(100% - 6px); }
+.uj-cards[data-many] .mods { grid-row: 5; margin: 0 8px !important; }
+.uj-cards[data-many] .mods p b small, .uj-cards[data-many] .mods .tm-row b small { display: none; }
+[data-canvas='low'] .uj-cards[data-many] article { grid-template-columns: 52px minmax(0, 1fr); }
+.uj-cards[data-many] .text { grid-row: 6; margin: 0 8px !important; }
+.uj-cards[data-many] article > .u-cta { grid-row: 7; margin: 0 8px !important; min-width: 0; white-space: nowrap; }
 .uj-tools .u-btn { min-height: 34px; }
 .jl-classicland { position: sticky; left: 0; width: 240px; padding: 20px 0 0 14px; font-family: var(--font-display); font-size: 17px; font-weight: 700; color: #ffe9b0; text-shadow: 0 1px 4px #000, 0 0 8px #000; pointer-events: none; }
 .uj-node.hop { box-shadow: 0 0 0 3px #ffd86b; }

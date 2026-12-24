@@ -395,12 +395,14 @@ end
 --Otogi
 RULES.S12=function(c,p,v)
 	each_turn(c,p,PHASE_STANDBY,1-p,function()
+		show()
 		if Duel.TossDice(p,1)<=2 then damage(1-p,v) end
 	end)
 end
 --Jonouchi
 RULES.S13=function(c,p,v)
 	each_turn(c,p,PHASE_STANDBY,p,function()
+		show()
 		if Duel.TossCoin(p,1)==COIN_HEADS then
 			aura(c,p,EFFECT_UPDATE_ATTACK,v,true,false,nil,nil,nil,PHASE_END)
 		end
@@ -2391,6 +2393,8 @@ end
 --C01: the best result of every coin and die tossed for the owner's cards.
 --Duel.CallCoin is AnnounceCoin == TossCoin: the call is remembered and the coin follows it.
 --Coins tossed without a call (Barrel Dragon, Sand Gambler...) land on heads.
+--EFFECT_TOSS_..._CHOOSE: the core tosses with these results, so the screen shows them too (after a change in
+--EVENT_TOSS_..._NEGATE it does not send the new ones).
 E.called={}
 local DICE_BEST={
 	[74137509]=6,[126218]=6,		--Graceful Dice, Skull Dice
@@ -2446,14 +2450,14 @@ RULES.C01=function(c,p,v)
 			return r
 		end
 	end
-	on(c,p,EVENT_TOSS_COIN_NEGATE,function(e,tp,eg,ep,ev,re,r,rp)
+	on(c,p,EFFECT_TOSS_COIN_CHOOSE,function(e,tp,eg,ep,ev,re,r,rp)
 		local call=E.called[p]
 		E.called[p]=nil
 		local res={Duel.GetCoinResult()}
 		for i=1,#res do res[i]=call~=nil and call or COIN_HEADS end
 		Duel.SetCoinResult(table.unpack(res))
 	end,function(e,tp,eg,ep,ev,re,r,rp) return ep==p and rp==p end)
-	on(c,p,EVENT_TOSS_DICE_NEGATE,function(e,tp,eg,ep,ev,re,r,rp)
+	on(c,p,EFFECT_TOSS_DICE_CHOOSE,function(e,tp,eg,ep,ev,re,r,rp)
 		local code=tossed_for(re)
 		local res={Duel.GetDiceResult()}
 		if code==DICE_JAR then

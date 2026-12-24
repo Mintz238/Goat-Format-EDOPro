@@ -31,10 +31,10 @@ using irr::gui::CGUITTFont;
 constexpr float PI = 3.14159265f;
 constexpr float FRAME = 1000.0f / 60.0f;
 
-enum Tex : uint8_t { ICONS, T_BAND, T_BAND_FOE, GEM, DIGITS, C_TRIBUTE, C_FUSION, C_RITUAL, C_POWER, BEAM, FOCUS, BOLT, FLAME, DROP, GLOW, SPARK, STAR, SHARD, BURST, RING, SMOKE, COIN_HEADS, COIN_TAILS, COIN_EDGE, GEM_TIER, TEX_COUNT };
+enum Tex : uint8_t { ICONS, T_BAND, T_BAND_FOE, GEM, DIGITS, C_TRIBUTE, C_FUSION, C_RITUAL, C_POWER, BEAM, FOCUS, BOLT, FLAME, DROP, GLOW, SPARK, STAR, SHARD, BURST, RING, SMOKE, COIN_HEADS, COIN_TAILS, COIN_EDGE, DICE, GEM_TIER, TEX_COUNT };
 constexpr int GEM_CELLS = 16; // pictures in the strip GEM_TIER: eight gems, then +2 to +9
 const char* const TEX_NAMES[TEX_COUNT] = { "icons", "band", "band_foe", "gem", "digits", "circle_tribute", "circle_fusion", "circle_ritual", "circle_power", "beam", "focus", "bolt", "flame", "drop",
-	"glow", "spark", "star", "shard", "burst", "ring", "smoke", "coin_heads", "coin_tails", "coin_edge", "gem_tier" };
+	"glow", "spark", "star", "shard", "burst", "ring", "smoke", "coin_heads", "coin_tails", "coin_edge", "dice", "gem_tier" };
 constexpr int ICON_COLS = 7, ICON_ROWS = 3; // the outlines are ICON_ROWS below
 constexpr wchar_t GLYPHS[] = L"0123456789+-x%";
 constexpr int GLYPH_COUNT = 14;
@@ -91,6 +91,25 @@ struct Toss {
 // the sound (coinflip.wav) clicks after 50 ms and lands after 850 ms
 constexpr float COIN_IN = 160, COIN_SOUND = 210, COIN_THROW = 260, COIN_LANDS = 1060, COIN_OUT = 160;
 
+// coins and dice of an effect, in a box like the one before the duel
+struct Piece {
+	int result{ 0 }; // 1 heads, 0 tails; the face of a die
+	bool mine{ true }, sounded{ false }, landed{ false };
+	int hits{ 0 };
+	float start{ 0 }, x{ 0 }; // when it is thrown, on the clock of the box; its place from the middle, in design units
+};
+struct Throw {
+	bool dice{ false }, asking{ false }, mine{ true };
+	int call{ -1 }; // what mine called: 1 heads, 0 tails
+	float open{ 0 }, age{ -1 }, leave{ -1 }, said{ 0 }, jolt{ 10000 }, wide{ 270 }; // real milliseconds; said: since everything lies still
+	std::wstring name;
+	std::vector<Piece> pieces;
+	bool Alive() const { return age >= 0; }
+};
+constexpr size_t MOST_PIECES = 6;
+// the sound (diceroll.wav) knocks five times
+constexpr float DICE_SOUND = 150, DICE_HITS[]{ 120, 210, 330, 450, 540 }, DICE_LANDS = DICE_SOUND + 560, COIN_GAP = 110, DICE_GAP = 45;
+
 irr::video::IVideoDriver* s_driver = nullptr;
 std::array<ITexture*, TEX_COUNT> s_tex{};
 Look s_look;
@@ -106,6 +125,7 @@ float s_quiet = 10000; // since the last band's wait ended
 int s_row = 0;         // activations right behind each other
 Arrival s_arrival;
 Toss s_toss;
+Throw s_throw;
 std::unordered_set<uint32_t> s_seen;
 std::vector<Bit> s_bits;
 bool s_bitsDrawn = false;
@@ -173,6 +193,10 @@ void Submit(ITexture* tex, irr::video::S3DVertex* v, irr::u32 vertices, const ir
 	mat.TextureLayer[0].TextureWrapV = irr::video::ETC_CLAMP_TO_EDGE;
 	mat.MaterialTypeParam = irr::video::pack_textureBlendFunc(irr::video::EBF_SRC_ALPHA, add ? irr::video::EBF_ONE : irr::video::EBF_ONE_MINUS_SRC_ALPHA,
 		irr::video::EMFN_MODULATE_1X, irr::video::EAS_VERTEX_COLOR | irr::video::EAS_TEXTURE);
+	if(tex == s_tex[DICE]) { // its sides are seen aslant
+		mat.TextureLayer[0].TrilinearFilter = true;
+		mat.TextureLayer[0].AnisotropicFilter = 8;
+	}
 	mat.setTexture(0, tex);
 	s_driver->setMaterial(mat);
 	DuelFx::DrawMesh(s_driver, v, vertices, idx, triangles);
@@ -1012,6 +1036,89 @@ void Coin(float x, float y, float d, float angle, float lean, float alpha) {
 		disc(COIN_EDGE, way * thick * (static_cast<float>(i) / layers - 0.5f), std::max(tall, 0.04f), grey(0.72f + 0.28f * (1 - static_cast<float>(i) / layers)));
 	disc(c >= 0 ? COIN_HEADS : COIN_TAILS, -way * thick / 2, tall, grey(s_look.paper ? 1.0f : 0.58f + 0.42f * tall));
 }
+struct Flight { // a coin or a die on its way
+	float after, high, angle, lean, y, d; // after: since it landed; d: its size in pixels
+	float u; // a design unit, for a coin of the usual size
+};
+// pressed down, thrown up at the viewer, back in the box with a second hop
+Flight Fly(bool heads, float age, float rest, float size, float u) {
+	const float p = std::clamp((age - COIN_THROW) / (COIN_LANDS - COIN_THROW), 0.0f, 1.0f);
+	const float turns = PI * (heads ? 0 : 1) + 2 * PI * (Moves() ? 4 : heads ? 1 : 0);
+	Flight f{ age - COIN_LANDS, 0, 0, 0, rest, size * u, u * size / 88 };
+	if(!Moves()) {
+		f.angle = turns * Smooth(p);
+		return f;
+	}
+	f.high = 4 * p * (1 - p);
+	f.angle = turns * (0.75f * p + 0.25f * (1 - (1 - p) * (1 - p)));
+	f.lean = 0.32f * std::sin(PI * p);
+	f.y -= 100 * f.u * f.high;
+	f.d *= 1 + 0.5f * f.high;
+	if(const float press = Step(COIN_IN, COIN_THROW, age); press > 0 && press < 1) {
+		f.d *= 1 - 0.08f * std::sin(PI * press);
+		f.y += 5 * f.u * std::sin(PI * press);
+	}
+	if(f.after > 0) {
+		const float hop = std::min(1.0f, f.after / 170);
+		f.y -= 11 * f.u * std::sin(PI * hop);
+		f.angle += 0.55f * std::exp(-f.after / 130) * std::sin(f.after / 32);
+	}
+	return f;
+}
+void Ground(const Flight& f, float x, float rest, SColor light, float age, float alpha) { // its shadow, and the light around it once it lies
+	const float u = f.u;
+	Sprite(GLOW, x + (3 + 14 * f.high) * u, rest + (8 + 30 * f.high) * u, (118 - 16 * f.high) * u, 0, Fade(0xff000000, (0.6f - 0.36f * f.high) * alpha), false);
+	if(f.after < 0)
+		return;
+	const float flash = Moves() ? 1 - std::min(1.0f, f.after / 260) : 0.0f, beat = Moves() ? 0.5f + 0.5f * std::sin(age / 260) : 1.0f;
+	Sprite(GLOW, x, rest, (150 + 90 * flash) * u, 0, Fade(light, (0.42f + 0.12f * beat + 0.4f * flash) * alpha), Additive());
+	if(Full())
+		Sprite(BURST, x, rest, (132 + 70 * flash) * u, age / 1600, Fade(light, (0.34f + 0.5f * flash) * alpha), Additive());
+}
+void Sparks(float x, float y, float u, int n, SColor light) {
+	for(int i = n; i > 0; i--) {
+		const float a = Rnd(0, 2 * PI), v = Rnd(120, 330) * u;
+		AddBit({ x + std::cos(a) * 40 * u, y + std::sin(a) * 40 * u, std::cos(a) * v, std::sin(a) * v, 0, Rnd(0.25f, 0.6f), Rnd(16, 34) * u, 5 * u, a, 0, 190 * u, light, i % 3 ? SPARK : STAR, Additive() });
+	}
+}
+void Shine(const Flight& f, float x, float rest, SColor light, float alpha) { // over it: a ring, and its edge catches the light
+	if(!Moves() || f.after < 0)
+		return;
+	if(f.after < 340)
+		Sprite(RING, x, rest, (84 + 120 * DuelFx::OutCubic(f.after / 340)) * f.u, 0, Fade(light, (1 - f.after / 340) * alpha), Additive());
+	if(const float gleam = Step(130, 560, f.after); gleam > 0 && gleam < 1)
+		Sprite(STAR, x + 27 * f.u, f.y - 30 * f.u, 62 * f.u * std::sin(PI * gleam), gleam * 1.6f, Fade(s_look.paper ? light : SColor(0xffffffff), alpha), Additive());
+}
+void TossBox(const irr::core::recti& box, const irr::core::recti& header, const std::wstring& title, float alpha) {
+	namespace T = DuelTheme;
+	if(T::Active()) {
+		const SColor tint = Fade(0xffffffff, alpha);
+		T::Draw(T::PANEL, box, nullptr, tint);
+		T::Draw(T::HEADER, header, nullptr, tint);
+	} else { // like the frames of the other windows in Game::DrawSpec
+		auto two = [&](const irr::core::recti& r, irr::u32 top, irr::u32 bottom) {
+			s_driver->draw2DRectangle(r, Fade(top, alpha), Fade(top, alpha), Fade(bottom, alpha), Fade(bottom, alpha));
+		};
+		two(box, 0xf41e1710, 0xf80e0b08);
+		two(header, 0xf5422e14, 0xf5261a0c);
+		s_driver->draw2DRectangle(Fade(0xffd6ad54, alpha), irr::core::recti(header.UpperLeftCorner.X, header.LowerRightCorner.Y - 1, header.LowerRightCorner.X, header.LowerRightCorner.Y));
+		s_driver->draw2DRectangleOutline(box, Fade(0xffe6bd64, alpha));
+		s_driver->draw2DRectangleOutline(irr::core::recti(box.UpperLeftCorner.X + 1, box.UpperLeftCorner.Y + 1, box.LowerRightCorner.X - 1, box.LowerRightCorner.Y - 1), Fade(0xff7a5c24, alpha));
+	}
+	const int pad = header.getHeight() / 2;
+	T::DrawFit({ mainGame->guiFont, mainGame->adFont }, title, irr::core::recti(header.UpperLeftCorner.X + pad, header.UpperLeftCorner.Y, header.LowerRightCorner.X - pad, header.LowerRightCorner.Y), T::Get(T::HEADER_TEXT, alpha));
+}
+// what came out, on a band of light; k: 0..1, it opens
+void Verdict(CGUITTFont* font, const std::wstring& text, float x, float y, float room, float u, SColor glow, SColor ink, float k, float alpha) {
+	const float half = room / 2 * (Moves() ? 0.35f + 0.65f * k : 1.0f), hh = 15 * u;
+	const SColor mid = Fade(glow, (s_look.paper ? 0.22f : 0.34f) * alpha), none = Fade(glow, 0);
+	Shape({ { x - half, y - hh }, { x, y - hh }, { x - half, y + hh }, { x, y + hh } }, { none, mid, none, mid });
+	Shape({ { x, y - hh }, { x + half, y - hh }, { x, y + hh }, { x + half, y + hh } }, { mid, none, mid, none });
+	Text(font, text, x, y + (Moves() ? (1 - k) * 12 * u : 0), 0, Fade(ink, alpha * k), 0, 0);
+}
+irr::core::recti Whole(float left, float top, float right, float bottom) {
+	return irr::core::recti(static_cast<int>(std::lround(left)), static_cast<int>(std::lround(top)), static_cast<int>(std::lround(right)), static_cast<int>(std::lround(bottom)));
+}
 void DrawToss(float ms) {
 	auto& toss = s_toss;
 	if(!toss.Alive())
@@ -1039,27 +1146,9 @@ void DrawToss(float ms) {
 	const float thump = moves && after > 0 ? 6 * u * std::exp(-after / 80) * std::cos(after / 30) : 0.0f;
 	const float x0 = static_cast<float>(choice.UpperLeftCorner.X), x1 = static_cast<float>(choice.LowerRightCorner.X), cx = (x0 + x1) / 2;
 	const float y1 = choice.UpperLeftCorner.Y - 6 * u + thump - ((1 - in) * 18 + out * 10) * u, y0 = y1 - 182 * u;
-	auto rect = [](float left, float top, float right, float bottom) {
-		return irr::core::recti(static_cast<int>(std::lround(left)), static_cast<int>(std::lround(top)), static_cast<int>(std::lround(right)), static_cast<int>(std::lround(bottom)));
-	};
-	const auto box = rect(x0, y0, x1, y1), header = rect(x0, y0, x1, y0 + 26 * u);
 	if(!mainGame->wFTSelect->isVisible()) // that window brings its own
 		s_driver->draw2DRectangle(Fade(T::Get(T::SCRIM), alpha), mainGame->Resize(302, 0, 1024, 640));
-	if(T::Active()) {
-		const SColor tint = Fade(0xffffffff, alpha);
-		T::Draw(T::PANEL, box, nullptr, tint);
-		T::Draw(T::HEADER, header, nullptr, tint);
-	} else { // like the frames of the other windows in Game::DrawSpec
-		auto two = [&](const irr::core::recti& r, irr::u32 top, irr::u32 bottom) {
-			s_driver->draw2DRectangle(r, Fade(top, alpha), Fade(top, alpha), Fade(bottom, alpha), Fade(bottom, alpha));
-		};
-		two(box, 0xf41e1710, 0xf80e0b08);
-		two(header, 0xf5422e14, 0xf5261a0c);
-		s_driver->draw2DRectangle(Fade(0xffd6ad54, alpha), irr::core::recti(header.UpperLeftCorner.X, header.LowerRightCorner.Y - 1, header.LowerRightCorner.X, header.LowerRightCorner.Y));
-		s_driver->draw2DRectangleOutline(box, Fade(0xffe6bd64, alpha));
-		s_driver->draw2DRectangleOutline(irr::core::recti(box.UpperLeftCorner.X + 1, box.UpperLeftCorner.Y + 1, box.LowerRightCorner.X - 1, box.LowerRightCorner.Y - 1), Fade(0xff7a5c24, alpha));
-	}
-	T::DrawFit({ mainGame->guiFont, mainGame->adFont }, isVi ? L"TUNG \u0110\u1ed2NG XU" : L"COIN TOSS", header, T::Get(T::HEADER_TEXT, alpha));
+	TossBox(Whole(x0, y0, x1, y1), Whole(x0, y0, x1, y0 + 26 * u), isVi ? L"TUNG \u0110\u1ed2NG XU" : L"COIN TOSS", alpha);
 
 	// which side stands for whom
 	const float body = y0 + 26 * u;
@@ -1086,12 +1175,7 @@ void DrawToss(float ms) {
 			const std::wstring ask = isVi ? L"Ai \u0111\u01b0\u1ee3c ch\u1ecdn l\u01b0\u1ee3t?" : L"Who picks the turn order?";
 			Text(Fit({ s_fonts.body, s_fonts.note }, ask, room), ask, cx, y, 0, T::Get(T::BODY, 0.85f * alpha), 0, 0);
 		} else {
-			const float k = DuelFx::OutCubic((toss.verdict ? toss.said : after) / 180), half = room / 2 * (moves ? 0.35f + 0.65f * k : 1.0f), hh = 15 * u;
 			const auto& style = DuelFx::GetStyle();
-			const SColor glow = toss.verdict ? SColor(toss.first ? style.mine : style.theirs) : light;
-			const SColor mid = Fade(glow, (s_look.paper ? 0.22f : 0.34f) * alpha), none = Fade(glow, 0);
-			Shape({ { cx - half, y - hh }, { cx, y - hh }, { cx - half, y + hh }, { cx, y + hh } }, { none, mid, none, mid });
-			Shape({ { cx, y - hh }, { cx + half, y - hh }, { cx, y + hh }, { cx + half, y + hh } }, { mid, none, mid, none });
 			auto line = [&](const std::wstring& foe) -> std::wstring {
 				if(toss.verdict)
 					return toss.first ? (isVi ? L"B\u1ea1n \u0111i tr\u01b0\u1edbc" : L"You go first") : foe + (isVi ? L" \u0111i tr\u01b0\u1edbc" : L" goes first");
@@ -1103,57 +1187,378 @@ void DrawToss(float ms) {
 			auto* font = Fit({ s_fonts.small, s_fonts.body, s_fonts.note }, text, room);
 			if(Width(font, text) > room)
 				text = line(T::Ellipsis(font, toss.foe, static_cast<int>(room) - Width(font, line(L""))));
-			const SColor ink = toss.verdict ? T::Get(toss.first ? T::MINE : T::FOE) : side;
-			Text(font, text, cx, y + (moves ? (1 - k) * 12 * u : 0), 0, Fade(ink, alpha * k), 0, 0);
+			Verdict(font, text, cx, y, room, u, toss.verdict ? SColor(toss.first ? style.mine : style.theirs) : light, toss.verdict ? T::Get(toss.first ? T::MINE : T::FOE) : side,
+				DuelFx::OutCubic((toss.verdict ? toss.said : after) / 180), alpha);
 		}
 	}
 
-	// the coin: pressed down, thrown up at the viewer, back in the box with a second hop
-	const float rest = body + 54 * u, p = std::clamp((toss.age - COIN_THROW) / (COIN_LANDS - COIN_THROW), 0.0f, 1.0f);
-	const float turns = PI * (toss.heads ? 0 : 1) + 2 * PI * (moves ? 4 : toss.heads ? 1 : 0);
-	float high = 0, angle, lean = 0, y = rest, d = 88 * u;
-	if(moves) {
-		high = 4 * p * (1 - p);
-		angle = turns * (0.75f * p + 0.25f * (1 - (1 - p) * (1 - p)));
-		lean = 0.32f * std::sin(PI * p);
-		y -= 100 * u * high;
-		d *= 1 + 0.5f * high;
-		if(const float press = Step(COIN_IN, COIN_THROW, toss.age); press > 0 && press < 1) {
-			d *= 1 - 0.08f * std::sin(PI * press);
-			y += 5 * u * std::sin(PI * press);
-		}
-		if(after > 0) {
-			const float hop = std::min(1.0f, after / 170);
-			y -= 11 * u * std::sin(PI * hop);
-			angle += 0.55f * std::exp(-after / 130) * std::sin(after / 32);
-		}
-	} else
-		angle = turns * Smooth(p);
-	Sprite(GLOW, cx + (3 + 14 * high) * u, rest + (8 + 30 * high) * u, (118 - 16 * high) * u, 0, Fade(0xff000000, (0.6f - 0.36f * high) * alpha), false);
-	if(after >= 0) {
-		const float flash = moves ? 1 - std::min(1.0f, after / 260) : 0.0f, beat = moves ? 0.5f + 0.5f * std::sin(toss.age / 260) : 1.0f;
-		Sprite(GLOW, cx, rest, (150 + 90 * flash) * u, 0, Fade(light, (0.42f + 0.12f * beat + 0.4f * flash) * alpha), add);
-		if(Full())
-			Sprite(BURST, cx, rest, (132 + 70 * flash) * u, toss.age / 1600, Fade(light, (0.34f + 0.5f * flash) * alpha), add);
-	}
-	Coin(cx, y, d, angle, lean, alpha);
+	const float rest = body + 54 * u;
+	const auto f = Fly(toss.heads, toss.age, rest, 88, u);
+	Ground(f, cx, rest, light, toss.age, alpha);
+	Coin(cx, f.y, f.d, f.angle, f.lean, alpha);
 	if(!toss.landed && after >= 0) {
 		toss.landed = true;
 		if(moves) {
 			DuelFx::Shake(0.3f);
-			for(int i = Full() ? 18 : 6; i > 0; i--) {
-				const float a = Rnd(0, 2 * PI), v = Rnd(120, 330) * u;
-				AddBit({ cx + std::cos(a) * 40 * u, rest + std::sin(a) * 40 * u, std::cos(a) * v, std::sin(a) * v, 0, Rnd(0.25f, 0.6f), Rnd(16, 34) * u, 5 * u, a, 0, 190 * u, light, i % 3 ? SPARK : STAR, add });
-			}
+			Sparks(cx, rest, u, Full() ? 18 : 6, light);
 		}
 	}
 	DrawBits();
-	if(moves && after >= 0) {
-		if(after < 340)
-			Sprite(RING, cx, rest, (84 + 120 * DuelFx::OutCubic(after / 340)) * u, 0, Fade(light, (1 - after / 340) * alpha), add);
-		if(const float gleam = Step(130, 560, after); gleam > 0 && gleam < 1) // its edge catches the light
-			Sprite(STAR, cx + 27 * u, y - 30 * u, 62 * u * std::sin(PI * gleam), gleam * 1.6f, Fade(s_look.paper ? light : SColor(0xffffffff), alpha), add);
+	Shine(f, cx, rest, light, alpha);
+}
+
+// ------------------------------------------------------------------ coins and dice of an effect
+
+struct Turn { float m[3][3]; };
+Turn Around(float x, float y, float z, float a) { // around an axis through the middle
+	const float n = std::sqrt(x * x + y * y + z * z), c = std::cos(a), s = std::sin(a), t = 1 - c;
+	x /= n; y /= n; z /= n;
+	return { { { t * x * x + c, t * x * y - s * z, t * x * z + s * y }, { t * x * y + s * z, t * y * y + c, t * y * z - s * x }, { t * x * z - s * y, t * y * z + s * x, t * z * z + c } } };
+}
+Turn operator*(const Turn& a, const Turn& b) {
+	Turn r{};
+	for(int i = 0; i < 3; i++)
+		for(int j = 0; j < 3; j++)
+			r.m[i][j] = a.m[i][0] * b.m[0][j] + a.m[i][1] * b.m[1][j] + a.m[i][2] * b.m[2][j];
+	return r;
+}
+// a die whose side `value` looks at the viewer before it is turned; x to the right, y down, z to the viewer
+void Die(float x, float y, float edge, const Turn& turn, int value, bool mine, float alpha) {
+	static constexpr float SIDES[6][3][3]{ // where it looks, then the right and the lower edge of its picture
+		{ { 0, 0, 1 }, { 1, 0, 0 }, { 0, 1, 0 } }, { { 0, 0, -1 }, { -1, 0, 0 }, { 0, 1, 0 } },
+		{ { 1, 0, 0 }, { 0, 0, -1 }, { 0, 1, 0 } }, { { -1, 0, 0 }, { 0, 0, 1 }, { 0, 1, 0 } },
+		{ { 0, -1, 0 }, { 1, 0, 0 }, { 0, 0, 1 } }, { { 0, 1, 0 }, { 1, 0, 0 }, { 0, 0, -1 } } };
+	const int pair = value > 3 ? 6 - value : value - 1; // 1-6, 2-5 and 3-4 are opposite
+	const int right = (pair + 1) % 3 + 1, top = (pair + 2) % 3 + 1;
+	const int faces[6]{ value, 7 - value, right, 7 - right, top, 7 - top };
+	auto place = [&](float vx, float vy, float vz) {
+		const float r[3]{ turn.m[0][0] * vx + turn.m[0][1] * vy + turn.m[0][2] * vz, turn.m[1][0] * vx + turn.m[1][1] * vy + turn.m[1][2] * vz, turn.m[2][0] * vx + turn.m[2][1] * vy + turn.m[2][2] * vz };
+		const float zoom = 7.0f / (7.0f - r[2]) * edge / 2;
+		return P{ x + r[0] * zoom, y + r[1] * zoom };
+	};
+	auto looks = [](const P& a, const P& b, const P& c) { return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0; }; // at the viewer
+	auto shade = [&](float nx, float ny, float nz, float k) {
+		const float n = std::sqrt(nx * nx + ny * ny + nz * nz);
+		auto axis = [&](int i) { return (turn.m[i][0] * nx + turn.m[i][1] * ny + turn.m[i][2] * nz) / n; };
+		const float lit = s_look.paper ? 1.0f : 0.5f + 0.5f * std::max(0.0f, -0.33f * axis(0) - 0.52f * axis(1) + 0.79f * axis(2));
+		const auto grey = static_cast<irr::u32>(255 * std::min(1.0f, lit * 1.06f) * k);
+		return Fade(SColor(255, grey, grey, grey), alpha);
+	};
+	const float row = mine ? 0.0f : 0.5f;
+	// the block in the colour of the frame, its corners cut off; the round sides lie on it
+	irr::video::S3DVertex v[48];
+	irr::u16 idx[90];
+	irr::u32 vertices = 0, indices = 0;
+	auto fan = [&](const P* p, int n, SColor color) {
+		if(!looks(p[0], p[1], p[2]))
+			return;
+		for(int i = 0; i < n; i++) {
+			auto& to = v[vertices + i];
+			ToScreen(to, p[i].x, p[i].y);
+			to.TCoords.set(0.5f / 8, row + 0.026f);
+			to.Color = color;
+			if(i > 1) {
+				idx[indices++] = static_cast<irr::u16>(vertices);
+				idx[indices++] = static_cast<irr::u16>(vertices + i - 1);
+				idx[indices++] = static_cast<irr::u16>(vertices + i);
+			}
+		}
+		vertices += n;
+	};
+	constexpr float B = 0.975f, C = B - 0.2f;
+	for(const auto& s : SIDES) {
+		static constexpr float RING_OF[8][2]{ { -C, -B }, { C, -B }, { B, -C }, { B, C }, { C, B }, { -C, B }, { -B, C }, { -B, -C } };
+		P p[8];
+		for(int c = 0; c < 8; c++)
+			p[c] = place(s[0][0] * B + s[1][0] * RING_OF[c][0] + s[2][0] * RING_OF[c][1], s[0][1] * B + s[1][1] * RING_OF[c][0] + s[2][1] * RING_OF[c][1], s[0][2] * B + s[1][2] * RING_OF[c][0] + s[2][2] * RING_OF[c][1]);
+		fan(p, 8, shade(s[0][0], s[0][1], s[0][2], 0.9f));
 	}
+	for(int c = 0; c < 8; c++) {
+		const float sx = c & 1 ? 1.0f : -1.0f, sy = c & 2 ? 1.0f : -1.0f, sz = c & 4 ? 1.0f : -1.0f;
+		P p[3]{ place(sx * C, sy * B, sz * B), place(sx * B, sy * C, sz * B), place(sx * B, sy * B, sz * C) };
+		if(sx * sy * sz < 0) // seen from outside all of them go round the same way
+			std::swap(p[1], p[2]);
+		fan(p, 3, shade(sx, sy, sz, 0.95f));
+	}
+	Submit(s_tex[DICE], v, vertices, idx, indices / 3, false);
+	for(int i = 0; i < 6; i++) {
+		const auto& s = SIDES[i];
+		constexpr float OUT_TO = 128 / 123.0f; // the picture has a margin
+		P p[4];
+		for(int c = 0; c < 4; c++) {
+			const float a = c & 1 ? OUT_TO : -OUT_TO, b = c >> 1 ? OUT_TO : -OUT_TO;
+			p[c] = place(s[0][0] + a * s[1][0] + b * s[2][0], s[0][1] + a * s[1][1] + b * s[2][1], s[0][2] + a * s[1][2] + b * s[2][2]);
+		}
+		if(!looks(p[0], p[1], p[2]))
+			continue;
+		const SColor color = shade(s[0][0], s[0][1], s[0][2], 1);
+		const float u0 = (faces[i] - 1) / 8.0f, uv[4]{ u0, row, u0 + 1 / 8.0f, row + 0.5f };
+		Quad(s_tex[DICE], p, uv, { color, color, color, color }, false);
+	}
+}
+// thrown in from its player's side: it knocks on the ground with the sound and rolls out
+struct Roll { Flight f; float x; Turn turn; };
+Roll Tumble(const Piece& piece, float t, float rest, float size, float u) {
+	const float side = piece.mine ? -1.0f : 1.0f, way = piece.result & 1 ? 1.0f : -1.0f;
+	// it lies a little askew, so that two more sides show
+	const Turn lies = Around(1, 0, 0, -0.25f) * Around(0, 1, 0, 0.23f * side) * Around(0, 0, 1, 0.1f * way);
+	Roll r{ { t - DICE_LANDS, 0, 0, 0, rest, size * u, u * size / 62 }, 0, lies };
+	const float s = t - DICE_SOUND, last = DICE_HITS[4];
+	if(!Moves() || s >= last + 200)
+		return r;
+	const float p = std::clamp((s + DICE_SOUND * 0.4f) / (last + DICE_SOUND * 0.4f), 0.0f, 1.0f), slow = (1 - p) * (1 - p);
+	r.x = side * 150 * slow * u;
+	if(s < DICE_HITS[0]) {
+		const float k = std::max(0.0f, s) / DICE_HITS[0];
+		r.f.high = 1 - k * k;
+	} else {
+		static constexpr float HOPS[]{ 0.3f, 0.34f, 0.2f, 0.08f };
+		for(int i = 0; i < 4; i++) {
+			if(const float k = Step(DICE_HITS[i], DICE_HITS[i + 1], s); k > 0 && k < 1)
+				r.f.high = 4 * k * (1 - k) * HOPS[i];
+		}
+	}
+	r.f.y -= 74 * r.f.high * r.f.u;
+	r.f.d *= 1 + 0.32f * r.f.high;
+	r.turn = lies * Around(0.42f * way, -side, 0.2f, -2 * PI * 1.7f * slow);
+	if(s > last) // it rocks once more
+		r.turn = Around(1, 0.3f * side, 0, 0.16f * std::exp(-(s - last) / 70) * std::sin((s - last) / 26)) * r.turn;
+	return r;
+}
+// up to x2 a throw lasts as long as its sound; above that it hurries along with the duel
+float ThrowPace() { return std::max(1.0f, DuelFx::UiSpeed() / 2); }
+float ThrowHold() { // the result stays readable for this long
+	const float wait = (Moves() ? 620.0f : 900.0f) + (s_throw.call >= 0 || s_throw.pieces.size() > 1 ? 220 : 0);
+	return std::max(wait / DuelFx::UiSpeed(), 380.0f) * ThrowPace();
+}
+float Lands(const Throw& t, const Piece& p) { return p.start + (t.dice ? DICE_LANDS : COIN_LANDS); }
+float LastLands(const Throw& t) {
+	float last = 0;
+	for(const auto& p : t.pieces)
+		last = std::max(last, Lands(t, p));
+	return last;
+}
+std::wstring ThrowTitle(const Throw& t, bool isVi) {
+	if(!t.name.empty())
+		return t.name;
+	return t.dice ? (isVi ? L"\u0110\u1ed4 X\u00daC X\u1eaeC" : L"DICE ROLL") : (isVi ? L"TUNG \u0110\u1ed2NG XU" : L"COIN TOSS");
+}
+// what lies in the box: "Heads! You called it", "2 heads, 1 tails", "Rolled 3 and 5"
+std::wstring ThrowResult(const Throw& t, bool isVi) {
+	std::wstring text;
+	auto rolled = [&](int who) { // -1: everybody
+		std::vector<int> faces;
+		for(const auto& p : t.pieces) {
+			if(p.landed && (who < 0 || p.mine == (who == 0)))
+				faces.push_back(p.result);
+		}
+		std::wstring list;
+		for(size_t i = 0; i < faces.size(); i++)
+			list += (!i ? L"" : i + 1 < faces.size() ? L", " : isVi ? L" v\u00e0 " : L" and ") + epro::to_wstring(faces[i]);
+		return list;
+	};
+	if(t.dice) {
+		const auto mine = rolled(0), foe = rolled(1);
+		if(t.pieces.front().mine == t.pieces.back().mine)
+			return (isVi ? L"Ra " : L"Rolled ") + rolled(-1) + (t.pieces.size() == 1 ? L"!" : L"");
+		const std::wstring you = (isVi ? L"B\u1ea1n ra " : L"You rolled ") + mine, they = (isVi ? L"\u0111\u1ecbch ra " : L"foe ") + foe;
+		if(foe.empty())
+			return you;
+		return mine.empty() ? (isVi ? L"\u0110\u1ecbch ra " : L"The foe rolled ") + foe : you + L", " + they;
+	}
+	int heads = 0, tails = 0;
+	for(const auto& p : t.pieces)
+		(p.result ? heads : tails)++;
+	if(heads + tails == 1) {
+		text = heads ? (isVi ? L"Ng\u1eeda!" : L"Heads!") : (isVi ? L"S\u1ea5p!" : L"Tails!");
+		if(t.call >= 0) {
+			const bool right = (t.call == 1) == (heads == 1);
+			if(isVi)
+				text += std::wstring(t.mine ? L" B\u1ea1n \u0111o\u00e1n " : L" \u0110\u1ecbch \u0111o\u00e1n ") + (right ? L"\u0111\u00fang" : L"sai");
+			else
+				text += t.mine ? (right ? L" You called it" : L" Wrong call") : (right ? L" The foe called it" : L" The foe called wrong");
+		}
+		return text;
+	}
+	if(heads)
+		text = epro::to_wstring(heads) + (isVi ? L" ng\u1eeda" : L" heads");
+	if(tails)
+		text += (heads ? L", " : L"") + epro::to_wstring(tails) + (isVi ? L" s\u1ea5p" : L" tails");
+	return text;
+}
+void DrawThrow(float ms) {
+	auto& t = s_throw;
+	if(!t.Alive())
+		return;
+	if(t.open <= 0) { // the band that named it goes first
+		for(auto* cut : { &s_cut, &s_leaving }) {
+			if(cut->Alive() && cut->age < cut->hold + LINGER)
+				cut->age = cut->hold + LINGER;
+		}
+		if(s_cut.Alive() || s_leaving.Alive())
+			return;
+	}
+	t.age += ms;
+	t.jolt += ms;
+	t.open = std::min(1.0f, t.open + ms / COIN_IN);
+	if(t.leave < 0 && !t.asking && t.age > LastLands(t) + ThrowHold() + 300) // nothing closed it
+		t.leave = 0;
+	if(t.leave >= 0 && (t.leave += ms) >= COIN_OUT) {
+		t = Throw{};
+		return;
+	}
+	namespace T = DuelTheme;
+	const bool isVi = CampaignMode::GetLanguage() != "en", moves = Moves(), one = t.pieces.size() < 2;
+	const auto& style = DuelFx::GetStyle();
+	const float out = std::max(0.0f, t.leave / COIN_OUT), in = DuelFx::OutCubic(t.open), alpha = in * (1 - out);
+	const float glide = 1 - std::exp(-ms / 70), gap = 84;
+	const float wide = std::max(270.0f, gap * t.pieces.size() + 46);
+	t.wide += (wide - t.wide) * (t.open < 1 || !moves ? 1 : glide);
+
+	const auto choice = mainGame->ResizeWin(530, 338, 800, 473);
+	const float u = choice.getWidth() / 270.0f, cx = static_cast<float>(choice.UpperLeftCorner.X + choice.LowerRightCorner.X) / 2;
+	const float thump = moves ? (t.dice ? 2.5f : 6.0f) * u * std::exp(-t.jolt / 80) * std::cos(t.jolt / 30) : 0.0f;
+	const float x0 = cx - t.wide * u / 2, x1 = cx + t.wide * u / 2;
+	const float y1 = choice.UpperLeftCorner.Y - 6 * u + thump - ((1 - in) * 18 + out * 10) * u, y0 = y1 - 182 * u, body = y0 + 26 * u;
+	if(!mainGame->wOptions->isVisible()) // that window brings its own
+		s_driver->draw2DRectangle(Fade(T::Get(T::SCRIM), 0.6f * alpha), mainGame->Resize(302, 0, 1024, 640));
+	TossBox(Whole(x0, y0, x1, y1), Whole(x0, y0, x1, y0 + 26 * u), ThrowTitle(t, isVi), alpha);
+
+	bool still = !t.pieces.empty(), any = false;
+	for(auto& p : t.pieces) {
+		p.landed = t.age >= Lands(t, p);
+		still &= p.landed;
+		any |= p.landed;
+	}
+	t.said = still ? t.said + ms : 0;
+	const Piece* first = t.pieces.empty() ? nullptr : &t.pieces.front();
+	const float after = first ? t.age - Lands(t, *first) : -1.0f;
+	auto lamp = [&](bool good) { return SColor(good ? style.mine : style.theirs); };
+
+	// the sides it may show, left and right of it
+	if(one) {
+		auto fades = [&](bool won) { return alpha * (after >= 0 && !won ? 1 - 0.68f * Smooth(after / 200) : 1.0f); };
+		auto pops = [&](bool won) { return after >= 0 && won && moves ? 0.45f * std::exp(-after / 110) : 0.0f; };
+		for(int i = 0; i < (t.dice ? 6 : 2); i++) {
+			if(t.dice) {
+				const bool won = first && first->result == i + 1, mine = !first || first->mine;
+				const float x = i < 3 ? x0 + 35 * u : x1 - 35 * u, y = body + (22 + 33 * (i % 3)) * u, size = 28 * u * (1 + pops(won));
+				if(after >= 0 && won)
+					Sprite(GLOW, x, y, 70 * u, 0, Fade(lamp(mine), 0.7f * alpha), Additive());
+				const float uv[4]{ i / 8.0f, mine ? 0.0f : 0.5f, (i + 1) / 8.0f, mine ? 0.5f : 1.0f };
+				Sprite(s_tex[DICE], x, y, size, size, 0, Fade(0xffffffff, fades(won) * (after < 0 ? 0.8f : 1.0f)), false, uv);
+				continue;
+			}
+			const bool heads = !i, won = first && (first->result != 0) == heads;
+			const float x = heads ? x0 + 47 * u : x1 - 47 * u, fade = fades(won), y = body + (t.call >= 0 ? 34 : 42) * u;
+			if(after >= 0 && won)
+				Sprite(GLOW, x, y, 92 * u, 0, Fade(lamp(heads), 0.5f * fade), Additive());
+			Coin(x, y, 36 * u * (1 + pops(won)), heads ? 0 : PI, 0, fade);
+			const std::wstring name = heads ? (isVi ? L"NG\u1eecA" : L"HEADS") : (isVi ? L"S\u1ea4P" : L"TAILS");
+			Text(Fit({ s_fonts.small, s_fonts.body, s_fonts.note }, name, 82 * u), name, x, y + 32 * u, 0, Fade(T::Get(heads ? T::MINE : T::FOE), fade), 0, 0);
+			if(t.call == (heads ? 1 : 0)) {
+				const std::wstring who = t.mine ? (isVi ? L"b\u1ea1n \u0111o\u00e1n" : L"you called") : (isVi ? L"\u0111\u1ecbch \u0111o\u00e1n" : L"foe called");
+				Text(Fit({ s_fonts.note }, who, 86 * u), who, x, y + 51 * u, 0, T::Get(T::BODY, fade), 0, 0);
+			}
+		}
+	}
+
+	// what happens, then what came out
+	{
+		const float y = y1 - 24 * u, room = x1 - x0 - 20 * u;
+		if(!still) {
+			std::wstring line;
+			if(t.asking)
+				line = isVi ? L"B\u1ea1n \u0111o\u00e1n m\u1eb7t n\u00e0o?" : L"Call it: heads or tails?";
+			else if(any && t.dice)
+				line = ThrowResult(t, isVi);
+			else if(t.dice)
+				line = t.mine ? (isVi ? L"B\u1ea1n \u0111\u1ed5 x\u00fac x\u1eafc..." : L"You roll...") : (isVi ? L"\u0110\u1ecbch \u0111\u1ed5 x\u00fac x\u1eafc..." : L"The foe rolls...");
+			else
+				line = t.mine ? (isVi ? L"B\u1ea1n tung \u0111\u1ed3ng xu..." : L"You toss a coin...") : (isVi ? L"\u0110\u1ecbch tung \u0111\u1ed3ng xu..." : L"The foe tosses a coin...");
+			Text(Fit({ s_fonts.body, s_fonts.note }, line, room), line, cx, y, 0, T::Get(T::BODY, 0.85f * alpha), 0, 0);
+		} else {
+			// blue and red: heads and tails, whose die it is, or how good a call was for the player
+			int good = t.dice ? t.mine : first->result != 0;
+			for(const auto& p : t.pieces) {
+				if(t.dice ? p.mine != t.mine : p.result != first->result)
+					good = -1;
+			}
+			if(!t.dice && one && t.call >= 0)
+				good = (first->result == t.call) == t.mine;
+			const auto text = ThrowResult(t, isVi);
+			Verdict(Fit({ s_fonts.small, s_fonts.body, s_fonts.note }, text, room), text, cx, y, room, u, good < 0 ? T::Get(T::TIER_S) : lamp(good != 0),
+				T::Get(good < 0 ? T::TIER_S : good ? T::MINE : T::FOE), DuelFx::OutCubic(t.said / 180), alpha);
+		}
+	}
+
+	// the coins and dice themselves
+	const float rest = body + (one ? 54 : 46) * u;
+	if(t.asking) { // it shows both of its sides until the player has called one
+		const float a = moves ? t.age / 520 : 0.0f;
+		Sprite(GLOW, cx + 3 * u, rest + 8 * u, 118 * u, 0, Fade(0xff000000, 0.6f * alpha), false);
+		Coin(cx, rest - (moves ? 3 * u * std::sin(t.age / 400) : 0), 80 * u, a, 0.12f, alpha);
+	}
+	struct Shown { Flight f; float x; Turn turn; SColor light; };
+	std::array<Shown, MOST_PIECES> shown{};
+	const size_t n = std::min(t.pieces.size(), shown.size());
+	for(size_t i = 0; i < n; i++) {
+		auto& p = t.pieces[i];
+		const float place = (static_cast<float>(i) - (n - 1) / 2.0f) * gap, time = t.age - p.start;
+		p.x += (place - p.x) * (time < 60 || !moves ? 1 : glide);
+		auto& s = shown[i];
+		s.x = cx + p.x * u;
+		if(!p.sounded && time >= (t.dice ? DICE_SOUND : COIN_SOUND)) {
+			p.sounded = true;
+			if(!t.dice || !i || p.mine != t.pieces[i - 1].mine) // dice thrown together knock together
+				gSoundManager->PlaySoundEffect(t.dice ? SoundManager::SFX::DICE : SoundManager::SFX::COIN);
+		}
+		if(t.dice) {
+			const auto roll = Tumble(p, time, rest, one ? 62 : 52, u);
+			s = { roll.f, s.x + roll.x, roll.turn, lamp(p.mine) };
+			const float seen = Step(0, 90, time) * alpha;
+			Ground(s.f, s.x, rest, s.light, t.age, seen);
+			for(; moves && p.hits < 5 && time >= DICE_SOUND + DICE_HITS[p.hits]; p.hits++) {
+				t.jolt = 0;
+				DuelFx::Shake(p.hits ? 0.06f : 0.14f);
+				if(Full())
+					Sparks(s.x, rest + 20 * s.f.u, 0.55f * s.f.u, p.hits ? 2 : 5, s.light);
+			}
+		} else {
+			s.f = Fly(p.result != 0, time, rest, one ? 88.0f : 64.0f, u);
+			s.light = lamp(p.result != 0);
+			Ground(s.f, s.x, rest, s.light, t.age, time < 0 ? 0 : alpha);
+		}
+	}
+	for(size_t i = 0; i < n; i++) {
+		auto& p = t.pieces[i];
+		auto& s = shown[i];
+		const float seen = Step(0, 90, t.age - p.start) * alpha;
+		if(t.dice)
+			Die(s.x, s.f.y, s.f.d * (moves && s.f.after >= 0 ? 1 + 0.14f * std::exp(-s.f.after / 90) : 1), s.turn, p.result, p.mine, seen);
+		else
+			Coin(s.x, s.f.y, s.f.d, s.f.angle, s.f.lean, seen);
+		if(s.f.after >= 0 && p.hits < 9) { // it lies
+			p.hits = 9;
+			if(moves) {
+				t.jolt = 0;
+				DuelFx::Shake(t.dice ? 0.1f : one ? 0.3f : 0.18f);
+				Sparks(s.x, rest, s.f.u, Full() ? (one ? 18 : 10) : 5, s.light);
+			}
+		}
+		if(one)
+			continue;
+		std::wstring under;
+		if(!t.dice)
+			under = s.f.after < 0 ? L"" : p.result ? (isVi ? L"NG\u1eecA" : L"HEADS") : (isVi ? L"S\u1ea4P" : L"TAILS");
+		else if(t.pieces.front().mine != t.pieces.back().mine)
+			under = p.mine ? (isVi ? L"B\u1ea0N" : L"YOU") : (isVi ? L"\u0110\u1ecaCH" : L"FOE");
+		const float k = t.dice ? 1.0f : std::min(1.0f, s.f.after / 140);
+		Text(s_fonts.body, under, cx + p.x * u, body + (92 + 6 * (1 - k)) * u, 0, Fade(T::Get((t.dice ? p.mine : p.result != 0) ? T::MINE : T::FOE), k * seen), 0, 0);
+	}
+	DrawBits();
+	for(size_t i = 0; i < n; i++)
+		Shine(shown[i].f, shown[i].x, rest, shown[i].light, alpha);
 }
 
 } // namespace
@@ -1165,6 +1570,7 @@ void Setup(irr::video::IVideoDriver* driver, const Look& look, const irr::io::pa
 	s_look = look;
 	for(int i = 0; i < TEX_COUNT; i++) {
 		auto path = dir + TEX_NAMES[i] + ".png";
+		driver->setTextureCreationFlag(irr::video::ETCF_CREATE_MIP_MAPS, i == DICE);
 		s_tex[i] = driver->getTexture(path);
 		if(!s_tex[i]) {
 			path = fallbackDir + TEX_NAMES[i] + ".png";
@@ -1178,11 +1584,13 @@ void Setup(irr::video::IVideoDriver* driver, const Look& look, const irr::io::pa
 				s_tex[i] = nullptr;
 		}
 	}
+	driver->setTextureCreationFlag(irr::video::ETCF_CREATE_MIP_MAPS, false); // like everywhere else, utils_gui.cpp
 	Reset();
 }
 void Reset() { // the toss goes on: the duel starts while it still shows the choice
 	s_cut = s_leaving = Cut{};
 	s_arrival = Arrival{};
+	s_throw = Throw{};
 	s_seen.clear();
 	s_bits.clear();
 	s_quiet = s_countAge = s_chainPop = s_chainEnd = 10000;
@@ -1324,7 +1732,7 @@ bool CoinVerdict(bool first) {
 bool CoinBusy() {
 	if(!CoinShown())
 		return false;
-	const float speed = DuelFx::UiSpeed();
+	const float speed = std::min(DuelFx::UiSpeed(), 2.0f); // who goes first has to be read
 	return s_toss.verdict ? s_toss.said < 1000 / speed : s_toss.age < COIN_LANDS + (s_toss.heads ? 480 : 950) / speed;
 }
 bool CoinShown() { return s_toss.Alive() && s_toss.leave < 0; }
@@ -1332,7 +1740,67 @@ void CoinEnd() {
 	if(CoinShown())
 		s_toss.leave = 0;
 }
-void CoinClear() { s_toss = Toss{}; }
+void CoinClear() {
+	s_toss = Toss{};
+	s_throw = Throw{};
+}
+
+void AskToss(const std::wstring& name) {
+	if(!s_driver)
+		return;
+	const float open = s_throw.Alive() && s_throw.leave < 0 ? s_throw.open : 0;
+	s_throw = Throw{};
+	s_throw.asking = true;
+	s_throw.open = open;
+	s_throw.name = name;
+	s_throw.age = 0;
+}
+void TossAnswer(int call) {
+	if(!s_throw.asking)
+		return;
+	s_throw.asking = false; // nothing in the box: it closes again unless a coin comes
+	s_throw.call = call;
+	s_throw.age = 0;
+}
+void TossPieces(bool dice, const std::vector<uint8_t>& results, bool mine, const std::wstring& name, int call) {
+	if(!s_driver || results.empty())
+		return;
+	auto& t = s_throw;
+	const bool open = t.Alive() && t.leave < 0;
+	// a roll of both players comes in two parts
+	const bool joins = open && dice && t.dice && t.name == name && !t.pieces.empty() && t.pieces.back().mine != mine && t.pieces.front().mine != mine;
+	if(!joins) {
+		const float was = open ? t.open : 0;
+		t = Throw{};
+		t.open = was;
+		t.age = 0;
+		t.dice = dice;
+		t.mine = mine;
+		t.name = name;
+		t.call = dice ? -1 : call;
+	}
+	float start = t.age - 100 * t.open; // the box is there already
+	if(!Moves())
+		start = t.age - (dice ? DICE_LANDS : COIN_LANDS);
+	for(uint8_t result : results) {
+		if(t.pieces.size() >= MOST_PIECES)
+			break;
+		Piece p;
+		p.result = dice ? std::clamp<int>(result, 1, 6) : result ? 1 : 0;
+		p.mine = mine;
+		p.start = start;
+		t.pieces.push_back(p);
+		if(Moves())
+			start += dice ? DICE_GAP : COIN_GAP;
+	}
+}
+bool TossBusy() { return TossShown() && !s_throw.asking && s_throw.age < LastLands(s_throw) + ThrowHold(); }
+bool TossShown() { return s_throw.Alive() && s_throw.leave < 0; }
+bool TossCloses() {
+	if(TossShown())
+		s_throw.leave = 0;
+	return s_throw.Alive() && s_throw.leave < 0.75f * COIN_OUT;
+}
 
 const std::vector<uint8_t>& ModifierLooks(uint32_t code) {
 	static const std::vector<uint8_t> none;
@@ -1487,7 +1955,7 @@ void DrawTop() {
 	if(!s_cut.Alive() || s_cut.age > s_cut.hold)
 		s_quiet += ms;
 	const bool scene = s_cut.Alive() || s_leaving.Alive() || s_arrival.age >= 0;
-	if(!scene && !s_toss.Alive()) {
+	if(!scene && !s_toss.Alive() && !s_throw.Alive()) {
 		s_bits.clear();
 		return;
 	}
@@ -1499,6 +1967,7 @@ void DrawTop() {
 	DrawArrival(ms);
 	DrawCut(s_leaving, ms);
 	DrawCut(s_cut, ms);
+	DrawThrow(real * ThrowPace());
 	DrawBits();
 	End();
 }

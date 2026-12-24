@@ -1672,8 +1672,11 @@ J.AMP.fx_draw={
 	cond=function(r,tp) return r.draw[tp]>0 end,
 	run=function(e,tp,r,v) draw(tp,v) end}
 J.AMP.fx_select={
-	cond=function(r,tp) return r.draw[tp]>0 and count(tp,LOCATION_HAND)>0 end,
+	cond=function(r,tp) return r.draw[tp]>0 end,
+	--the card is only given up for one that was drawn: a buff never costs a card
 	run=function(e,tp,r,v)
+		if not Duel.IsPlayerCanDraw(tp,1) or Duel.Draw(tp,1,REASON_EFFECT)==0 then return end
+		Duel.Hint(HINT_SELECTMSG,tp,HINTMSG_TODECK)
 		local g=Duel.SelectMatchingCard(tp,aux.TRUE,tp,LOCATION_HAND,0,1,1,nil)
 		if #g>0 then Duel.SendtoDeck(g,nil,SEQ_DECKBOTTOM,REASON_EFFECT) end
 	end}

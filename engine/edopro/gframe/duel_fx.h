@@ -32,7 +32,7 @@ struct Style {
 void Setup(irr::video::IVideoDriver* driver, int level, const Style& style, const irr::io::path& dir, const irr::io::path& fallbackDir);
 int GetLevel();
 void SetLevel(int level);
-// Speed of the duel as the player sees it: 1, 1.5 or 2. x1 plays the animations at PACE of the speed they are written
+// Speed of the duel as the player sees it: 1, 1.5, 2 or 5. x1 plays the animations at PACE of the speed they are written
 // for, so every animation and every Game::WaitFrameSignal() of the duel takes 1 / (PACE * factor) times as long.
 // Safe to call from any thread.
 constexpr float PACE = 0.5f;

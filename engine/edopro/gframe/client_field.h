@@ -148,6 +148,7 @@ public:
 	void ShowCardInfoInList(ClientCard* pcard, irr::gui::IGUIElement* element, irr::gui::IGUIElement* parent);
 	void SetResponseSelectedCards() const;
 	void SetResponseSelectedOption() const;
+	bool IsCoinCall() const; // the options are heads and tails
 	void CancelOrFinish();
 	void ShowPileDisplayCards(int location, int player);
 };

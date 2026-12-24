@@ -37,7 +37,8 @@ using irr::video::SColor;
 namespace {
 
 constexpr const char* PREFS_FILE = "./saves/duel_prefs.json";
-constexpr float SPEEDS[3]{ 1.0f, 1.5f, 2.0f };
+constexpr int SPEED_COUNT = 4;
+constexpr float SPEEDS[SPEED_COUNT]{ 1.0f, 1.5f, 2.0f, 5.0f };
 constexpr uint32_t BANNER_MS = 6000;
 
 enum Toggle { MUST, PLACE, ASK, USABLE, FORECAST, REMINDER, BANNER_ON, FIELD_ART, FULLSCREEN, TOGGLE_COUNT };
@@ -344,7 +345,7 @@ void Set(Toggle id, bool on) {
 	Save();
 }
 void SetSpeed(int index) {
-	s_prefs.speed = std::clamp(index, 0, 2);
+	s_prefs.speed = std::clamp(index, 0, SPEED_COUNT - 1);
 	DuelFx::SetSpeed(SPEEDS[s_prefs.speed]);
 }
 void ChooseFx(int level) {
@@ -447,7 +448,7 @@ void Click(int id, int arg) {
 		Close();
 		break;
 	case HUD_SPEED:
-		SetSpeed((s_prefs.speed + 1) % 3);
+		SetSpeed((s_prefs.speed + 1) % SPEED_COUNT);
 		Save();
 		break;
 	case HUD_RECAP:
@@ -534,7 +535,7 @@ void Init() {
 			nlohmann::json j;
 			file >> j;
 			const float speed = j.value("speed", 1.0f);
-			s_prefs.speed = speed > 1.75f ? 2 : speed > 1.25f ? 1 : 0;
+			s_prefs.speed = speed > 3.5f ? 3 : speed > 1.75f ? 2 : speed > 1.25f ? 1 : 0;
 			for(int i = ASK; i <= BANNER_ON; i++)
 				s_prefs.on[i] = j.value(TOGGLE_KEYS[i], s_prefs.on[i]);
 			auto choice = [&j](const char* key, int (&v)[2]) {
@@ -1135,7 +1136,7 @@ void DrawHud() {
 	const auto ink = T::Get(T::PAUSE_TEXT);
 	{
 		const auto r = Plate(HUD_SPEED, 0, speed, T::PAUSE);
-		static constexpr const wchar_t* labels[3]{ L"x1", L"x1.5", L"x2" };
+		static constexpr const wchar_t* labels[SPEED_COUNT]{ L"x1", L"x1.5", L"x2", L"x5" };
 		Text({ mainGame->textFont, Small() }, labels[s_prefs.speed], Shrink(r, U(3)), ink, CENTER);
 		AddHit(HUD_SPEED, 0, speed, U(4));
 	}
@@ -1345,7 +1346,7 @@ void DrawSettings() {
 	const int row = std::min(U(52), (r.LowerRightCorner.Y - U(10) - top - 3 * U(27) - 2 * U(7)) / rows);
 	Column a{ r.UpperLeftCorner.X + pad, mid - U(8), top, row }, b{ mid + U(8), r.LowerRightCorner.X - pad, top, row };
 	a.Group(L(L"Nhịp độ", L"Pace"), 2);
-	a.Choice(SPEED, L(L"Tốc độ trận đấu", L"Duel speed"), nullptr, { L"x1", L"x1.5", L"x2" }, s_prefs.speed);
+	a.Choice(SPEED, L(L"Tốc độ trận đấu", L"Duel speed"), nullptr, { L"x1", L"x1.5", L"x2", L"x5" }, s_prefs.speed);
 	a.Choice(FX, L(L"Hiệu ứng hình ảnh", L"Visual effects"), nullptr, { L(L"Tắt", L"Off"), L(L"Nhẹ", L"Light"), L(L"Đầy đủ", L"Full") }, DuelFx::GetLevel());
 	a.Group(L(L"Tự động", L"Automation"), 3);
 	a.Switch(MUST, L(L"Tự kích hoạt hiệu ứng bắt buộc", L"Auto-activate mandatory effects"), L(L"Không hỏi khi lá bài buộc phải kích hoạt", L"No question when a card has to activate"));

@@ -124,10 +124,36 @@ export const Stat: React.FC<{
   );
 };
 
-/** A grid of Stat tiles. */
-export const StatGrid: React.FC<{ min?: number; children: React.ReactNode }> = ({ min = 108, children }) => (
-  <div className="up-stats" style={{ display: 'grid', gridTemplateColumns: `repeat(${useUi() !== 'classic' ? 'auto-fit' : 'auto-fill'}, minmax(${min}px, 1fr))`, gap: 6 }}>{children}</div>
-);
+/** A grid of Stat tiles: as many as fit, or `cols` in a row (so that no row stays half empty). */
+export const StatGrid: React.FC<{ min?: number; cols?: number; children: React.ReactNode }> = ({ min = 108, cols, children }) => {
+  const fit = useUi() !== 'classic' ? 'auto-fit' : 'auto-fill';
+  return (
+    <div className="up-stats" style={{ display: 'grid', gridTemplateColumns: cols ? `repeat(${cols}, minmax(0, 1fr))` : `repeat(${fit}, minmax(${min}px, 1fr))`, gap: 6 }}>
+      {children}
+    </div>
+  );
+};
+
+/** How much of something is done: one arc, "3/5" in the middle. */
+export const DoneRing: React.FC<{ v: number; max: number; size?: number; label?: string; color: string }> = ({ v, max, size = 74, label, color }) => {
+  const stroke = Math.max(6, Math.round(size / 9));
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="up-ring" style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#241c13" strokeWidth={stroke} />
+        {v > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeDasharray={`${(Math.min(v, max) / max) * c} ${c}`} />}
+      </svg>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.05 }}>
+        <span style={{ fontSize: size >= 70 ? 17 : 14, fontWeight: 900, fontFamily: 'var(--font-mono)', color: v > 0 ? color : '#8d7f68' }}>
+          {v}/{max}
+        </span>
+        {label && <span style={{ fontSize: size >= 70 ? 9.5 : 8.5, color: 'var(--text-muted)', marginTop: 1 }}>{label}</span>}
+      </div>
+    </div>
+  );
+};
 
 /** Win rate ring: wins, draws and losses as arcs, the rate in the middle. */
 export const Ring: React.FC<{ w: number; d?: number; l: number; size?: number; label?: string; color?: string }> = ({
@@ -383,7 +409,7 @@ export const Spotlight: React.FC<{
         <Portrait id={id} size={38} border={color} />
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 9, color, fontWeight: 800, letterSpacing: 0.3 }}>{caption}</div>
-          <div style={{ fontSize: 11.5, fontWeight: 800, color: '#f3e7cf', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
+          <div style={{ fontSize: 11.5, fontWeight: 800, color: '#f3e7cf', lineHeight: 1.15 }}>{name}</div>
           <div style={{ fontSize: 9.5, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{line}</div>
         </div>
       </>

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""The coin that is tossed before a duel (gframe/duel_scene.cpp, CoinToss), one for every interface.
+"""The coin that is tossed before a duel (gframe/duel_scene.cpp, CoinToss), one for every interface, and the die.
 
     python tools/make_coins.py [classic pharaoh battle map table manga]
 
 Writes coin_heads.png, coin_tails.png and coin_edge.png to assets/fx (classic) and, with the prefix fx_, to
 assets/skin/Goat_<name>/duel. Heads ("ngửa") carries the colour of the player's side, tails ("úp") the opponent's.
 The edge is a disc whose light depends on x alone: the engine squashes and stacks it to show the rim of a turning coin.
+
+dice.png holds the faces 1 to 6 of the die in a row (and two empty cells), the player's above, the opponent's below; the engine puts them
+on a cube. An interface without a die of its own uses the classic one.
 """
 import math
 import os
@@ -299,9 +302,68 @@ LOOKS = {
 }
 
 
+# ------------------------------------------------------------------ the die
+
+CELL = 128  # pixels of a face in dice.png
+PIPS = {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, -1), (-1, 1), (1, 1)],
+        5: [(-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)], 6: [(-1, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (1, 1)]}
+
+
+def block(half, r):
+    return mask(lambda d: d.rounded_rectangle([(C - half) * SS, (C - half) * SS, (C + half) * SS, (C + half) * SS], r * SS, fill=255))
+
+
+def face(value, frame, dark, light, accent, seed):
+    """one side: a metal frame around coloured glass, white pips let into it"""
+    whole, glass = block(123, 40), block(101, 30)
+    c = Coin()
+    c.metal(whole, frame, 4, 0)
+    c.fill(block(104, 32), "#000000", .55, 1.2)
+    x, y = grid()
+    k = np.clip(1.08 - np.hypot(x + 30, y + 42) / 185, 0, 1) + (np.asarray(speckle(seed), float) / 255 - .5) * .12
+    c.fill(glass, ramp(np.clip(k, 0, 1), dark, light))
+    inner = ImageChops.subtract(glass, ImageChops.offset(block(100, 29), 4 * SS, 6 * SS))
+    c.fill(ImageChops.multiply(inner.filter(ImageFilter.GaussianBlur(5 * SS)), glass), "#000000", .55)
+    c.metal(ImageChops.subtract(block(94, 25), block(90, 22)), accent, .9, .2)
+    big = value == 1
+    for px, py in PIPS[value]:
+        px, py = px * 49, py * (56 if value == 6 else 49)
+        r = 34 if big else 24
+        c.fill(disc(r + 4, 0, px, py), "#000000", .5, 1.2)
+        c.metal(disc(r, 0, px, py), accent if big else WHITE, 2.2, .35)
+        if big:
+            c.fill(disc(r - 12, 0, px, py), "#000000", .3, 1).metal(disc(r - 14, 0, px, py), WHITE, 1.6, .2)
+    im = c.im.convert("RGBA")
+    im.putalpha(whole)
+    k = np.asarray(im, float)
+    pre = Image.fromarray(np.concatenate([k[..., :3] * k[..., 3:] / 255, k[..., 3:]], -1).astype("uint8"), "RGBA").resize((CELL, CELL), Image.LANCZOS)
+    k = np.asarray(pre, float)
+    out = np.clip(k[..., :3] / (np.maximum(k[..., 3:], 1) / 255), 0, 255)
+    out[k[..., 3] < 24] = rgb(frame[1])[:3]  # smaller copies of the picture mix it into the edge
+    return Image.fromarray(np.concatenate([out, k[..., 3:]], -1).astype("uint8"), "RGBA")
+
+
+YELLOW = ("#8f6200", "#ffce1c", "#fffbd0")
+DICE = {  # frame, accent, then the dark and the light of the glass: the player's, the opponent's
+    "classic": (GOLD, GOLD, (("#0a1238", "#3a62c4"), ("#3a0808", "#c0402c"))),
+    "battle": (STEEL, YELLOW, (("#06164e", "#3a8cff"), ("#4a0414", "#ff3c50"))),
+}
+
+
+def dice(name):
+    frame, accent, glass = DICE[name]
+    sheet = Image.new("RGBA", (8 * CELL, 2 * CELL))  # a power of two: the engine makes smaller copies for the sides seen aslant
+    for row, (dark, light) in enumerate(glass):
+        for i in range(6):
+            sheet.paste(face(i + 1, frame, dark, light, accent, 20 + row), (i * CELL, row * CELL))
+    return sheet
+
+
 def build(name):
     draw, metal, ridges = LOOKS[name]
     path = lambda pic: os.path.join(ROOT, "assets", "fx", pic) if name == "classic" else os.path.join(SKINS, "Goat_" + name, "duel", "fx_" + pic)
+    if name in DICE:
+        dice(name).save(path("dice.png"), optimize=True)
     draw(False).done().save(path("coin_heads.png"), optimize=True)
     draw(True).done().save(path("coin_tails.png"), optimize=True)
     edge_of(metal, ridges, name == "manga").done().save(path("coin_edge.png"), optimize=True)

@@ -183,6 +183,8 @@ json Dialogs() {
 	};
 	if(DuelScene::CoinShown())
 		d.push_back("coin");
+	if(DuelScene::TossShown())
+		d.push_back("toss");
 	add("first_second", mainGame->wFTSelect);
 	add("message", mainGame->wMessage);
 	add("ac_message", mainGame->wACMessage);
@@ -805,6 +807,31 @@ std::string Handle(const std::string& line) {
 				DuelScene::CoinVerdict(arg == "first");
 			else
 				DuelScene::CoinEnd();
+			j["ok"] = true;
+		} else if(cmd == "toss") { // the box of an effect, to look at it
+			std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+			std::vector<std::string> words;
+			for(size_t pos = 0; pos < arg.size();) {
+				const auto end = std::min(arg.find(' ', pos), arg.size());
+				words.push_back(arg.substr(pos, end - pos));
+				pos = end + 1;
+			}
+			if(words.size() < 2)
+				throw std::runtime_error("toss coin|dice <results> [mine|foe] [heads|tails|-] [name]; toss ask <name>");
+			if(words[0] == "ask")
+				DuelScene::AskToss(BufferIO::DecodeUTF8(words[1]));
+			else {
+				std::vector<uint8_t> results;
+				for(char c : words[1]) {
+					if(c >= '0' && c <= '9')
+						results.push_back(static_cast<uint8_t>(c - '0'));
+				}
+				std::string name;
+				for(size_t i = 4; i < words.size(); i++)
+					name += (name.empty() ? "" : " ") + words[i];
+				DuelScene::TossPieces(words[0] == "dice", results, words.size() < 3 || words[2] != "foe", BufferIO::DecodeUTF8(name),
+					words.size() < 4 || words[3] == "-" ? -1 : words[3] == "heads");
+			}
 			j["ok"] = true;
 		} else if(cmd == "shot") {
 			if(!arg.empty()) {

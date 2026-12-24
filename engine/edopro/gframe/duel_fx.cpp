@@ -168,7 +168,7 @@ void Setup(irr::video::IVideoDriver* driver, int level, const Style& style, cons
 }
 int GetLevel() { return s_level; }
 void SetLevel(int level) { s_level = std::clamp(level, 0, 2); }
-void SetSpeed(float factor) { s_speed = std::clamp(factor, 1.0f, 3.0f) * PACE; }
+void SetSpeed(float factor) { s_speed = std::clamp(factor, 1.0f, 5.0f) * PACE; }
 float UiSpeed() { return s_speed / PACE; }
 float RealStep() { return s_real; }
 const Style& GetStyle() { return s_style; }

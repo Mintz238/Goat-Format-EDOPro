@@ -79,6 +79,39 @@ static void WaitForCoin(std::unique_lock<epro::mutex>& lock) {
 		mainGame->WaitFrameSignal(1, lock);
 }
 
+// Goat Pro: a toss does not say what it is for: the card, sigil or modifier that was announced last
+struct TossNote {
+	std::wstring chain; // the card whose effect resolves
+	std::wstring hint;  // what announced itself since
+	int call{ -1 };     // 1 heads, 0 tails: what the player who tosses has called
+};
+static TossNote toss_note;
+constexpr uint64_t DESC_HEADS = 60, DESC_TAILS = 61;
+static bool AboutTossing(std::wstring text) {
+	for(auto& c : text)
+		c = static_cast<wchar_t>(std::towlower(c));
+	for(const auto* word : { L"\u0111\u1ed3ng xu", L"tung xu", L"x\u00fac x\u1eafc", L"coin", L" die ", L"dice" }) {
+		if(text.find(word) != std::wstring::npos)
+			return true;
+	}
+	return false;
+}
+static void ShowToss(bool dice, const uint8_t* pbuf, uint32_t title) {
+	const auto player = mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));
+	const auto count = BufferIO::Read<uint8_t>(pbuf);
+	std::wstring text(gDataManager->GetSysString(title));
+	std::vector<uint8_t> results;
+	for(int i = 0; i < count; ++i) {
+		results.push_back(BufferIO::Read<uint8_t>(pbuf));
+		text += dice ? epro::format(L"[{}]", results.back()) : epro::format(L"[{}]", gDataManager->GetSysString(results.back() ? DESC_HEADS : DESC_TAILS));
+	}
+	std::unique_lock<epro::mutex> lock(mainGame->gMutex);
+	mainGame->AddLog(text);
+	DuelScene::TossPieces(dice, results, player == 0, toss_note.hint.empty() ? toss_note.chain : toss_note.hint, std::exchange(toss_note.call, -1));
+	for(int i = 0; i < 1000 && DuelScene::TossBusy(); ++i)
+		mainGame->WaitFrameSignal(1, lock);
+}
+
 ReplayStream DuelClient::replay_stream;
 Replay DuelClient::last_replay;
 bool DuelClient::is_swapping = false;
@@ -1538,6 +1571,11 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->dField.ReplaySwap();
 		is_swapping = false;
 	}
+	if(DuelScene::TossShown() && curMsg != MSG_TOSS_COIN && curMsg != MSG_TOSS_DICE) { // the field is free before the next thing happens on it
+		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
+		for(int i = 0; i < 60 && DuelScene::TossCloses(); ++i)
+			mainGame->WaitFrameSignal(1, lock);
+	}
 	switch(curMsg) {
 	case MSG_RETRY: {
 		if(!mainGame->dInfo.compat_mode) {
@@ -1608,6 +1646,12 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			break;
 		}
 		case HINT_OPSELECTED: {
+			if(data == DESC_HEADS || data == DESC_TAILS) { // the coin follows and tells it
+				toss_note.call = data == DESC_HEADS;
+				std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+				mainGame->AddLog(epro::format(gDataManager->GetSysString(player == 0 ? 1510 : 1512), gDataManager->GetDesc(data, mainGame->dInfo.compat_mode)));
+				break;
+			}
 			std::wstring text(epro::format(gDataManager->GetSysString(player == 0 ? 1510 : 1512), gDataManager->GetDesc(data, mainGame->dInfo.compat_mode)));
 			std::unique_lock<epro::mutex> lock(mainGame->gMutex);
 			mainGame->AddLog(text);
@@ -1707,6 +1751,8 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 				name = text.substr(0, colon);
 				text.erase(0, colon + 2);
 			}
+			if(toss_note.chain.empty() || AboutTossing(text))
+				toss_note.hint = name;
 			if(clock.empty())
 				DuelScene::Count(player);
 			const int frames = DuelScene::Activate(code, idx, mine, modify, look, name, text);
@@ -1719,6 +1765,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			mainGame->showcardcode = data;
 			mainGame->showcarddif = 0;
 			mainGame->showcard = 1;
+			toss_note.hint = gDataManager->GetName(static_cast<uint32_t>(data));
 			Play(SoundManager::SFX::ACTIVATE);
 			mainGame->WaitFrameSignal(30, lock);
 			break;
@@ -2231,6 +2278,8 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->dField.select_options.clear();
 		for(int i = 0; i < count; ++i)
 			mainGame->dField.select_options.push_back(CompatRead<uint32_t, uint64_t>(pbuf));
+		if(mainGame->dField.IsCoinCall())
+			DuelScene::AskToss(toss_note.hint.empty() ? toss_note.chain : toss_note.hint);
 		mainGame->dField.ShowSelectOption(select_hint, false);
 		select_hint = 0;
 		return false;
@@ -3248,6 +3297,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		return true;
 	}
 	case MSG_NEW_TURN: {
+		toss_note = TossNote{};
 		Play(SoundManager::SFX::NEXT_TURN);
 		const auto player = mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));
 		auto lock = LockIf();
@@ -3781,6 +3831,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	case MSG_CHAIN_SOLVING: {
 		const auto ct = BufferIO::Read<uint8_t>(pbuf);
 		auto lock = LockIf();
+		toss_note = TossNote{ std::wstring{ gDataManager->GetName(mainGame->dField.chains[ct - 1].code) }, {}, -1 };
 		if(!mainGame->dInfo.isCatchingUp) {
 			auto& link = mainGame->dField.chains[ct - 1];
 			const bool effects = DuelFx::GetLevel() != DuelFx::OFF;
@@ -3806,9 +3857,11 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	}
 	case MSG_CHAIN_SOLVED: {
 		/*const auto ct = BufferIO::Read<uint8_t>(pbuf);*/
+		toss_note = TossNote{};
 		return true;
 	}
 	case MSG_CHAIN_END: {
+		toss_note = TossNote{};
 		for(const auto& chain : mainGame->dField.chains) {
 			for(const auto& target : chain.target)
 				target->is_showchaintarget = false;
@@ -4207,40 +4260,12 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->AddLog(epro::sprintf(gDataManager->GetSysString(1622), gDataManager->GetName(code)), code);
 		return true;
 	}
-	case MSG_TOSS_COIN: {
-		if(mainGame->dInfo.isCatchingUp)
-			return true;
-		Play(SoundManager::SFX::COIN);
-		/*const auto player = */mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));
-		const auto count = BufferIO::Read<uint8_t>(pbuf);
-		std::wstring text(gDataManager->GetSysString(1623));
-		for (int i = 0; i < count; ++i) {
-			bool res = !!BufferIO::Read<uint8_t>(pbuf);
-			text += epro::format(L"[{}]", gDataManager->GetSysString(res ? 60 : 61));
-		}
-		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
-		mainGame->AddLog(text);
-		mainGame->stACMessage->setText(text.data());
-		mainGame->PopupElement(mainGame->wACMessage, 20);
-		mainGame->WaitFrameSignal(40, lock);
-		return true;
-	}
+	case MSG_TOSS_COIN:
 	case MSG_TOSS_DICE: {
 		if(mainGame->dInfo.isCatchingUp)
 			return true;
-		Play(SoundManager::SFX::DICE);
-		/*const auto player = */mainGame->LocalPlayer(BufferIO::Read<uint8_t>(pbuf));
-		const auto count = BufferIO::Read<uint8_t>(pbuf);
-		std::wstring text(gDataManager->GetSysString(1624));
-		for (int i = 0; i < count; ++i) {
-			uint8_t res = BufferIO::Read<uint8_t>(pbuf);
-			text += epro::format(L"[{}]", res);
-		}
-		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
-		mainGame->AddLog(text);
-		mainGame->stACMessage->setText(text.data());
-		mainGame->PopupElement(mainGame->wACMessage, 20);
-		mainGame->WaitFrameSignal(40, lock);
+		const bool dice = mainGame->dInfo.curMsg == MSG_TOSS_DICE;
+		ShowToss(dice, pbuf, dice ? 1624 : 1623);
 		return true;
 	}
 	case MSG_ROCK_PAPER_SCISSORS: { // asked by no card of this game's pool: any hand will do
@@ -4622,6 +4647,12 @@ void DuelClient::SendResponse() {
 	if(answered.exchange(true))
 		return;
 	auto& msg = mainGame->dInfo.curMsg;
+	if(msg == MSG_SELECT_OPTION && response_buf.size() >= sizeof(int32_t) && mainGame->dField.IsCoinCall()) { // nobody tells the player what they called themselves
+		int32_t pick;
+		memcpy(&pick, response_buf.data(), sizeof(pick));
+		toss_note.call = pick == (mainGame->dField.select_options.front() == DESC_HEADS ? 0 : 1);
+		DuelScene::TossAnswer(toss_note.call);
+	}
 	switch(msg) {
 	case MSG_SELECT_BATTLECMD:
 	case MSG_SELECT_IDLECMD: {

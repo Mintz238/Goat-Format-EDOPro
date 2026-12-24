@@ -8,6 +8,7 @@ import { CHAPTERS, chapterDef, DARKNESS, REGIONS, type ChapterDef } from '../jou
 import { soulDef, soulName, SOULS } from '../journey/heroes';
 import { relicDef, RELICS } from '../journey/relics';
 import { BRANCHES, buyPerk, chapterOpen, FEATS, levelOpen, PERKS, perkState, resetPerks, soulAwake, wakeSoul, type JourneyMeta, type PerkDef } from '../journey/meta';
+import { classicWins } from '../journey/progress';
 import { bondLevel, bondPoints, BOND_GIFTS, BOND_NAMES, BOND_STEPS, newTalk, SIGNATURE, talkDef, talksOf } from '../journey/bonds';
 import { acesOf, hallOf, shadowOf } from '../journey/hall';
 import { cleanTwists, readCode, twistPoints, TWISTS } from '../journey/twists';
@@ -212,7 +213,7 @@ const GoTab: React.FC<{
         {CHAPTERS.map((c) => {
           const on = c.id === chapter;
           const can = chapterOpen(meta, c.id);
-          const wins = meta.wins[c.id] ?? (c.classic ? records.wins : 0);
+          const wins = c.classic ? classicWins(meta, records) : meta.wins[c.id] ?? 0;
           return (
             <div
               key={c.id}
@@ -243,11 +244,7 @@ const GoTab: React.FC<{
                   {!can && <p className="lock">🔒 {lockText(c, meta, lang)}</p>}
                   {can && c.id === 'tower' && meta.tower ? <p className="best">{L(`Tầng cao nhất: ${meta.tower}`, `Highest floor: ${meta.tower}`)}</p> : null}
                   {can && c.arena && meta.arena ? <p className="best">{L(`Nhiều trùm nhất trong một lần: ${meta.arena}`, `Most bosses in one run: ${meta.arena}`)}</p> : null}
-                  {can && c.classic && (
-                    <p className="best">
-                      {L(`Đã đi ${records.runs} lần, thắng ${records.wins}, tầng cao nhất ${records.bestFloor}`, `${records.runs} runs, ${records.wins} won, highest floor ${records.bestFloor}`)}
-                    </p>
-                  )}
+                  {can && c.classic && wins > 0 && <p className="best">{L(`Đã về đích ${wins} lần`, `Finished ${wins}×`)}</p>}
                   {can && c.levels > 0 && (
                     <div className="dark">
                       <button aria-label={L('Bớt tối', 'Less dark')} data-journey="dark-less" disabled={level <= 0} onClick={() => onLevel(level - 1)}>
