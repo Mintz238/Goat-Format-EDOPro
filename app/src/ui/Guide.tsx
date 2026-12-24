@@ -36,6 +36,39 @@ export const DOORS: Door[] = [
   { id: 'music', icon: '🎵', art: 48206762, hue: ['#ffe27a', '#33280a'], to: 'journey', tab: 'book', shelf: 'music', name: ['Hộp nhạc', 'Music box'], text: ['21 giai điệu. Tới vùng nào thì có bài vùng đó.', '21 tunes. Visit a land to own its tune.'] },
 ];
 
+/** What a brand new profile reads instead: where to begin, three doors only. */
+export const FirstSteps: React.FC<{ lang: Lang; /** picture of the first deck */ art: number; deck: string; onGo: (to: AppScreen) => void; onClose: () => void }> = ({ lang, art, deck, onGo, onClose }) => {
+  const L = say(lang);
+  const steps: { to: AppScreen; icon: string; art: number; hue: [string, string]; name: string; text: string; go: string }[] = [
+    { to: 'campaign', icon: '⚔', art, hue: ['#ffd60a', '#0f1b52'], name: L('Đấu trận đầu tiên', 'Fight your first duel'), text: L(`Mang bộ bài ${deck} đi gặp Anzu. Thắng thì có DP để mở gói bài.`, `Take the ${deck} deck to Anzu. A win pays DP for booster packs.`), go: L('Vào Chiến dịch', 'To the Campaign') },
+    { to: 'journey', icon: '📖', art: 18161786, hue: ['#c58bff', '#241038'], name: L('Đi một Hành Trình', 'Set out on a Journey'), text: L('Không cần bài sẵn. Vừa đi vừa nhặt bài và ấn ký, mỗi chuyến một khác.', 'No cards needed. You collect cards and sigils on the way, never the same twice.'), go: L('Vào Hành Trình', 'To the Journey') },
+    { to: 'deck_builder', icon: '🃏', art: 55144522, hue: ['#9fd0ff', '#10263a'], name: L('Xem bộ bài của bạn', 'Look at your deck'), text: L('Chạm vào một lá để đọc, rồi thử rút tay bài mở đầu.', 'Touch a card to read it, then test an opening hand.'), go: L('Vào Bộ bài', 'To the Deck') },
+  ];
+  return (
+    <div className="modal-backdrop">
+      <div className="stone-panel gold-frame u-modal land-win gd gd-first" role="dialog" aria-label={L('Bắt đầu từ đâu?', 'Where to begin?')}>
+        <div className="u-modal-head lp-head">
+          <span className="gold-title">{L('Bắt đầu từ đâu?', 'Where to begin?')}</span>
+          <small>{L('Chọn một lối, hai lối kia luôn chờ ở màn hình chính.', 'Take one, the other two wait on the main screen.')}</small>
+          <button className="btn-stone lp-x" aria-label={L('Đóng', 'Close')} data-guide="close" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <div className="gd-grid">
+          {steps.map((s, i) => (
+            <button key={s.to} data-guide={s.to} className={i === 0 ? 'first' : ''} style={hueVars(s.hue)} onClick={() => { audio.playSfx('confirm'); onGo(s.to); }}>
+              <Art id={s.art} />
+              <b>{s.icon} {s.name}</b>
+              <span>{s.text}</span>
+              <i>{s.go}</i>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const Guide: React.FC<{
   lang: Lang;
   /** doors that were used */

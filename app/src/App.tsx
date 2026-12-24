@@ -38,7 +38,7 @@ import {
   PROGRESSION_VERSION,
   resolveBotDuelConfig,
 } from './utils/rankSystem';
-import { ProfileSelect } from './components/ProfileSelect';
+import { ProfileSelect, STARTER_FACE } from './components/ProfileSelect';
 import { LeftNavRail, TopStatusBar } from './components/MainHub';
 import { PlayerInfoView } from './components/PlayerInfoView';
 import { CampaignView } from './components/CampaignView';
@@ -67,7 +67,7 @@ import { landChoice, landDuelRules, landOf } from './journey/landDuel';
 import { getCube } from './draft/data';
 import { closeCup, deckOf, emptyStats, LEVELS, loadCup, myMatch, newCup, prizeOf, settleMatch, type CupLevel, type DraftCup } from './draft/cup';
 import { newSeed } from './journey/rng';
-import { Guide } from './ui/Guide';
+import { FirstSteps, Guide } from './ui/Guide';
 import { cueFor } from './music/cue';
 import { music } from './music/player';
 import { DraftTable } from './ui/DraftTable';
@@ -110,6 +110,7 @@ export const App: React.FC = () => {
   const [screen, setScreen] = useState<AppScreen>('home');
   const [duelBusy, setDuelBusy] = useState<boolean>(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [firstSteps, setFirstSteps] = useState(false);
   const [mailOpen, setMailOpen] = useState(false);
   /** letters finished by the last duel */
   const [mailFlash, setMailFlash] = useState<string[]>([]);
@@ -761,6 +762,8 @@ export const App: React.FC = () => {
         safeArea: true,
       },
       stats: createEmptyPlayerStats(),
+      // a new player has nothing "new" to read about: three doors instead (FirstSteps)
+      guide: [],
       createdAt: now,
       updatedAt: now,
     };
@@ -769,6 +772,7 @@ export const App: React.FC = () => {
     setProfiles((prev) => prev.map((it, i) => (i === slot - 1 ? prof : it)));
     setActiveProfile(prof);
     setScreen('home');
+    setFirstSteps(true);
   };
 
   const handleDeleteProfile = async (slot: ProfileSlot) => {
@@ -1367,6 +1371,19 @@ export const App: React.FC = () => {
         >
           {pages}
         </ThemedShell>
+      )}
+
+      {firstSteps && !duelBusy && (
+        <FirstSteps
+          lang={lang}
+          art={(STARTER_FACE[activeProfile.starterId] ?? STARTER_FACE.starter_yugi).art}
+          deck={(STARTER_FACE[activeProfile.starterId] ?? STARTER_FACE.starter_yugi).name}
+          onGo={(to) => {
+            setFirstSteps(false);
+            setScreen(to);
+          }}
+          onClose={() => setFirstSteps(false)}
+        />
       )}
 
       {guideOpen && !duelBusy && (

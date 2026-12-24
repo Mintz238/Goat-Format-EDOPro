@@ -294,7 +294,9 @@ export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string
   const mod = data.mods.get(inst.id)!;
   const v = mod.levels[inst.lv].v;
   const text = lang === 'en' ? mod.text_en : mod.text_vi;
-  return (sharesOfLeft(data) ? leftWords(text, lang) : text).split('{v}').join(typeof v === 'number' ? lpNum(v) : String(v)).split('{n}').join(lpNum(inst.n ?? 0));
+  return (sharesOfLeft(data) ? leftWords(text, lang) : text).split('{v}').join(typeof v === 'number' ? lpNum(v) : String(v)).split('{n}').join(lpNum(inst.n ?? 0))
+    // "draw 1 card(s)" → "draw 1 card"
+    .replace(/\b(\d[\d,]*)((?: [\w/-]+){0,3}?) (\w+)\(s\)/g, (_, k: string, mid: string, what: string) => `${k}${mid} ${what}${k === '1' ? '' : 's'}`);
 }
 
 /** First character of a modifier's or sigil's text in a duel: U+E000 + tier, 4 more when it is harmful (the engine draws its gem). */

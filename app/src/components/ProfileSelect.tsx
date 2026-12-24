@@ -11,7 +11,7 @@ import { BranchCorner } from './BranchPanel';
 import { shownSlots } from '../utils/profileSlots';
 
 /** What each first deck is good at, seen from its own cards. */
-const STARTER_FACE: Record<string, { art: number; name: string; vi: string; en: string }> = {
+export const STARTER_FACE: Record<string, { art: number; name: string; vi: string; en: string }> = {
   starter_yugi: { art: 46986414, name: 'Yugi', vi: 'Dark Magician cùng nhiều Phép, Bẫy để xoay xở', en: 'Dark Magician, with Spells and Traps for every trouble' },
   starter_kaiba: { art: 89631139, name: 'Kaiba', vi: 'Blue-Eyes White Dragon 3000 ATK, cứ thế mà tấn công', en: 'Blue-Eyes White Dragon, 3000 ATK and straight ahead' },
   starter_jonouchi: { art: 74677422, name: 'Jonouchi', vi: 'Chiến binh khỏe từ lượt đầu, thêm chút may rủi', en: 'Strong warriors from the first turn, and a little luck' },

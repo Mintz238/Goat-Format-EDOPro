@@ -472,3 +472,14 @@
 [data-ui='battle'] [data-canvas='tall'] .jl-souls .card header { height: 150px; }
 [data-ui='battle'] [data-canvas='xtall'] .jl-souls .card .txt { font-size: 16px; line-height: 1.45; gap: 10px; padding-top: 8px; }
 [data-ui='battle'] .jl-souls .grid b { font: 700 17px/1 'Saira Condensed', sans-serif; padding: 14px 3px 5px; }
+
+/* the first window of a new player: three doors, the first one lit */
+[data-ui='battle'] .gd-first .gd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 14px; padding: 2px 4px 4px; }
+[data-ui='battle'] .gd-first .gd-grid button { padding: 12px 16px 14px; gap: 5px; border-left: 0; border-top: 5px solid var(--c1); }
+[data-ui='battle'] .gd-first .gd-grid .ur-pic { inset: 0 0 36% 0; opacity: 1; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
+[data-ui='battle'] .gd-first .gd-grid button::after { background: linear-gradient(0deg, var(--c2) 42%, transparent 78%); }
+[data-ui='battle'] .gd-first .gd-grid b { font-size: 20px; white-space: normal; }
+[data-ui='battle'] .gd-first .gd-grid span { font-size: 14.5px; line-height: 1.35; min-height: 4.05em; }
+[data-ui='battle'] .gd-first .gd-grid i { align-self: stretch; margin-top: 4px; padding: 10px 12px; font-family: var(--u-title, inherit); font-style: normal; font-size: 17px; font-weight: 800; text-align: center; text-transform: uppercase; color: #fff; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); transform: skewX(-8deg); }
+[data-ui='battle'] .gd-first .gd-grid .first i { color: #16100a; background: var(--u-yellow, #ffd60a); box-shadow: none; }
+@media (hover: hover) { [data-ui='battle'] .gd-first .gd-grid button:hover { transform: translateY(-3px); } }

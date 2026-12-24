@@ -637,7 +637,7 @@ export function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: s
   if (g.lp) out.push(g.lp > 0 ? { text: L(`Hồi ${g.lp}% LP`, `Recover ${g.lp}% LP`) } : { text: L(`Mất ${-g.lp}% LP`, `Lose ${-g.lp}% LP`), bad: true });
   if (g.maxLp) out.push(g.maxLp > 0 ? { text: L(`LP tối đa +${g.maxLp}`, `Max LP +${g.maxLp}`) } : { text: L(`LP tối đa −${-g.maxLp}`, `Max LP −${-g.maxLp}`), bad: true });
   if (g.curse) out.push({ text: L('Nhận 1 lời nguyền', 'Gain a curse'), bad: true });
-  if (g.mods) out.push({ text: L(`${g.mods[0]} lá ngẫu nhiên nhận modify ${lookName(g.mods[1], lang)}`, `${g.mods[0]} random card(s) get a modifier: ${lookName(g.mods[1], lang)}`), tier: g.mods[1] });
+  if (g.mods) out.push({ text: L(`${g.mods[0]} lá ngẫu nhiên nhận modify ${lookName(g.mods[1], lang)}`, `${g.mods[0]} random ${g.mods[0] === 1 ? 'card gets' : 'cards get'} a modifier: ${lookName(g.mods[1], lang)}`), tier: g.mods[1] });
   if (g.card) out.push({ text: L(`Nhận ${cardNameOf(data, g.card[0], lang)} có modify ${lookName(g.card[1], lang)}`, `Get ${cardNameOf(data, g.card[0], lang)}, modifier: ${lookName(g.card[1], lang)}`), tier: g.card[1] });
   if (g.relic) out.push({ text: L('Chọn 1 cổ vật', 'Choose a relic') });
   if (g.sigil !== undefined) out.push({ text: L(`1 ấn ký ${SIGIL_TIER(data, g.sigil, lang)}`, `A sigil: ${SIGIL_TIER(data, g.sigil, lang)}`), tier: (['C', 'B', 'A', 'S'] as const)[g.sigil] });
