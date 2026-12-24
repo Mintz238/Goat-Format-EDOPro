@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import sqlite3
 
@@ -220,6 +221,9 @@ def main():
                 pass
             else:
                 d_row[2] = 0
+
+        # a note of the database, not a rule of the card
+        t_row[2] = re.sub(r"\s*\*\s*The above text is unofficial[^\r\n]*", "", t_row[2]).rstrip()
 
         # Ensure ot includes TCG/OCG (3) so no OT restriction blocks Goat cards
         d_row[1] = 3
