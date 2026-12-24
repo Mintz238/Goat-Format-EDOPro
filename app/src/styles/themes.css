@@ -1261,7 +1261,7 @@
 .hb-dock { height: 60px; flex-shrink: 0; display: flex; background: #0b1330; position: relative; }
 .hb-dock button { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; font: 700 18px/1 'Saira Condensed', sans-serif !important; text-transform: uppercase; color: #dbe2ff; }
 .hb-dock button + button { box-shadow: inset 1px 0 0 #24357a; }
-.hb-dock .u-dot { position: absolute; top: 6px; right: 6px; }
+.hb-dock .u-dot { position: absolute; top: -8px; right: 4px; z-index: 2; box-shadow: 0 0 0 2px #0b1330; }
 
 /* the menu of the whole lobby (ui/MainMenu.tsx) */
 [data-ui='battle'] .u-head { gap: 8px; }
