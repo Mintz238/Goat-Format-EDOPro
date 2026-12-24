@@ -120,7 +120,7 @@ export const CampaignThemed: React.FC<{
                 setInspect({ ch: cur, tier });
               }}
             >
-              <Icon name="eye" size={20} />
+              <Icon name="look" size={20} />
             </button>
           </div>
           {lock ? (

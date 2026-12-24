@@ -342,7 +342,7 @@ export const AlbumThemed: React.FC<{
           {p.effects > 0 && ` ${p.effects}`}
         </button>
         <button className={`u-btn ${p.missing ? 'on' : ''}`} aria-pressed={p.missing} onClick={() => (click(), p.setMissing(!p.missing))}>
-          <Icon name={p.missing ? 'check' : 'eye'} size={17} /> {p.missingLabel}
+          <Icon name={p.missing ? 'check' : 'look'} size={17} /> {p.missingLabel}
         </button>
       </div>
     </header>

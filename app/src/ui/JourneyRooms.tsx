@@ -244,7 +244,7 @@ export const PackDraft: React.FC<{
           <button className="see" data-journey={`pack-view-${i}`} aria-label={seeInside} onClick={() => onInspect(i)}>
             {p.art}
             <span className="eye">
-              <Icon name="eye" size={16} />
+              <Icon name="look" size={16} />
             </span>
             {p.opened > 0 && <span className="cnt">×{p.opened}</span>}
           </button>

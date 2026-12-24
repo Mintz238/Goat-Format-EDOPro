@@ -137,7 +137,7 @@ export const FreeDuelThemed: React.FC<{
               </button>
             )}
             <button className="u-btn big uf-eye" aria-label={L('Soi bộ bài đối thủ', 'Inspect opponent deck')} onClick={() => (click(), p.onInspect(ch, tier, deck))}>
-              <Icon name="eye" size={21} />
+              <Icon name="look" size={21} />
             </button>
           </div>
         </div>
@@ -257,7 +257,7 @@ export const ShopThemed: React.FC<{
             </span>
           )}
           <button className="us-see" onClick={() => p.onOpen(k)}>
-            <Icon name="eye" size={18} /> {L('Xem bài và tỉ lệ', 'Cards and rates')}
+            <Icon name="look" size={18} /> {L('Xem bài và tỉ lệ', 'Cards and rates')}
           </button>
         </div>
       </section>

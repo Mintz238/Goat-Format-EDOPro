@@ -250,7 +250,7 @@
     "coin": "delapouite/two-coins",
     "ask": "phosphor/question-bold",
     "swirl": "lorc/vortex",
-    "eye": "lorc/eyeball",
+    "eye": "lorc/eyeball", "look": "own/look",
     "heart": "phosphor/heart-fill",
     "lock": "phosphor/lock-key-fill",
     "star": "phosphor/star-fill",

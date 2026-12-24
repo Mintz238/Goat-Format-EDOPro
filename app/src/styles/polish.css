@@ -529,3 +529,16 @@
 [data-canvas='low'] .jl-who:has(+ .jl-wanted) > .u-face { min-height: 38px; }
 [data-canvas='low'] .jl-wanted { padding-block: 5px; }
 [data-canvas='low'] .jl-wanted p { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------------------------------------------------------------- buttons a finger can hit: 36px or more (checked by _aimod/touch.py) */
+.u-head .u-lang, .mm .u-lang { height: 38px; }
+.u-head .u-lang button, .mm .u-lang button { min-width: 42px; }
+[data-ui='battle'] .ua-sum .uc-mode { height: auto; }
+[data-ui='battle'] .ua-sum .uc-mode button { min-height: 38px; }
+[data-ui='battle'] .jl-page .dark button { width: 46px; }
+[data-ui='battle'] :is(.lp-x, .u-modal .btn-danger), [data-ui='battle'] .db-bar .db-pic { min-width: 46px; }
+[data-ui='battle'] .uc-ranks button { height: 36px; }
+[data-ui='battle'] .up-side .up-name { min-height: 38px; margin-top: -5px; margin-bottom: -5px; }
+[data-ui='battle'] .ur-shop .ur-foot .u-btn { min-height: 36px; }
+[data-ui='battle'] .jl-story .skip { min-height: 38px; }
+[data-ui='battle'] .uj-map .uj-road .act .u-btn { width: 48px; }

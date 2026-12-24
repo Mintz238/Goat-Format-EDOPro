@@ -244,7 +244,7 @@ export const JourneyMap: React.FC<{
                 <div className="act">
                   {n.foe && (
                     <button className="u-btn" data-journey="road-info" aria-label={L('Xem đối thủ', 'See the enemy')} onClick={() => onPreview(n)}>
-                      <Icon name="eye" size={18} />
+                      <Icon name="look" size={18} />
                     </button>
                   )}
                   <button className="u-cta" data-journey="road-go" aria-label={`${L('Đi tới', 'Go to')} ${r.title}`} onClick={() => onEnter(n.id)}>
