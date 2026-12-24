@@ -595,7 +595,7 @@ export const RunCardTile: React.FC<{
             position: 'absolute',
             right: 2,
             top: 2,
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: 900,
             padding: '0 4px',
             borderRadius: 3,
@@ -626,7 +626,7 @@ const CardCaption: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCar
 const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language }> = ({ data, idx, card, lang }) => (
   <div className="tm-names" style={{ width: '100%', minWidth: 0, textAlign: 'center' }}>
     {/* two lines for every name, so that the tiles of a row stay level */}
-    <div className="nm" style={{ fontSize: 10, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15, minHeight: '2.3em', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
+    <div className="nm" style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15, minHeight: '2.3em', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
       {cardName(idx, card.base, lang)}
     </div>
     <ModChips data={data} card={card} lang={lang} />
@@ -667,9 +667,9 @@ const EnvCard: React.FC<{
           {name}
           {env.count && env.count > 1 ? ` ×${env.count}` : ''}
         </span>
-        <span style={{ fontSize: 9.5, color: '#c9b79a', whiteSpace: 'nowrap' }}>{data.env.tiers[env.tier][lang]}</span>
+        <span style={{ fontSize: 12, color: '#c9b79a', whiteSpace: 'nowrap' }}>{data.env.tiers[env.tier][lang]}</span>
       </div>
-      <div style={{ fontSize: 11, lineHeight: 1.35, color: harm ? DEBUFF_TEXT : '#e8dcc6' }}>{text}</div>
+      <div style={{ fontSize: 12, lineHeight: 1.35, color: harm ? DEBUFF_TEXT : '#e8dcc6' }}>{text}</div>
       {children}
     </div>
   );
@@ -700,7 +700,7 @@ const EnvChanges: React.FC<{ screen: { envAdded?: EnvInst[]; envRemoved?: EnvIns
       {rows.map(([label, list]) =>
         list!.map((e, i) => (
           <div key={label + i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontSize: 11.5, color: '#d8c2a8' }}>{label}:</span>
+            <span style={{ fontSize: 12, color: '#d8c2a8' }}>{label}:</span>
             <EnvCard data={data} env={instView(data, e)} owner="player" lang={lang} />
           </div>
         )),
@@ -718,7 +718,7 @@ const TraitChip: React.FC<{ data: JourneyData; trait: PackTrait; count: number; 
   return (
     <span
       data-journey={`trait-${trait.id}`}
-      style={{ fontSize: 10.5, fontWeight: 800, color, whiteSpace: 'nowrap', padding: '1px 6px', borderRadius: 9, border: `1px solid ${color}` }}
+      style={{ fontSize: 12, fontWeight: 800, color, whiteSpace: 'nowrap', padding: '1px 6px', borderRadius: 9, border: `1px solid ${color}` }}
     >
       {trait.icon} {lang === 'vi' ? trait.name_vi : trait.name_en} {count}/{next.at}
       {step >= 0 ? ' ✓' : ''}
@@ -762,7 +762,7 @@ const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boole
                 key={r.pack.id}
                 data-journey={`pack-combo-${r.pack.id}`}
                 data-tier={step >= 0 ? steps[step].tier : undefined}
-                style={{ fontSize: 11, fontWeight: 800, color, whiteSpace: 'nowrap', padding: '2px 7px', borderRadius: 10, border: `1px solid ${color}` }}
+                style={{ fontSize: 12, fontWeight: 800, color, whiteSpace: 'nowrap', padding: '2px 7px', borderRadius: 10, border: `1px solid ${color}` }}
               >
                 {r.pack.icon} {lang === 'vi' ? r.pack.name_vi : r.pack.name_en} ×{r.n}
                 {step >= 0 ? ` ✓ ${t.comboStep[step]}` : ''}
@@ -793,8 +793,8 @@ const EnvList: React.FC<{ data: JourneyData; list: EnvInst[]; owner: 'player' | 
   empty,
 }) => (
   <div style={{ display: 'flex', flexDirection: 'column', gap: 5, width: '100%' }}>
-    <div style={{ fontSize: 11.5, fontWeight: 800, color: owner === 'player' ? '#7ee08a' : '#ff8a8a' }}>{title}</div>
-    {list.length === 0 && <div style={{ fontSize: 11, color: '#c9b79a' }}>{empty}</div>}
+    <div style={{ fontSize: 12, fontWeight: 800, color: owner === 'player' ? '#7ee08a' : '#ff8a8a' }}>{title}</div>
+    {list.length === 0 && <div style={{ fontSize: 12, color: '#c9b79a' }}>{empty}</div>}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 6 }}>
       {list.map((e, i) => (
         <EnvCard key={`${e.id}-${i}`} data={data} env={instView(data, e, owner)} owner={owner} lang={lang} />
@@ -952,7 +952,7 @@ const DeckGrid: React.FC<{
   const section = (label: string, list: typeof groups) =>
     list.length > 0 && (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ fontSize: 11, color: '#d8c2a8', fontWeight: 700 }}>
+        <div style={{ fontSize: 12, color: '#d8c2a8', fontWeight: 700 }}>
           {label} ({list.reduce((a, g) => a + g.count, 0)})
         </div>
         <div className="tm-grid" data-big={big || undefined}>
@@ -1700,7 +1700,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
               <Gems data={data} card={c} />
               {chosen && (
-                <div style={{ position: 'absolute', right: 3, top: 3, padding: '0 5px', borderRadius: 8, background: '#1d6b3a', color: '#fff', fontSize: 11, fontWeight: 900 }}>✓</div>
+                <div style={{ position: 'absolute', right: 3, top: 3, padding: '0 5px', borderRadius: 8, background: '#1d6b3a', color: '#fff', fontSize: 12, fontWeight: 900 }}>✓</div>
               )}
             </div>
             <ModNames data={data} idx={idx} card={c} lang={lang} />
@@ -1766,13 +1766,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           </div>
           <PackProgress data={data} run={run} brief lang={lang} t={t} />
           {newFormula}
-          {!s.link && <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packDeck(run.deck.length)}</div>}
+          {!s.link && <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center' }}>{t.packDeck(run.deck.length)}</div>}
           <div style={{ flex: 1, display: 'flex', gap: link ? 6 : 8, justifyContent: 'center', alignItems: 'center', flexWrap: link ? 'nowrap' : 'wrap', padding: '4px 0' }}>
             {/* 4 cards of the pack and, beside them, the link card options (the chosen one is the 5th card) */}
             {cards}
             {link && (
               <div data-journey="pack-link" style={{ display: 'flex', flexDirection: 'column', gap: 5, padding: '5px 6px', borderRadius: 8, border: '1px solid rgba(158, 224, 255, 0.55)', background: 'rgba(20, 40, 56, 0.35)' }}>
-                <div style={{ fontSize: 11, fontWeight: 800, color: '#9ee0ff', textAlign: 'center' }}>{t.linkTitle(link.options.length)}</div>
+                <div style={{ fontSize: 12, fontWeight: 800, color: '#9ee0ff', textAlign: 'center' }}>{t.linkTitle(link.options.length)}</div>
                 <div style={{ display: 'flex', gap: 7, justifyContent: 'center' }}>
                   {links}
                 </div>
@@ -1872,10 +1872,10 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               >
                 {t.packReroll}
               </button>
-              <span style={{ fontSize: 10, color: '#c9b79a', maxWidth: 420 }}>{t.packHint(sp.cards, packs.length)}</span>
+              <span style={{ fontSize: 12, color: '#c9b79a', maxWidth: 420 }}>{t.packHint(sp.cards, packs.length)}</span>
             </div>
           )}
-          {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}><Gem look="S" /> {t.packModHint}</div>}
+          {s.round >= sp.mod_round && <div style={{ fontSize: 12, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}><Gem look="S" /> {t.packModHint}</div>}
           <div style={{ display: 'flex', gap: 7, justifyContent: 'center', alignItems: 'stretch', flex: 1, minHeight: 190, padding: '4px 0' }}>
             {packs.map((p, i) => {
               const opened = R.packCounts(run).get(p.id) ?? 0;
@@ -1929,7 +1929,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                         background: 'rgba(14, 11, 8, 0.85)',
                         border: '1px solid var(--gold-mid)',
                         color: '#9ee0ff',
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: 800,
                         display: 'flex',
                         alignItems: 'center',
@@ -1953,7 +1953,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                           background: 'rgba(14, 11, 8, 0.88)',
                           border: '1px solid #59d68a',
                           color: '#59d68a',
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: 900,
                           zIndex: 2,
                         }}
@@ -1988,7 +1988,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
       if (ip) {
         const section = (label: string, ids: number[]) => (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div style={{ fontSize: 11, color: '#d8c2a8', fontWeight: 700 }}>
+            <div style={{ fontSize: 12, color: '#d8c2a8', fontWeight: 700 }}>
               {label} ({ids.length})
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
@@ -2022,30 +2022,30 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           >
             <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} deck={run.deck.length ? run.deck : ip.cards.map((base) => ({ base, mods: [] }))} />}>
               <PackAbout data={data} pack={ip} opened={openedIds} lang={lang} />
-              <div style={{ fontSize: 11, color: '#c9b79a' }}>
+              <div style={{ fontSize: 12, color: '#c9b79a' }}>
                 {t.packCounts(ip.cards.filter(isMonster).length, ip.cards.filter((id) => !isMonster(id)).length)}. {t.packViewHint(sp.cards)}
               </div>
               {section(t.packMonsters, ip.cards.filter(isMonster))}
               {section(t.packSpellTrap, ip.cards.filter((id) => !isMonster(id)))}
               <div data-journey="pack-view-gifts" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ fontSize: 11, color: '#e0b654', fontWeight: 800 }}>{t.packGiftsTitle}</div>
-                <div style={{ fontSize: 10.5, color: '#c9b79a' }}>{t.packGiftsHint(sp.combo.steps[0].at)}</div>
+                <div style={{ fontSize: 12, color: '#e0b654', fontWeight: 800 }}>{t.packGiftsTitle}</div>
+                <div style={{ fontSize: 12, color: '#c9b79a' }}>{t.packGiftsHint(sp.combo.steps[0].at)}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 5 }}>
                   {ip.sigils.filter((id) => data.envDefs.has(id)).map((id) => (
                     <EnvCard key={id} data={data} env={instView(data, { id, tier: 0 })} owner="player" lang={lang} />
                   ))}
                 </div>
-                <div style={{ fontSize: 10.5, color: '#c9b79a' }}>{t.awakenHint(sp.awaken.at)}</div>
+                <div style={{ fontSize: 12, color: '#c9b79a' }}>{t.awakenHint(sp.awaken.at)}</div>
                 {section(t.giftKind.boss, ip.boss ?? [])}
-                <div style={{ fontSize: 11, color: '#9ee0ff', fontWeight: 800 }}>{t.traitTitle}</div>
-                <div style={{ fontSize: 10.5, color: '#c9b79a' }}>{t.traitHint(sp.traits.steps[0].at, sp.traits.steps[1].at)}</div>
+                <div style={{ fontSize: 12, color: '#9ee0ff', fontWeight: 800 }}>{t.traitTitle}</div>
+                <div style={{ fontSize: 12, color: '#c9b79a' }}>{t.traitHint(sp.traits.steps[0].at, sp.traits.steps[1].at)}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 5 }}>
                   {data.traits
                     .filter((x) => ip.traits.includes(x.id))
                     .flatMap((x) =>
                       sp.traits.steps.map((st) => (
                         <div key={x.id + st.at} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <div style={{ fontSize: 10.5, color: '#d8c2a8' }}>
+                          <div style={{ fontSize: 12, color: '#d8c2a8' }}>
                             {x.icon} {lang === 'vi' ? x.name_vi : x.name_en} · {t.traitGift(st.at)}
                           </div>
                           <EnvCard data={data} env={instView(data, { id: x.sigil, tier: st.tier })} owner="player" lang={lang} />
@@ -2127,7 +2127,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         <div style={{ fontSize: 12.5, fontWeight: 900, color: envColor(data.economy.start_packs.combo.steps[combo.step].tier), textAlign: 'center' }}>
           {t.giftSub(packLabel, combo.count, t.comboStep[combo.step])}
         </div>
-        <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.giftHint(combo.options.length)}</div>
+        <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center' }}>{t.giftHint(combo.options.length)}</div>
         <ChoiceRow>
           {combo.options.map((g, i) => (
             <div
@@ -2136,18 +2136,18 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               className="stone-panel"
               style={{ flex: '1 1 0', minWidth: 0, padding: 7, display: 'flex', flexDirection: 'column', gap: 6, border: '1px solid rgba(199, 152, 56, 0.45)' }}
             >
-              <div style={{ fontSize: 11.5, fontWeight: 900, color: 'var(--gold-bright)', textAlign: 'center' }}>{t.giftKind[g.kind]}</div>
+              <div style={{ fontSize: 12, fontWeight: 900, color: 'var(--gold-bright)', textAlign: 'center' }}>{t.giftKind[g.kind]}</div>
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 5, justifyContent: 'center' }}>
                 {(g.kind === 'sigil' || g.kind === 'mech') && <EnvCard data={data} env={instView(data, g.env)} owner="player" lang={lang} />}
                 {g.kind === 'boss' && (
                   <>
-                    <div style={{ fontSize: 10.5, color: '#d8c2a8', textAlign: 'center' }}>{t.giftBoss(g.cards.length)}</div>
+                    <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center' }}>{t.giftBoss(g.cards.length)}</div>
                     {tiles(g.cards)}
                   </>
                 )}
                 {g.kind === 'mods' && (
                   <>
-                    <div style={{ fontSize: 10.5, color: '#d8c2a8', textAlign: 'center' }}>{t.giftMods(g.targets.length)}</div>
+                    <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center' }}>{t.giftMods(g.targets.length)}</div>
                     {tiles(
                       g.targets
                         .filter((x) => run.deck[x.index])
@@ -2347,10 +2347,10 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         <div className="gold-title" style={{ fontSize: 16 }}>
           {t.startEnvTitle}
         </div>
-        <div style={{ fontSize: 11, color: '#d8c2a8' }}>{t.startEnvHint}</div>
+        <div style={{ fontSize: 12, color: '#d8c2a8' }}>{t.startEnvHint}</div>
         {s.bonus && (
           <div data-journey="start-bonus" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}><Gem look="S" /> {t.startBonus}</div>
+            <div style={{ fontSize: 12, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}><Gem look="S" /> {t.startBonus}</div>
             <EnvCard data={data} env={instView(data, s.bonus)} owner="player" lang={lang} />
           </div>
         )}
@@ -2366,7 +2366,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               <button
                 className="btn-stone"
                 data-journey={`start-reroll-${i}`}
-                style={{ fontSize: 11 }}
+                style={{ fontSize: 12 }}
                 disabled={slot.rerolled}
                 onClick={() => act(() => R.startReroll(run, data, i), 'click')}
               >
@@ -2385,7 +2385,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           💰 {t.ransomTitle}
         </div>
         <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center' }}>{t.ransomText(s.paid)}</div>
-        {s.retry && <div style={{ fontSize: 11.5, color: '#f0a090', textAlign: 'center' }}>{t.ransomRetry}</div>}
+        {s.retry && <div style={{ fontSize: 12, color: '#f0a090', textAlign: 'center' }}>{t.ransomRetry}</div>}
         <button className="btn-gold" data-journey="ransom-go" style={{ fontSize: 13, minWidth: 160 }} onClick={() => act(() => R.ransomContinue(run))}>
           {t.ransomGo}
         </button>
@@ -2397,7 +2397,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         <div className="gold-title" style={{ fontSize: 16 }}>
           {SPECIAL_ICON} {t.coreRewardTitle}
         </div>
-        <div style={{ fontSize: 11, color: '#d8c2a8' }}>{t.coreRewardHint}</div>
+        <div style={{ fontSize: 12, color: '#d8c2a8' }}>{t.coreRewardHint}</div>
         <div style={{ width: 'min(100%, 300px)', display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'grid' }}>
             <EnvCard data={data} env={instView(data, s.env)} owner="player" lang={lang} />
@@ -2408,7 +2408,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           <button
             className="btn-stone"
             data-journey="core-reroll"
-            style={{ fontSize: 11 }}
+            style={{ fontSize: 12 }}
             disabled={s.rerolled}
             onClick={() => act(() => R.coreReroll(run, data), 'click')}
           >
@@ -2425,7 +2425,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           {field ? t.fieldTitle : t.envPickTitle}
         </div>
         <EnvChanges screen={s} data={data} lang={lang} t={t} />
-        {field && <div style={{ fontSize: 11.5, color: '#d8c2a8', textAlign: 'center' }}>{t.fieldHint}</div>}
+        {field && <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center' }}>{t.fieldHint}</div>}
         <ChoiceRow>
           {s.offers.map((o, i) => (
             <div key={i} style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -2451,7 +2451,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         </div>
         <div style={{ fontSize: 12.5, color: '#e8dcc6', fontStyle: 'italic', textAlign: 'center' }}>{t.trialText}</div>
         <TrialPrizes data={data} lang={lang} t={t} onFocus={setFocus} />
-        <div style={{ fontSize: 11, color: '#ffb48a' }}>{t.trialNote}</div>
+        <div style={{ fontSize: 12, color: '#ffb48a' }}>{t.trialNote}</div>
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn-gold" data-journey="trial-fight" style={{ fontSize: 14 }} onClick={() => act(() => R.trialFight(run, data))}>
             {t.trialFight}
@@ -2483,7 +2483,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     const cost = R.altarLpCost(run, data);
     const tierName = (tier: number) => data.env.tiers[tier][lang].toLowerCase();
     const option: React.CSSProperties = { padding: '8px 11px', fontSize: 12.5, textAlign: 'left' };
-    const note: React.CSSProperties = { display: 'block', fontSize: 10.5, color: '#c9b79a', fontWeight: 400 };
+    const note: React.CSSProperties = { display: 'block', fontSize: 12, color: '#c9b79a', fontWeight: 400 };
     body = (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', minHeight: '100%', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -2564,7 +2564,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
       <>
         <div style={{ fontSize: 12, color: '#d8c2a8', textAlign: 'center', marginTop: 4 }}>{t.chooseNode}</div>
         <MapBoard run={run} t={t} land={landHere} jumps={R.jumpNodes(run)} onEnter={(id) => act(() => R.enterNode(run, data, id), 'click')} onPreview={setPreview} />
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', fontSize: 10.5, color: '#c9b79a', paddingBottom: 4 }}>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', fontSize: 12, color: '#c9b79a', paddingBottom: 4 }}>
           {(Object.keys(NODE_ICON) as NodeKind[]).filter((k) => run.map.flat().some((n) => n.kind === k)).map((k) => (
             <span key={k}>
               {NODE_ICON[k]} {t.kinds[k]}
@@ -2589,7 +2589,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     const modded = groupDeck(s.enemy.main.filter((c) => c.mods.length));
     const moddedBox = modded.length > 0 && (
       <div className="stone-panel" style={{ padding: '8px 10px', width: '100%' }}>
-        <div className="uj-cap" style={{ fontSize: 11.5, color: '#ffb0b0', fontWeight: 800, marginBottom: 6 }}>{t.moddedCards}</div>
+        <div className="uj-cap" style={{ fontSize: 12, color: '#ffb0b0', fontWeight: 800, marginBottom: 6 }}>{t.moddedCards}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {modded.map((g) => (
             <div key={variantKey(g.card)} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flex: '1 1 235px', minWidth: 0 }}>
@@ -2677,7 +2677,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             {pacts}
           </div>
         )}
-        <div style={{ fontSize: 11, color: '#ffb48a' }}>{duelWarn}</div>
+        <div style={{ fontSize: 12, color: '#ffb48a' }}>{duelWarn}</div>
         {!lands && start}
         <EnvList data={data} list={s.enemy.env} owner="enemy" lang={lang} title={t.foeEnv} empty={t.noEnv} />
         <EnvList data={data} list={run.env} owner="player" lang={lang} title={t.yourEnv} empty={t.noEnv} />
@@ -2997,7 +2997,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               <RunCardTile data={data} card={o.card} size={50} />
               <ModNames data={data} idx={idx} card={o.card} lang={lang} />
               {!o.sold && <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />}
-              <div style={{ fontSize: 11, fontWeight: 800, color: o.sold ? '#c9b79a' : !canPay(o.price) ? '#ff9a9a' : '#ffe47a' }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: o.sold ? '#c9b79a' : !canPay(o.price) ? '#ff9a9a' : '#ffe47a' }}>
                 {o.sold ? t.sold : `${o.price}💰`}
               </div>
             </div>
@@ -3010,7 +3010,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               <button
                 className="btn-gold"
                 data-journey="shop-env"
-                style={{ fontSize: 11.5, alignSelf: 'flex-start', padding: '4px 14px' }}
+                style={{ fontSize: 12, alignSelf: 'flex-start', padding: '4px 14px' }}
                 disabled={s.envOffer.sold || !canPay(s.envOffer.price)}
                 onClick={() => act(() => R.shopBuyEnv(run, data))}
               >
@@ -3023,7 +3023,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--gold-bright)' }}>{t.services}:</span>
           <button
             className="btn-stone"
-            style={{ fontSize: 11, padding: '5px 8px' }}
+            style={{ fontSize: 12, padding: '5px 8px' }}
             data-journey="shop-mod"
             disabled={s.modUsed || s.modOffers.length === 0 || !canPay(minModPrice)}
             onClick={() => openOffers(s.modOffers, true, (i) => R.shopAddMod(run, data, i))}
@@ -3032,7 +3032,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           </button>
           <button
             className="btn-stone"
-            style={{ fontSize: 11, padding: '5px 8px' }}
+            style={{ fontSize: 12, padding: '5px 8px' }}
             data-journey="shop-remove"
             disabled={s.removeUsed || !canPay(data.economy.shop.remove_card)}
             onClick={() =>
@@ -3047,7 +3047,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           </button>
           <button
             className="btn-stone"
-            style={{ fontSize: 11, padding: '5px 8px' }}
+            style={{ fontSize: 12, padding: '5px 8px' }}
             data-journey="shop-heal"
             disabled={run.gold < heal.price || run.lp >= run.maxLp}
             onClick={() => act(() => R.shopHeal(run, data))}
@@ -3056,7 +3056,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           </button>
           <button
             className="btn-stone"
-            style={{ fontSize: 11, padding: '5px 8px' }}
+            style={{ fontSize: 12, padding: '5px 8px' }}
             data-journey="shop-lp"
             disabled={s.lpUsed || !canPay(lpSale.price)}
             onClick={() => act(() => R.shopBuyLp(run, data))}
@@ -3144,7 +3144,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                   ([label, list]) =>
                     !!list?.length && (
                       <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <div style={{ fontSize: 11.5, color: '#d8c2a8' }}>{label}:</div>
+                        <div style={{ fontSize: 12, color: '#d8c2a8' }}>{label}:</div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 6 }}>
                           {list.map((e, i) => (
                             <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />
@@ -3175,7 +3175,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                   ([label, list]) =>
                     list.length > 0 && (
                       <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        <div style={{ fontSize: 11.5, color: '#d8c2a8' }}>{label}:</div>
+                        <div style={{ fontSize: 12, color: '#d8c2a8' }}>{label}:</div>
                         {groupDeck(list).map((g) => (
                           <div key={variantKey(g.card)} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                             <RunCardTile data={data} card={g.card} size={40} count={g.count} onClick={() => setFocus(g.card)} />
@@ -3238,7 +3238,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                   onClick={() => act(() => R.eventChoose(run, data, i))}
                 >
                   {lang === 'vi' ? c.vi : c.en}
-                  {blocked && <span style={{ color: '#ff9a9a', marginLeft: 8, fontSize: 11 }}>({t.blocked[blocked]})</span>}
+                  {blocked && <span style={{ color: '#ff9a9a', marginLeft: 8, fontSize: 12 }}>({t.blocked[blocked]})</span>}
                 </button>
               );
             })}
@@ -3341,7 +3341,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           ].map(([k, v]) => (
             <div key={String(k)}>
               <div style={{ fontSize: 17, fontWeight: 900, color: '#fff4d2' }}>{v}</div>
-              <div style={{ fontSize: 10, color: '#c9b79a' }}>{k}</div>
+              <div style={{ fontSize: 12, color: '#c9b79a' }}>{k}</div>
             </div>
           ))}
         </div>
@@ -3395,25 +3395,25 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </span>
             {!!run.lives && run.lives > 0 && <span className="jl-hudstars" title={lang === 'vi' ? 'Số lần được đấu lại' : 'Lost duels you may fight again'}>{run.lives > 5 ? `⭐×${run.lives}` : '⭐'.repeat(run.lives)}</span>}
             <div style={{ flex: 1 }} />
-            <button className={`btn-stone ${handNew ? 'fresh' : ''}`} data-journey="hand" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} title={lang === 'vi' ? 'Sổ tay' : 'Handbook'} onClick={openHand}>
+            <button className={`btn-stone ${handNew ? 'fresh' : ''}`} data-journey="hand" style={{ fontSize: 12, padding: '4px 10px', ...nowrap }} title={lang === 'vi' ? 'Sổ tay' : 'Handbook'} onClick={openHand}>
               📖
             </button>
             {lands && (
-              <button className="btn-stone" data-journey="bag" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowBag(true)}>
+              <button className="btn-stone" data-journey="bag" style={{ fontSize: 12, padding: '4px 10px', ...nowrap }} onClick={() => setShowBag(true)}>
                 🎒 {lang === 'vi' ? 'Túi đồ' : 'Bag'} ({run.relics?.length ?? 0})
               </button>
             )}
-            <button className="btn-stone" data-journey="env" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => setShowEnv(true)}>
+            <button className="btn-stone" data-journey="env" style={{ fontSize: 12, padding: '4px 10px', ...nowrap }} onClick={() => setShowEnv(true)}>
               ✦ {t.envButton} ({run.env.length})
             </button>
-            <button className="btn-stone" data-journey="deck" style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={() => {
+            <button className="btn-stone" data-journey="deck" style={{ fontSize: 12, padding: '4px 10px', ...nowrap }} onClick={() => {
                 setDeckFocus(null);
                 setShowDeck(true);
               }}>
               🃏 {t.deck} ({run.deck.length})
             </button>
             {s.type !== 'over' && (
-              <button className="btn-stone" data-journey="giveup" title={t.giveUp} aria-label={t.giveUp} style={{ fontSize: 11, padding: '4px 10px', ...nowrap }} onClick={giveUp}>
+              <button className="btn-stone" data-journey="giveup" title={t.giveUp} aria-label={t.giveUp} style={{ fontSize: 12, padding: '4px 10px', ...nowrap }} onClick={giveUp}>
                 ⚑ <span className="jc-long">{t.giveUp}</span>
               </button>
             )}
@@ -3428,7 +3428,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           <div className="jl-notes">
             {bye && <q>{bye}</q>}
             {goldLine && (
-              <div className="pill" data-journey-gold-note style={{ fontSize: 11, color: '#ffd76a' }}>
+              <div className="pill" data-journey-gold-note style={{ fontSize: 12, color: '#ffd76a' }}>
                 {themed ? '' : '💰 '}{goldLine}
               </div>
             )}

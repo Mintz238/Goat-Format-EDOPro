@@ -51,7 +51,7 @@
 .ur-sigil header { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 7px; }
 .ur-sigil header i { color: var(--c); display: grid; }
 .ur-sigil header b { flex: 1 1 calc(100% - 92px); min-width: 0; color: var(--c); font-size: 15px; line-height: 1.15; }
-.ur-sigil header small { font-size: 11.5px; color: var(--u-muted); white-space: nowrap; }
+.ur-sigil header small { font-size: 12px; color: var(--u-muted); white-space: nowrap; }
 .ur-sigil p { font-size: 13px; line-height: 1.36; }
 .ur-sigil .u-cta { margin-top: auto; align-self: flex-start; min-height: 40px; }
 .ur-row { display: flex; gap: 12px; align-items: stretch; }
@@ -69,7 +69,7 @@
 .ur-stats[data-n='5'] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .ur-stats div { display: flex; flex-direction: column; align-items: center; padding: 7px 4px; background: var(--u-well); border-radius: var(--u-radius); }
 .ur-stats dd { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.15; color: var(--u-ink); }
-.ur-stats dt { font-size: 11.5px; line-height: 1.2; color: var(--u-muted); }
+.ur-stats dt { font-size: 12px; line-height: 1.2; color: var(--u-muted); }
 .ur-bundle { display: flex; flex-direction: column; gap: 7px; padding: 12px; background: var(--u-panel-bg); border: var(--u-panel-border); border-radius: var(--u-radius); }
 .ur-bundle small { color: var(--u-muted); font-size: 12.5px; }
 .ur-bundle > b { font-family: var(--u-title); font-weight: var(--u-title-weight); font-size: 18px; line-height: 1.1; margin-top: -5px; }
@@ -99,7 +99,7 @@
 .ur-serv span { flex: 1; min-width: 0; }
 .ur-serv span.ur-gold { flex: none; }
 .ur-serv b { display: block; font-size: 14px; line-height: 1.15; }
-.ur-serv small { display: block; font-size: 11.5px; line-height: 1.1; opacity: 0.8; }
+.ur-serv small { display: block; font-size: 12px; line-height: 1.1; opacity: 0.8; }
 .ur-serv em { font-style: normal; font-weight: 800; font-size: 14.5px; }
 .ur-shop .ur-foot { position: absolute; top: 0; right: 0; padding: 0; }
 .ur-shop .ur-foot .u-btn { min-height: 30px; }
@@ -119,7 +119,7 @@
 .ur-packs .eye { position: absolute; right: 0; top: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--u-btn); color: var(--u-btn-ink); border: var(--u-btn-border); }
 .ur-packs .cnt { position: absolute; left: 2px; top: 2px; padding: 0 8px; border-radius: 10px; font-weight: 800; font-size: 13px; line-height: 20px; background: #1d6b3a; color: #fff; }
 .ur-packs .name { font-family: var(--u-title); font-weight: var(--u-title-weight); font-size: 18px; line-height: 1.05; }
-.ur-packs small { font-size: 11.5px; line-height: 1.28; color: var(--u-muted); }
+.ur-packs small { font-size: 12px; line-height: 1.28; color: var(--u-muted); }
 .ur-packs small strong { color: var(--u-gold); }
 .ur-packs .chips { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 40px; justify-content: center; }
 .ur-packs .u-cta { width: 100%; min-height: 38px; padding: 0 6px; font-size: 15px; }
@@ -348,7 +348,7 @@
 [data-ui='map'] [data-canvas='low'] .ur-pick .ur-sigil { min-height: 78px; padding: 6px 10px; }
 [data-ui='map'] [data-canvas='low'] .ur-room[data-wide] .ur-art { height: 84px; }
 [data-ui] [data-canvas='low'] .ur-serv { padding: 3px 9px; gap: 7px; }
-.ur-draft [data-journey='pack-progress'] > div { font-size: 11.8px !important; }
+.ur-draft [data-journey='pack-progress'] > div { font-size: 12px !important; }
 [data-ui='battle'] .ur-shop .ur-foot { position: static; margin-top: -4px; }
 
 /* an opened pack, and the gifts of a pack combo */

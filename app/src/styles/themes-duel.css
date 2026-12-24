@@ -114,7 +114,7 @@
 .ux-end .u-btn { border: var(--u-btn-border); background: var(--u-btn); color: var(--u-btn-ink); }
 .ux-end button:disabled { cursor: default; }
 .ux-end footer button:disabled { opacity: 0.4; }
-[data-canvas='low'] .ux-stats dt { font-size: 11.5px; }
+[data-canvas='low'] .ux-stats dt { font-size: 12px; }
 [data-canvas='xtall'] .ux-end h1 { font-size: 72px; }
 [data-canvas='xtall'] .ux-prizes .card-tile { width: 92px !important; }
 [data-ui='pharaoh'] .ux-face { border: 2px solid var(--r); border-radius: 999px 999px 8px 8px / 150px 150px 8px 8px; }

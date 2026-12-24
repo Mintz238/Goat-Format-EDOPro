@@ -42,7 +42,7 @@
 .tm-rows { display: flex; flex-direction: column; gap: 4px; }
 .tm-row { padding: 5px 9px 6px; border-left: 4px solid var(--c); background: linear-gradient(90deg, var(--ct), transparent 130%), var(--u-well, #0c0907); font-size: 13px; line-height: 1.3; color: var(--u-ink, #f0e6d2); }
 .tm-row b { display: flex; align-items: center; gap: 6px; font: 800 17px/1.1 'Saira Condensed', var(--u-title, sans-serif); color: var(--c); }
-.tm-row b small { margin-left: auto; font: 700 11.5px/1 'Saira Condensed', var(--u-font, sans-serif); text-transform: uppercase; opacity: 0.85; white-space: nowrap; }
+.tm-row b small { margin-left: auto; font: 700 12px/1 'Saira Condensed', var(--u-font, sans-serif); text-transform: uppercase; opacity: 0.85; white-space: nowrap; }
 
 /* a modifier inside the card panel (small print) */
 .tm-line { padding-left: 6px; border-left: 3px solid var(--c); line-height: 1.32; }
