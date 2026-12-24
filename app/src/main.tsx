@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { installAndroidBridgeIfNeeded } from './utils/androidBridge';
 import { installDesktopBridgeIfNeeded } from './utils/desktopBridge';
 import { App } from './App';
+import { CrashGuard } from './ui/Boot';
 import './styles/theme.css';
 import './styles/foil.css';
 import './styles/themes.css';
@@ -28,6 +29,8 @@ installDesktopBridgeIfNeeded();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <CrashGuard>
+      <App />
+    </CrashGuard>
   </React.StrictMode>
 );

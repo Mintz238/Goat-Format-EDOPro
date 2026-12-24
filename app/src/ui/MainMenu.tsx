@@ -1,6 +1,6 @@
 // The menu behind the button at the end of the header: every place of the lobby, letters, language and profile, from any
 // page and also in the middle of a Journey run. The same doors as the rail of the first interface.
-import React, { useEffect } from 'react';
+import React from 'react';
 import type { AppScreen, CatalogData, Language, ProfileData } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
@@ -40,11 +40,6 @@ export const MainMenu: React.FC<Props> = ({ profile, catalog, screen, deckValid,
   const L = (vi: string, en: string) => (lang === 'vi' ? vi : en);
   const col = getCollectionStats(catalog, profile.inventory);
   const deck = profile.decks.find((d) => d.id === profile.activeDeckId) || profile.decks[0];
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [onClose]);
   const act = (f: () => void) => () => {
     audio.playSfx('click');
     onClose();

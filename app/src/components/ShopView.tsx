@@ -675,7 +675,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     </button>
                   )}
                   {!allRevealed && <button className="btn-gold" onClick={revealAll}>{t.flipAll}</button>}
-                  <button className={allRevealed ? 'btn-gold' : 'btn-stone'} onClick={() => setRevealCards(null)}>{t.closeReveal}</button>
+                  <button className={allRevealed ? 'btn-gold' : 'btn-stone'} data-back={allRevealed || undefined} onClick={() => setRevealCards(null)}>{t.closeReveal}</button>
                 </div>
               </div>
 

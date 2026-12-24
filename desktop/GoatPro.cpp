@@ -1644,7 +1644,7 @@ static void CreateWebView() {
 					g_controller->get_CoreWebView2(&g_webview);
 					ComPtr<ICoreWebView2Controller2> c2;
 					if(SUCCEEDED(g_controller.As(&c2)))
-						c2->put_DefaultBackgroundColor({ 255, 0x0B, 0x09, 0x08 });
+						c2->put_DefaultBackgroundColor({ 255, 0x07, 0x0D, 0x24 });
 					ComPtr<ICoreWebView2Settings> settings;
 					g_webview->get_Settings(&settings);
 					settings->put_AreDevToolsEnabled(g_debug);
@@ -1813,7 +1813,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
 	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
 	wc.hIcon = LoadIconW(hInst, MAKEINTRESOURCEW(1));
 	wc.hIconSm = wc.hIcon;
-	wc.hbrBackground = CreateSolidBrush(RGB(0x0B, 0x09, 0x08));
+	wc.hbrBackground = CreateSolidBrush(RGB(0x07, 0x0D, 0x24));
 	wc.lpszClassName = kWindowClass;
 	RegisterClassExW(&wc);
 

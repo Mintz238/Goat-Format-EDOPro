@@ -3519,7 +3519,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           title={pick.title}
           fill
           footer={
-            <button className="btn-stone" onClick={() => setPick(null)}>
+            <button className="btn-stone" data-back onClick={() => setPick(null)}>
               {t.cancel}
             </button>
           }

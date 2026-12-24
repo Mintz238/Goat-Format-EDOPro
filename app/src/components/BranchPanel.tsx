@@ -209,6 +209,7 @@ export const BranchPanel: React.FC<Props> = ({ language, installed, remote, disa
                 <>
                   <button
                     className="btn-stone"
+                    data-back
                     disabled={progress?.phase === 'verifying' || progress?.phase === 'applying'}
                     onClick={() => {
                       audio.playSfx('click');
@@ -257,6 +258,7 @@ export const BranchCorner: React.FC<{ language: Language; installed: InstalledVe
             <BranchPanel language={language} installed={installed} />
             <button
               className="btn-stone"
+              data-back
               onClick={() => {
                 audio.playSfx('click');
                 setOpen(false);

@@ -520,6 +520,8 @@ export type AppScreen =
 
 declare global {
   interface Window {
+    /** the Android app calls this for the Back button (utils/goBack.ts); 'exit' = leave the game */
+    goatBack?: () => 'done' | 'exit';
     goatAPI: {
       loadStaticData: () => Promise<StaticGameData>;
       listProfiles: () => Promise<(ProfileData | null)[]>;

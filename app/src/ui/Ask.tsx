@@ -82,7 +82,6 @@ export const AskHost: React.FC<{ lang: Language }> = ({ lang }) => {
               e.preventDefault();
               close(true);
             }}
-            onKeyDown={(e) => e.key === 'Escape' && close(false)}
           >
             <h2>{q.title}</h2>
             {q.text && <div className="txt">{q.text}</div>}

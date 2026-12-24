@@ -240,6 +240,7 @@ export const ProfileSelect: React.FC<Props> = ({
             <footer>
               <button
                 className="btn-stone"
+                data-back
                 onClick={() => {
                   setCreatingSlot(null);
                   setIsFirstTimePrompt(false);

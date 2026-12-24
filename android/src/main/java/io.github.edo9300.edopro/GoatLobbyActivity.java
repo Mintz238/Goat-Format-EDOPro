@@ -3,6 +3,7 @@ package io.github.edo9300.edopro;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
@@ -74,6 +75,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
     private File replaysDir;
     private WebView webView;
     private LinearLayout loadingOverlay;
+    private ProgressBar loadingBar;
     private TextView loadingText;
     private GoatUpdater updater;
     private File pendingInstallApk;
@@ -122,10 +124,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         }
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#0B0908"));
+        root.setBackgroundColor(Color.parseColor("#070D24"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0B0908"));
+        webView.setBackgroundColor(Color.parseColor("#070D24"));
         configureWebView();
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -133,17 +135,22 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         loadingOverlay = new LinearLayout(this);
         loadingOverlay.setOrientation(LinearLayout.VERTICAL);
         loadingOverlay.setGravity(Gravity.CENTER);
-        loadingOverlay.setBackgroundColor(Color.parseColor("#0B0908"));
+        loadingOverlay.setBackgroundColor(Color.parseColor("#070D24"));
 
-        ProgressBar pb = new ProgressBar(this);
-        loadingOverlay.addView(pb);
+        loadingBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        loadingBar.setIndeterminate(true);
+        loadingBar.setIndeterminateTintList(ColorStateList.valueOf(Color.parseColor("#FFDC1E")));
+        loadingBar.setProgressTintList(ColorStateList.valueOf(Color.parseColor("#FFDC1E")));
+        loadingBar.setProgressBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#3A56C8")));
+        loadingOverlay.addView(loadingBar, new LinearLayout.LayoutParams(
+                (int) (240 * getResources().getDisplayMetrics().density), LinearLayout.LayoutParams.WRAP_CONTENT));
 
         loadingText = new TextView(this);
-        loadingText.setTextColor(Color.parseColor("#F4CF6A"));
+        loadingText.setTextColor(Color.parseColor("#FFFFFF"));
         loadingText.setTextSize(16f);
         loadingText.setPadding(24, 24, 24, 24);
         loadingText.setGravity(Gravity.CENTER);
-        loadingText.setText("Initializing Classic Goat Pro...");
+        loadingText.setText(says("Đang mở Classic Goat Pro…", "Opening Classic Goat Pro…"));
         loadingOverlay.addView(loadingText);
 
         root.addView(loadingOverlay, new FrameLayout.LayoutParams(
@@ -380,8 +387,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                     expectedApkCode += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
                 }
                 if (!EXPECTED_DATA_VERSION.equals(curVer) || !expectedApkCode.equals(curApkCode)) {
-                    runOnUiThread(() -> loadingText.setText("Extracting Classic Goat Assets..."));
-                    extractAssetZip("goat_data.zip", goatDir);
+                    extractAssetZip("goat_data.zip", goatDir, says("Đang chuẩn bị dữ liệu cho phiên bản này", "Preparing the data of this version"));
                     deleteRecursive(new File(goatDir, "lobby_patch"));
                     writeFileUtf8(apkCodeFile, expectedApkCode + "\n");
                     writeFileUtf8(new File(goatDir, "content_version.txt"), BuildConfig.CONTENT_VERSION + "\n");
@@ -398,11 +404,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                     expectedWbVer += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
                 }
                 if (!wbDll.exists() || !expectedWbVer.equals(curWbVer)) {
-                    runOnUiThread(() -> loadingText.setText("Preparing Duel AI Runtime..."));
                     deleteRecursive(wbRt);
                     String abi = detectTargetAbi();
                     Log.i(TAG, "Extracting windbot_" + abi + ".zip");
-                    extractAssetZip("windbot_" + abi + ".zip", wbRt);
+                    extractAssetZip("windbot_" + abi + ".zip", wbRt, says("Đang chuẩn bị đối thủ", "Preparing the opponents"));
                     GoatWindBotRunner.ensureNativeLinks(GoatLobbyActivity.this, wbRt);
                     writeFileUtf8(wbVerFile, expectedWbVer + "\n");
                 } else {
@@ -416,7 +421,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 });
             } catch (Exception e) {
                 Log.e(TAG, "Failed extracting assets", e);
-                runOnUiThread(() -> loadingText.setText("Asset error: " + e.getMessage()));
+                runOnUiThread(() -> loadingText.setText(says("Không chuẩn bị được dữ liệu. Hãy kiểm tra dung lượng trống của máy rồi mở lại game.", "The data could not be prepared. Check the free space of the phone and open the game again.") + "\n" + e.getMessage()));
             }
         }, "AssetExtractorThread").start();
     }
@@ -520,13 +525,29 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         f.delete();
     }
 
-    private void extractAssetZip(String assetName, File destDir) throws IOException {
+    /** A text of the loading screen in the language of the phone; the players of this game speak Vietnamese unless it says otherwise. */
+    private static String says(String vi, String en) {
+        return "en".equals(Locale.getDefault().getLanguage()) ? en : vi;
+    }
+
+    private void extractAssetZip(String assetName, File destDir, String what) throws IOException {
         destDir.mkdirs();
         byte[] buf = new byte[65536];
+        int shown = -1;
         try (InputStream is = getAssets().open(assetName);
              ZipInputStream zis = new ZipInputStream(new BufferedInputStream(is))) {
+            final int total = Math.max(1, is.available()); // of an asset: the bytes that are left
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
+                final int percent = (int) Math.min(99, 100L * (total - is.available()) / total);
+                if (percent != shown) {
+                    shown = percent;
+                    runOnUiThread(() -> {
+                        loadingBar.setIndeterminate(false);
+                        loadingBar.setProgress(percent);
+                        loadingText.setText(what + "  " + percent + "%");
+                    });
+                }
                 File out = new File(destDir, entry.getName());
                 if (!out.getCanonicalPath().startsWith(destDir.getCanonicalPath())) {
                     throw new IOException("Zip traversal: " + entry.getName());
@@ -824,7 +845,11 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
 
     @Override
     public void onBackPressed() {
-        // Keep user cleanly inside WebView hub without accidental quit
+        // the page goes one step back itself (app/src/utils/goBack.ts); from the first page a second press puts the game away
+        if (loadingOverlay.getVisibility() == View.VISIBLE) return;
+        webView.evaluateJavascript("window.goatBack ? window.goatBack() : null", said -> {
+            if ("\"exit\"".equals(said)) moveTaskToBack(true);
+        });
     }
 
     public class AndroidGoatBridge {

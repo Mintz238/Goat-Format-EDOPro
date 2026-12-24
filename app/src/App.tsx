@@ -77,7 +77,9 @@ import { dayKey } from './journey/daily';
 import { answer as answerLetter, emptyMail, morning, SPARE, tell, toss, type DuelMode, type DuelNews, type MailCtx, type News } from './mail/mail';
 import { News as Notes } from './ui/News';
 import { setNumLang } from './utils/num';
-import { AskHost } from './ui/Ask';
+import { AskHost, say } from './ui/Ask';
+import { BootScreen } from './ui/Boot';
+import { goBack, listenForBack } from './utils/goBack';
 import { Mailbox, MailFlash } from './ui/Mailbox';
 import { hubLink } from './ui/hubLink';
 import { PUZZLES, puzzleDef, puzzlePayload, puzzleTried, type PuzzleGain } from './journey/puzzles';
@@ -135,6 +137,21 @@ export const App: React.FC = () => {
   const vp = useViewportScale(activeProfile?.settings.aspectRatio, activeProfile?.settings.safeArea);
   const ui = LOBBY_UI;
   useLayoutEffect(() => applyUiTheme(ui), [ui]);
+
+  // Back on Android, Esc on a keyboard. With nothing to go back from, a second press within two seconds leaves the game (the app does that).
+  const speaks = activeProfile?.settings.language ?? selectLang;
+  useEffect(() => {
+    document.documentElement.lang = speaks;
+    let asked = 0;
+    window.goatBack = () => {
+      if (goBack() === 'done') return 'done';
+      if (Date.now() - asked < 2000) return 'exit';
+      asked = Date.now();
+      say(speaks === 'vi' ? 'Bấm lần nữa để thoát game' : 'Press again to leave the game');
+      return 'done';
+    };
+    return listenForBack();
+  }, [speaks]);
   // media queries cannot see the scaled canvas: the stylesheets use this instead
   const canvas = vp.virtualH >= 600 ? 'xtall' : vp.virtualH > 440 ? 'tall' : 'low';
 
@@ -1106,12 +1123,7 @@ export const App: React.FC = () => {
   };
 
   if (!staticData || !idx) {
-    return (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--gold-bright)', fontSize: 16 }}>
-        <div className="goat-spinner" />
-        <div className="gold-title" style={{ fontSize: 15 }}>Đang tải dữ liệu Classic Goat Pro...</div>
-      </div>
-    );
+    return <BootScreen />;
   }
 
   if (!activeProfile) {
@@ -1463,6 +1475,7 @@ export const App: React.FC = () => {
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               <button
                 className="btn-stone"
+                data-back
                 onClick={() => {
                   audio.playSfx('click');
                   setRunLossWarning(null);
@@ -1502,6 +1515,7 @@ export const App: React.FC = () => {
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
               <button
                 className="btn-stone"
+                data-back
                 onClick={() => {
                   audio.playSfx('click');
                   setShowUpdateModal(false);
