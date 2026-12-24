@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import type { CharacterDef, ColorTier, Language, MysteryDeckDef, PackDef, SettingsData } from '../types';
 import { audio } from '../utils/audio';
+import { numLang } from '../utils/num';
 import { clampColorTier, COLOR_TIERS } from '../utils/rankSystem';
 import { Art } from './JourneyRooms';
 import { useGo } from './context';
@@ -163,7 +164,7 @@ export const FreeDuelThemed: React.FC<{
         <div className="uc-mode">
           {[false, true].map((m) => (
             <button key={String(m)} className={m === p.match ? 'on' : ''} aria-pressed={m === p.match} onClick={() => (click(), p.onMatch(m))}>
-              {m ? 'BO3' : L('1 trận', 'Single')}
+              {m ? L('3 ván', 'Best of 3') : L('1 ván', 'Single')}
             </button>
           ))}
         </div>
@@ -337,7 +338,7 @@ export const TraderThemed: React.FC<{
           {p.offers.map((o, i) => (
             <div key={o.id} role="button" tabIndex={0} style={{ ...step(i), '--c': o.color } as React.CSSProperties} className={`ut-stall ${o.id === p.sel ? 'on' : ''} ${o.sold ? 'sold' : ''}`} onClick={() => (click(), p.onSel(o.id))}>
               {o.tile}
-              <em>{o.sold ? p.soldLabel : o.price}</em>
+              <em>{o.sold ? p.soldLabel : o.price.toLocaleString(numLang.id)}</em>
             </div>
           ))}
         </div>

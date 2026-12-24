@@ -1,4 +1,4 @@
-import { dec } from '../../utils/num';
+import { dec, numLang } from '../../utils/num';
 import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { UI_TEXT } from '../../i18n';
@@ -161,7 +161,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
       record: wld(free),
       lines: [
         [L(lang, 'Trận', 'Duels'), String(free.duels)],
-        ['BO3', `${free.m?.matchWins ?? 0}-${free.m?.matchLosses ?? 0}`],
+        [L(lang, 'Trận 3 ván', 'Best of 3'), `${free.m?.matchWins ?? 0}-${free.m?.matchLosses ?? 0}`],
         [L(lang, 'Chuỗi kỷ lục', 'Best streak'), String(free.m?.bestStreak ?? 0)],
       ],
     },
@@ -189,7 +189,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
         <div className="up-top">
           <Stat big label={L(lang, 'Tổng trận', 'Duels')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', 'wins')}`} />
           <Stat big label={L(lang, 'Chuỗi thắng', 'Win streak')} value={stats.currentWinStreak} sub={`${L(lang, 'kỷ lục', 'best')} ${stats.bestWinStreak}`} color="#ff9e66" />
-          <Stat big label={L(lang, 'Sưu tập', 'Collection')} value={`${collection.pct}%`} sub={`${collection.unlockedUnique}/${collection.totalUnique}`} color="#9ee0ff" />
+          <Stat big label={L(lang, 'Sưu tập', 'Collection')} value={`${collection.pct.toLocaleString(numLang.id)}%`} sub={`${collection.unlockedUnique}/${collection.totalUnique}`} color="#9ee0ff" />
           <Stat big label={L(lang, 'Bộ bài đang dùng', 'Active deck')} value={activeDeck?.name ?? ''} sub={starterDef ? (lang === 'vi' ? starterDef.name_vi : starterDef.name_en) : ''} color="var(--gold-bright)" />
         </div>
       )}
@@ -289,7 +289,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
           <Stat label="DP" value={fmt(profile.dp)} color="var(--gold-bright)" />
           <Stat label={L(lang, 'Tổng trận (mọi chế độ)', 'Duels (all modes)')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', 'wins')}`} color="var(--pf-ink, #f3e7cf)" />
           <Stat label={L(lang, 'Chuỗi thắng', 'Win streak')} value={`🔥 ${stats.currentWinStreak}`} sub={`${L(lang, 'kỷ lục', 'best')} ${stats.bestWinStreak}`} color="#ff9e66" />
-          <Stat label={L(lang, 'Sưu tập', 'Collection')} value={`${collection.pct}%`} sub={`${collection.unlockedUnique}/${collection.totalUnique}`} color="#9ee0ff" />
+          <Stat label={L(lang, 'Sưu tập', 'Collection')} value={`${collection.pct.toLocaleString(numLang.id)}%`} sub={`${collection.unlockedUnique}/${collection.totalUnique}`} color="#9ee0ff" />
         </div>
       </div>
 

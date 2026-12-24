@@ -149,7 +149,7 @@ export const MatchList: React.FC<{ matches: RecentMatchEntry[]; campaign: Campai
                     {lang === 'vi' ? tier.short_vi : tier.short_en}
                   </span>
                 )}
-                {m.matchMode && <span style={{ fontSize: 11, color: 'var(--gold-mid)', flexShrink: 0 }}>BO3</span>}
+                {m.matchMode && <span style={{ fontSize: 11, color: 'var(--gold-mid)', flexShrink: 0 }}>{L(lang, '3 ván', 'Best of 3')}</span>}
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', gap: 8, whiteSpace: 'nowrap', overflow: 'hidden' }}>
                 <span>LP {fmt(m.playerLp)}–{fmt(m.botLp)}</span>

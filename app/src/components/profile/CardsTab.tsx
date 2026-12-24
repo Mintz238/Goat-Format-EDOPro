@@ -202,7 +202,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <span className="pill pill-blue" style={{ fontSize: 12.5 }}>
-                    {collectionBreakdown.unlockedUnique}/{collectionBreakdown.totalUnique} ({collectionBreakdown.pct}%)
+                    {collectionBreakdown.unlockedUnique}/{collectionBreakdown.totalUnique} ({collectionBreakdown.pct.toLocaleString(numLang.id)}%)
                   </span>
                   <span className="pill pill-gold" style={{ fontSize: 12.5 }}>
                     Alt-Art: {collectionBreakdown.unlockedAltArts}/{collectionBreakdown.totalAltArts}
@@ -235,7 +235,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
                         <span style={{ fontWeight: 900, color: meta.color }}>Tier {tr.tier}</span>
                         <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)', fontSize: 12.5 }}>
-                          {tr.owned}/{tr.total} ({tr.pct}%)
+                          {tr.owned}/{tr.total} ({tr.pct.toLocaleString(numLang.id)}%)
                         </span>
                       </div>
                       <div style={{ height: 6, background: 'var(--pf-well, #1a140e)', borderRadius: 3, overflow: 'hidden' }}>

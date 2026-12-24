@@ -55,7 +55,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
             <Stat label={L(lang, 'Thua', 'Losses')} value={mv.l} color="#ff8e8e" />
             <Stat label={L(lang, 'Hoà', 'Draws')} value={mv.d} color="#9ec5ff" />
             <Stat label={L(lang, 'Chuỗi thắng', 'Streak')} value={`🔥 ${mv.m?.currentStreak ?? 0}`} sub={`${L(lang, 'kỷ lục', 'best')} ${mv.m?.bestStreak ?? 0}`} color="#ffb570" />
-            <Stat label="BO3" value={`${mv.m?.matchWins ?? 0}-${mv.m?.matchLosses ?? 0}`} color="#e5c28a" />
+            <Stat label={L(lang, 'Trận 3 ván', 'Best of 3')} value={`${mv.m?.matchWins ?? 0}-${mv.m?.matchLosses ?? 0}`} color="#e5c28a" />
             <Stat
               label={L(lang, 'Thắng cấp cao nhất', 'Top tier won')}
               value={topWinTier ? (lang === 'vi' ? COLOR_TIERS[topWinTier.t].short_vi : COLOR_TIERS[topWinTier.t].short_en) : '—'}

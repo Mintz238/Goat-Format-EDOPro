@@ -108,7 +108,7 @@ export const CampaignThemed: React.FC<{
                     setMatch(m);
                   }}
                 >
-                  {m ? 'BO3' : L('1 trận', 'Single')}
+                  {m ? L('3 ván', 'Best of 3') : L('1 ván', 'Single')}
                 </button>
               ))}
             </div>

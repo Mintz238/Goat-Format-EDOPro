@@ -48,8 +48,8 @@ export function computeDuelDpBreakdown({
     const tierInfo = COLOR_TIERS[colorTier];
     const baseWin = Math.round((matchMode ? character.reward_dp_match : character.reward_dp_single) * (character.is_mystery_boss ? 1 : tierInfo.dpMult));
     addLine(
-      matchMode ? `Thắng BO3, cấp ${tierInfo.short_vi}` : `Thắng trận, cấp ${tierInfo.short_vi}`,
-      matchMode ? `BO3 won, ${tierInfo.short_en} tier` : `Duel won, ${tierInfo.short_en} tier`,
+      matchMode ? `Thắng trận 3 ván, cấp ${tierInfo.short_vi}` : `Thắng trận, cấp ${tierInfo.short_vi}`,
+      matchMode ? `Best of 3 won, ${tierInfo.short_en} tier` : `Duel won, ${tierInfo.short_en} tier`,
       baseWin
     );
     if (land) addLine(`Đấu trên đất lạ: ${land.vi}`, `On strange ground: ${land.en}`, Math.round(baseWin * LAND_BONUS));
@@ -138,9 +138,9 @@ export function computeDuelDpBreakdown({
     // BO3 Match Flair
     if (matchMode) {
       if (result.player_wins >= 2 && result.bot_wins >= 1) {
-        addLine('Thắng BO3 2-1', 'BO3 won 2-1', 110);
+        addLine('Thắng 2-1', 'Won 2-1', 110);
       } else if (result.player_wins >= 2 && result.bot_wins === 0) {
-        addLine('Thắng BO3 2-0', 'BO3 won 2-0', 85);
+        addLine('Thắng gọn 2-0', 'Won 2-0', 85);
       }
     }
 

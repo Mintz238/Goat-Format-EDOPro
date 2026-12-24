@@ -1088,8 +1088,8 @@ export function computeAchievements(
     mk('trap_master_30', 'tactics', 'silver', 400, '🕸', 'Bậc Thầy Phục Kích (30 Bẫy)', 'Trap Mastermind', 'Kích hoạt 30 lá Bài Bẫy trong trận', 'Activate 30 Trap Cards in duels', s.trapsActivated, 30),
     mk('destroyer_100', 'tactics', 'gold', 650, '💀', 'Thợ Săn Quái Thú (100)', 'Monster Slayer', 'Tiêu diệt 100 quái thú của đối thủ', 'Destroy 100 opponent monsters', s.monstersDestroyed, 100),
     mk('card_drawer_200', 'tactics', 'silver', 400, '🃏', 'Cỗ Máy Rút Bài (200)', 'Draw Engine', 'Rút tổng cộng 200 lá bài trong khi đấu', 'Draw 200 cards during duels', s.cardsDrawn, 200),
-    mk('bo3_champion', 'tactics', 'silver', 450, '⚖', 'Chuyên Gia Match BO3 (5)', 'BO3 Competitor', 'Thắng 5 trận thể thức Match (BO3 + Side)', 'Win 5 Match (BO3 + Side) duels', s.matchModeWins, 5),
-    mk('bo3_legend', 'tactics', 'millennium', 1100, '🏅', 'Nhà Vô Địch Giải Đấu (20)', 'BO3 Tournament Pro', 'Thắng 20 trận thể thức Match (BO3 + Side)', 'Win 20 Match (BO3 + Side) duels', s.matchModeWins, 20),
+    mk('bo3_champion', 'tactics', 'silver', 450, '⚖', 'Chuyên Gia Trận 3 Ván (5)', 'Match Competitor', 'Thắng 5 trận đấu 3 ván', 'Win 5 best-of-3 matches', s.matchModeWins, 5),
+    mk('bo3_legend', 'tactics', 'millennium', 1100, '🏅', 'Nhà Vô Địch Giải Đấu (20)', 'Tournament Pro', 'Thắng 20 trận đấu 3 ván', 'Win 20 best-of-3 matches', s.matchModeWins, 20),
 
     // === CAMPAIGN (8) ===
     mk('rank_3', 'campaign', 'bronze', 300, '🏙', 'Tiến Vào Battle City', 'Battle City Entrant', 'Đạt Hạng 3 trong lộ trình Chiến Dịch', 'Reach Campaign Rank 3', profile.rank, 3),

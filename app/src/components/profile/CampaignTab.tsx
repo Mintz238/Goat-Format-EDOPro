@@ -188,7 +188,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
             </div>
           )}
           {mv.m && (
-            <Row k={`⚖ ${L(lang, 'Match BO3 (thắng - thua)', 'BO3 matches (W - L)')}`} v={`${mv.m.matchWins} - ${mv.m.matchLosses}`} color="#e5c28a" />
+            <Row k={`⚖ ${L(lang, 'Trận 3 ván (thắng - thua)', 'Best of 3 (W - L)')}`} v={`${mv.m.matchWins} - ${mv.m.matchLosses}`} color="#e5c28a" />
           )}
           {masters.length > 0 && (
             <Row
