@@ -26,8 +26,9 @@ import { lostLine, sceneDef, SPEAKER, type Scene } from '../journey/story';
 import { audio } from '../utils/audio';
 import { copyText } from '../utils/copyText';
 import { missingPic } from '../utils/missingPic';
-import { Portrait } from './icons';
+import { Ico, Portrait } from './icons';
 import { Art } from './JourneyRooms';
+import { lookName, ModChips, type Look } from './TierMark';
 import { Weather } from './Weather';
 
 export type Lang = 'vi' | 'en';
@@ -175,7 +176,7 @@ const LandCard: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; id: s
     <article ref={fit} className={`jl-land ${go ? 'go' : ''}`} style={hueVars(r.hue, { '--i': k })} data-land={id}>
       <div className="pic">
         <Art id={r.art} />
-        <span className="ico">{r.icon}</span>
+        <span className="ico"><Ico e={r.icon} /></span>
         {!chapterDef(run.rules!.chapter).arena && WONDERS[id] && <span className="won">🗿 {tr(WONDERS[id].name, lang)}</span>}
       </div>
       <div className="boss">
@@ -250,7 +251,7 @@ export const LandBanner: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
     <div className="jl-banner" style={hueVars(r.hue)} onClick={() => setShown(key)}>
       <Art id={r.art} />
       <div>
-        <i>{r.icon}</i>
+        <Ico e={r.icon} />
         <h1>{tr(r.name, lang)}</h1>
         <p>{instText(data, st.law, 'enemy', lang).text}</p>
       </div>
@@ -294,7 +295,7 @@ export const RelicPick: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lan
           const r = relicDef(id)!;
           return (
             <button key={id} className="jl-relic" data-rarity={r.rarity} data-journey={`relic-${i}`} style={{ '--i': i } as React.CSSProperties} onClick={() => act(() => R.relicPick(run, data, i), r.rarity === 'common' ? 'rare_pull' : 'ultra_pull')}>
-              <i>{r.icon}</i>
+              <Ico e={r.icon} />
               <small>{tr(RARITY[r.rarity], lang)}</small>
               <b>{tr(r.name, lang)}</b>
               <p>{tr(r.text, lang)}</p>
@@ -629,17 +630,17 @@ export const SecondChance: React.FC<{ run: JourneyRun; data: JourneyData; lang: 
 
 const SIGIL_TIER = (data: JourneyData, tier: number, lang: Lang) => (lang === 'vi' ? data.env.tiers[tier]?.vi : data.env.tiers[tier]?.en) ?? '';
 /** What an offer costs and brings, one short piece each; `bad` ones are the price. */
-export function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: string; bad?: boolean }[] {
+export function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: string; bad?: boolean; tier?: Look }[] {
   const L = say(lang);
-  const out: { text: string; bad?: boolean }[] = [];
+  const out: { text: string; bad?: boolean; tier?: Look }[] = [];
   if (g.gold) out.push(g.gold > 0 ? { text: L(`+${g.gold} vàng`, `+${g.gold} gold`) } : { text: L(`−${-g.gold} vàng`, `−${-g.gold} gold`), bad: true });
   if (g.lp) out.push(g.lp > 0 ? { text: L(`Hồi ${g.lp}% LP`, `Recover ${g.lp}% LP`) } : { text: L(`Mất ${-g.lp}% LP`, `Lose ${-g.lp}% LP`), bad: true });
   if (g.maxLp) out.push(g.maxLp > 0 ? { text: L(`LP tối đa +${g.maxLp}`, `Max LP +${g.maxLp}`) } : { text: L(`LP tối đa −${-g.maxLp}`, `Max LP −${-g.maxLp}`), bad: true });
   if (g.curse) out.push({ text: L('Nhận 1 lời nguyền', 'Gain a curse'), bad: true });
-  if (g.mods) out.push({ text: L(`${g.mods[0]} lá ngẫu nhiên nhận modify hạng ${g.mods[1]}`, `${g.mods[0]} random card(s) get a tier ${g.mods[1]} modifier`) });
-  if (g.card) out.push({ text: L(`Nhận ${cardNameOf(data, g.card[0], lang)} có modify hạng ${g.card[1]}`, `Get ${cardNameOf(data, g.card[0], lang)} with a tier ${g.card[1]} modifier`) });
+  if (g.mods) out.push({ text: L(`${g.mods[0]} lá ngẫu nhiên nhận modify ${lookName(g.mods[1], lang)}`, `${g.mods[0]} random card(s) get a modifier: ${lookName(g.mods[1], lang)}`), tier: g.mods[1] });
+  if (g.card) out.push({ text: L(`Nhận ${cardNameOf(data, g.card[0], lang)} có modify ${lookName(g.card[1], lang)}`, `Get ${cardNameOf(data, g.card[0], lang)}, modifier: ${lookName(g.card[1], lang)}`), tier: g.card[1] });
   if (g.relic) out.push({ text: L('Chọn 1 cổ vật', 'Choose a relic') });
-  if (g.sigil !== undefined) out.push({ text: L(`1 ấn ký ${SIGIL_TIER(data, g.sigil, lang)}`, `A sigil: ${SIGIL_TIER(data, g.sigil, lang)}`) });
+  if (g.sigil !== undefined) out.push({ text: L(`1 ấn ký ${SIGIL_TIER(data, g.sigil, lang)}`, `A sigil: ${SIGIL_TIER(data, g.sigil, lang)}`), tier: (['C', 'B', 'A', 'S'] as const)[g.sigil] });
   if (g.reward) out.push({ text: L('Chọn 1 lá như vừa thắng Tinh Anh', 'Pick a card as after an Elite') });
   if (g.shards) out.push({ text: L(`+${g.shards} mảnh ký ức`, `+${g.shards} memory shards`) });
   return out;
@@ -648,7 +649,7 @@ export function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: s
 const GainChips: React.FC<{ data: JourneyData; g: CampGain; lang: Lang }> = ({ data, g, lang }) => (
   <>
     {gainTexts(data, g, lang).map((x, i) => (
-      <em key={i} className={x.bad ? 'bad' : ''}>
+      <em key={i} className={x.bad ? 'bad' : ''} data-tier={x.tier}>
         {x.text}
       </em>
     ))}
@@ -657,7 +658,6 @@ const GainChips: React.FC<{ data: JourneyData; g: CampGain; lang: Lang }> = ({ d
 /** What a deal of a guest or a parcel really brought. */
 const Got: React.FC<{ r: Omit<CampResult, 'bond' | 'choice'>; data: JourneyData; lang: Lang; sigils?: React.ReactNode; children?: React.ReactNode }> = ({ r, data, lang, sigils, children }) => {
   const L = say(lang);
-  const modName = (id: string) => (lang === 'vi' ? data.mods.get(id)?.name_vi : data.mods.get(id)?.name_en) ?? id;
   return (
     <>
       <div className="got">
@@ -665,7 +665,7 @@ const Got: React.FC<{ r: Omit<CampResult, 'bond' | 'choice'>; data: JourneyData;
         {r.gold !== 0 && <em className={r.gold < 0 ? 'bad' : ''}>{r.gold > 0 ? '+' : '−'}{Math.abs(r.gold)} {L('vàng', 'gold')}</em>}
         {r.maxLp !== 0 && <em className={r.maxLp < 0 ? 'bad' : ''}>{L('LP tối đa', 'Max LP')} {r.maxLp > 0 ? '+' : '−'}{Math.abs(r.maxLp)}</em>}
         {r.lp !== 0 && <em className={r.lp < 0 ? 'bad' : ''}>LP {r.lp > 0 ? '+' : '−'}{Math.abs(r.lp)}</em>}
-        {r.shards > 0 && <em>+{r.shards} ✦</em>}
+        {r.shards > 0 && <em>+{r.shards} 💠</em>}
         {children}
       </div>
       {(r.cards.length > 0 || r.modded.length > 0) && (
@@ -675,7 +675,7 @@ const Got: React.FC<{ r: Omit<CampResult, 'bond' | 'choice'>; data: JourneyData;
               <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} />
               <span>
                 <b>{cardNameOf(data, c.base, lang)}</b>
-                {c.mods.length ? `+ ${modName(c.mods[c.mods.length - 1].id)}` : ''}
+                <ModChips data={data} card={{ ...c, mods: c.mods.slice(-1) }} lang={lang} fresh />
               </span>
             </li>
           ))}
@@ -893,7 +893,7 @@ export const Revenge: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang;
               {s.cards.map((c) => (
                 <li key={c.base}>
                   <b>{cardNameOf(data, c.base, lang)}</b>
-                  {c.mods.length ? `: ${c.mods.map((m) => (lang === 'vi' ? data.mods.get(m.id)?.name_vi : data.mods.get(m.id)?.name_en) ?? m.id).join(', ')}` : ''}
+                  <ModChips data={data} card={c} lang={lang} />
                 </li>
               ))}
             </ul>
@@ -908,7 +908,7 @@ export const Revenge: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang;
             <h2>{L('Bắt tay', 'Shake hands')}</h2>
             <p>{L(`${who} giữ bài, nhưng sẽ đấu với trùm kế tiếp trước bạn: trùm mất ${ALLY_PCT}% LP.`, `${who} keeps the cards, but duels the next boss before you: it loses ${ALLY_PCT}% LP.`)}</p>
             <p>
-              <b>+{R.PEACE_SHARDS * (run.nemesis?.wins ?? 1)} ✦</b> {L('mảnh ký ức', 'memory shards')}
+              <b>+{R.PEACE_SHARDS * (run.nemesis?.wins ?? 1)} 💠</b> {L('mảnh ký ức', 'memory shards')}
             </p>
             <Btn themed={themed} main dj="revenge-peace" onClick={() => act(() => R.revenge(run, 'peace'), 'confirm')}>
               {L('Làm hòa', 'Make peace')}
@@ -955,7 +955,7 @@ export const payText = (p: ContractPay, lang: Lang): string => {
   const L = say(lang);
   if ('gold' in p) return L(`${p.gold} vàng`, `${p.gold} gold`);
   if ('lp' in p) return L(`+${p.lp} LP tối đa`, `+${p.lp} max LP`);
-  if ('mod' in p) return L(`1 modify hạng ${p.mod}`, `1 ${p.mod} modifier`);
+  if ('mod' in p) return L(`1 modify ${lookName(p.mod, lang)}`, `1 modifier: ${lookName(p.mod, lang)}`);
   if ('shards' in p) return L(`${p.shards} mảnh ký ức`, `${p.shards} memory shards`);
   return L('1 cổ vật', '1 relic');
 };
@@ -975,12 +975,12 @@ export const Contracts: React.FC<{ run: JourneyRun; lang: Lang; act: Act }> = ({
         const on = s.contract === i;
         return (
           <button key={c.id} className={on ? 'on' : ''} data-journey={`pact-${i}`} aria-pressed={on} onClick={() => act(() => R.signContract(run, on ? null : i), 'click')}>
-            <i>{def.icon}</i>
+            <Ico e={def.icon} />
             <span>
               <b>{tr(def.name, lang)}</b>
               {contractText(c.id, c.n, lang)}
             </span>
-            <em>{payText(c.pay, lang)}</em>
+            <em data-tier={'mod' in c.pay ? c.pay.mod : undefined}>{payText(c.pay, lang)}</em>
           </button>
         );
       })}
@@ -1060,7 +1060,7 @@ export const Bag: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyDa
           if (!r) return null;
           return (
             <div key={x.id} data-rarity={r.rarity} className={x.left === 0 ? 'used' : ''}>
-              <i>{r.icon}</i>
+              <Ico e={r.icon} />
               <span>
                 <b>{tr(r.name, lang)}</b>
                 {tr(r.text, lang)}
@@ -1086,7 +1086,7 @@ export const Bag: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyDa
           <ul>
             {notesNow(meta, run).map((n) => (
               <li key={n.id} className={n.n >= n.goal ? 'met' : ''}>
-                {tr(n.text, lang)} <b>{n.n >= n.goal ? '✓' : `${n.n}/${n.goal}`}</b> (✦ {n.shards})
+                {tr(n.text, lang)} <b>{n.n >= n.goal ? '✓' : `${n.n}/${n.goal}`}</b> (💠 {n.shards})
               </li>
             ))}
           </ul>
@@ -1220,7 +1220,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
     if (!g) return [];
     return [
       ...g.chapters.map((id) => ({ icon: chapterDef(id).icon, title: L('Chương mới mở', 'New chapter'), text: tr(chapterDef(id).name, lang), face: '' })),
-      ...(g.notes ?? []).map((id) => ({ icon: '📌', title: L(`Lời nhắn đã xong (+${noteDef(id)?.shards ?? 0} ✦)`, `A note answered (+${noteDef(id)?.shards ?? 0} ✦)`), text: tr(noteDef(id)?.text, lang), face: '' })),
+      ...(g.notes ?? []).map((id) => ({ icon: '📌', title: L(`Lời nhắn đã xong (+${noteDef(id)?.shards ?? 0} 💠)`, `A note answered (+${noteDef(id)?.shards ?? 0} 💠)`), text: tr(noteDef(id)?.text, lang), face: '' })),
       ...g.souls.map((id) => ({ icon: '👥', title: L('Linh hồn thức giấc', 'A soul awakens'), text: soulName(soulDef(id), lang), face: id })),
       ...(g.bond
         ? [
@@ -1249,7 +1249,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
             },
           ]
         : []),
-      ...g.feats.map((id) => ({ icon: featDef(id)!.icon, title: tr(featDef(id)!.name, lang), text: `${tr(featDef(id)!.text, lang)} (+${featDef(id)!.shards} ✦)`, face: '' })),
+      ...g.feats.map((id) => ({ icon: featDef(id)!.icon, title: tr(featDef(id)!.name, lang), text: `${tr(featDef(id)!.text, lang)} (+${featDef(id)!.shards} 💠)`, face: '' })),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g, lang]);
@@ -1258,7 +1258,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
     <div className="jl-gains">
       <div className="sum">
         <strong>
-          ✦ <CountUp n={g.shards} />
+          💠 <CountUp n={g.shards} />
         </strong>
         <span>{L('mảnh ký ức', 'memory shards')}</span>
         <dl>
@@ -1284,7 +1284,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
         <ul className="news">
           {news.map((x, i) => (
             <li key={i} style={{ '--i': i } as React.CSSProperties}>
-              {x.face ? <Face data={data} id={x.face} /> : <i>{x.icon}</i>}
+              {x.face ? <Face data={data} id={x.face} /> : <Ico e={x.icon} />}
               <span>
                 <b>{x.title}</b>
                 {x.text}

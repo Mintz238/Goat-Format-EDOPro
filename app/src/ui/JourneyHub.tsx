@@ -18,7 +18,7 @@ import { openingScenes, pageFound, PAGES, SCENES, type Scene } from '../journey/
 import { WONDERS } from '../journey/wonders';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
-import { Icon, type IconName } from './icons';
+import { Ico, Icon, type IconName } from './icons';
 import { hubLink, type HubTab } from './hubLink';
 import { MusicBox, tuneOpen } from './MusicBox';
 import { THEMES } from '../music/themes';
@@ -120,13 +120,13 @@ export const JourneyHub: React.FC<{
       <nav className="jl-tabs">
         {tabs.map((x) => (
           <button key={x.id} className={tab === x.id ? 'on' : ''} data-journey={`tab-${x.id}`} onClick={() => pickTab(x.id)}>
-            <Icon name={x.icon} size={17} width={2.2} />
+            <Icon name={x.icon} size={17} />
             <span>{x.name}</span>
             {x.dot && <u />}
           </button>
         ))}
         <strong className="shards" title={L('Mảnh ký ức', 'Memory shards')}>
-          ✦ {meta.shards}
+          💠 {meta.shards}
         </strong>
       </nav>
       {tab === 'go' && (
@@ -226,7 +226,7 @@ const GoTab: React.FC<{
             >
               <Art id={c.art} />
               <div className="spine">
-                <i>{can ? c.icon : '🔒'}</i>
+                <Ico e={can ? c.icon : '🔒'} />
                 <span>{tr(c.name, lang)}</span>
                 {wins > 0 && <em>✓</em>}
               </div>
@@ -279,7 +279,7 @@ const GoTab: React.FC<{
             <button className="jl-who jl-deck" data-journey="hall-open" onClick={onDeck}>
               <HallCard data={data} e={deck} lang={lang} />
               <span className="swap">
-                <Icon name="swap" size={14} width={2.4} /> {L('Đổi bộ bài', 'Change deck')}
+                <Icon name="swap" size={14} /> {L('Đổi bộ bài', 'Change deck')}
               </span>
             </button>
           ) : (
@@ -304,7 +304,7 @@ const GoTab: React.FC<{
               {s.cost && <em>{tr(s.cost, lang)}</em>}
             </span>
             <span className="swap">
-              <Icon name="swap" size={14} width={2.4} /> {L('Đổi linh hồn', 'Change soul')}
+              <Icon name="swap" size={14} /> {L('Đổi linh hồn', 'Change soul')}
             </span>
           </button>
         )}
@@ -423,7 +423,7 @@ const Bond: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; soul: s
               onTalk(x.talk);
             }}
           >
-            {x.open ? <Icon name="chat" size={15} width={2.2} /> : <em>{x.at}♥</em>}
+            {x.open ? <Icon name="chat" size={15} /> : <em>{x.at}♥</em>}
           </button>
         ))}
       </nav>
@@ -455,7 +455,7 @@ const SoulsTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
             >
               <Face data={data} id={x.id} />
               <b>{soulName(x, lang)}</b>
-              {on ? <Hearts n={bondLevel(meta, x.id)} /> : <em>✦ {x.price}</em>}
+              {on ? <Hearts n={bondLevel(meta, x.id)} /> : <em>💠 {x.price}</em>}
               {on && newTalk(meta, x.id) && <u className="dot" />}
             </button>
           );
@@ -494,7 +494,7 @@ const SoulsTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
           ) : (
             <>
               <Btn themed={themed} main dj="soul-wake" disabled={meta.shards < s.price} onClick={() => onWake(at)}>
-                {L('Đánh thức', 'Awaken')} (✦ {s.price})
+                {L('Đánh thức', 'Awaken')} (💠 {s.price})
               </Btn>
               {boss && <span>{L(`hoặc hạ trùm này ở ${tr(boss.name, lang)}`, `or beat them as the boss of ${tr(boss.name, lang)}`)}</span>}
             </>
@@ -523,7 +523,7 @@ const TreeTab: React.FC<{ meta: JourneyMeta; lang: Lang; themed: boolean; onMeta
         {BRANCHES.map((b) => (
           <div key={b.id} className="branch" style={{ '--b': b.hue } as React.CSSProperties}>
             <span className="root">
-              <i>{b.icon}</i>
+              <Ico e={b.icon} />
               {tr(b.name, lang)}
             </span>
             {PERKS.filter((x) => x.branch === b.id)
@@ -541,7 +541,7 @@ const TreeTab: React.FC<{ meta: JourneyMeta; lang: Lang; themed: boolean; onMeta
                       setSure(false);
                     }}
                   >
-                    <i>{x.icon}</i>
+                    <Ico e={x.icon} />
                     <b>{tr(x.name, lang)}</b>
                     <span className="pips">
                       {x.cost.map((_, k) => (
@@ -555,7 +555,7 @@ const TreeTab: React.FC<{ meta: JourneyMeta; lang: Lang; themed: boolean; onMeta
         ))}
       </div>
       <aside>
-        <i className="big">{p.icon}</i>
+        <Ico e={p.icon} className="big" />
         <h2>{tr(p.name, lang)}</h2>
         <small>
           {L('Bậc', 'Rank')} {st.rank}/{p.cost.length}
@@ -584,7 +584,7 @@ const TreeTab: React.FC<{ meta: JourneyMeta; lang: Lang; themed: boolean; onMeta
                 onMeta(buyPerk(meta, p.id));
               }}
             >
-              {L('Nhớ lại', 'Remember')} (✦ {st.price})
+              {L('Nhớ lại', 'Remember')} (💠 {st.price})
             </Btn>
           )}
           {spent && (
@@ -663,7 +663,7 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
                     }}
                   >
                     <b>{p.no}</b>
-                    <i>{p.found || meta.regions.includes(p.region) ? r.icon : '?'}</i>
+                    <Ico e={p.found || meta.regions.includes(p.region) ? r.icon : '?'} />
                   </button>
                 );
               })}
@@ -721,7 +721,7 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
               const seen = meta.relics.includes(r.id);
               return (
                 <div key={r.id} data-rarity={r.rarity} className={seen ? '' : 'shut'}>
-                  <i>{seen ? r.icon : '?'}</i>
+                  <Ico e={seen ? r.icon : '?'} />
                   <span>
                     <b>{seen ? tr(r.name, lang) : L('Chưa thấy', 'Not seen yet')}</b>
                     {seen ? tr(r.text, lang) : ''}
@@ -737,14 +737,14 @@ const BookTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; onSc
               const got = meta.feats.includes(f.id);
               return (
                 <div key={f.id} className={got ? 'got' : 'todo'}>
-                  <i>{f.icon}</i>
+                  <Ico e={f.icon} />
                   <span>
                     <b>
                       {tr(f.name, lang)} {got ? '✓' : ''}
                     </b>
                     {tr(f.text, lang)}
                   </span>
-                  <em>✦ {f.shards}</em>
+                  <em>💠 {f.shards}</em>
                 </div>
               );
             })}
@@ -799,13 +799,13 @@ const WriteTab: React.FC<{
           const x = twistText(data, t.id, lang);
           return (
             <button key={t.id} className={now.twists.includes(t.id) ? 'on' : ''} aria-pressed={now.twists.includes(t.id)} data-journey={`twist-${t.id.replace(':', '-')}`} disabled={!!page && !now.twists.includes(t.id)} onClick={() => flip(t.id)}>
-              <i>{t.icon}</i>
+              <Ico e={t.icon} />
               <span>
                 <b>{x.name}</b>
                 {t.mutation ? L('Mọi kẻ địch: ', 'Every enemy: ') : ''}
                 {x.text}
               </span>
-              <em className={t.pts > 0 ? 'up' : t.pts < 0 ? 'down' : ''}>{t.pts ? `✦ ${t.pts > 0 ? '+' : '−'}${Math.abs(t.pts)}%` : '✦ ='}</em>
+              <em className={t.pts > 0 ? 'up' : t.pts < 0 ? 'down' : ''}>{t.pts ? `💠 ${t.pts > 0 ? '+' : '−'}${Math.abs(t.pts)}%` : '💠 ='}</em>
             </button>
           );
         })}
@@ -821,7 +821,7 @@ const WriteTab: React.FC<{
             {soulName(s, lang)}
             {now.level > 0 && ` · 🌑 ${now.level}`}
           </span>
-          {!page && <Icon name="swap" size={15} width={2.4} />}
+          {!page && <Icon name="swap" size={15} />}
         </button>
         <p>
           <b>{L(`${now.twists.length} luật viết thêm`, `${now.twists.length} written rules`)}</b>
@@ -931,7 +931,7 @@ const DailyTab: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; the
                   <span>
                     {o.n}/{note.goal}
                   </span>
-                  <b>✦ {note.shards}</b>
+                  <b>💠 {note.shards}</b>
                   {canCross(meta, day) && (
                     <button
                       data-journey={`cross-${o.id.split(':')[0]}`}

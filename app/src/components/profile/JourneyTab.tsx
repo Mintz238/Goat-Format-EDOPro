@@ -1,4 +1,6 @@
+import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
+import { Chip, lookAs } from '../../ui/TierMark';
 import { TIERS, type JourneyRecords, type JourneyRunSummary, type NodeKind } from '../../journey/types';
 import { emptyRecords, loadRun, currentFloor } from '../../journey/run';
 import { lastFloor } from '../../journey/map';
@@ -175,10 +177,9 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
           {data && live.env.length > 0 && (
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {live.env.map((e, i) => (
-                <span key={i} className="pill" style={{ fontSize: 9.5, borderColor: TIER_COLOR[TIERS[e.tier]], color: TIER_COLOR[TIERS[e.tier]] }}>
-                  {data.envDefs.get(e.id)?.kind === 'harm' ? '☠ ' : ''}
+                <Chip key={i} look={lookAs(TIERS[e.tier] ?? 'C', data.envDefs.get(e.id)?.kind === 'harm')}>
                   {envName(e.id)}
-                </span>
+                </Chip>
               ))}
             </div>
           )}
@@ -190,7 +191,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <Ring w={rec.wins} l={rec.losses} size={84} label={L(lang, 'chinh phục', 'cleared')} />
           <div style={{ flex: 1, minWidth: 230, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontSize: 16, fontWeight: 900, color: '#8ff0cf', fontFamily: 'var(--font-display)' }}><span className="emoji">🧭 </span>{L(lang, 'Hành Trình', 'Journey')}</div>
+            <div className="up-title" style={{ fontSize: 16, fontWeight: 900, color: '#8ff0cf', fontFamily: 'var(--font-display)' }}><Ico e="🧭" />{' '}{L(lang, 'Hành Trình', 'Journey')}</div>
             <div style={{ fontSize: 10.5, color: '#cfe6dc' }}>
               {rec.wins > 0
                 ? L(lang, `Đã chinh phục ${rec.wins} trên ${rec.runs} hành trình.`, `Conquered ${rec.wins} of ${rec.runs} journeys.`)
@@ -228,7 +229,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
         title={`📖 ${L(lang, 'CUỐN SÁCH', 'THE BOOK')}`}
         right={
           <span style={{ fontSize: 11, color: '#d9c4ff', fontWeight: 800 }}>
-            ✦ {fmt(meta.shards)} <small style={{ fontWeight: 400, color: 'var(--text-muted)' }}>{L(lang, `mảnh ký ức, đã nhặt ${fmt(meta.earned)}`, `memory shards, ${fmt(meta.earned)} found`)}</small>
+            💠 {fmt(meta.shards)} <small style={{ fontWeight: 400, color: 'var(--text-muted)' }}>{L(lang, `mảnh ký ức, đã nhặt ${fmt(meta.earned)}`, `memory shards, ${fmt(meta.earned)} found`)}</small>
           </span>
         }
       >
@@ -238,7 +239,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
             const top = c.arena ? (meta.arena ? L(lang, `Kỷ lục hạ ${meta.arena} trùm`, `Best: ${meta.arena} bosses`) : '') : c.id === 'tower' ? (meta.tower ? L(lang, `Kỷ lục tầng ${meta.tower}`, `Best floor ${meta.tower}`) : '') : (meta.best[c.id] ?? 0) > 0 ? L(lang, `Bóng Tối ${meta.best[c.id]}/${MAX_DARKNESS}`, `Darkness ${meta.best[c.id]}/${MAX_DARKNESS}`) : '';
             return (
               <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderRadius: 6, background: 'rgba(13,10,8,0.86)', borderLeft: `3px solid ${wins || top ? c.hue[0] : '#3a2e1f'}`, opacity: wins || top ? 1 : 0.6, minWidth: 0 }}>
-                <span style={{ fontSize: 20 }}>{c.icon}</span>
+                <span style={{ fontSize: 22 }}><Ico e={c.icon} /></span>
                 <div style={{ minWidth: 0, fontSize: 11, lineHeight: 1.25 }}>
                   <div style={{ fontWeight: 800, color: '#f3e7cf' }}>{c.name[lang]}</div>
                   <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{[wins ? L(lang, `Thắng ${wins} lần`, `Won ${wins}×`) : '', top].filter(Boolean).join(' · ') || L(lang, 'Chưa vượt qua', 'Not finished yet')}</div>
@@ -310,7 +311,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
                 empty="—"
               />
             </div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}><span className="emoji">👑 </span>{L(lang, 'Các Trùm (hạ / bị chặn)', 'Bosses (beaten / ended you)')}</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}><Ico e="👑" />{' '}{L(lang, 'Các Trùm (hạ / bị chặn)', 'Bosses (beaten / ended you)')}</div>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${bossIds.length > 4 ? 6 : 4}, 1fr)`, gap: 5 }}>
               {bossIds.map((id) => {
                 const e = rec.enemies?.[id];
@@ -365,8 +366,10 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {mods.map((m) => (
                   <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 10.5 }}>
-                    <span style={{ width: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#bfe6c8', fontWeight: 700, flexShrink: 0 }}>
-                      {lang === 'vi' ? m.def!.name_vi : m.def!.name_en}
+                    <span style={{ width: 130, flexShrink: 0, display: 'flex' }}>
+                      <Chip look={m.def!.levels[m.def!.levels.length - 1].tier}>
+                        {lang === 'vi' ? m.def!.name_vi : m.def!.name_en}
+                      </Chip>
                     </span>
                     <Bar value={pct(m.n, mods[0].n)} color="#4fbf8f" h={6} />
                     <span style={{ width: 30, textAlign: 'right', fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>{m.n}</span>
@@ -547,7 +550,7 @@ const RunRow: React.FC<{
         </div>
         <div style={{ display: 'flex', gap: 8, fontSize: 9.5, color: '#cdbfa6', flexWrap: 'wrap' }}>
           <span>⚔ {h.fights + h.elites + h.bosses}</span>
-          <span>🃏 {h.deckSize} ({h.modded}✦)</span>
+          <span>🃏 {h.deckSize} ({h.modded} ✦)</span>
           <span>💰 {fmt(h.gold)}</span>
           <span>💥 {fmt(h.damageDealt)}</span>
           {h.maxHit > 0 && <span>☄ {fmt(h.maxHit)}</span>}
@@ -555,26 +558,14 @@ const RunRow: React.FC<{
           {h.soul && <span>👻 {soulName(soulDef(h.soul), lang)}</span>}
           {!!h.level && <span>🌑 {h.level}</span>}
           {!!h.relics?.length && <span>🎒 {h.relics.length}</span>}
-          {!!h.shards && <span style={{ color: '#d9c4ff' }}>✦ {h.shards}</span>}
+          {!!h.shards && <span style={{ color: '#d9c4ff' }}>💠 {h.shards}</span>}
         </div>
         {h.env.length > 0 && (
           <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
             {h.env.map((e, i) => (
-              <span
-                key={i}
-                style={{
-                  fontSize: 8.5,
-                  padding: '0 5px',
-                  borderRadius: 3,
-                  border: `1px solid ${TIER_COLOR[TIERS[e.tier]] ?? '#888'}`,
-                  color: TIER_COLOR[TIERS[e.tier]] ?? '#ccc',
-                  background: 'rgba(0,0,0,0.35)',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {data?.envDefs.get(e.id)?.kind === 'harm' ? '☠ ' : ''}
+              <Chip key={i} look={lookAs(TIERS[e.tier] ?? 'C', data?.envDefs.get(e.id)?.kind === 'harm')}>
                 {envName(e.id)}
-              </span>
+              </Chip>
             ))}
           </div>
         )}

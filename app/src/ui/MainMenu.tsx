@@ -52,7 +52,7 @@ export const MainMenu: React.FC<Props> = ({ profile, catalog, screen, deckValid,
   };
   const place = (key: AppScreen, icon: IconName, name: string, dot?: React.ReactNode) => (
     <button key={key} data-menu={key} className={key === screen ? 'on' : ''} aria-current={key === screen ? 'page' : undefined} onClick={act(() => onNavigate(key))}>
-      <Icon name={icon} size={24} width={2.3} />
+      <Icon name={icon} size={24} />
       <span>{name}</span>
       {dot}
     </button>
@@ -78,7 +78,7 @@ export const MainMenu: React.FC<Props> = ({ profile, catalog, screen, deckValid,
           </p>
           <LangSwitch lang={lang} onLanguage={onLanguage} />
           <button className="u-gear" data-menu="close" aria-label={L('Đóng', 'Close')} onClick={act(() => {})}>
-            <Icon name="cross" size={24} width={3} />
+            <Icon name="cross" size={24} />
           </button>
         </header>
         <div className="mm-grid">
@@ -92,14 +92,14 @@ export const MainMenu: React.FC<Props> = ({ profile, catalog, screen, deckValid,
           {place('shop', 'pack', t.navShop)}
           {place('trader', 'coin', t.navTrader)}
           <button data-menu="mail" onClick={act(onMail)}>
-            <Icon name="mail" size={24} width={2.3} />
+            <Icon name="mail" size={24} />
             <span>{L('Hộp thư', 'Letters')}</span>
             <MailDot mail={profile.mail} />
           </button>
           {place('info', 'user', t.navInfo, gifts > 0 && <em className="u-dot">{gifts}</em>)}
           {place('replays', 'play', t.navReplays)}
           <button data-menu="switch" onClick={act(onSwitchProfile)}>
-            <Icon name="swap" size={24} width={2.3} />
+            <Icon name="swap" size={24} />
             <span>{t.switchProfile}</span>
           </button>
           {place('settings', 'gear', t.navSettings)}

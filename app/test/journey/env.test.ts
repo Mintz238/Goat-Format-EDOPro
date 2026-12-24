@@ -49,7 +49,7 @@ test('texts are worded for the owner of the buff', () => {
   assert.equal(E.instText(d, inst('B02', 0), 'enemy', 'vi').text, 'Cuối lượt của địch: bạn mất 4% LP lúc vào trận.');
   assert.equal(E.instText(d, inst('B05', 3), 'enemy', 'en').text, "The enemy's monsters gain 500 ATK.");
   assert.equal(E.instText(d, inst('B13', 3), 'player', 'vi').text, 'Mỗi lượt bạn được Triệu hồi Thường thêm 1 lần.');
-  assert.equal(E.instText(d, inst('B51', 2), 'player', 'vi').text, 'Lá đầu tiên bạn rút mỗi lượt nhận 1 modify ngẫu nhiên (tối đa hạng A) trong trận này.');
+  assert.equal(E.instText(d, inst('B51', 2), 'player', 'vi').text, 'Lá đầu tiên bạn rút mỗi lượt nhận 1 modify ngẫu nhiên (cao nhất: Cực hiếm) trong trận này.');
   for (const def of d.env.defs)
     for (const owner of ['player', 'enemy'] as const)
       for (const lang of ['vi', 'en'] as const) assert.ok(!/\{|\}/.test(E.instText(d, inst(def.id, 3), owner, lang).text), def.id);

@@ -142,7 +142,7 @@ test('duel payload: variant codes per (base, mods), shared by copies, bot varian
   for (const v of p.variants) {
     assert.ok(v.code > R.VARIANT_BASE && v.code < 2 ** 31);
     assert.equal(v.mods.length, v.lines.length);
-    assert.ok(v.lines.every((l) => l.charCodeAt(0) >= 0xe000 && l.charCodeAt(0) <= 0xe003));
+    assert.ok(v.lines.every((l) => l.charCodeAt(0) >= 0xe000 && l.charCodeAt(0) <= 0xe007));
   }
   const might = p.variants.find((v) => v.base === ID.battleOx && v.mods[0][0] === 'power')!;
   const power = d.mods.get('power')!.levels[1].v;

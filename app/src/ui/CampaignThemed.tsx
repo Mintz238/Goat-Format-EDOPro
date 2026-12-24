@@ -121,7 +121,7 @@ export const CampaignThemed: React.FC<{
                 onChallenge(cur, match);
               }}
             >
-              <Icon name="sword" size={21} width={2.5} /> {deckValid ? L('Vào trận', 'Duel') : t.deckInvalid}
+              <Icon name="sword" size={21} /> {deckValid ? L('Vào trận', 'Duel') : t.deckInvalid}
             </button>
           )}
         </div>

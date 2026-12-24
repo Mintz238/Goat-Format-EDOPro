@@ -9,12 +9,14 @@ import { EGG_FIGHTS, WONDERS, wonderDef, type WonderDeal, type WonderGain } from
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
 import { Art } from './JourneyRooms';
+import { lookName, ModChips, type Look } from './TierMark';
 import { Btn, cardNameOf, gainTexts, LandLaw, nameOf, say, Stage, tr, type Act, type Lang } from './JourneyLands';
 
 type Of<T extends RunScreen['type']> = Extract<RunScreen, { type: T }>;
 interface Chip {
   text: string;
   bad?: boolean;
+  tier?: Look;
 }
 export interface CardRequest {
   count: number;
@@ -60,15 +62,15 @@ function dealTexts(data: JourneyData, run: JourneyRun, deal: WonderDeal, lp: num
   const texts = {
     copy: L('Chọn 1 lá: thêm 1 bản y hệt', 'Choose a card: get an exact copy'),
     redraw: L('Chọn 1 lá: thành lá khác, giữ modify cũ, thêm modify mới', 'Choose a card: it becomes another one, keeps its modifiers and gets a new one'),
-    mod: L(`Chọn 1 lá: nhận modify hạng ${deal.pick?.tier}`, `Choose a card: it gets a tier ${deal.pick?.tier} modifier`),
-    split: L('Chọn 1 lá: thành 2 bản, chia đôi modify, mỗi bản thêm 1 modify hạng B', 'Choose a card: 2 copies that share its modifiers, each with a new tier B one'),
+    mod: deal.pick?.tier ? L(`Chọn 1 lá: nhận modify ${lookName(deal.pick.tier, lang)}`, `Choose a card: it gets a modifier: ${lookName(deal.pick.tier, lang)}`) : '',
+    split: L('Chọn 1 lá: thành 2 bản, chia đôi modify, mỗi bản thêm 1 modify Hiếm', 'Choose a card: 2 copies that share its modifiers, each with a new Rare one'),
     burn: L(`Bỏ ${n} lá`, `Lose ${n} cards of your choice`),
-    bury: L('Chọn 1 lá để bỏ: modify của nó và 1 modify hạng A sang lá khác', 'Choose a card to lose: its modifiers and a tier A one go to another card'),
+    bury: L('Chọn 1 lá để bỏ: modify của nó và 1 modify Cực hiếm sang lá khác', 'Choose a card to lose: its modifiers and an Epic one go to another card'),
     bet: L('Chọn 1 lá: thắng thêm 2 bản, thua mất lá đó', 'Choose a card: win 2 more copies, or lose it'),
     offer: L('Bỏ 1 lá có modify, đổi lấy 1 cổ vật để chọn', 'Give a card with a modifier for a relic of your choice'),
   };
-  if (deal.pick) out.push({ text: texts[deal.pick.what], bad: deal.pick.what === 'burn' ? false : undefined });
-  if (deal.dig) out.push({ text: L('Lấy lại 1 trong các lá đã bỏ, thêm 1 modify hạng A', 'Take back a card you threw away, with a new tier A modifier') });
+  if (deal.pick) out.push({ text: texts[deal.pick.what], bad: deal.pick.what === 'burn' ? false : undefined, tier: deal.pick.what === 'mod' ? deal.pick.tier : undefined });
+  if (deal.dig) out.push({ text: L('Lấy lại 1 trong các lá đã bỏ, thêm 1 modify Cực hiếm', 'Take back a card you threw away, with a new Epic modifier') });
   if (deal.opens === 'duel') out.push({ text: L('Đấu một Tinh Anh, thắng được chọn phần thưởng lớn', 'Duel an Elite, choose a big prize if you win') });
   if (deal.opens === 'quiz') out.push({ text: L('Đoán tên lá bài, đúng càng nhiều càng nhiều vàng', 'Name the card: more right answers, more gold') });
   if (deal.opens === 'fusions') out.push({ text: L('Mở Tiệm Dung Hợp', 'Opens a Fusion shop') });
@@ -80,7 +82,7 @@ function dealTexts(data: JourneyData, run: JourneyRun, deal: WonderDeal, lp: num
 const Chips: React.FC<{ list: Chip[] }> = ({ list }) => (
   <>
     {list.map((x, i) => (
-      <em key={i} className={x.bad ? 'bad' : /^\d+%$/.test(x.text) ? 'odds' : ''}>
+      <em key={i} className={x.bad ? 'bad' : /^\d+%$/.test(x.text) ? 'odds' : ''} data-tier={x.tier}>
         {x.text}
       </em>
     ))}
@@ -181,7 +183,6 @@ export const Wonder: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; 
 const Got: React.FC<{ r: WonderResult; data: JourneyData; run: JourneyRun; lang: Lang }> = ({ r, data, run, lang }) => {
   const L = say(lang);
   const boss = nameOf(data, R.currentStage(run)!.boss, lang);
-  const modName = (id: string) => (lang === 'vi' ? data.mods.get(id)?.name_vi : data.mods.get(id)?.name_en) ?? id;
   const envName = (e: EnvInst) => instText(data, e, 'player', lang).name;
   const num = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
   const chips: Chip[] = [
@@ -189,7 +190,7 @@ const Got: React.FC<{ r: WonderResult; data: JourneyData; run: JourneyRun; lang:
     ...(r.gold ? [{ text: `${num(r.gold)} ${L('vàng', 'gold')}`, bad: r.gold < 0 }] : []),
     ...(r.maxLp ? [{ text: `${L('LP tối đa', 'Max LP')} ${num(r.maxLp)}`, bad: r.maxLp < 0 }] : []),
     ...(r.lp ? [{ text: `LP ${num(r.lp)}`, bad: r.lp < 0 }] : []),
-    ...(r.shards ? [{ text: `+${r.shards} ✦` }] : []),
+    ...(r.shards ? [{ text: `+${r.shards} 💠` }] : []),
     ...(r.boss ? [{ text: `${boss}: LP ${num(r.boss)}%`, bad: r.boss > 0 }] : []),
     ...(r.power ? [{ text: L(`${boss} mất: ${instText(data, r.power, 'enemy', lang).name}`, `${boss} lost: ${instText(data, r.power, 'enemy', lang).name}`) }] : []),
     ...(r.law === null ? [{ text: L('Luật của vùng này đang ngủ', 'The law of this land is asleep') }] : []),
@@ -211,7 +212,7 @@ const Got: React.FC<{ r: WonderResult; data: JourneyData; run: JourneyRun; lang:
               <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} />
               <span>
                 <b>{cardNameOf(data, c.base, lang)}</b>
-                {gone ? L('Đã rời bộ bài', 'Left the deck') : c.mods.length ? c.mods.map((m) => modName(m.id)).join(', ') : ''}
+                {gone ? L('Đã rời bộ bài', 'Left the deck') : <ModChips data={data} card={c} lang={lang} />}
               </span>
             </li>
           ))}

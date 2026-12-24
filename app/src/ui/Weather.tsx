@@ -171,7 +171,7 @@ const AIR: Record<string, Air> = {
     n: 14, dx: 3, dy: 25, sway: 12, size: 15, alpha: 0.62, colors: ['#ff8f7a', '#ffe08a'], dark: ['#a81f1a', '#3a2a10'],
     draw: (c, s, b, t) => {
       c.scale(Math.cos(t * 1.4 + b.p * 6), 1);
-      c.font = `${s * 1.5}px serif`;
+      c.font = `${s * 1.5}px 'Goat Icons', serif`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText('♠♥♦♣'[b.k % 4], 0, 0);

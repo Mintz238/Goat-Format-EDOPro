@@ -9,6 +9,7 @@ import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { formatBytes } from '../utils/updater';
 import { BranchPanel } from './BranchPanel';
+import { ICON_AUTHORS } from '../ui/iconData';
 
 interface Props {
   language: Language;
@@ -335,6 +336,11 @@ export const UpdateView: React.FC<Props> = ({
       </div>
 
       <BranchPanel language={language} installed={installed} remote={updateCheck?.remote} disabled={isBusy} />
+
+      {/* the licences of the icons ask to name who drew them */}
+      <p className="uu-credits">
+        {language === 'vi' ? 'Biểu tượng' : 'Icons'}: {ICON_AUTHORS.join(', ')} · game-icons.net (CC BY 3.0) · Phosphor Icons (MIT)
+      </p>
     </div>
   );
 };

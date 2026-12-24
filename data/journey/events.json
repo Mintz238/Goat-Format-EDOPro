@@ -28,8 +28,8 @@
   "text_en": "A voice whispers: 'Pay with your life, receive power.'",
   "choices": [
    {
-    "vi": "Mất 15% LP tối đa: chọn 1 trong 3 lá hạng A.",
-    "en": "Lose 15% of max LP: choose 1 of 3 tier-A cards.",
+    "vi": "Mất 15% LP tối đa: chọn 1 trong 3 lá Cực hiếm.",
+    "en": "Lose 15% of max LP: choose 1 of 3 Epic cards.",
     "effect": {
      "lose_pct": 15,
      "reward_tier": "A"
@@ -480,8 +480,8 @@
     }
    },
    {
-    "vi": "Trả 80 vàng: chọn 1 trong 3 modify hạng A.",
-    "en": "Pay 80 gold: choose 1 of 3 tier-A modifiers.",
+    "vi": "Trả 80 vàng: chọn 1 trong 3 modify Cực hiếm.",
+    "en": "Pay 80 gold: choose 1 of 3 Epic modifiers.",
     "effect": {
      "cost_gold": 80,
      "add_mod_choose": 1,
@@ -504,8 +504,8 @@
   "from_floor": 5,
   "choices": [
    {
-    "vi": "Trả 160 vàng: chọn 1 trong 3 modify hạng S.",
-    "en": "Pay 160 gold: choose 1 of 3 tier-S modifiers.",
+    "vi": "Trả 160 vàng: chọn 1 trong 3 modify Huyền thoại.",
+    "en": "Pay 160 gold: choose 1 of 3 Legendary modifiers.",
     "effect": {
      "cost_gold": 160,
      "add_mod_choose": 1,
@@ -513,8 +513,8 @@
     }
    },
    {
-    "vi": "Trả bằng máu: mất 25% LP tối đa, chọn 1 trong 3 modify hạng A.",
-    "en": "Pay in blood: lose 25% of max LP, choose 1 of 3 tier-A modifiers.",
+    "vi": "Trả bằng máu: mất 25% LP tối đa, chọn 1 trong 3 modify Cực hiếm.",
+    "en": "Pay in blood: lose 25% of max LP, choose 1 of 3 Epic modifiers.",
     "effect": {
      "lose_pct": 25,
      "add_mod_choose": 1,
@@ -560,15 +560,15 @@
   "text_en": "Chained books whisper your name.",
   "choices": [
    {
-    "vi": "Đọc sách thường: chọn 1 trong 3 lá hạng B.",
-    "en": "Read a common tome: choose 1 of 3 tier-B cards.",
+    "vi": "Đọc sách thường: chọn 1 trong 3 lá Hiếm.",
+    "en": "Read a common tome: choose 1 of 3 Rare cards.",
     "effect": {
      "reward_tier": "B"
     }
    },
    {
-    "vi": "Mở sách bị cấm: chọn 1 trong 3 lá hạng A, nhưng dính 1 lời nguyền.",
-    "en": "Open the forbidden tome: choose 1 of 3 tier-A cards, but take a curse.",
+    "vi": "Mở sách bị cấm: chọn 1 trong 3 lá Cực hiếm, nhưng dính 1 lời nguyền.",
+    "en": "Open the forbidden tome: choose 1 of 3 Epic cards, but take a curse.",
     "effect": {
      "harm_random": 1,
      "reward_tier": "A"
@@ -590,16 +590,16 @@
   "from_floor": 9,
   "choices": [
    {
-    "vi": "Lấy báu vật: mất 500 LP tối đa, chọn 1 trong 3 lá hạng S.",
-    "en": "Take the treasure: lose 500 max LP, choose 1 of 3 tier-S cards.",
+    "vi": "Lấy báu vật: mất 500 LP tối đa, chọn 1 trong 3 lá Huyền thoại.",
+    "en": "Take the treasure: lose 500 max LP, choose 1 of 3 Legendary cards.",
     "effect": {
      "max_lp": -500,
      "reward_tier": "S"
     }
    },
    {
-    "vi": "Lấy ít thôi: mất 20% LP tối đa, chọn 1 trong 3 lá hạng A.",
-    "en": "Take only a little: lose 20% of max LP, choose 1 of 3 tier-A cards.",
+    "vi": "Lấy ít thôi: mất 20% LP tối đa, chọn 1 trong 3 lá Cực hiếm.",
+    "en": "Take only a little: lose 20% of max LP, choose 1 of 3 Epic cards.",
     "effect": {
      "lose_pct": 20,
      "reward_tier": "A"
@@ -1173,8 +1173,8 @@
     }
    },
    {
-    "vi": "Xin một món quà: mất 8% LP tối đa, chọn 1 trong 3 lá hạng B.",
-    "en": "Ask for a gift: lose 8% of max LP, choose 1 of 3 tier-B cards.",
+    "vi": "Xin một món quà: mất 8% LP tối đa, chọn 1 trong 3 lá Hiếm.",
+    "en": "Ask for a gift: lose 8% of max LP, choose 1 of 3 Rare cards.",
     "effect": {
      "lose_pct": 8,
      "reward_tier": "B"
@@ -1196,8 +1196,8 @@
   "from_floor": 6,
   "choices": [
    {
-    "vi": "Hiến 3 lá ngẫu nhiên: chọn 1 trong 3 modify hạng S.",
-    "en": "Sacrifice 3 random cards: choose 1 of 3 tier-S modifiers.",
+    "vi": "Hiến 3 lá ngẫu nhiên: chọn 1 trong 3 modify Huyền thoại.",
+    "en": "Sacrifice 3 random cards: choose 1 of 3 Legendary modifiers.",
     "effect": {
      "lose_cards": 3,
      "add_mod_choose": 1,
@@ -1205,8 +1205,8 @@
     }
    },
    {
-    "vi": "Hiến 1 lá ngẫu nhiên: chọn 1 trong 3 modify hạng A.",
-    "en": "Sacrifice 1 random card: choose 1 of 3 tier-A modifiers.",
+    "vi": "Hiến 1 lá ngẫu nhiên: chọn 1 trong 3 modify Cực hiếm.",
+    "en": "Sacrifice 1 random card: choose 1 of 3 Epic modifiers.",
     "effect": {
      "lose_cards": 1,
      "add_mod_choose": 1,

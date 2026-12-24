@@ -91,7 +91,7 @@ export const TaleShelf: React.FC<{ meta: JourneyMeta; data: JourneyData; lang: L
           >
             <b>{titles[i]}</b>
             <small>
-              {t.won ? '🏆' : '🖋️'} {chapterOf(t, lang)}
+              {t.won ? '🏆' : '🖋'} {chapterOf(t, lang)}
             </small>
           </button>
         ))}

@@ -293,7 +293,7 @@
 .up .up-panel .up-stat { background: var(--u-well) !important; }
 .up .up-stat > div { font-family: var(--u-font) !important; }
 .up .up-panel .gold-title { font-size: 14.5px !important; letter-spacing: 0 !important; }
-[data-ui] .emoji { display: none; }
+
 [data-ui] .up-modes { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 [data-ui] .up-mode { flex-direction: column; gap: 6px !important; }
 [data-ui] .up-mode > div:last-child { width: 100%; }

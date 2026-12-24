@@ -54,13 +54,13 @@ export const REGIONS: RegionDef[] = [
     bosses: ['mai'], fights: ['anzu', 'mokuba', 'kajiki', 'rebecca', 'manjoume'], elites: ['ishizu', 'jonouchi'],
   },
   {
-    id: 'graveyard', icon: '⚰️', law: 'L05', art: 47355498, hue: ['#8a78b8', '#1a1430'],
+    id: 'graveyard', icon: '⚰', law: 'L05', art: 47355498, hue: ['#8a78b8', '#1a1430'],
     name: T('Nghĩa Địa Không Ngủ', 'Restless Graveyard'),
     text: T('Để trống sân nhà ở đây, sẽ có người khác đến đứng.', 'Leave your field empty here and someone else will stand on it.'),
     bosses: ['bakura'], fights: ['bonz', 'panik', 'honda', 'solomon', 'lumis'], elites: ['strings', 'odion'],
   },
   {
-    id: 'factory', icon: '⚙️', law: 'L06', art: 25769732, hue: ['#9aa3ad', '#1d2228'],
+    id: 'factory', icon: '⚙', law: 'L06', art: 25769732, hue: ['#9aa3ad', '#1d2228'],
     name: T('Nhà Máy Thép', 'Steel Factory'),
     text: T('Dây chuyền không dừng. Đứng trên nó càng lâu càng nặng đòn.', 'The line never stops. The longer you stand on it, the harder you hit.'),
     bosses: ['keith'], fights: ['mokuba', 'misawa', 'duke', 'rebecca', 'panik'], elites: ['espa_roba', 'chronos'],
@@ -114,7 +114,7 @@ export const REGIONS: RegionDef[] = [
     bosses: ['arkana'], fights: ['duke', 'panik', 'anzu', 'mai', 'lumis'], elites: ['strings', 'bakura'],
   },
   {
-    id: 'pharaoh', icon: '👁️', law: 'L15', art: 76754619, hue: ['#e0b850', '#2c1a08'],
+    id: 'pharaoh', icon: '👁', law: 'L15', art: 76754619, hue: ['#e0b850', '#2c1a08'],
     name: T('Cung Điện Pharaoh', "Pharaoh's Court"),
     text: T('Trái tim nào bị dồn vào chân tường sẽ đập mạnh hơn.', 'A heart with its back to the wall beats harder.'),
     bosses: ['yugi'], fights: ['solomon', 'anzu', 'honda', 'rebecca', 'ryuzaki'], elites: ['shadi', 'ishizu', 'odion'],
@@ -198,7 +198,7 @@ export const CHAPTERS: ChapterDef[] = [
     ],
   },
   {
-    id: 'battle_city', icon: '🏙️', art: 62121, hue: ['#4f8ee0', '#101a30'], scale: 1, ante: true, needs: ['kingdom'], levels: 15,
+    id: 'battle_city', icon: '🏙', art: 62121, hue: ['#4f8ee0', '#101a30'], scale: 1, ante: true, needs: ['kingdom'], levels: 15,
     name: T('Thành Phố Quyết Đấu', 'Battle City'),
     text: T('Ba khu phố, luật cược bài. Kẻ thua để lại lá mạnh nhất.', 'Three districts and the ante rule. The loser leaves their best card.'),
     notes: [T('24 tầng, 3 vùng đất', '24 floors, 3 lands'), T('Luật cược: thắng trận thường được lấy lá át của địch', 'Ante: a won fight also offers the ace of the beaten enemy'), T('Trùm cuối: Kaiba hoặc Marik', 'Last boss: Kaiba or Marik')],
@@ -232,14 +232,14 @@ export const CHAPTERS: ChapterDef[] = [
     ],
   },
   {
-    id: 'tower', icon: '♾️', art: 94256039, hue: ['#8a78b8', '#120c20'], scale: 1, endless: true, needs: ['battle_city'], levels: 0,
+    id: 'tower', icon: '♾', art: 94256039, hue: ['#8a78b8', '#120c20'], scale: 1, endless: true, needs: ['battle_city'], levels: 0,
     name: T('Tháp Vô Tận', 'The Endless Tower'),
     text: T('Không có tầng cuối. Chỉ có tầng cao nhất bạn từng tới.', 'There is no last floor. Only the highest one you reached.'),
     notes: [T('Không có điểm dừng', 'No end'), T('Từ vùng thứ 3, mỗi vùng mới thêm một biến dị', 'From the third land on every land adds a mutation'), T('Tính điểm theo tầng', 'Scored by floor')],
     stages: [{ floors: 6, pool: without('void') }],
   },
   {
-    id: 'arena', icon: '🏟️', art: 40737112, hue: ['#e08a3a', '#1c0f08'], scale: 1.5, from: 12, endless: true, arena: true, needs: [], levels: 0,
+    id: 'arena', icon: '🏟', art: 40737112, hue: ['#e08a3a', '#1c0f08'], scale: 1.5, from: 12, endless: true, arena: true, needs: [], levels: 0,
     name: T('Võ Đài Ký Ức', 'The Memory Arena'),
     text: T('Bộ bài đã thắng chưa chịu nghỉ. Hãy cho nó đấu tới khi gục.', 'A deck that has won does not want to rest. Let it fight until it falls.'),
     notes: [T('Chọn một bộ bài đã thắng trong sảnh', 'Take a won deck from the hall'), T('Mỗi vòng: một chỗ dừng chân, rồi một trùm', 'Every round: one stop, then a boss'), T('Mỗi 5 vòng, Cái Bóng mang một bộ bài khác của bạn tới', 'Every 5 rounds the Shadow brings another deck of yours')],
@@ -257,7 +257,7 @@ export const CHAPTERS: ChapterDef[] = [
     ],
   },
   {
-    id: 'classic', icon: '🗺️', art: 50913601, hue: ['#8aa06a', '#1a2014'], scale: 1, classic: true, stages: [], needs: [], levels: 0,
+    id: 'classic', icon: '🗺', art: 50913601, hue: ['#8aa06a', '#1a2014'], scale: 1, classic: true, stages: [], needs: [], levels: 0,
     name: T('Đường Xưa', 'The Old Road'),
     text: T('Hành Trình 24 tầng như trước khi cuốn sách bị xé.', 'The 24-floor journey as it was before the book was torn.'),
     notes: [T('24 tầng, bản đồ thấy trước toàn bộ', '24 floors, the whole map in view'), T('Không vùng đất, không linh hồn, không cổ vật', 'No lands, no souls, no relics')],

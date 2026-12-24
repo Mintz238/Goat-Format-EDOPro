@@ -8,6 +8,7 @@ import { missingPic } from '../utils/missingPic';
 import { Icon, IconName, Portrait } from './icons';
 import { mapModel } from './mapModel';
 import { WonderFace } from './JourneyWonders';
+import { TierBand, type Look } from './TierMark';
 
 type Lang = 'vi' | 'en';
 
@@ -65,7 +66,7 @@ export const JourneyHud: React.FC<{
   return (
     <div ref={bar} className={`uj-hud ${onBag ? 'lands' : ''}`}>
       <span className="lp" data-journey-lp={run.lp}>
-        <Icon name="heart" size={17} width={2.4} />
+        <Icon name="heart" size={17} />
         <i>
           <u style={{ width: `${Math.max(0, Math.min(100, (run.lp / run.maxLp) * 100))}%` }} />
         </i>
@@ -75,7 +76,7 @@ export const JourneyHud: React.FC<{
         </span>
       </span>
       <span className="gold" data-journey-gold={run.gold}>
-        <Icon name="coin" size={18} width={2.2} />
+        <Icon name="coin" size={18} />
         <span>
           <b>{run.gold}</b> {!onBag && L('vàng', 'gold')}
         </span>
@@ -189,7 +190,7 @@ export const JourneyMap: React.FC<{
                     else onEnter(n.id);
                   }}
                 >
-                  <span>{n.nemesis && n.foe && !m.visited.has(n.id) ? <Portrait id={road(n).art ?? n.foe.enemyId} /> : n.kind === 'wonder' ? <WonderFace run={run} /> : <Icon name={iconOf(n)} size={n.kind === 'boss' ? 28 : 19} width={2.2} />}</span>
+                  <span>{n.nemesis && n.foe && !m.visited.has(n.id) ? <Portrait id={road(n).art ?? n.foe.enemyId} /> : n.kind === 'wonder' ? <WonderFace run={run} /> : <Icon name={iconOf(n)} size={n.kind === 'boss' ? 28 : 19} />}</span>
                 </button>
               );
             })}
@@ -223,13 +224,13 @@ export const JourneyMap: React.FC<{
                     <WonderFace run={run} className="u-face" />
                   ) : (
                     <div className="u-face glyph">
-                      <Icon name={iconOf(n)} size={34} width={1.8} />
+                      <Icon name={iconOf(n)} size={34} />
                     </div>
                   )}
                   <div className="txt">
                     {r.kind !== r.title && (
                       <span className="kind">
-                        <Icon name={iconOf(n)} size={14} width={2.4} /> {r.kind}
+                        <Icon name={iconOf(n)} size={14} /> {r.kind}
                       </span>
                     )}
                     <b>{r.title}</b>
@@ -243,7 +244,7 @@ export const JourneyMap: React.FC<{
                     </button>
                   )}
                   <button className="u-cta" data-journey="road-go" onClick={() => onEnter(n.id)}>
-                    {hop.has(n.id) ? L('👢 Nhảy tới', '👢 Blink') : L('Đi tới', 'Go')} <Icon name="next" size={16} width={3} />
+                    {hop.has(n.id) ? L('👢 Nhảy tới', '👢 Blink') : L('Đi tới', 'Go')} <Icon name="next" size={16} />
                   </button>
                 </div>
               </div>
@@ -287,7 +288,7 @@ export const JourneyDuel: React.FC<{
         <Portrait id={p.art} />
         <div className="cap">
           <span className="kind">
-            <Icon name={iconOf(p.icon)} size={15} width={2.4} /> {p.kind}
+            <Icon name={iconOf(p.icon)} size={15} /> {p.kind}
           </span>
           <h1>{p.name}</h1>
           {p.hello ? <span className="jl-say">{p.hello}</span> : p.title && <small>{p.title}</small>}
@@ -314,7 +315,7 @@ export const JourneyDuel: React.FC<{
           </span>
         </div>
         <button className="u-cta big" data-journey="duel" disabled={p.busy} onClick={p.onStart}>
-          <Icon name="sword" size={24} width={2.5} /> {p.go}
+          <Icon name="sword" size={24} /> {p.go}
         </button>
         <p>
           <b>{L('Thắng', 'Win')}:</b> {p.win} <span>{p.warn}</span>
@@ -334,7 +335,9 @@ export interface RewardCard {
   /** what the card does for the deck (a WhyTag) */
   why?: React.ReactNode;
   text: string;
-  mods: { name: string; text: string }[];
+  mods: React.ReactNode;
+  /** under the picture: the gems of its modifiers */
+  gems?: React.ReactNode;
   take: string;
   onTake: () => void;
   onInspect: () => void;
@@ -350,22 +353,17 @@ export const JourneyReward: React.FC<{ title: string; note?: React.ReactNode; to
     <div className="uj-cards" data-n={cards.length}>
       {cards.map((c, i) => (
         <article key={i} className={`f-${c.frame}`} data-tier={c.tier} data-journey={`reward-${i}`}>
+          <TierBand look={c.tier as Look}>{c.tierName}</TierBand>
           <button className="pic" onClick={c.onInspect} aria-label={c.name}>
             <img src={`goat://pics/${c.id}.jpg`} alt="" draggable={false} onError={missingPic} />
+            {c.gems}
           </button>
           <div className="head">
-            <span className="tier">{c.tierName}</span>
             <b>{c.name}</b>
             <small>{c.line}</small>
             {c.why}
           </div>
-          <div className="mods">
-            {c.mods.map((m, k) => (
-              <p key={k}>
-                <b>+ {m.name}</b> {m.text}
-              </p>
-            ))}
-          </div>
+          <div className="mods">{c.mods}</div>
           <p className="text">{c.text}</p>
           <button className="u-cta" data-journey="reward-take" onClick={c.onTake}>
             {c.take}

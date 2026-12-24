@@ -1,4 +1,5 @@
 // Free Duel: the land the duel is fought in (its law) and the power of the opponent (journey/landDuel.ts).
+import { Ico } from './icons';
 import React from 'react';
 import type { JourneyData } from '../journey/types';
 import { instText, landLaw, LAND_BONUS, POWER_BONUS, powerOf, RANDOM_LAND, type LandChoice } from '../journey/landDuel';
@@ -36,7 +37,7 @@ export const LandPicker: React.FC<{
   const tile = (id: string, icon: string, name: string, art?: number, hue?: [string, string]) => (
     <button key={id} className={choice.land === id ? 'on' : ''} aria-pressed={choice.land === id} data-land={id || 'none'} style={hue ? hueVars(hue) : undefined} onClick={() => pick({ land: id })}>
       {art !== undefined && <Art id={art} />}
-      <i>{icon}</i>
+      <Ico e={icon} />
       <b>{name}</b>
     </button>
   );
@@ -51,7 +52,7 @@ export const LandPicker: React.FC<{
           </button>
         </div>
         <div className="lp-grid">
-          {tile('', '⚔️', L('Không luật', 'No law'))}
+          {tile('', '⚔', L('Không luật', 'No law'))}
           {tile(RANDOM_LAND, '🎲', L('Bất kỳ', 'Any land'))}
           {REGIONS.map((r) => tile(r.id, r.icon, tr(r.name, lang), r.art, r.hue))}
         </div>

@@ -3124,10 +3124,10 @@ void Game::ShowCardInfo(uint32_t code, bool resize, imgType type) {
 	cardInfoMods.clear();
 	std::wstring desc{ gDataManager->GetText(code) };
 	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) {
-		// Journey variants end their text with one line per modifier, each starting with U+E000 + tier.
+		// Journey variants end their text with one line per modifier, each starting with its tier mark (DuelScene::LookOf).
 		// Those go to their own box (see DrawGUI), not to the effect text.
 		size_t first = 0;
-		while(first < desc.size() && (desc[first] < 0xE000 || desc[first] > 0xE003))
+		while(first < desc.size() && DuelScene::LookOf(desc[first]) < 0)
 			++first;
 		for(size_t pos = first; pos < desc.size();) {
 			size_t end = desc.find(L'\n', pos);
@@ -3137,8 +3137,8 @@ void Game::ShowCardInfo(uint32_t code, bool resize, imgType type) {
 			pos = end + 1;
 			while(!line.empty() && line.back() == L'\r')
 				line.pop_back();
-			if(line.size() > 1 && line[0] >= 0xE000 && line[0] <= 0xE003)
-				cardInfoMods.emplace_back(static_cast<uint8_t>(line[0] - 0xE000), line.substr(1));
+			if(line.size() > 1 && DuelScene::LookOf(line[0]) >= 0)
+				cardInfoMods.emplace_back(static_cast<uint8_t>(DuelScene::LookOf(line[0])), line.substr(1));
 		}
 		desc.resize(first);
 		while(!desc.empty() && (desc.back() == L'\n' || desc.back() == L'\r'))
@@ -3149,7 +3149,7 @@ void Game::ShowCardInfo(uint32_t code, bool resize, imgType type) {
 }
 // Journey: a modifier given during the duel (sigils B50/B51, journey_mods.lua J.Grant) is a card hint
 // whose string belongs to a hidden variant card; that card's text holds the modifier line with its
-// rarity marker (U+E000 + tier). Phones have no hover tooltip, so the line goes to the card panel's
+// tier mark (DuelScene::LookOf). Phones have no hover tooltip, so the line goes to the card panel's
 // modifier box, after the card's own modifiers.
 void Game::ShowJourneyGrantedMods(const ClientCard* pcard) {
 	if(cardInfoMods.size() > cardInfoBaseMods)
@@ -3163,7 +3163,7 @@ void Game::ShowJourneyGrantedMods(const ClientCard* pcard) {
 			continue;
 		std::wstring text{ gDataManager->GetText(holder) };
 		size_t pos = 0;
-		while(pos < text.size() && (text[pos] < 0xE000 || text[pos] > 0xE003))
+		while(pos < text.size() && DuelScene::LookOf(text[pos]) < 0)
 			++pos;
 		if(pos + 1 >= text.size())
 			continue;

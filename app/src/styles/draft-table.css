@@ -132,3 +132,15 @@
 .dr[data-w='slim'] .dr-table .seat { flex-basis: 64px; }
 @keyframes drSayStill { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dr .dr-table .bubble { animation: drSayStill 4.6s both !important; } .dr-pack button, .dr-tables section { animation: none; } .dr-pack[data-gone] button { transition: none; } }
+
+/* Battle City: square shapes, no pills */
+[data-ui='battle'] .dr .step.bad { border-radius: 2px; font-family: 'Saira Condensed', sans-serif; font-weight: 800; }
+[data-ui='battle'] .dr .foe .u-face { border-radius: 0; }
+[data-ui='battle'] .dr .mine, [data-ui='battle'] .dr .duel, [data-ui='battle'] .dr .chip, [data-ui='battle'] .dr .mix i { border-radius: 2px; }
+[data-ui='battle'] .dr .mine { font: 800 16px/1.2 'Saira Condensed', sans-serif; }
+[data-ui='battle'] .dr .duel { border-width: 0 0 0 5px; border-color: #3a58d8; }
+[data-ui='battle'] .dr .duel.now { border-color: #ffd60a; box-shadow: none; background: #20338c; }
+[data-ui='battle'] .dr .news { padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.22); }
+[data-ui='battle'] [data-canvas='low'] .dr .duel { padding: 2px 3px; gap: 1px; }
+[data-ui='battle'] [data-canvas='low'] .dr .chip { height: 23px; }
+[data-ui='battle'] [data-canvas='low'] .dr .chip .u-face { flex-basis: 21px; height: 21px; }

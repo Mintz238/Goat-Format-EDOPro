@@ -1,4 +1,5 @@
 // The music box in the book: every tune the player has met, in the four moods it can have (src/music).
+import { Ico } from './icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { audio } from '../utils/audio';
 import { REGIONS } from '../journey/world';
@@ -12,7 +13,7 @@ import { hueVars, say, type Lang } from './JourneyLands';
 const OUTSIDE: Record<string, { icon: string; art: number; hue: [string, string]; vi: string; en: string }> = {
   home: { icon: '🏠', art: 50913601, hue: ['#d8b45a', '#241a0c'], vi: 'Sảnh', en: 'Lobby' },
   journey: { icon: '📖', art: 18161786, hue: ['#b8b4c8', '#17142a'], vi: 'Cuốn sách', en: 'The book' },
-  road: { icon: '🗺️', art: 50913601, hue: ['#8aa06a', '#1a2014'], vi: 'Hành Trình gốc', en: 'Classic Journey' },
+  road: { icon: '🗺', art: 50913601, hue: ['#8aa06a', '#1a2014'], vi: 'Hành Trình gốc', en: 'Classic Journey' },
   draft: { icon: '🃏', art: 55144522, hue: ['#6fb7a5', '#0e2620'], vi: 'Bàn draft', en: 'Draft table' },
   odd: { icon: '🎲', art: 54652250, hue: ['#c58bff', '#241038'], vi: 'Trò Lạ', en: 'Odd duel' },
 };
@@ -69,7 +70,7 @@ export const MusicBox: React.FC<{ meta: JourneyMeta; lang: Lang }> = ({ meta, la
           return (
             <li key={t.id}>
               <button className={t.id === id ? 'on' : ''} disabled={!open} style={hueVars(a.hue)} data-journey={`tune-${t.id}`} onClick={() => setId(t.id)}>
-                <i>{open ? a.icon : '?'}</i>
+                <Ico e={open ? a.icon : '?'} />
                 <span><b>{open ? t.name[lang] : '???'}</b><small>{open ? a.place : L('Hãy tới vùng đất đó', 'Go to that land first')}</small></span>
               </button>
             </li>

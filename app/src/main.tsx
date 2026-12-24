@@ -17,6 +17,8 @@ import './styles/deck-ties.css';
 import './styles/draft-table.css';
 import './styles/odd-duel.css';
 import './styles/mailbox.css';
+import './styles/tiers.css';
+import './styles/battle.css';
 
 installAndroidBridgeIfNeeded();
 installDesktopBridgeIfNeeded();

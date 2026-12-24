@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <functional>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -30,9 +31,10 @@ using irr::gui::CGUITTFont;
 constexpr float PI = 3.14159265f;
 constexpr float FRAME = 1000.0f / 60.0f;
 
-enum Tex : uint8_t { ICONS, T_BAND, T_BAND_FOE, GEM, DIGITS, C_TRIBUTE, C_FUSION, C_RITUAL, C_POWER, BEAM, FOCUS, BOLT, FLAME, DROP, GLOW, SPARK, STAR, SHARD, BURST, RING, SMOKE, COIN_HEADS, COIN_TAILS, COIN_EDGE, TEX_COUNT };
+enum Tex : uint8_t { ICONS, T_BAND, T_BAND_FOE, GEM, DIGITS, C_TRIBUTE, C_FUSION, C_RITUAL, C_POWER, BEAM, FOCUS, BOLT, FLAME, DROP, GLOW, SPARK, STAR, SHARD, BURST, RING, SMOKE, COIN_HEADS, COIN_TAILS, COIN_EDGE, GEM_TIER, TEX_COUNT };
+constexpr int GEM_CELLS = 16; // pictures in the strip GEM_TIER: eight gems, then +2 to +9
 const char* const TEX_NAMES[TEX_COUNT] = { "icons", "band", "band_foe", "gem", "digits", "circle_tribute", "circle_fusion", "circle_ritual", "circle_power", "beam", "focus", "bolt", "flame", "drop",
-	"glow", "spark", "star", "shard", "burst", "ring", "smoke", "coin_heads", "coin_tails", "coin_edge" };
+	"glow", "spark", "star", "shard", "burst", "ring", "smoke", "coin_heads", "coin_tails", "coin_edge", "gem_tier" };
 constexpr int ICON_COLS = 7, ICON_ROWS = 3; // the outlines are ICON_ROWS below
 constexpr wchar_t GLYPHS[] = L"0123456789+-x%";
 constexpr int GLYPH_COUNT = 14;
@@ -56,6 +58,7 @@ struct Cut {
 	uint32_t code{ 0 };
 	Kind kind{ ANY };
 	bool mine{ true }, modify{ false }, fresh{ true }, laid{ false };
+	int look{ -1 };
 	std::wstring name, text;
 	float age{ -1 }, hold{ 0 };
 	float spawn{ 0 };
@@ -662,7 +665,7 @@ Kind KindOf(uint32_t code, size_t line, bool modify, const std::wstring& text) {
 
 // ------------------------------------------------------------------ the cut-in band
 
-void LayOut(Cut& c, const Area& f, float width) {
+void LayOut(Cut& c, const Area& f, float width, float gem) {
 	c.laid = true;
 	c.textFont = s_fonts.body;
 	c.lines = Wrap(c.textFont, c.text, width);
@@ -674,8 +677,8 @@ void LayOut(Cut& c, const Area& f, float width) {
 		c.lines.resize(3);
 		c.lines[2] = DuelTheme::Ellipsis(c.textFont, c.lines[2] + L" \x2026\x2026\x2026", static_cast<int>(width));
 	}
-	c.nameFont = c.lines.size() > 1 ? Fit({ s_fonts.mid, s_fonts.small }, c.name, width) : Fit({ s_fonts.big, s_fonts.mid, s_fonts.small }, c.name, width);
-	c.name = DuelTheme::Ellipsis(c.nameFont, c.name, static_cast<int>(width));
+	c.nameFont = c.lines.size() > 1 ? Fit({ s_fonts.mid, s_fonts.small }, c.name, width - gem) : Fit({ s_fonts.big, s_fonts.mid, s_fonts.small }, c.name, width - gem);
+	c.name = DuelTheme::Ellipsis(c.nameFont, c.name, static_cast<int>(width - gem));
 }
 void DrawCut(Cut& c, float ms) {
 	if(!c.Alive())
@@ -783,9 +786,10 @@ void DrawCut(Cut& c, float ms) {
 	}
 	// name and effect, next to the picture
 	const float inner = c.mine ? f.x0 + 196 * u : f.x1 - 196 * u, tip = std::max(100 * u, 0.15f * width), outer = c.mine ? f.x1 - tip : f.x0 + tip; // the strip is stretched to the width, its tip too
+	const float gem = c.look >= 0 && s_tex[GEM_TIER] ? 40 * u : 0; // in front of the name
 	const float room2 = std::fabs(outer - inner);
 	if(!c.laid)
-		LayOut(c, f, room2);
+		LayOut(c, f, room2, gem);
 	const float textAlpha = in * (1 - leave);
 	const int align = c.mine ? -1 : 1;
 	const float glide = way * (1 - swap) * 90 * u;
@@ -793,7 +797,11 @@ void DrawCut(Cut& c, float ms) {
 	const float all = nameH + (c.lines.empty() ? 0 : 4 * u + lineH * c.lines.size());
 	float y = cy - all / 2 + nameH / 2 - (c.lines.size() > 1 ? 2 * u : 0);
 	const bool rim = !light && std::abs(static_cast<int>(ink.getAverage()) - static_cast<int>(edge.getAverage())) > 90;
-	Text(c.nameFont, c.name, inner - glide, y, align, Fade(ink, textAlpha), Fade(edge, textAlpha), rim ? 1.6f * u : 0);
+	if(gem > 0) {
+		const float uv[4]{ static_cast<float>(c.look) / GEM_CELLS, 0, static_cast<float>(c.look + 1) / GEM_CELLS, 1 };
+		Sprite(s_tex[GEM_TIER], inner - glide + way * 16 * u, y, 34 * u, 34 * u, 0, Fade(0xffffffff, textAlpha), false, uv);
+	}
+	Text(c.nameFont, c.name, inner - glide + way * gem, y, align, Fade(ink, textAlpha), Fade(edge, textAlpha), rim ? 1.6f * u : 0);
 	y += nameH / 2 + 4 * u + lineH / 2;
 	for(const auto& line : c.lines) {
 		Text(c.textFont, line, inner - glide * 1.6f, y, align, Fade(sub, textAlpha), 0, 0);
@@ -1183,7 +1191,7 @@ void Reset() { // the toss goes on: the duel starts while it still shows the cho
 	KindOf(0, 0, false, L"");
 }
 
-int Activate(uint32_t code, size_t line, bool mine, bool modify, const std::wstring& name, const std::wstring& text) {
+int Activate(uint32_t code, size_t line, bool mine, bool modify, int look, const std::wstring& name, const std::wstring& text) {
 	const bool behind = s_cut.Alive() || s_quiet < 700;
 	s_row = behind ? s_row + 1 : 0;
 	const int frames = s_row == 0 ? 36 : s_row < 8 ? 15 : 9;
@@ -1192,6 +1200,7 @@ int Activate(uint32_t code, size_t line, bool mine, bool modify, const std::wstr
 	c.kind = KindOf(code, line, modify, text);
 	c.mine = mine;
 	c.modify = modify;
+	c.look = look;
 	c.name = name;
 	c.text = text;
 	c.age = 0;
@@ -1325,11 +1334,12 @@ void CoinEnd() {
 }
 void CoinClear() { s_toss = Toss{}; }
 
-int ModifierCount(uint32_t code) {
-	static std::unordered_map<uint32_t, int> cache;
+const std::vector<uint8_t>& ModifierLooks(uint32_t code) {
+	static const std::vector<uint8_t> none;
+	static std::unordered_map<uint32_t, std::vector<uint8_t>> cache;
 	static uint32_t since = 0;
 	if(code < 1900000000 || code >= 1950000000)
-		return 0;
+		return none;
 	const uint32_t now = static_cast<uint32_t>(s_clock);
 	if(now - since > 5) { // texts change when a modifier grows: look again now and then
 		cache.clear();
@@ -1338,56 +1348,92 @@ int ModifierCount(uint32_t code) {
 	const auto it = cache.find(code);
 	if(it != cache.end())
 		return it->second;
-	int n = 0;
+	std::vector<uint8_t> looks;
 	for(wchar_t ch : gDataManager->GetText(code)) {
-		if(ch >= 0xE000 && ch <= 0xE003)
-			n++;
+		if(const int look = LookOf(ch); look >= 0)
+			looks.push_back(static_cast<uint8_t>(look));
 	}
-	cache[code] = n;
-	return n;
+	std::stable_sort(looks.begin(), looks.end(), [](int a, int b) { return Harmful(a) != Harmful(b) ? Harmful(b) : a > b; });
+	return cache[code] = std::move(looks);
 }
-void DrawGems(int count, int plate, float plateHeight) {
-	if(!s_driver || !s_tex[GEM] || count <= 0)
+void DrawGems(const std::vector<uint8_t>& looks, bool plates, bool pile, bool back, float room, float shift) {
+	// one strip of pictures: a gem for each look, then "+2" to "+9"; an interface without it has a single gem of its own
+	const bool each = s_tex[GEM_TIER] != nullptr;
+	auto* tex = each ? s_tex[GEM_TIER] : s_tex[GEM];
+	if(!s_driver || !tex || looks.empty())
 		return;
-	count = std::min(count, 15);
-	const float size = count <= 4 ? 0.17f : std::max(0.1f, 0.17f - 0.013f * (count - 4));
-	const float step = std::min(size * 0.96f, 0.6f / std::max(1, count - 1));
-	// the lower edge, or as near to it as nothing covers: above the numbers of a monster, inside the window for the hand
-	float row = 0.505f;
-	{
-		const auto all = s_driver->getTransform(irr::video::ETS_PROJECTION) * (s_driver->getTransform(irr::video::ETS_VIEW) * s_driver->getTransform(irr::video::ETS_WORLD));
-		const auto size2 = s_driver->getScreenSize();
-		auto place = [&](float y) {
-			irr::f32 o[4];
-			all.transformVect(o, irr::core::vector3df{ 0, y, 0 });
-			return P{ (o[0] / o[3] + 1) * 0.5f * size2.Width, (1 - o[1] / o[3]) * 0.5f * size2.Height };
-		};
-		const P top = place(-0.5f), bottom = place(0.5f);
-		const float tall = std::fabs(bottom.y - top.y);
-		if(tall > std::fabs(bottom.x - top.x)) { // upright
-			if(plate == 0)
-				row = 0.375f - size / 2;
-			else if(plate == 1)
-				row = std::min(row, 0.655f - plateHeight / tall - size / 2);
-			else if(const float over = bottom.y + (size / 2 + 0.03f) * tall - size2.Height; over > 0 && bottom.y > top.y)
-				row = std::max(-0.1f, row - over / tall);
-		}
+	const auto all = s_driver->getTransform(irr::video::ETS_PROJECTION) * (s_driver->getTransform(irr::video::ETS_VIEW) * s_driver->getTransform(irr::video::ETS_WORLD));
+	const auto screen = s_driver->getScreenSize();
+	auto place = [&](float x, float y) {
+		irr::f32 o[4];
+		all.transformVect(o, irr::core::vector3df{ x, y, 0 });
+		return P{ (o[0] / o[3] + 1) * 0.5f * screen.Width, (1 - o[1] / o[3]) * 0.5f * screen.Height };
+	};
+	// which way of the card points down on the screen, and which one to the right: it may lie on its side, turned round or on its face
+	const P mid = place(0, 0), px = place(0.5f, 0), py = place(0, 0.5f);
+	const bool upright = std::fabs(py.y - mid.y) >= std::fabs(px.y - mid.y);
+	const P& d = upright ? py : px;
+	const P& r = upright ? px : py;
+	const float down = d.y >= mid.y ? 1.0f : -1.0f, right = r.x >= mid.x ? 1.0f : -1.0f;
+	const float unit = std::max(1.0f, 2 * std::fabs(d.y - mid.y)); // pixels
+	// the field leans back and flattens what lies on it: the gems are stretched by as much, their corners have to be counted
+	const float stretch = std::min(1.8f, std::max(0.6f, 2 * std::fabs(r.x - mid.x) / unit));
+	const float edge = upright ? 0.5f : 0.35f, wide = upright ? room : 1.0f;
+
+	// a card has room for three signs, a covered one for two. More modifiers than that: the best one, the worst of the
+	// harmful ones and how many more there are (in red when harmful ones are among those)
+	const int total = static_cast<int>(looks.size()), slots = room < 0.5f ? 2 : 3;
+	int cell[3], count = 0;
+	bool harm = false;
+	if(total <= slots || !each) {
+		for(count = 0; count < std::min(total, slots); count++)
+			cell[count] = looks[count];
+	} else {
+		const auto bad = std::find_if(looks.begin() + 1, looks.end(), [](int look) { return Harmful(look); });
+		cell[count++] = looks[0];
+		if(slots == 3)
+			cell[count++] = bad != looks.end() ? *bad : looks[1];
+		const auto hidden = std::count_if(looks.begin(), looks.end(), [](int look) { return Harmful(look); })
+			- (Harmful(looks[0]) ? 1 : 0) - (slots == 3 && bad != looks.end() ? 1 : 0);
+		harm = hidden > 0;
+		const int rest = total - count; // never less than two
+		cell[count++] = 8 + std::min(rest, 9) - 2;
 	}
-	irr::video::S3DVertex v[15 * 4];
-	irr::u16 idx[15 * 6];
+	const float size = std::min(0.27f, wide / count), step = size * 0.96f, tall = size * stretch;
+	// across the lower edge, or as near to it as nothing covers: above the numbers (or the level) of a monster, inside the window for the hand
+	float row = edge + 0.01f;
+	if(pile)
+		row = edge - tall * 0.62f;
+	else if(plates)
+		row = std::min(row, 0.385f - tall / 2);
+	else if(const float over = mid.y + (edge + tall / 2 + 0.03f) * unit - screen.Height; over > 0)
+		row = std::max(-0.1f, row - over / unit);
+
+	irr::video::S3DVertex v[3 * 4];
+	irr::u16 idx[3 * 6];
 	int n = 0;
 	for(int i = 0; i < count; i++) {
-		const float x = (i - (count - 1) / 2.0f) * step, y = row;
+		const float x = shift + (i - (count - 1) / 2.0f) * step, y = row;
 		for(int k = 0; k < 4; k++) {
 			auto& p = v[i * 4 + k];
-			p.Pos.set(x + (k & 1 ? 0.5f : -0.5f) * size, y + (k >> 1 ? 0.5f : -0.5f) * size, 0.012f);
-			p.TCoords.set(static_cast<float>(k & 1), static_cast<float>(k >> 1));
-			p.Color = 0xffffffff;
+			const float across = (x + (k & 1 ? 0.5f : -0.5f) * size) * right, along = (y + (k >> 1 ? 0.5f : -0.5f) * tall) * down;
+			p.Pos.set(upright ? across : along, upright ? along : across, back ? -0.012f : 0.012f);
+			p.TCoords.set(each ? (cell[i] + (k & 1 ? 0.995f : 0.005f)) / GEM_CELLS : static_cast<float>(k & 1), static_cast<float>(k >> 1));
+			p.Color = cell[i] > 7 && harm ? 0xffff8078 : 0xffffffff;
 		}
 		for(int k : { 0, 1, 2, 2, 1, 3 })
 			idx[n++] = static_cast<irr::u16>(i * 4 + k);
 	}
-	Submit(s_tex[GEM], v, count * 4, idx, count * 2, false);
+	Submit(tex, v, count * 4, idx, count * 2, false);
+}
+bool HasGems() { return s_driver && s_tex[GEM_TIER]; }
+void DrawGem(int look, float x, float y, float size, const irr::core::recti* clip) {
+	if(!HasGems() || look < 0)
+		return;
+	const auto whole = s_tex[GEM_TIER]->getOriginalSize();
+	const int cell = static_cast<int>(whole.Width) / GEM_CELLS, half = static_cast<int>(std::lround(size / 2));
+	const int cx = static_cast<int>(std::lround(x)), cy = static_cast<int>(std::lround(y));
+	s_driver->draw2DImage(s_tex[GEM_TIER], irr::core::recti(cx - half, cy - half, cx + half, cy + half), irr::core::recti(cell * look, 0, cell * (look + 1), whole.Height), clip, nullptr, true);
 }
 
 void DrawField() {

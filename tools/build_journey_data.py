@@ -1744,10 +1744,10 @@ def build_templates(specs, phantoms):
 # Raigeki, ...). Types are cdb race bits.
 PACKS = [
     ("dragon", "🐉", "Long tộc", "Dragons", [0x2000]),
-    ("warrior", "⚔️", "Chiến binh", "Warriors", [0x1]),
+    ("warrior", "⚔", "Chiến binh", "Warriors", [0x1]),
     ("caster", "🔮", "Pháp sư", "Spellcasters", [0x2]),
     ("fiend", "😈", "Ác ma", "Fiends", [0x8]),
-    ("machine", "⚙️", "Cỗ máy", "Machines", [0x20]),
+    ("machine", "⚙", "Cỗ máy", "Machines", [0x20]),
     ("beast", "🐺", "Dã thú", "Beasts", [0x4000, 0x8000]),
     ("sea", "🌊", "Biển cả", "The Deep Sea", [0x40, 0x20000, 0x40000]),
     ("swarm", "🐞", "Côn trùng & Cây cỏ", "Insects & Plants", [0x800, 0x400, 0x80000]),
@@ -1834,14 +1834,14 @@ DECK_PACKS = [
       "Soul Exchange", "Brain Control", "Enemy Controller", "Book of Moon", "Creature Swap", "Ultimate Offering",
       "Smashing Ground", "Dust Tornado"],
      ["Jinzo", "Dark Ruler Ha Des", "Summoned Skull"]),
-    ("chaos", "☯️", "Hỗn mang", "Chaos",
+    ("chaos", "☯", "Hỗn mang", "Chaos",
      ["Thunder Dragon", "Luminous Soldier", "Penumbral Soldier Lady", "D.D. Warrior Lady", "Blade Knight",
       "Kycoo the Ghost Destroyer", "Magician of Faith", "Tsukuyomi", "Night Assailant", "Shining Angel", "Mystic Tomato",
       "Magical Merchant", "Sinister Serpent", "Neo the Magic Swordsman",
       "Book of Moon", "Scapegoat", "Metamorphosis", "Dimension Fusion", "Nobleman of Crossout", "Dust Tornado",
       "Smashing Ground", "Sakuretsu Armor"],
      ["Black Luster Soldier - Envoy of the Beginning", "Dark Magician of Chaos", "Chaos Sorcerer"]),
-    ("equip", "🗡️", "Trang bị", "Equip Beatdown",
+    ("equip", "🗡", "Trang bị", "Equip Beatdown",
      ["Armed Samurai - Ben Kei", "Mataza the Zapper", "Hayabusa Knight", "Insect Knight", "Command Knight", "Blade Knight",
       "Gemini Elf", "Vampire Lady", "Mystic Tomato", "Neo the Magic Swordsman", "Marauding Captain", "Little-Winguard",
       "Freed the Matchless General", "Kaiser Glider", "Swift Gaia the Fierce Knight",
@@ -1887,7 +1887,7 @@ DECK_PACKS = [
 # its sigil (economy.json start_packs.traits), so a mixed draft is worth something too. `cards` are the link cards:
 # from round 2 one card of each pack is chosen from 3 of them.
 TRAITS = [
-    ("combat", "⚔️", "Giao chiến", "Combat", "B136",
+    ("combat", "⚔", "Giao chiến", "Combat", "B136",
      ["Big Bang Shot", "Fairy Meteor Crush", "Horn of the Unicorn", "Axe of Despair", "Rush Recklessly", "Goblin Attack Force",
       "Spear Dragon", "Mataza the Zapper", "Berserk Gorilla", "D.D. Assailant", "Enraged Battle Ox", "Command Knight"]),
     ("flip", "🎭", "Úp lật", "Flip", "B137",
@@ -1900,7 +1900,7 @@ TRAITS = [
      ["Soul Exchange", "Brain Control", "Scapegoat", "Enemy Controller", "Zaborg the Thunder Monarch", "Mobius the Frost Monarch",
       "Thestalos the Firestorm Monarch", "Granmarg the Rock Monarch", "Airknight Parshath", "Spirit Reaper",
       "Giant Germ", "Mystic Tomato"]),
-    ("grave", "⚰️", "Mộ địa", "Graveyard", "B140",
+    ("grave", "⚰", "Mộ địa", "Graveyard", "B140",
      ["Mystic Tomato", "Shining Angel", "Giant Rat", "Mother Grizzly", "Pyramid Turtle", "Bazoo the Soul-Eater",
       "Kycoo the Ghost Destroyer", "D.D. Survivor", "Don Zaloog", "Monster Reincarnation", "Coffin Seller", "Dimension Fusion"]),
     ("burn", "🔥", "Thiêu đốt", "Burn", "B141",

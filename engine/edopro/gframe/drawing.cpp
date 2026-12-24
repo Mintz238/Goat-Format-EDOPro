@@ -664,10 +664,28 @@ void Game::DrawCard(ClientCard* pcard) {
 		else
 			DrawSelectionLine(matManager.vCardOutliner, true, 2, outline_color);
 	}
-	// one gem per modifier, set into the lower edge; the usable-card frame stays free
-	if(m22 > 0.2f) {
-		if(const int gems = DuelScene::ModifierCount(pcard->code); gems > 0)
-			DuelScene::DrawGems(gems, pcard->location == LOCATION_MZONE && !DuelFx::Zoomed() ? pcard->controler : -1, static_cast<float>(adFont->getDimensionustring(L"0").Height) + Scale(3));
+	// one gem per modifier, under the card; on its back too when it is known which card lies there (the code of the others is 0)
+	const bool front = m22 > 0.2f;
+	if(front || (m22 < -0.2f && (pcard->location & (LOCATION_ONFIELD | LOCATION_HAND)))) {
+		const auto& gems = DuelScene::ModifierLooks(pcard->code);
+		const auto* heap = pcard->location == LOCATION_GRAVE ? dField.grave : pcard->location == LOCATION_REMOVED ? dField.remove : pcard->location == LOCATION_EXTRA ? dField.extra : pcard->location == LOCATION_DECK ? dField.deck : nullptr;
+		if(!gems.empty() && (!heap || pcard->is_moving || heap[pcard->controler].empty() || heap[pcard->controler].back() == pcard)) {
+			const bool numbers = pcard->location == LOCATION_MZONE && !DuelFx::Zoomed() && (pcard->controler == 0 || (pcard->position & POS_FACEUP));
+			float room = 0.86f, shift = 0;
+			if(pcard->location == LOCATION_HAND) {
+				// in a full hand the next card lies on this one: the gems keep to the part that shows
+				room = 0.64f;
+				const auto& hand = dField.hand[pcard->controler];
+				if(pcard->sequence + 1 < hand.size() && hand[pcard->sequence] == pcard) {
+					const float gap = hand[pcard->sequence + 1]->curPos.X - pcard->curPos.X, shows = std::fabs(gap);
+					if(shows < 0.7f) {
+						room = std::max(0.3f, shows - 0.04f);
+						shift = (gap > 0 ? -0.5f : 0.5f) * (0.72f - shows);
+					}
+				}
+			}
+			DuelScene::DrawGems(gems, numbers, heap && !pcard->is_moving, !front, room, shift);
+		}
 	}
 	if(pcard->is_showequip) {
 		matManager.mTexture.setTexture(0, imageManager.tEquip);
@@ -1104,10 +1122,10 @@ void Game::DrawThemedPhases(int first) {
 			T::DrawFit({ titleFont, textFont }, codes[i], r, T::Get(color));
 	}
 }
-// C, B, A, S: the colour of a modifier's or sigil's tier
-static irr::video::SColor TierColor(int tier) {
+// the colour of a modifier or sigil (DuelScene::LookOf): of its tier, red when it is harmful
+static irr::video::SColor TierColor(int look) {
 	static constexpr DuelTheme::Color ids[4]{ DuelTheme::TIER_C, DuelTheme::TIER_B, DuelTheme::TIER_A, DuelTheme::TIER_S };
-	return DuelTheme::Get(ids[std::clamp(tier, 0, 3)]);
+	return DuelTheme::Get(DuelScene::Harmful(look) ? DuelTheme::FOE : ids[DuelScene::TierOf(look)]);
 }
 // a button of the classic screen sinks under the finger
 static irr::core::recti Pressed(const irr::core::recti& r, irr::gui::IGUIButton* button, int depth) {
@@ -1441,6 +1459,34 @@ void Game::DrawGUI() {
 	env->drawAll();
 	journeyEnvVisible = false;
 	const bool themed = DuelTheme::Active();
+	// longer than its place: the player scrolls the list of sigils or the modifiers of a card (bar, wheel or drag; event_handler.cpp)
+	auto scrollView = [&](const irr::core::recti& view, int over, int lineH) {
+		static uint32_t shown = 0;
+		if(std::exchange(shown, showingcard) != showingcard)
+			journeyEnvScroll = 0;
+		journeyEnvMax = std::max(0, over);
+		journeyEnvScroll = std::clamp(journeyEnvScroll, 0, journeyEnvMax);
+		journeyEnvLine = lineH;
+		journeyEnvRect = view;
+		journeyEnvVisible = true;
+	};
+	auto scrollBar = [&](int right) {
+		journeyEnvThumb = irr::core::recti();
+		journeyEnvTrack = irr::core::recti();
+		if(journeyEnvMax <= 0)
+			return;
+		const auto& view = journeyEnvRect;
+		journeyEnvTrack = irr::core::recti(right - Scale(12), view.UpperLeftCorner.Y + Scale(2), right - Scale(4), view.LowerRightCorner.Y - Scale(2));
+		const int trackH = journeyEnvTrack.getHeight();
+		const int contentH = journeyEnvMax + view.getHeight();
+		const int thumbH = std::clamp(trackH * view.getHeight() / std::max(1, contentH), std::min(trackH, Scale(24)), trackH);
+		const int thumbY = journeyEnvTrack.UpperLeftCorner.Y + (trackH - thumbH) * journeyEnvScroll / journeyEnvMax;
+		journeyEnvThumb = irr::core::recti(journeyEnvTrack.UpperLeftCorner.X, thumbY, journeyEnvTrack.LowerRightCorner.X, thumbY + thumbH);
+		const auto line = DuelTheme::Get(DuelTheme::LINE);
+		driver->draw2DRectangle(irr::video::SColor(themed ? 0x30000000 : 0x90000000), journeyEnvTrack);
+		driver->draw2DRectangleOutline(journeyEnvTrack, DuelTheme::Get(DuelTheme::LINE, 0.4f));
+		driver->draw2DRectangle(journeyEnvDrag == 2 ? line.getInterpolated(irr::video::SColor(0xffffffff), 0.6f) : line, journeyEnvThumb);
+	};
 	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel && wInfos && wInfos->isVisible() && wInfos->getActiveTab() == 0 && cardInfoBg) {
 		const auto cardRect = cardInfoBg->getAbsolutePosition();
 		const bool isVi = CampaignMode::GetLanguage() == "vi";
@@ -1461,6 +1507,7 @@ void Game::DrawGUI() {
 			const int lineH = static_cast<int>(textFont->getDimensionustring(L"Ag").Height) + Scale(1);
 			// laid out twice: once to measure, once to draw at the scroll position
 			bool drawing = false;
+			const bool gems = DuelScene::HasGems();
 			int y = 0;
 			auto put = [&](const std::wstring& text, irr::video::SColor color, int indent) {
 				if(text.empty())
@@ -1495,14 +1542,14 @@ void Game::DrawGUI() {
 				for(const auto code : codes) {
 					std::wstring name{ gDataManager->GetName(code) };
 					std::wstring desc{ gDataManager->GetText(code) };
-					// the text starts with U+E000 + rarity tier (0..3), like modifier lines
-					auto color = TierColor(0);
-					if(!desc.empty() && desc[0] >= 0xE000 && desc[0] <= 0xE003) {
-						color = TierColor(desc[0] - 0xE000);
+					// the text starts with the tier mark, like modifier lines
+					const int look = desc.empty() ? -1 : DuelScene::LookOf(desc[0]);
+					if(look >= 0)
 						desc.erase(0, 1);
-					}
-					wrap(name, color, Scale(4));
-					wrap(desc, DuelTheme::Get(DuelTheme::MUTED), Scale(14));
+					if(drawing && gems)
+						DuelScene::DrawGem(look, left + lineH * 0.5f, y + lineH * 0.5f, static_cast<float>(lineH), &view);
+					wrap(name, TierColor(std::max(look, 0)), gems ? lineH + Scale(5) : Scale(4));
+					wrap(desc, DuelTheme::Get(DuelTheme::MUTED), gems ? lineH + Scale(5) : Scale(14));
 				}
 				y += Scale(6);
 			};
@@ -1513,31 +1560,11 @@ void Game::DrawGUI() {
 			const int top = cardRect.UpperLeftCorner.Y + Scale(8);
 			y = top;
 			layout();
-			// longer than the panel: the player scrolls it (bar, wheel or drag; event_handler.cpp)
-			const int over = y - Scale(6) - view.LowerRightCorner.Y;
-			journeyEnvMax = std::max(0, over);
-			journeyEnvScroll = std::clamp(journeyEnvScroll, 0, journeyEnvMax);
-			journeyEnvLine = lineH;
-			journeyEnvRect = view;
-			journeyEnvVisible = true;
+			scrollView(view, y - Scale(6) - view.LowerRightCorner.Y, lineH);
 			drawing = true;
 			y = top - journeyEnvScroll;
 			layout();
-			journeyEnvThumb = irr::core::recti();
-			journeyEnvTrack = irr::core::recti();
-			if(journeyEnvMax > 0) {
-				journeyEnvTrack = irr::core::recti(cardRect.LowerRightCorner.X - Scale(12), view.UpperLeftCorner.Y + Scale(2),
-					cardRect.LowerRightCorner.X - Scale(4), view.LowerRightCorner.Y - Scale(2));
-				const int trackH = journeyEnvTrack.getHeight();
-				const int contentH = journeyEnvMax + view.getHeight();
-				const int thumbH = std::clamp(trackH * view.getHeight() / std::max(1, contentH), std::min(trackH, Scale(24)), trackH);
-				const int thumbY = journeyEnvTrack.UpperLeftCorner.Y + (trackH - thumbH) * journeyEnvScroll / journeyEnvMax;
-				journeyEnvThumb = irr::core::recti(journeyEnvTrack.UpperLeftCorner.X, thumbY, journeyEnvTrack.LowerRightCorner.X, thumbY + thumbH);
-				const auto line = DuelTheme::Get(DuelTheme::LINE);
-				driver->draw2DRectangle(irr::video::SColor(themed ? 0x30000000 : 0x90000000), journeyEnvTrack);
-				driver->draw2DRectangleOutline(journeyEnvTrack, DuelTheme::Get(DuelTheme::LINE, 0.4f));
-				driver->draw2DRectangle(journeyEnvDrag == 2 ? line.getInterpolated(irr::video::SColor(0xffffffff), 0.6f) : line, journeyEnvThumb);
-			}
+			scrollBar(cardRect.LowerRightCorner.X);
 		} else if(showingcard == 0 && themed) {
 			DuelTheme::Draw(DuelTheme::PANEL, cardRect);
 			const int cx = (cardRect.UpperLeftCorner.X + cardRect.LowerRightCorner.X) / 2, cy = (cardRect.UpperLeftCorner.Y + cardRect.LowerRightCorner.Y) / 2;
@@ -1627,8 +1654,8 @@ void Game::DrawGUI() {
 			irr::video::SColor journeyGlowCol(borderCol);
 			if(isJourney && !cardInfoMods.empty()) {
 				for(const auto& m : cardInfoMods) {
-					if(static_cast<int8_t>(m.first) > journeyModTier)
-						journeyModTier = static_cast<int8_t>(std::min<uint8_t>(m.first, 3));
+					if(!DuelScene::Harmful(m.first))
+						journeyModTier = std::max(journeyModTier, static_cast<int8_t>(DuelScene::TierOf(m.first)));
 				}
 				switch(journeyModTier) {
 				case 0: journeyGlowCol.set(255, 210, 224, 240); break;
@@ -1918,14 +1945,18 @@ void Game::DrawGUI() {
 			}
 			curY += artBoxH + Scale(6);
 
-			// Journey modifiers: word-wrapped rows, each in its rarity colour
+			// Journey modifiers: word-wrapped rows, each in its rarity colour, a gem in front of the first one
 			const int effBottom = cardRect.LowerRightCorner.Y - pad;
-			std::vector<std::pair<uint8_t, std::wstring>> modRows;
+			struct ModRow { int look; bool first; std::wstring text; };
+			std::vector<ModRow> modRows;
+			const bool gems = DuelScene::HasGems();
 			int rowH = 0;
-			int modH = 0;
-			if(textFont && !cardInfoMods.empty()) {
-				const auto maxW = static_cast<irr::u32>(std::max(0, innerR - innerL - Scale(12)));
+			int modH = 0, modOver = 0;
+			const auto wrapMods = [&](int bar) {
+				modRows.clear();
+				const auto maxW = static_cast<irr::u32>(std::max(0, innerR - innerL - Scale(themed ? 18 : 12) - bar - (gems ? rowH + Scale(2) : 0)));
 				for(const auto& mod : cardInfoMods) {
+					bool first = true;
 					std::wstring row;
 					size_t pos = 0;
 					while(pos < mod.second.size()) {
@@ -1936,18 +1967,25 @@ void Game::DrawGUI() {
 						pos = end + 1;
 						const std::wstring longer = row.empty() ? word : row + L' ' + word;
 						if(!row.empty() && textFont->getDimension(longer.c_str()).Width > maxW) {
-							modRows.emplace_back(mod.first, row);
+							modRows.push_back({ mod.first, std::exchange(first, false), row });
 							row = word;
 						} else
 							row = longer;
 					}
 					if(!row.empty())
-						modRows.emplace_back(mod.first, row);
+						modRows.push_back({ mod.first, first, row });
 				}
+				return static_cast<int>(modRows.size()) * rowH + Scale(8);
+			};
+			if(textFont && !cardInfoMods.empty()) {
 				rowH = static_cast<int>(textFont->getDimension(L"Ay").Height) + Scale(1);
-				// just tall enough for the rows, but always leave some room for the effect text
-				const int room = std::max(0, effBottom - curY - Scale(80));
-				modH = std::min(static_cast<int>(modRows.size()) * rowH + Scale(8), room);
+				// just tall enough for the rows, but always leave some room for the effect text; what does not fit is scrolled
+				const int space = effBottom - curY, room = std::max(0, std::min(space - Scale(80), space * 62 / 100));
+				modH = wrapMods(0);
+				if(modH > room) {
+					modOver = wrapMods(Scale(12)) - room;
+					modH = room;
+				}
 			}
 
 			// 4. Effect Description Box (Maximum vertical room)
@@ -1967,13 +2005,24 @@ void Game::DrawGUI() {
 			if(modH > 0) {
 				const irr::core::recti modBox(innerL, effBottom - modH, innerR, effBottom);
 				area(DuelTheme::INSET, modBox, effectBg);
-				int rowY = modBox.UpperLeftCorner.Y + Scale(4);
+				scrollView(modBox, modOver, rowH);
+				const int rowEnd = modBox.LowerRightCorner.X - (modOver > 0 ? Scale(12) : 0);
+				int rowY = modBox.UpperLeftCorner.Y + Scale(4) - journeyEnvScroll;
 				for(const auto& row : modRows) {
-					const auto col = row.first == 0 && !themed ? irr::video::SColor(255, 190, 184, 172) : TierColor(row.first);
-					const irr::core::recti rowRc(modBox.UpperLeftCorner.X + Scale(6), rowY, modBox.LowerRightCorner.X - Scale(6), rowY + rowH);
-					textFont->drawustring(row.second.c_str(), rowRc, col, false, true, &modBox);
+					const auto col = row.look == 0 && !themed ? irr::video::SColor(255, 190, 184, 172) : TierColor(row.look);
+					const irr::core::recti rowRc(modBox.UpperLeftCorner.X + Scale(themed ? 12 : 6) + (gems ? rowH + Scale(2) : 0), rowY, rowEnd - Scale(6), rowY + rowH);
+					if(themed) { // a bar in the colour of the tier, on a hint of it
+						auto tint = col;
+						tint.setAlpha(col.getAlpha() * 34 / 255);
+						driver->draw2DRectangle(tint, irr::core::recti(modBox.UpperLeftCorner.X + Scale(3), rowY, rowEnd - Scale(3), rowY + rowH), &modBox);
+						driver->draw2DRectangle(col, irr::core::recti(modBox.UpperLeftCorner.X + Scale(3), rowY, modBox.UpperLeftCorner.X + Scale(6), rowY + rowH), &modBox);
+					}
+					if(row.first)
+						DuelScene::DrawGem(row.look, modBox.UpperLeftCorner.X + Scale(9) + rowH * 0.5f, rowY + rowH * 0.5f, static_cast<float>(rowH), &modBox);
+					textFont->drawustring(row.text.c_str(), rowRc, col, false, true, &modBox);
 					rowY += rowH;
 				}
+				scrollBar(modBox.LowerRightCorner.X + Scale(2));
 			}
 		}
 	}

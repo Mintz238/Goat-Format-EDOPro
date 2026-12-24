@@ -16,8 +16,8 @@ export const BOND_GIFTS: Text[] = [
   T('', ''),
   T('Trò chuyện lần đầu', 'A first talk'),
   T('{card} vào bộ bài đầu lượt', '{card} joins your starting deck'),
-  T('Trò chuyện lần hai, {card} có 1 modify bậc B', 'A second talk, {card} carries a tier B mod'),
-  T('Trò chuyện lần ba, {card} có thêm 1 modify bậc A', 'A third talk, {card} carries a tier A mod too'),
+  T('Trò chuyện lần hai, {card} có 1 modify Hiếm', 'A second talk, {card} carries a Rare modifier'),
+  T('Trò chuyện lần ba, {card} có thêm 1 modify Cực hiếm', 'A third talk, {card} carries an Epic modifier too'),
 ];
 /** Which talk a level opens. */
 const TALK_AT = [1, 3, 4];

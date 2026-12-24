@@ -12,7 +12,7 @@ import { chapterDef, POWER_OF, regionDef } from '../journey/world';
 import { soulDef, soulName } from '../journey/heroes';
 import { audio } from '../utils/audio';
 import { missingPic } from '../utils/missingPic';
-import { Icon } from './icons';
+import { Ico, Icon } from './icons';
 import { useTune } from '../music/player';
 import { Art } from './JourneyRooms';
 import { Btn, CountUp, Face, hueVars, nameOf, say, tr, useRoom, type Lang } from './JourneyLands';
@@ -182,7 +182,7 @@ const FaceInfo: React.FC<{ data: JourneyData; meta: JourneyMeta; at: number; lan
         )}
       </ul>
       <footer>
-        {L(`Vết thương giữ nguyên tới hết tuần. Cứ 1000 LP: ✦ ${RAID_PAY.perK}, một khuôn mặt: ✦ ${RAID_PAY.face}, cả con: ✦ ${RAID_PAY.all} và một cổ vật.`, `Wounds stay for the week. Per 1000 LP: ✦ ${RAID_PAY.perK}, a face: ✦ ${RAID_PAY.face}, the whole beast: ✦ ${RAID_PAY.all} and a relic.`)}
+        {L(`Vết thương giữ nguyên tới hết tuần. Cứ 1000 LP: 💠 ${RAID_PAY.perK}, một khuôn mặt: 💠 ${RAID_PAY.face}, cả con: 💠 ${RAID_PAY.all} và một cổ vật.`, `Wounds stay for the week. Per 1000 LP: 💠 ${RAID_PAY.perK}, a face: 💠 ${RAID_PAY.face}, the whole beast: 💠 ${RAID_PAY.all} and a relic.`)}
       </footer>
     </div>
   );
@@ -203,7 +203,7 @@ const Outcome: React.FC<{ gain: RaidGain; lang: Lang }> = ({ gain, lang }) => {
             ? L('Nó lùi lại, tay ôm mép giấy rách. Mai nó vẫn chưa lành.', 'It backs away, holding the torn edge. Tomorrow it will not have healed.')
             : L('Nó còn chưa thèm nuốt xong miếng đang nhai.', 'It did not even stop chewing.')}
       </p>
-      {gain.shards > 0 && <span className="pay">✦ +{gain.shards}</span>}
+      {gain.shards > 0 && <span className="pay">💠 +{gain.shards}</span>}
     </div>
   );
 };
@@ -222,7 +222,7 @@ const Spoils: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; theme
             {L('Chọn một món mang theo chuyến tới', 'Take one along on your next journey')}
             {last?.all && (
               <span className="pay">
-                ✦ +{last.shards}
+                💠 +{last.shards}
                 {last.feats.map((f) => ` · ${featDef(f)?.icon} ${tr(featDef(f)?.name, lang)}`).join('')}
               </span>
             )}
@@ -240,7 +240,7 @@ const Spoils: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; theme
                     onMeta(takeSpoil(meta, id));
                   }}
                 >
-                  <i>{r.icon}</i>
+                  <Ico e={r.icon} />
                   <b>{tr(r.name, lang)}</b>
                   <small>{tr(r.text, lang)}</small>
                 </Btn>

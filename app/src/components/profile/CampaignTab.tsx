@@ -1,3 +1,4 @@
+import { Ico } from '../../ui/icons';
 import React, { useMemo } from 'react';
 import { OpponentRecord } from '../../types';
 import { clampColorTier, COLOR_TIERS, getMaxClearedTier, getNextRankDef, getProfileRp, MAX_RANK } from '../../utils/rankSystem';
@@ -66,7 +67,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
             <span style={{ fontSize: 26, fontWeight: 900, fontFamily: 'var(--font-display)', lineHeight: 1 }}>{profile.rank}</span>
           </div>
           <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 5 }}>
-            <div style={{ fontSize: 15, fontWeight: 900, color: 'var(--gold-bright)', fontFamily: 'var(--font-display)' }}>
+            <div className="up-title" style={{ fontSize: 15, fontWeight: 900, color: 'var(--gold-bright)', fontFamily: 'var(--font-display)' }}>
               {cur ? (lang === 'vi' ? cur.name_vi : cur.name_en) : `Rank ${profile.rank}`}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -83,7 +84,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
                 </span>
                 {next.milestone_reward && (
                   <span className="pill pill-gold" style={{ fontSize: 9.5 }}>
-                    <span className="emoji">🎁 </span>{fmt(next.milestone_reward.dp)} DP
+                    <Ico e="🎁" />{' '}{fmt(next.milestone_reward.dp)} DP
                     {next.milestone_reward.cards.map((c) => ` + ${c.count}×${c.rarity}`).join('')}
                   </span>
                 )}

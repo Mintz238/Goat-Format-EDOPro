@@ -80,7 +80,7 @@ export const ThemedShell: React.FC<{
       <header className="u-head">
         {screen !== 'home' && (
           <button className="u-back" data-nav-back aria-label={lang === 'vi' ? 'Về trang chủ' : 'Back to home'} onClick={() => go('home')}>
-            <Icon name="back" size={22} width={3} />
+            <Icon name="back" size={22} />
           </button>
         )}
         <div className="u-title">{screen === 'home' ? 'Classic Goat Pro' : group[lang]}</div>
@@ -141,7 +141,7 @@ export const ThemedShell: React.FC<{
             setMenu(true);
           }}
         >
-          <Icon name="menu" size={23} width={3} />
+          <Icon name="menu" size={23} />
           {hud && <MailDot mail={profile.mail} />}
         </button>
       </header>

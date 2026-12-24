@@ -192,7 +192,7 @@ export const Mailbox: React.FC<{
                     ) : (
                       <>
                         <button className="ml-go" data-mail={`go-${i}`} onClick={() => (audio.playSfx('confirm'), onGo(wayTo(def.ask, free)))}>
-                          {L('Đi làm', 'Go')} <Icon name="next" size={15} width={3} />
+                          {L('Đi làm', 'Go')} <Icon name="next" size={15} />
                         </button>
                         <span>{payOf(def.ask)} DP</span>
                         <button className="ml-toss" data-mail={`toss-${i}`} disabled={!canToss(mail, today)} title={L('Mỗi ngày trả lại được một lá thư, lá khác tới thay.', 'One letter a day may go back, and another comes for it.')} onClick={() => (audio.playSfx('card_flip'), onToss(l.id))}>
@@ -206,7 +206,7 @@ export const Mailbox: React.FC<{
             })}
             {Array.from({ length: Math.max(0, 3 - mail.box.length) }, (_, i) => (
               <div key={`none${i}`} className="ml-none">
-                <Icon name="mail" size={54} width={1.1} />
+                <Icon name="mail" size={54} />
                 <p>{L('Bưu tá quay lại vào sáng mai.', 'The postman comes back tomorrow morning.')}</p>
               </div>
             ))}

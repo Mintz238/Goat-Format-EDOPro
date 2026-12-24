@@ -29,7 +29,7 @@ export const HAND_GROUPS: { id: HandGroup; name: Text }[] = [
 export const HANDBOOK: HandEntry[] = [
   // ---- on the road
   {
-    id: 'lp', group: 'road', icon: '❤️', name: T('LP', 'LP'),
+    id: 'lp', group: 'road', icon: '❤', name: T('LP', 'LP'),
     text: T('LP còn lại sau một trận theo bạn sang trận kế tiếp. Muốn hồi thì tìm lửa trại, cửa hàng, vài kỳ quan, hoặc nâng LP tối đa.', 'The LP you have left after a duel is what you start the next one with. Campfires, shops, some wonders and more max LP bring it back.'),
     aside: T('Ta từng thấy một người thắng trận cuối với đúng 100 LP. Tay họ run suốt.', 'I once saw someone win the last duel with exactly 100 LP. Their hands shook the whole time.'),
   },
@@ -39,7 +39,7 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Người chết giàu nhất cuốn sách này để lại 1.140 vàng. Không ai nhớ tên.', 'The richest loser in this book left 1,140 gold. Nobody remembers the name.'),
   },
   {
-    id: 'land', group: 'road', icon: '🗺️', name: T('Vùng đất', 'Lands'),
+    id: 'land', group: 'road', icon: '🗺', name: T('Vùng đất', 'Lands'),
     text: T('Mỗi vùng có 6 hoặc 8 tầng, một luật riêng, kẻ địch riêng và một trùm. Hạ trùm xong bạn tự chọn vùng kế tiếp.', 'Every land has 6 or 8 floors, a law, its own enemies and a boss. Beat the boss and you choose where to go next.'),
     aside: T('Trước đây chúng là những trang sách. Trang sách thì yên hơn nhiều.', 'They used to be pages. Pages were a lot quieter.'),
   },
@@ -64,7 +64,7 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Mười sáu nơi. Ta chỉ được mời quay lại chín nơi.', 'Sixteen places. I am welcome back in nine of them.'),
   },
   {
-    id: 'special', group: 'road', icon: '👁️', name: T('Kẻ thù huyền bí', 'Mysterious enemies'), short: T('Kẻ huyền bí', 'Strange foes'),
+    id: 'special', group: 'road', icon: '👁', name: T('Kẻ thù huyền bí', 'Mysterious enemies'), short: T('Kẻ huyền bí', 'Strange foes'),
     text: T('Rất mạnh, mang một ấn ký mà chỉ chúng có. Thắng thì chắc chắn được một ấn ký Huyền thoại. Biểu tượng con mắt trên bản đồ báo cho bạn biết từ xa.', 'Very strong, with a sigil only they carry. Winning always gives a Legendary sigil. The eye on the map shows them from far away.'),
     aside: T('Con mắt ấy không phải để trang trí. Nó nhìn bạn thật.', 'That eye is not decoration. It really is looking at you.'),
   },
@@ -91,17 +91,17 @@ export const HANDBOOK: HandEntry[] = [
   },
   {
     id: 'sigil', group: 'duel', icon: '✦', name: T('Ấn ký', 'Sigils'),
-    text: T('Hiệu ứng luôn chạy trong mọi trận, theo bạn tới hết chuyến đi. Có bốn bậc: Thường, Hiếm, Cực hiếm, Huyền thoại. Kẻ địch cũng có ấn ký.', 'Effects that work in every duel until the journey ends. Four tiers: Common, Rare, Epic, Legendary. Enemies have sigils too.'),
+    text: T('Hiệu ứng luôn chạy trong mọi trận tới hết chuyến đi. Ngọc càng nhiều cạnh càng khỏe. Kẻ địch cũng có ấn ký.', 'Effects that work in every duel until the journey ends. The more sides its gem has, the stronger it is. Enemies have sigils too.'),
     aside: T('Chúng không rửa trôi được. Ta thử rồi, bằng giấm.', 'They do not wash off. I tried. With vinegar.'),
   },
   {
-    id: 'net', group: 'duel', icon: '🛡️', name: T('Đường lui của địch', 'Safety nets of enemies'), short: T('Đường lui', 'Safety nets'),
+    id: 'net', group: 'duel', icon: '🛡', name: T('Đường lui của địch', 'Safety nets of enemies'), short: T('Đường lui', 'Safety nets'),
     text: T('Tinh Anh và trùm có một đường lui khi LP dưới 50%. Đường dễ: úp 1 lá, hồi LP, rút 2 lá hoặc gọi Dê đỡ đòn. Đường khó, về cuối chương, chúng mới gọi quái mạnh ra.', 'Elites and bosses have a way out below 50% LP. Easy roads: a Set card, some LP, 2 cards or a few Goats. Only near the end of hard roads do they call their best monster.'),
     aside: T('Dồn ai đó vào góc thì dễ. Nhớ chừa lại một lá Bẫy cho lúc ấy.', 'Cornering someone is easy. Keep a Trap for what comes next.'),
   },
   {
-    id: 'mod', group: 'duel', icon: '🔧', name: T('Modify', 'Modifiers'),
-    text: T('Gắn vào từng lá bài: thêm công, đổi hiệu ứng, thêm hẳn hiệu ứng mới. Bậc C là nhẹ nhất, rồi B, A, và S là mạnh nhất. Một lá mang được nhiều cái.', 'They sit on a single card: more ATK, a changed effect, a whole new one. Tier C is the lightest, then B, A, and S is the strongest. One card can carry several.'),
+    id: 'mod', group: 'duel', icon: '✦', name: T('Modify', 'Modifiers'),
+    text: T('Thêm công hoặc hiệu ứng cho một lá bài. Mỗi cái là một viên ngọc dưới lá: càng nhiều cạnh càng khỏe, đỏ là có hại.', 'More ATK or a new effect for one card. Each is a gem under that card: the more sides, the stronger; red is harmful.'),
     aside: T('Có người gắn chín cái lên một con Kuriboh. Ta đã phải đọc lại hai lần.', 'Someone once put nine on a Kuriboh. I had to read it twice.'),
   },
   {
@@ -110,12 +110,12 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Họ là ký ức, không phải ma. Đừng gọi họ là ma. Nhất là Kaiba.', 'They are memories, not ghosts. Do not call them ghosts. Kaiba least of all.'),
   },
   {
-    id: 'pact', group: 'duel', icon: '✍️', name: T('Khế ước', 'Contracts'),
+    id: 'pact', group: 'duel', icon: '✍', name: T('Khế ước', 'Contracts'),
     text: T('Trước trận bạn có thể ký một điều kiện, ví dụ thắng thật nhanh. Làm được thì có thưởng, không được thì chỉ mất phần thưởng đó.', 'Before a duel you may take on a condition, like winning fast. Keep it and you are paid; miss it and you only miss the pay.'),
     aside: T('Chữ ký của bạn đẹp dần lên. Hoặc mắt ta kém dần đi.', 'Your signature is getting nicer. Or my eyes are getting worse.'),
   },
   {
-    id: 'harm', group: 'duel', icon: '🕸️', name: T('Lời nguyền', 'Curses'),
+    id: 'harm', group: 'duel', icon: '🕸', name: T('Lời nguyền', 'Curses'),
     text: T('Ấn ký có hại, bám theo bạn trong mọi trận. Thường đến từ những món quá hời. Vài sự kiện và kỳ quan gỡ được.', 'Harmful sigils that follow you into every duel. Mostly they come with offers that are too good. Some events and wonders take them off.'),
     aside: T('Món hời thì miễn phí. Phần còn lại thì không.', 'The bargain was free. The rest was not.'),
   },
@@ -156,12 +156,12 @@ export const HANDBOOK: HandEntry[] = [
     aside: T('Chữ xấu là do bút. Bút thì do ta gọt.', 'The bad writing is the pen. I cut the pen.'),
   },
   {
-    id: 'twist', group: 'home', icon: '🖋️', name: T('Trang tự viết', 'Written pages'),
+    id: 'twist', group: 'home', icon: '🖋', name: T('Trang tự viết', 'Written pages'),
     text: T('Tự chọn luật cho một chuyến đi: khó hơn thì nhiều mảnh hơn, dễ hơn thì ít hơn. Mỗi trang có một mã 16 chữ, gửi cho bạn bè để cùng đi một đường.', 'Choose the rules of a journey: harder ones pay more shards, easier ones fewer. Every page has a code of 16 letters; send it and a friend walks the same road.'),
     aside: T('Bạn viết thì ta khỏi phải chịu trách nhiệm. Ta thích điều đó.', 'When you write it, I am not responsible. I like that.'),
   },
   {
-    id: 'hall', group: 'home', icon: '🏛️', name: T('Sảnh danh vọng và Võ đài', 'The hall and the arena'), short: T('Võ đài', 'The arena'),
+    id: 'hall', group: 'home', icon: '🏛', name: T('Sảnh danh vọng và Võ đài', 'The hall and the arena'), short: T('Võ đài', 'The arena'),
     text: T('Bộ bài của mỗi chuyến thắng được giữ lại. Mang nó lên Võ đài để đánh trùm này nối trùm khác, tới khi thua một trận.', 'The deck of every won journey is kept. Take it into the arena: boss after boss, until you lose one duel.'),
     aside: T('Mười hai chỗ. Chỗ thứ mười ba từng có người xin.', 'Twelve places. Someone once asked for a thirteenth.'),
   },

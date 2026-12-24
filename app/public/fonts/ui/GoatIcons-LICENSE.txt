@@ -1,0 +1,42 @@
+The icons of Project Ignis: Classic Goat Pro
+(tools/icons/svg, the font GoatIcons.woff2 and app/src/ui/iconData.ts are made from them by tools/make_icons.py)
+
+1. game-icons.net - https://game-icons.net
+   Creative Commons Attribution 3.0 (CC BY 3.0) - https://creativecommons.org/licenses/by/3.0/
+   Every folder of tools/icons/svg names the author of its icons:
+     Icons made by Lorc             http://lorcblog.blogspot.com
+     Icons made by Delapouite       http://delapouite.com
+     Icons made by Sbed             http://opengameart.org/content/95-game-icons
+     Icons made by Skoll
+     Icons made by Caro Asercion
+     Icons made by Faithtoken       http://fungustoken.deviantart.com
+     Icons made by Willdabeast      http://wjbstories.blogspot.com
+     Icons made by Zeromancer       (CC0)
+     Icons made by various artists  (folder various-artists)
+   Changes: the black square behind each icon is left out, the shapes are scaled into a font and coloured by the game.
+
+2. Phosphor Icons - https://phosphoricons.com  (folder tools/icons/svg/phosphor)
+
+MIT License
+
+Copyright (c) 2023 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+3. tools/icons/svg/own: made for this game.

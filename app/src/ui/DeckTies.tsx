@@ -1,6 +1,7 @@
 // What ties a Journey deck together, for the player: how the deck plays, what it lacks, why a card fits, which packs
 // make a known deck. The numbers come from journey/synergy.ts.
 
+import { Ico } from './icons';
 import React, { useMemo } from 'react';
 import type { DeckStyle, JourneyData, PackDef, PackFormula, RunCard, SynergyNeed } from '../journey/types';
 import { deckCheck, formulasDone, linksIn, meets, packFit, synergyOf, type DeckCheck, type Why } from '../journey/synergy';
@@ -20,7 +21,7 @@ interface StyleText {
 }
 export const STYLE_TEXT: Record<DeckStyle, StyleText> = {
   aggro: {
-    icon: '⚔️', name: ['Đánh nhanh', 'Fast attack'],
+    icon: '⚔', name: ['Đánh nhanh', 'Fast attack'],
     how: ['Ra quái khỏe từ lượt đầu và đánh không ngừng.', 'Strong monsters from turn one, always attacking.'],
     good: ['bộ chậm, bộ nhiều quái lật', 'slow decks and Flip decks'], bad: ['bẫy phá cả sân, bộ cầm chân và đốt máu', 'traps that clear the field, stall and burn'],
   },
@@ -30,7 +31,7 @@ export const STYLE_TEXT: Record<DeckStyle, StyleText> = {
     good: ['bộ quái nhỏ', 'decks of small monsters'], bad: ['bị cướp quái, bị phá hết vật tế', 'stolen monsters and lost Tributes'],
   },
   control: {
-    icon: '♟️', name: ['Điều khiển', 'Control'],
+    icon: '♟', name: ['Điều khiển', 'Control'],
     how: ['Đổi từng lá với địch, hơn bài rồi mới kết thúc.', 'Trade card for card, win once you have more.'],
     good: ['bộ dựa vào một lá chủ chốt', 'decks built on one key card'], bad: ['bộ đánh dồn từ lượt đầu', 'decks that rush from turn one'],
   },
@@ -178,7 +179,7 @@ export const DeckCheckup: React.FC<{ data: JourneyData; run: JourneyRun; lang: L
             const def = roleOf(data, r.id);
             return (
               <span key={r.id} data-low={r.low || undefined}>
-                <i>{def.icon}</i> {L(lang, def.name_vi, def.name_en)}
+                <Ico e={def.icon} /> {L(lang, def.name_vi, def.name_en)}
                 <u>
                   <u style={{ width: `${Math.min(100, r.want ? (100 * r.have) / r.want : 100)}%` }} />
                 </u>

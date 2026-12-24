@@ -793,6 +793,64 @@ def gem(kind):
     return p.done()
 
 
+# How good is a sigil or a modifier? The more corners, the stronger: C a triangle, B a square on its tip, A a pentagon,
+# S a hexagon; and the colours of the lobby (app/src/styles/tiers.css). A harmful one keeps its corners and is red.
+TIER_BODY = ["#a9b8ca", "#1f9dff", "#b13dff", "#ffa516"]
+HARM_BODY = "#f0202f"
+
+
+def tier_gem(tier, harm, size):
+    n, ss = 3 + tier, 8
+    s = size * ss
+    im = Image.new("RGBA", (s, s))
+    d = ImageDraw.Draw(im)
+    unit = [(math.sin(2 * math.pi * i / n), -math.cos(2 * math.pi * i / n)) for i in range(n)]
+    xs, ys = [x for x, _ in unit], [y for _, y in unit]
+    k = [.99, .97, .985, .985][tier] * s / max(max(xs) - min(xs), max(ys) - min(ys))
+    cy = s / 2 - k * (max(ys) + min(ys)) / 2  # a triangle or pentagon sits lower than its middle
+    body = np.array(rgb(HARM_BODY if harm else TIER_BODY[tier])[:3], float)
+    mix = lambda c, to, a: tuple(int(v) for v in c * (1 - a) + np.array(to, float) * a) + (255,)
+    # width of the dark edge and of the light rim: the same for every shape, measured across the sides
+    apothem = math.cos(math.pi / n)
+    shape = lambda inset: [(s / 2 + x * (k - inset * s / apothem), cy + y * (k - inset * s / apothem)) for x, y in unit]
+    d.polygon(shape(0), fill=(8, 10, 24, 255))
+    d.polygon(shape(.055), fill=mix(body, (255, 255, 255), .82))
+    girdle = shape(.125)
+    table = [(s / 2 + (x - s / 2) * .5, cy + (y - cy) * .5) for x, y in girdle]
+    for i in range(n):  # the sides of the cut, lit from the upper left
+        j = (i + 1) % n
+        mx, my = (unit[i][0] + unit[j][0]) / 2, (unit[i][1] + unit[j][1]) / 2
+        light = (-.55 * mx - .83 * my) / math.hypot(mx, my)
+        d.polygon([girdle[i], girdle[j], table[j], table[i]], fill=mix(body, (255, 255, 255), .5 * light) if light > 0 else mix(body, body * .28, -.75 * light))
+    d.polygon(table, fill=mix(body, (255, 255, 255), .28))
+    glint = Image.new("L", (s, s), 0)
+    ImageDraw.Draw(glint).polygon(table, fill=255)
+    y, x = np.mgrid[0:s, 0:s]
+    side = (x - s / 2) * .7 + (y - cy) < 0
+    im.paste(Image.new("RGBA", (s, s), mix(body, (255, 255, 255), .72)), (0, 0), Image.fromarray((np.asarray(glint) * side).astype("uint8")))
+    return im.resize((size, size), Image.LANCZOS)
+
+
+def more(n, size):
+    """"+3": that many modifiers more than the gems on the card (white, the game colours it)"""
+    ss = 4
+    s = size * ss
+    f = ImageFont.truetype(os.path.join(DUEL_FONTS, "SairaCondensed.ttf"), round(s * .8))
+    im = Image.new("RGBA", (s, s))
+    ImageDraw.Draw(im).text((s / 2, s / 2), f"+{n}", font=f, anchor="mm", fill=(255, 255, 255, 255), stroke_width=round(s * .085), stroke_fill=(8, 10, 24, 255))
+    return im.resize((size, size), Image.LANCZOS)
+
+
+def tier_strip(size, rest=False):
+    """C, B, A, S and the same four as harmful ones; rest: then +2 to +9, for a card with more of them than it can show"""
+    strip = Image.new("RGBA", ((16 if rest else 8) * size, size))
+    for i in range(8):
+        strip.paste(tier_gem(i % 4, i > 3, size), (i * size, 0))
+        if rest:
+            strip.paste(more(i + 2, size), ((i + 8) * size, 0))
+    return strip
+
+
 DIGIT_STYLE = {
     "classic": dict(font=os.path.join(DUEL_FONTS, "Philosopher.ttf"), light=(255, 255, 196)),
     "pharaoh": dict(font=os.path.join(DUEL_FONTS, "Philosopher.ttf"), light=(255, 246, 180), inner="facet"),
@@ -811,6 +869,9 @@ def make_look(name):
     for foe in (False, True):
         BANDS[name](foe).save(path("band_foe" if foe else "band"), optimize=True)
     gem(name).save(path("gem"), optimize=True)
+    if name == "battle":
+        tier_strip(64, rest=True).save(path("gem_tier"), optimize=True)
+        tier_strip(96).save(os.path.join(ROOT, "app", "public", "ui", "gems.png"), optimize=True)  # the same ones in the lobby
     st = dict(DIGIT_STYLE[name])
     digits(st.pop("font"), **st).save(path("digits"), optimize=True)
 

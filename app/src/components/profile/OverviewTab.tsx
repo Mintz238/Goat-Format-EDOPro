@@ -1,3 +1,4 @@
+import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { UI_TEXT } from '../../i18n';
 import { emptyRecords } from '../../journey/run';
@@ -306,7 +307,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
             <Ring w={mc.w} d={mc.d} l={mc.l} size={64} />
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <span style={{ fontSize: 13.5, fontWeight: 900, color: mc.color, fontFamily: 'var(--font-display)' }}>
+                <span className="up-title" style={{ fontSize: 13.5, fontWeight: 900, color: mc.color, fontFamily: 'var(--font-display)' }}>
                   {themed ? '' : mc.icon} {mc.title}
                 </span>
                 <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>›</span>
@@ -364,7 +365,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
           <Facts items={facts} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 'auto' }}>
             <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-              <span className="emoji">⏰ </span>{L(lang, 'Giờ vàng thi đấu', 'Golden hours')}
+              <Ico e="⏰" />{' '}{L(lang, 'Giờ vàng thi đấu', 'Golden hours')}
               {peak >= 0 ? (
                 <b style={{ color: '#ffe07d' }}> · {L(lang, `bạn hay đấu nhất lúc ${peak}h`, `you duel most at ${peak}h`)}</b>
               ) : (
@@ -424,7 +425,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
           right={
             claimable.length > 0 ? (
               <button className="btn-gold" style={{ fontSize: 10, padding: '3px 9px' }} onClick={onClaimAll}>
-                <span className="emoji">🎁 </span>{L(lang, 'Nhận', 'Claim')} {claimable.length}
+                <Ico e="🎁" />{' '}{L(lang, 'Nhận', 'Claim')} {claimable.length}
               </button>
             ) : (
               <span className="pill pill-gold" style={{ fontSize: 10 }}>

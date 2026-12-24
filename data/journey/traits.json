@@ -1,7 +1,7 @@
 [
  {
   "id": "combat",
-  "icon": "⚔️",
+  "icon": "⚔",
   "name_vi": "Giao chiến",
   "name_en": "Combat",
   "sigil": "B136",
@@ -85,7 +85,7 @@
  },
  {
   "id": "grave",
-  "icon": "⚰️",
+  "icon": "⚰",
   "name_vi": "Mộ địa",
   "name_en": "Graveyard",
   "sigil": "B140",

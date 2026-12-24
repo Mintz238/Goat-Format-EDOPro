@@ -32,7 +32,7 @@ export const EDOPRO_EFFECT_FILTERS: EffectCategoryDef[] = [
   { bit: 0x1000000, label_vi: 'Nghi Lễ (Ritual)', label_en: 'Ritual-Related' },
   { bit: 0x10000000, label_vi: 'Đếm Counter', label_en: 'Counter-Related' },
   { bit: 0x20000000, label_vi: 'May Rủi (Xu/Xúc Xắc)', label_en: 'Gamble' },
-  { bit: 0x40000000, label_vi: 'Cướp Quyền Điều Khiển', label_en: 'Control' },
+  { bit: 0x40000000, label_vi: 'Cướp Quái', label_en: 'Control' },
 ];
 
 export function countSelectedEffects(mask: number): number {

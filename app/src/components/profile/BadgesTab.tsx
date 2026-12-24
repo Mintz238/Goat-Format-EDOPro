@@ -1,9 +1,10 @@
+import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { AchievementCategory, AchievementItem, AchievementTier } from '../../utils/playerStats';
 import { audio } from '../../utils/audio';
 import { TabProps } from './common';
 import { useUi } from '../../ui/context';
-import { plain } from './ui';
+import { lead } from './ui';
 
 export const BadgesTab: React.FC<
   TabProps & { achievements: AchievementItem[]; claimableAchs: AchievementItem[]; claimAchievements: (items: AchievementItem[]) => void }
@@ -35,7 +36,7 @@ export const BadgesTab: React.FC<
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <div className="gold-title" style={{ fontSize: 12.5 }}>
-                    <span className="emoji">🏅 </span>{lang === 'vi' ? 'HUY HIỆU & THÀNH TỰU' : 'ACHIEVEMENTS & MEDALS'}
+                    <Ico e="🏅" />{' '}{lang === 'vi' ? 'HUY HIỆU & THÀNH TỰU' : 'ACHIEVEMENTS & MEDALS'}
                   </div>
                   <span className="pill pill-gold" style={{ fontSize: 10.5 }}>
                     {unlockedAchCount} / {achievements.length}
@@ -48,7 +49,7 @@ export const BadgesTab: React.FC<
                     style={{ fontSize: 11, padding: '5px 12px' }}
                     onClick={() => claimAchievements(claimableAchs)}
                   >
-                    <span className="emoji">🎁 </span>{lang === 'vi'
+                    <Ico e="🎁" />{' '}{lang === 'vi'
                       ? `Nhận Tất Cả (${claimableAchs.length}) +${totalClaimableDp.toLocaleString()} DP`
                       : `Claim All (${claimableAchs.length}) +${totalClaimableDp.toLocaleString()} DP`}
                   </button>
@@ -83,7 +84,7 @@ export const BadgesTab: React.FC<
                           setAchCategory(cat.id);
                         }}
                       >
-                        {(useUi() === 'classic' ? (x: string) => x : plain)(lang === 'vi' ? cat.vi : cat.en)} ({cnt})
+                        {lead(lang === 'vi' ? cat.vi : cat.en)} ({cnt})
                       </button>
                     );
                   })}
@@ -160,7 +161,7 @@ export const BadgesTab: React.FC<
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                        <span style={{ fontSize: 19 }}>{ach.icon}</span>
+                        <span style={{ fontSize: 22 }}><Ico e={ach.icon} /></span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontSize: 11.5, fontWeight: 800, color: ach.unlocked ? 'var(--gold-bright)' : '#d8ccb4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {lang === 'vi' ? ach.title_vi : ach.title_en}

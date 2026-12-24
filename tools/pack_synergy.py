@@ -178,18 +178,18 @@ Jam Defender|Fairy Box|Shadow Spell|Desert Sunlight|Invitation to a Dark Sleep""
 
 # What a card can bring to others. `t` id, icon, what a card GIVES, what a card NEEDS (vi, en).
 TAGS = [
-    ("fodder", "🕯️", "Vật tế dễ kiếm", "Easy Tributes", "Vật tế", "Tributes"),
+    ("fodder", "🕯", "Vật tế dễ kiếm", "Easy Tributes", "Vật tế", "Tributes"),
     ("big", "🐘", "Quái Cấp 5 trở lên", "Level 5+ monster", "Quái Cấp 5 trở lên", "Level 5+ monsters"),
     ("flip", "🎭", "Quái muốn được lật", "Wants to be flipped", "Quái Lật", "Flip monsters"),
-    ("equip", "🗡️", "Trang Bị", "Equip Spell", "Trang Bị", "Equip Spells"),
+    ("equip", "🗡", "Trang Bị", "Equip Spell", "Trang Bị", "Equip Spells"),
     ("hitter", "💪", "Quái đánh khỏe", "Strong attacker", "Quái từ 1700 công", "monsters with 1700+ ATK"),
     ("wild", "🐗", "Công cao, có điểm yếu", "High ATK with a drawback", "Quái to có điểm yếu", "big monsters with drawbacks"),
     ("crowd", "🐏", "Nhiều quái một lúc", "Several monsters at once", "Sân đông quái", "a wide field"),
-    ("grave", "⚰️", "Đưa bài vào Mộ", "Fills the Graveyard", "Mộ nhiều quái", "monsters in the Graveyard"),
-    ("spare", "♻️", "Bỏ đi vẫn có lợi", "Good to discard", "Lá để bỏ", "cards to discard"),
+    ("grave", "⚰", "Đưa bài vào Mộ", "Fills the Graveyard", "Mộ nhiều quái", "monsters in the Graveyard"),
+    ("spare", "♻", "Bỏ đi vẫn có lợi", "Good to discard", "Lá để bỏ", "cards to discard"),
     ("banish", "🌀", "Loại bài khỏi trận", "Removes from play", "Quái đã bị loại", "banished monsters"),
     ("burn", "🔥", "Đốt máu", "Burns", "Bài đốt máu", "burn cards"),
-    ("stall", "🛡️", "Cầm chân địch", "Holds them off", "Lá cầm chân", "cards that hold them off"),
+    ("stall", "🛡", "Cầm chân địch", "Holds them off", "Lá cầm chân", "cards that hold them off"),
     ("heal", "💚", "Hồi LP", "Gains LP", "Lá hồi LP", "cards that gain LP"),
     ("spell", "📜", "Bài Phép", "Spell", "Bài Phép", "Spells"),
     ("trap", "🪤", "Bẫy", "Trap", "Bẫy", "Traps"),
@@ -274,11 +274,11 @@ WANTS = {
 
 ROLES = [
     # id, icon, vi, en, cards wanted in a deck of 30
-    ("kill", "⚔️", "Diệt quái", "Removal", 6),
-    ("st", "🌪️", "Phá Phép/Bẫy", "Spell/Trap removal", 2),
+    ("kill", "⚔", "Diệt quái", "Removal", 6),
+    ("st", "🌪", "Phá Phép/Bẫy", "Spell/Trap removal", 2),
     ("plus", "🃏", "Thêm bài", "Card gain", 4),
     ("threat", "💥", "Quái mạnh", "Strong monsters", 6),
-    ("guard", "🛡️", "Phòng thủ", "Defense", 0),
+    ("guard", "🛡", "Phòng thủ", "Defense", 0),
     ("burn", "🔥", "Đốt máu", "Burn", 0),
 ]
 

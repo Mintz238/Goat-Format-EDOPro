@@ -206,7 +206,7 @@ export const ReplaysThemed: React.FC<{
       </header>
       {p.rows.length === 0 ? (
         <div className="ur2-none">
-          <Icon name="play" size={54} width={1.4} />
+          <Icon name="play" size={54} />
           <p>{p.empty}</p>
         </div>
       ) : (
@@ -216,7 +216,7 @@ export const ReplaysThemed: React.FC<{
               <button className="ur2-shot" aria-label={`${p.texts.watch}: ${r.name}`} onClick={() => p.onWatch(r.file)}>
                 {r.foe ? <Portrait id={r.foe} /> : <div className="u-face"><Art id={47355498} /></div>}
                 <span className="play">
-                  <Icon name="play" size={22} width={2.4} />
+                  <Icon name="play" size={22} />
                 </span>
                 {r.result && <em>{r.word}</em>}
               </button>
@@ -371,7 +371,7 @@ export const ProfileSide: React.FC<{
           >
             <input className="input-stone" autoFocus maxLength={24} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setDraft(null)} />
             <button className="u-cta" type="submit" aria-label={p.lang === 'vi' ? 'Lưu tên' : 'Save name'} disabled={!draft.trim()}>
-              <Icon name="check" size={17} width={3} />
+              <Icon name="check" size={17} />
             </button>
           </form>
         )}

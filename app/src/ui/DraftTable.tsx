@@ -136,7 +136,7 @@ const Table: React.FC<Kit & { hush: boolean }> = (p) => {
             <SeatFace id={cup.seats[s].id} />
             <small>{s === 0 ? say(lang)('Bạn', 'You') : short(cup.seats[s].id)}</small>
           </div>
-          <Icon name="next" size={13} width={3} />
+          <Icon name="next" size={13} />
         </React.Fragment>
       ))}
       {talk && !p.hush && (

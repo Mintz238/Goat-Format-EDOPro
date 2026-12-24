@@ -56,7 +56,7 @@ export const HomeThemed: React.FC<{
   const T = { camp: L('Chiến Dịch', 'Campaign'), free: L('Đấu Tự Do', 'Free Duel'), journey: L('Hành Trình', 'Journey') };
   const cta = (extra = '') => (
     <button className={`u-cta ${extra}`} data-nav="journey" onClick={go('journey')}>
-      {jGo} <Icon name="next" size={20} width={3} />
+      {jGo} <Icon name="next" size={20} />
     </button>
   );
   const pack = (code: string) => <img src={`goat://packs/${code}.png`} alt="" draggable={false} />;
@@ -166,7 +166,7 @@ export const HomeThemed: React.FC<{
         <div className="hb-dock">
           {dock.map(([s, icon, text]) => (
             <button key={s} data-nav={s} onClick={go(s)}>
-              <Icon name={icon} size={22} width={2.3} />
+              <Icon name={icon} size={22} />
               {text}
               {s === 'info' && gifts > 0 && <em className="u-dot">{gifts}</em>}
             </button>
@@ -239,7 +239,7 @@ export const HomeThemed: React.FC<{
     const frame = (cls: string, s: AppScreen, icon: IconName, title: string, id: string, body: React.ReactNode) => (
       <button className={`u-frame ht-card ${cls}`} data-nav={s} onClick={go(s)}>
         <span className="fr-name">
-          {title} <Icon name={icon} size={18} width={2.3} />
+          {title} <Icon name={icon} size={18} />
         </span>
         <Portrait id={id} className="fr-art" />
         <span className="fr-text">{body}</span>

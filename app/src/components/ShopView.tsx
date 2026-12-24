@@ -482,13 +482,13 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
               </div>
 
               {/* Tier Filter & Drop Rate Bar */}
-              <div style={{ display: 'flex', gap: 5, flexWrap: 'nowrap', overflowX: 'auto', flexShrink: 0, paddingBottom: 1 }}>
+              <div className="us-tiers" style={{ display: 'flex', gap: 5, flexWrap: 'nowrap', overflowX: 'auto', flexShrink: 0, paddingBottom: 1 }}>
                 <button
                   className={tierFilter === 'ALL' ? 'btn-gold' : 'btn-stone'}
                   style={{ fontSize: 10.5, padding: '3px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}
                   onClick={() => setTierFilter('ALL')}
                 >
-                  {t.allTiers} ({inspectPack.card_count})
+                  {lang === 'vi' ? 'Tất cả' : 'All'} ({inspectPack.card_count})
                 </button>
                 {RARITY_DESC.map((tier) => {
                   const cnt = inspectDropSummary.tierCounts[tier];
@@ -499,6 +499,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                   return (
                     <button
                       key={tier}
+                      data-on={active ? 1 : undefined}
                       onClick={() => setTierFilter(active ? 'ALL' : tier)}
                       style={{
                         fontSize: 10.5,

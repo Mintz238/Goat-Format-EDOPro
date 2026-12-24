@@ -2,6 +2,7 @@
 // rule cards a duel needs. A tier is 0..3 (common, rare, epic, legendary).
 
 import type { EnvDef, EnvInst, FightKind, FloorRates, JourneyData, Lang } from './types.ts';
+import { duelMark } from './cards.ts';
 import type { Rng } from './rng.ts';
 import { realmTier } from './world.ts';
 
@@ -326,7 +327,8 @@ export function envText(data: JourneyData, env: { id: string; value: number; n?:
     env = { ...env, value: goldTotal(env.value, gold) };
   }
   const words = WORDS[lang][owner];
-  const shown = def.value_names?.[env.value - 1] ?? String(env.value);
+  const rung = def.tier_value ? data.env.tiers[env.value - 1] : undefined;
+  const shown = rung ? rung[lang] : String(env.value);
   const text = template
     .replace(/\{v\}/g, shown)
     .replace(/\{n\}/g, String(env.n ?? 0))
@@ -380,7 +382,7 @@ export function ruleCards(data: JourneyData, list: readonly EnvInst[], owner: 'p
       env: e.id,
       value,
       name,
-      text: String.fromCharCode(0xe000 + e.tier) + text,
+      text: duelMark(e.tier, def.kind === 'harm') + text,
       ...(def.fx ? { fx: def.fx } : {}),
       ...(def.choice_vi && def.choice_en ? choiceTexts(lang === 'en' ? def.choice_en : def.choice_vi, value) : {}),
       ...(def.grow ? { n: e.n ?? 0 } : {}),

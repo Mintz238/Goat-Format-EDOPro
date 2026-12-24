@@ -18,7 +18,8 @@ import { Icon, Portrait } from '../ui/icons';
 import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } from '../ui/JourneyThemed';
 import { CardTies, DeckCheckup, DeckStrip, FitBar, formulaName, PackAbout, packFits, STYLE_TEXT, WhyTag } from '../ui/DeckTies';
 import { formulasDone, formulasWith, whyFits } from '../journey/synergy';
-import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
+import { Gem, Gems, lookAs, lookName, lookOf, ModChips, modName, ModRow, ModRows, TierBand, type ModLine } from '../ui/TierMark';
+import { eventScene, Gold, Options, PackDraft, RollBtn, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
 import type { RaidGain } from '../journey/raid';
@@ -179,6 +180,7 @@ const TX = {
     giftMods: (n: number) => `${n} lá trong bộ bài nhận modify mới`,
     startBonus: 'Thưởng chọn pack: nhận thêm ấn ký này',
     reroll: '⟳ Đổi',
+    rerolled: 'Đã đổi',
     envPickTitle: 'Chọn 1 ấn ký',
     specialKind: 'Kẻ thù huyền bí',
     nemesisKind: 'Kẻ thù truyền kiếp',
@@ -378,6 +380,7 @@ const TX = {
     giftMods: (n: number) => `${n} card(s) of your deck get a new mod`,
     startBonus: 'Pack reward: you also get this sigil',
     reroll: '⟳ Reroll',
+    rerolled: 'Used',
     envPickTitle: 'Choose 1 sigil',
     specialKind: 'Mystic Foe',
     nemesisKind: 'Nemesis',
@@ -490,9 +493,9 @@ export function moddedEntry(data: JourneyData, idx: CatalogIndex, card: RunCard)
   };
 }
 
-/** Modifier lines of a run card, each in its rarity colour. */
-function modLines(data: JourneyData, card: RunCard, lang: Language): { text: string; color: string }[] {
-  return card.mods.map((m) => ({ text: modifyLine(data, m, lang), color: TIER_COLOR[modTier(data, card.base, m)] }));
+/** Modifier lines of a run card, each with its name and tier. */
+function modLines(data: JourneyData, card: RunCard, lang: Language): ModLine[] {
+  return card.mods.map((m) => ({ name: modName(data, m, lang), text: modifyLine(data, m, lang), look: lookOf(data, card.base, m) }));
 }
 
 function cardName(idx: CatalogIndex, id: number, lang: Language): string {
@@ -500,23 +503,6 @@ function cardName(idx: CatalogIndex, id: number, lang: Language): string {
   return e ? (lang === 'vi' ? e.name_vi : e.name_en) : String(id);
 }
 
-const TierBadge: React.FC<{ tier: Tier }> = ({ tier }) => (
-  <span
-    style={{
-      fontSize: 9.5,
-      fontWeight: 900,
-      padding: '0 5px',
-      borderRadius: 3,
-      border: `1px solid ${TIER_COLOR[tier]}`,
-      color: TIER_COLOR[tier],
-      background: 'rgba(0,0,0,0.45)',
-    }}
-  >
-    {tier}
-  </span>
-);
-
-/** A card picture with copy count and tier. */
 /** The three prizes of the trial: the Exodia cards, gold, a sigil (shown once it is rolled). */
 const TrialPrizes: React.FC<{
   data: JourneyData;
@@ -548,7 +534,7 @@ const TrialPrizes: React.FC<{
       </div>
       <div className="stone-panel" style={{ ...box, padding: 8, justifyContent: 'space-between' }}>
         <div style={{ fontSize: 20, fontWeight: 900, color: '#ffe08a', marginTop: themed ? 'auto' : 18, marginBottom: themed ? 'auto' : undefined, display: themed ? 'flex' : undefined, alignItems: 'center', gap: 8 }}>
-          {themed ? <Icon name="coin" size={24} width={2.4} /> : '💰'} {t.trialGold(trial.gold)}
+          {themed ? <Icon name="coin" size={24} /> : '💰'} {t.trialGold(trial.gold)}
         </div>
         {take('gold', t.take)}
       </div>
@@ -559,7 +545,7 @@ const TrialPrizes: React.FC<{
           </div>
         ) : (
           <div className="stone-panel" style={{ flex: 1, width: '100%', padding: 8, fontSize: 12.5, fontWeight: 800, color: 'var(--gold-bright)', textAlign: 'center', ...(themed ? { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 17, minHeight: 84 } : null) }}>
-            {themed ? <Icon name="sigil" size={24} width={2.4} /> : '✦'} {themed && (lang === 'vi' ? '1 ấn ký ' : '1 sigil, ')}
+            {themed ? <Icon name="sigil" size={24} /> : '✦'} {themed && (lang === 'vi' ? '1 ấn ký ' : '1 sigil, ')}
             {data.env.tiers[trial.env_tier][lang]}
           </div>
         )}
@@ -569,6 +555,7 @@ const TrialPrizes: React.FC<{
   );
 };
 
+/** A card picture with its copy count and, under it, the gems of its modifiers. */
 export const RunCardTile: React.FC<{
   data: JourneyData;
   card: RunCard;
@@ -599,25 +586,13 @@ export const RunCardTile: React.FC<{
       }}
     >
       <img src={`goat://pics/${card.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-      {tier && (
-        <div style={{ position: 'absolute', top: 2, left: 2 }}>
-          <TierBadge tier={tier} />
-        </div>
-      )}
-      {cursed && (
-        <div
-          title="debuff"
-          style={{ position: 'absolute', top: 2, right: 2, fontSize: 10, lineHeight: '13px', padding: '0 2px', borderRadius: 3, background: 'rgba(120,0,0,0.85)' }}
-        >
-          ☠
-        </div>
-      )}
+      <Gems data={data} card={card} />
       {count !== undefined && count > 1 && (
         <div
           style={{
             position: 'absolute',
             right: 2,
-            bottom: 2,
+            top: 2,
             fontSize: 10,
             fontWeight: 900,
             padding: '0 4px',
@@ -636,34 +611,23 @@ export const RunCardTile: React.FC<{
 /** Name + modifier effects under a card. */
 const CardCaption: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language }> = ({ data, idx, card, lang }) => {
   return (
-    <div style={{ minWidth: 0 }}>
+    <div style={{ minWidth: 0, flex: 1 }}>
       <div style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {cardName(idx, card.base, lang)}
       </div>
-      {modLines(data, card, lang).map((l, i) => (
-        <div key={i} style={{ fontSize: 10.5, color: l.color, lineHeight: 1.3 }}>
-          {l.text}
-        </div>
-      ))}
+      <ModRows data={data} card={card} lang={lang} />
     </div>
   );
 };
 
 /** Short form for small tiles: name and tier of each mod. */
 const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language }> = ({ data, idx, card, lang }) => (
-  <div style={{ width: '100%', minWidth: 0, textAlign: 'center' }}>
+  <div className="tm-names" style={{ width: '100%', minWidth: 0, textAlign: 'center' }}>
     {/* two lines for every name, so that the tiles of a row stay level */}
     <div style={{ fontSize: 10, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15, minHeight: '2.3em', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
       {cardName(idx, card.base, lang)}
     </div>
-    {card.mods.map((m, i) => {
-      const mod = data.mods.get(m.id)!;
-      return (
-        <div key={i} style={{ fontSize: 9.5, color: mod.kind === 'debuff' ? DEBUFF_TEXT : BUFF_TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {lang === 'vi' ? mod.name_vi : mod.name_en} {mod.levels[m.lv].v}
-        </div>
-      );
-    })}
+    <ModChips data={data} card={card} lang={lang} />
   </div>
 );
 
@@ -684,7 +648,7 @@ const EnvCard: React.FC<{
   const themed = useUi() !== 'classic';
   if (themed) {
     return (
-      <Sigil id={env.id} tier={TIERS[env.tier]} tierName={data.env.tiers[env.tier][lang]} name={name} count={env.count} text={text} harm={harm}>
+      <Sigil id={env.id} tier={TIERS[env.tier]} tierName={data.env.tiers[env.tier][lang]} name={name} count={env.count} text={text} harm={harm} harmName={`${lookName('XC', lang)} · ${data.env.tiers[env.tier][lang]}`}>
         {children}
       </Sigil>
     );
@@ -723,7 +687,9 @@ const EnvChanges: React.FC<{ screen: { envAdded?: EnvInst[]; envRemoved?: EnvIns
   if (lead)
     return (
       <div data-journey="env-changes" className="jl-gifts">
-        <b>✦ {lead}</b>
+        <b>
+          <Gem look="S" /> {lead}
+        </b>
         {rows.map(([, list]) => list!.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />))}
       </div>
     );
@@ -793,6 +759,7 @@ const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boole
               <span
                 key={r.pack.id}
                 data-journey={`pack-combo-${r.pack.id}`}
+                data-tier={step >= 0 ? steps[step].tier : undefined}
                 style={{ fontSize: 11, fontWeight: 800, color, whiteSpace: 'nowrap', padding: '2px 7px', borderRadius: 10, border: `1px solid ${color}` }}
               >
                 {r.pack.icon} {lang === 'vi' ? r.pack.name_vi : r.pack.name_en} ×{r.n}
@@ -970,10 +937,13 @@ const DeckGrid: React.FC<{
   selected: number[];
   footer?: React.ReactNode;
   only?: (card: RunCard) => boolean;
+  lang: Language;
   onTap: (group: { card: RunCard; indices: number[] }) => void;
-}> = ({ data, idx, deck, t, selected, footer, only, onTap }) => {
+}> = ({ data, idx, deck, t, selected, footer, only, lang, onTap }) => {
   const themed = useUi() !== 'classic';
   const groups = groupDeck(deck).filter((g) => !only || only(g.card));
+  // few cards to choose from: large tiles with their modifiers named
+  const big = themed && groups.length <= 18;
   const isExtra = (id: number) => {
     const e = idx.byId.get(id);
     return !!e && (e.type & 0x1) !== 0 && (e.type & 0x40) !== 0;
@@ -984,29 +954,19 @@ const DeckGrid: React.FC<{
         <div style={{ fontSize: 11, color: '#d8c2a8', fontWeight: 700 }}>
           {label} ({list.reduce((a, g) => a + g.count, 0)})
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+        <div className="tm-grid" data-big={big || undefined}>
           {list.map((g) => {
             const sel = g.indices.filter((i) => selected.includes(i)).length;
             return (
-              <div key={variantKey(g.card)} style={{ position: 'relative' }}>
-                <RunCardTile data={data} card={g.card} count={g.count} size={themed ? 62 : 48} selected={sel > 0} onClick={() => onTap(g)} />
+              <div key={variantKey(g.card)} className={sel > 0 ? 'cell on' : 'cell'}>
+                <RunCardTile data={data} card={g.card} count={g.count} size={big ? 92 : themed ? 66 : 48} selected={sel > 0} onClick={() => onTap(g)} />
                 {g.card.parcel && <i className="jl-parcelmark">📦</i>}
-                {sel > 0 && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: 2,
-                      bottom: 2,
-                      fontSize: 10,
-                      fontWeight: 900,
-                      padding: '0 4px',
-                      borderRadius: 3,
-                      background: '#4ea5ff',
-                      color: '#06121f',
-                    }}
-                  >
-                    ✓{sel > 1 ? sel : ''}
-                  </div>
+                {sel > 0 && <i className="tick">✓{sel > 1 ? sel : ''}</i>}
+                {big && (
+                  <span className="cap" onClick={() => onTap(g)}>
+                    <b>{cardName(idx, g.card.base, lang)}</b>
+                    <ModChips data={data} card={g.card} lang={lang} />
+                  </span>
                 )}
               </div>
             );
@@ -1075,7 +1035,8 @@ const DetailPane: React.FC<{
         {entry ? (
           <CardDetailPanel card={entry} hideRarity modGlowTier={modGlow} language={lang} allowForbidden compactVertical modLines={card ? modLines(data, card, lang) : undefined} />
         ) : (
-          <div className="stone-panel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 11, color: '#c9b79a', padding: 8 }}>
+          <div className="stone-panel tm-nocard">
+            <Icon name="cards" size={46} />
             {t.tapCard}
           </div>
         )}
@@ -1094,7 +1055,7 @@ const Split: React.FC<{ pane: React.ReactNode; children: React.ReactNode }> = ({
   </div>
 );
 
-/** "Add a mod": 3 deck cards, each with one new mod; take one. */
+/** "Add a mod": 3 deck cards side by side, each with one new mod; take one. */
 const OfferModal: React.FC<{
   data: JourneyData;
   idx: CatalogIndex;
@@ -1104,77 +1065,55 @@ const OfferModal: React.FC<{
   gold: number;
   price?: (o: ModOffer) => number;
   onTake: (i: number) => void;
+  onInspect: (c: RunCard) => void;
   onClose: () => void;
-}> = ({ data, idx, lang, t, offers, gold, price, onTake, onClose }) => {
-  const [sel, setSel] = useState(0);
-  const cur = offers[sel] ?? null;
-  const cost = cur && price ? price(cur) : 0;
-  return (
-    <Modal
-      title={t.chooseOffer}
-      fill
-      footer={
-        <button className="btn-stone" onClick={onClose}>
-          {t.cancel}
-        </button>
-      }
-    >
-      <Split
-        pane={
-          <DetailPane data={data} idx={idx} card={cur?.result ?? null} lang={lang} t={t}>
-            {cur && (
-              <button className="btn-gold" data-journey="offer-take" disabled={gold < cost} onClick={() => onTake(sel)}>
-                {t.choose}
-                {price ? ` (${cost}💰)` : ''}
+}> = ({ data, idx, lang, t, offers, gold, price, onTake, onInspect, onClose }) => (
+  <Modal
+    title={t.chooseOffer}
+    fill
+    footer={
+      <button className="btn-stone" data-journey="offer-cancel" onClick={onClose}>
+        {t.cancel}
+      </button>
+    }
+  >
+    {offers.length === 0 && <div style={{ color: '#ff9a9a', fontSize: 13 }}>{t.noOffers}</div>}
+    <div className="tm-offers" data-n={offers.length}>
+      {offers.map((o, i) => {
+        const cost = price ? price(o) : 0;
+        const old = { ...o.result, mods: o.result.mods.slice(0, -1) };
+        return (
+          <article key={i} data-journey={`offer-${i}`} data-tier={o.tier}>
+            <TierBand look={o.tier}>{lookName(o.tier, lang)}</TierBand>
+            <header>
+              <button className="pic" aria-label={cardName(idx, o.result.base, lang)} onClick={() => onInspect(o.result)}>
+                <img src={`goat://pics/${o.result.base}.jpg`} alt="" draggable={false} onError={missingPic} />
+                <i>
+                  <Icon name="search" size={14} />
+                </i>
+                <Gems data={data} card={o.result} />
               </button>
-            )}
-          </DetailPane>
-        }
-      >
-        {offers.length === 0 && <div style={{ color: '#ff9a9a', fontSize: 12 }}>{t.noOffers}</div>}
-        {offers.map((o, i) => (
-          <div
-            key={i}
-            data-journey={`offer-${i}`}
-            className="stone-panel"
-            onClick={() => setSel(i)}
-            style={{
-              display: 'flex',
-              gap: 8,
-              alignItems: 'center',
-              padding: 6,
-              cursor: 'pointer',
-              ...choiceBorder(i === sel, o.tier),
-            }}
-          >
-            <RunCardTile data={data} card={o.result} size={52} />
-            <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15 }}>
-                {cardName(idx, o.result.base, lang)}
+              <div>
+                <b>{cardName(idx, o.result.base, lang)}</b>
+                {old.mods.length > 0 && (
+                  <>
+                    <small>{lang === 'vi' ? 'Đang có' : 'Already has'}</small>
+                    <ModChips data={data} card={old} lang={lang} />
+                  </>
+                )}
               </div>
-              <div style={{ display: 'flex', gap: 5, alignItems: 'flex-start' }}>
-                <TierBadge tier={o.tier} />
-                <span style={{ fontSize: 10.5, color: '#9effb5', lineHeight: 1.3 }}>
-                  {t.newMod}: {modifyLine(data, o.mod, lang)}
-                </span>
-              </div>
-              {o.result.mods.length > 1 && (
-                <div style={{ fontSize: 9.5, color: '#bfe6c8' }}>
-                  +{' '}
-                  {o.result.mods
-                    .slice(0, -1)
-                    .map((m) => (lang === 'vi' ? data.mods.get(m.id)!.name_vi : data.mods.get(m.id)!.name_en))
-                    .join(', ')}
-                </div>
-              )}
-            </div>
-            {price && <span style={{ color: gold < price(o) ? '#ff9a9a' : '#ffe47a', fontWeight: 800, fontSize: 12 }}>{price(o)}💰</span>}
-          </div>
-        ))}
-      </Split>
-    </Modal>
-  );
-};
+            </header>
+            <ModRow data={data} base={o.result.base} m={o.mod} lang={lang} isNew />
+            <button className="u-cta" data-journey="offer-take" disabled={gold < cost} onClick={() => onTake(i)}>
+              {t.choose}
+              {price && <Gold n={cost} />}
+            </button>
+          </article>
+        );
+      })}
+    </div>
+  </Modal>
+);
 
 // ---------------------------------------------------------------- map
 
@@ -1609,13 +1548,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   /** the way out of a themed room */
   const leave = (label = t.leave, main = false) => (
     <button className={main ? 'u-cta' : 'u-btn'} data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
-      {label} <Icon name="next" size={16} width={3} />
+      {label} <Icon name="next" size={16} />
     </button>
   );
   /** a sigil offered in a themed room, with its buttons under it */
   const sigilChoice = (key: React.Key, env: EnvInst, buttons: React.ReactNode) => (
     <div key={key} className="ur-pick">
-      <EnvCard data={data} env={instView(data, env)} owner="player" lang={lang} />
+      <EnvCard key={`${env.id}${env.tier}`} data={data} env={instView(data, env)} owner="player" lang={lang} />
       {buttons}
     </div>
   );
@@ -1662,9 +1601,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     s.type === 'reward' && lands ? (
       <>
         {rolls > 0 && (
-          <button className={themed ? 'u-btn' : 'btn-stone'} data-journey="reward-reroll" onClick={() => act(() => R.rewardReroll(run, data), 'card_flip')}>
-            🎲 {lang === 'vi' ? `Đổi lá khác (${rolls})` : `Other cards (${rolls})`}
-          </button>
+          <RollBtn dj="reward-reroll" label={lang === 'vi' ? 'Đổi lá khác' : 'Other cards'} left={rolls} onClick={() => act(() => R.rewardReroll(run, data), 'card_flip')} />
         )}
         <button className={themed ? 'u-btn' : 'btn-stone'} data-journey="reward-skip" onClick={() => act(() => R.skipReward(run, data), 'click')}>
           {skipGold ? (lang === 'vi' ? `Bỏ qua, nhận ${skipGold} vàng` : `Skip for ${skipGold} gold`) : lang === 'vi' ? 'Không lấy lá nào' : 'Take none'}
@@ -1703,13 +1640,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
       <Hatch
         {...ui}
         detail={
-          <ul>
-            {s.card.mods.map((m, i) => (
-              <li key={i}>
-                <b>{(lang === 'vi' ? data.mods.get(m.id)?.name_vi : data.mods.get(m.id)?.name_en) ?? m.id}.</b> {modifyLine(data, m, lang)}
-              </li>
-            ))}
-          </ul>
+          <ModRows data={data} card={s.card} lang={lang} />
         }
       />
     );
@@ -1763,13 +1694,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               }}
             >
               <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-              {tier && (
-                <div style={{ position: 'absolute', top: 3, left: 3 }}>
-                  <TierBadge tier={tier} />
-                </div>
-              )}
+              <Gems data={data} card={c} />
               {chosen && (
-                <div style={{ position: 'absolute', right: 3, bottom: 3, padding: '0 5px', borderRadius: 8, background: '#1d6b3a', color: '#fff', fontSize: 11, fontWeight: 900 }}>✓</div>
+                <div style={{ position: 'absolute', right: 3, top: 3, padding: '0 5px', borderRadius: 8, background: '#1d6b3a', color: '#fff', fontSize: 11, fontWeight: 900 }}>✓</div>
               )}
             </div>
             <ModNames data={data} idx={idx} card={c} lang={lang} />
@@ -1811,7 +1738,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               <h1>{t.packGot(openedPack ? packName(openedPack) : '')}</h1>
               <span className="hint">{!s.link && t.packDeck(run.deck.length)}</span>
               <button className="u-cta" data-journey="pack-next" onClick={() => act(() => R.packNext(run, data))}>
-                {t.packNext} <Icon name="next" size={16} width={3} />
+                {t.packNext} <Icon name="next" size={16} />
               </button>
             </div>
             <PackProgress data={data} run={run} brief lang={lang} t={t} />
@@ -1884,17 +1811,15 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               {s.round === 1 && (
                 <>
                   <span className="hint">{t.packHint(sp.cards, packs.length)}</span>
-                  <button
-                    className="u-btn"
-                    data-journey="pack-reroll"
+                  <RollBtn
+                    dj="pack-reroll"
+                    label={t.packReroll.replace('🎲 ', '')}
                     onClick={() => {
                       setPackInspect(null);
                       setPackCard(null);
-                      act(() => R.packReroll(run, data), 'click');
+                      act(() => R.packReroll(run, data), 'card_flip');
                     }}
-                  >
-                    <Icon name="update" size={15} width={2.6} /> {t.packReroll.replace('🎲 ', '')}
-                  </button>
+                  />
                 </>
               )}
               {s.round >= sp.mod_round && <span className="hint good">{t.packModHint}</span>}
@@ -1946,7 +1871,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               <span style={{ fontSize: 10, color: '#c9b79a', maxWidth: 420 }}>{t.packHint(sp.cards, packs.length)}</span>
             </div>
           )}
-          {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>}
+          {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}><Gem look="S" /> {t.packModHint}</div>}
           <div style={{ display: 'flex', gap: 7, justifyContent: 'center', alignItems: 'stretch', flex: 1, minHeight: 190, padding: '4px 0' }}>
             {packs.map((p, i) => {
               const opened = R.packCounts(run).get(p.id) ?? 0;
@@ -2134,16 +2059,20 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     const combo = s.combos[s.index];
     const pack = data.packs.find((p) => p.id === combo.pack);
     const packLabel = pack ? `${pack.icon} ${lang === 'vi' ? pack.name_vi : pack.name_en}` : combo.pack;
-    const tiles = (cards: RunCard[]) => (
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-        {cards.map((c, k) => (
-          <div key={k} style={{ width: 64, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-            <RunCardTile data={data} card={c} size={56} selected={packCard === c} onClick={() => setPackCard(c)} />
-            <ModNames data={data} idx={idx} card={c} lang={lang} />
-          </div>
-        ))}
-      </div>
-    );
+    const tiles = (cards: RunCard[]) => {
+      // [cell, picture]: two of them fit side by side on the narrow canvases
+      const [cell, pic] = !themed || cards.length > 4 ? [64, 56] : cards.length > 1 ? [80, 76] : [96, 84];
+      return (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+          {cards.map((c, k) => (
+            <div key={k} style={{ width: cell, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+              <RunCardTile data={data} card={c} size={pic} selected={packCard === c} onClick={() => setPackCard(c)} />
+              <ModNames data={data} idx={idx} card={c} lang={lang} />
+            </div>
+          ))}
+        </div>
+      );
+    };
     const giftBody = (g: (typeof combo.options)[number]) =>
       g.kind === 'sigil' || g.kind === 'mech' ? (
         <EnvCard data={data} env={instView(data, g.env)} owner="player" lang={lang} />
@@ -2158,9 +2087,15 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           {tiles(g.targets.filter((x) => run.deck[x.index]).map((x) => ({ ...run.deck[x.index], mods: [...run.deck[x.index].mods, x.mod] })))}
         </>
       );
+    // something to look at from the start: the first card of a gift; nothing at all when every gift is a sigil
+    const giftCard = combo.options.flatMap((g): RunCard[] => {
+      if (g.kind === 'boss') return g.cards;
+      if (g.kind !== 'mods') return [];
+      return g.targets.filter((x) => run.deck[x.index]).map((x) => ({ ...run.deck[x.index], mods: [...run.deck[x.index].mods, x.mod] }));
+    })[0];
     body = themed ? (
       <section className="ur-opened">
-        <DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} deck={run.deck} />
+        {(packCard ?? giftCard) && <DetailPane data={data} idx={idx} card={packCard ?? giftCard} lang={lang} t={t} deck={run.deck} />}
         <div className="main">
           <div className="ur-bar">
             <h1>{t.giftTitle(s.index + 1, s.combos.length)}</h1>
@@ -2253,9 +2188,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 <button className="u-cta" data-journey={`start-env-${i}`} onClick={() => act(() => R.startPick(run, i))}>
                   {t.choose}
                 </button>
-                <button className="u-btn" data-journey={`start-reroll-${i}`} disabled={slot.rerolled} aria-label={t.reroll} onClick={() => act(() => R.startReroll(run, data, i), 'click')}>
-                  <Icon name="update" size={17} width={2.4} />
-                </button>
+                <RollBtn dj={`start-reroll-${i}`} label={t.reroll.replace('⟳ ', '')} done={t.rerolled} used={slot.rerolled} onClick={() => act(() => R.startReroll(run, data, i), 'card_flip')} />
               </div>,
             ),
           )}
@@ -2290,9 +2223,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               <button className="u-cta" data-journey="core-take" onClick={() => act(() => R.coreTake(run))}>
                 {t.choose}
               </button>
-              <button className="u-btn" data-journey="core-reroll" disabled={s.rerolled} aria-label={t.reroll} onClick={() => act(() => R.coreReroll(run, data), 'click')}>
-                <Icon name="update" size={17} width={2.4} />
-              </button>
+              <RollBtn dj="core-reroll" label={t.reroll.replace('⟳ ', '')} done={t.rerolled} used={s.rerolled} onClick={() => act(() => R.coreReroll(run, data), 'card_flip')} />
             </div>,
           )}
         </div>
@@ -2341,7 +2272,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           <>
             {leave()}
             <button className="u-cta" data-journey="trial-fight" onClick={() => act(() => R.trialFight(run, data))}>
-              <Icon name="sword" size={18} width={2.4} /> {t.trialFight.replace('⚔ ', '')}
+              <Icon name="sword" size={18} /> {t.trialFight.replace('⚔ ', '')}
             </button>
           </>
         }
@@ -2400,7 +2331,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             <EnvCard data={data} env={instView(data, s.curse.buff)} owner="player" lang={lang} />
             <EnvCard data={data} env={instView(data, s.curse.harm)} owner="player" lang={lang} />
             <button className="u-btn" data-journey="altar-curse" onClick={() => act(() => R.altarCurse(run))}>
-              <Icon name="skull" size={17} width={2.2} /> {t.altarCurse}
+              <Icon name="skull" size={17} /> {t.altarCurse}
             </button>
           </div>
         </div>
@@ -2415,7 +2346,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         <div style={{ fontSize: 11, color: '#d8c2a8' }}>{t.startEnvHint}</div>
         {s.bonus && (
           <div data-journey="start-bonus" style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.startBonus}</div>
+            <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}><Gem look="S" /> {t.startBonus}</div>
             <EnvCard data={data} env={instView(data, s.bonus)} owner="player" lang={lang} />
           </div>
         )}
@@ -2657,8 +2588,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         <div style={{ fontSize: 11.5, color: '#ffb0b0', fontWeight: 800, marginBottom: 6 }}>{t.moddedCards}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {modded.map((g) => (
-            <div key={variantKey(g.card)} style={{ display: 'flex', gap: 6, alignItems: 'center', width: 235 }}>
-              <RunCardTile data={data} card={g.card} size={40} count={g.count} onClick={() => setFocus(g.card)} />
+            <div key={variantKey(g.card)} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flex: '1 1 235px', minWidth: 0 }}>
+              <RunCardTile data={data} card={g.card} size={46} count={g.count} onClick={() => setFocus(g.card)} />
               <CardCaption data={data} idx={idx} card={g.card} lang={lang} />
             </div>
           ))}
@@ -2762,15 +2693,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             id: o.card.base,
             frame: !e || monster ? 'monster' : e.type & 0x2 ? 'spell' : 'trap',
             tier: o.tier,
-            tierName: o.ante ? (lang === 'vi' ? 'Lá cược' : 'Ante') : o.found ? (lang === 'vi' ? 'Trở về' : 'Returned') : o.tier,
+            tierName: (o.ante ? (lang === 'vi' ? 'Lá cược' : 'Ante') : o.found ? (lang === 'vi' ? 'Trở về' : 'Returned') : '') || lookName(o.tier, lang),
             name: cardName(idx, o.card.base, lang),
             why: <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />,
             line: e ? (monster ? `${lang === 'vi' ? 'Cấp' : 'Level'} ${e.level}, ATK ${e.atk < 0 ? '?' : e.atk} / DEF ${e.def < 0 ? '?' : e.def}` : getCardKindTag(e, lang)) : '',
             text: e ? (lang === 'vi' ? e.desc_vi : e.desc_en) : '',
-            mods: o.card.mods.map((m) => {
-              const mod = data.mods.get(m.id)!;
-              return { name: lang === 'vi' ? mod.name_vi : mod.name_en, text: modifyLine(data, m, lang) };
-            }),
+            gems: <Gems data={data} card={o.card} />,
+            mods: <ModRows data={data} card={o.card} lang={lang} />,
             take: `${t.takeCard} (${t.copies(o.ante || o.found ? 1 : R.pickCopies(run, data, o.card, s.source))})`,
             onTake: () => act(() => R.takeReward(run, data, i)),
             onInspect: () => setFocus(o.card),
@@ -2841,7 +2770,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             },
             {
               key: 'rest-mod',
-              icon: 'star',
+              icon: 'sigil',
               title: t.restAddMod,
               note: lang === 'vi' ? 'Chọn 1 trong 3 lá để cường hóa' : 'Choose 1 of 3 cards to improve',
               disabled: s.offers.length === 0,
@@ -2910,7 +2839,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             <div className="ur-servs">
               <Service
                 dj="shop-mod"
-                icon="star"
+                icon="sigil"
                 label={t.addMod}
                 note={t.oncePerVisit}
                 price={Number.isFinite(minModPrice) ? <Gold n={`${minModPrice}+`} /> : '—'}
@@ -3278,7 +3207,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           />
         ) : s.pick ? (
           <button className="u-cta big" data-journey="event-pick" onClick={openPick}>
-            <Icon name={s.pick.action === 'add_mod' ? 'star' : 'cards'} size={20} /> {pickLabel}
+            <Icon name={s.pick.action === 'add_mod' ? 'sigil' : 'cards'} size={20} /> {pickLabel}
           </button>
         ) : (
           <div className="ur-out">{outcome}</div>
@@ -3574,7 +3503,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         >
           <Split pane={<DetailPane data={data} idx={idx} card={deckFocus} lang={lang} t={t} deck={run.deck} />}>
             <DeckCheckup data={data} run={run} lang={lang} />
-            <DeckGrid data={data} idx={idx} deck={run.deck} t={t} selected={[]} onTap={(g) => setDeckFocus(g.card)} />
+            <DeckGrid data={data} idx={idx} deck={run.deck} t={t} lang={lang} selected={[]} onTap={(g) => setDeckFocus(g.card)} />
           </Split>
         </Modal>
       )}
@@ -3612,6 +3541,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               idx={idx}
               deck={run.deck}
               t={t}
+              lang={lang}
               selected={picked}
               only={pick.only}
               footer={
@@ -3706,6 +3636,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           gold={run.gold}
           price={offerReq.priced ? (o) => R.modOfferPrice(data, o) : undefined}
           onTake={offerReq.onTake}
+          onInspect={setFocus}
           onClose={() => setOfferReq(null)}
         />
       )}

@@ -1,3 +1,4 @@
+import { Ico } from '../ui/icons';
 import React, { useState } from 'react';
 import { CatalogData, ProfileData } from '../types';
 import { getOwnedCountForArtId, invKey } from '../utils/deckRules';
@@ -86,7 +87,7 @@ export const GiftcodeBar: React.FC<Props> = ({ profile, catalog, onUpdateProfile
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div className="gold-title" style={{ fontSize: 12, whiteSpace: 'nowrap', flexShrink: 0 }}>
-          <span className="emoji">🎁 </span>GIFTCODE
+          <Ico e="🎁" />{' '}GIFTCODE
         </div>
         <input
           className="input-stone"

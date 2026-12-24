@@ -298,7 +298,7 @@ export function getQuickCardSubtype(card: CardEntry, lang: Language): { icon: st
     if ((card.type & 0x10000) !== 0) return { icon: '⚡', label: vi ? 'Tốc Hành' : 'Quick-Play', color: '#6effdb' };
     if ((card.type & 0x20000) !== 0) return { icon: '∞', label: vi ? 'Vĩnh Cửu' : 'Continuous', color: '#6effdb' };
     if ((card.type & 0x40000) !== 0) return { icon: '⚔', label: vi ? 'Trang Bị' : 'Equip', color: '#6effdb' };
-    if ((card.type & 0x80000) !== 0) return { icon: '✦', label: vi ? 'Môi Trường' : 'Field', color: '#6effdb' };
+    if ((card.type & 0x80000) !== 0) return { icon: '🌍', label: vi ? 'Môi Trường' : 'Field', color: '#6effdb' };
     if ((card.type & 0x80) !== 0) return { icon: '◈', label: vi ? 'Nghi Thức' : 'Ritual', color: '#6effdb' };
     return { icon: '❖', label: vi ? 'Phép Thường' : 'Normal Spell', color: '#7eead2' };
   }

@@ -1,4 +1,5 @@
 // Small building blocks shared by the profile tabs.
+import { Ico } from '../../ui/icons';
 import { withAlpha } from '../../ui/alpha';
 import React from 'react';
 import { Language } from '../../types';
@@ -19,8 +20,17 @@ export const fmt = (n: number) => Math.round(n).toLocaleString();
 
 export const L = (lang: Language, vi: string, en: string) => (lang === 'vi' ? vi : en);
 
-/** The themed interfaces draw their own icons: the emoji in front of a title goes. */
-export const plain = (x: React.ReactNode): React.ReactNode => (typeof x === 'string' ? x.replace(/^[\p{Extended_Pictographic}\u2600-\u27bf\ufe0f\s]+/u, '') : x);
+/** A title that starts with a sign ("🏆 ..."): the sign as a picture in its own colour. */
+export const lead = (x: React.ReactNode): React.ReactNode => {
+  const m = typeof x === 'string' && x.match(/^([\p{Extended_Pictographic}\u2600-\u27bf])\s+(.*)$/su);
+  return m ? (
+    <>
+      <Ico e={m[1]} /> {m[2]}
+    </>
+  ) : (
+    x
+  );
+};
 
 /** A stone panel with a title row. */
 export const Panel: React.FC<{
@@ -31,7 +41,6 @@ export const Panel: React.FC<{
   style?: React.CSSProperties;
   gold?: boolean;
 }> = ({ title, right, accent, children, style, gold }) => {
-  const themed = useUi() !== 'classic';
   return (
   <div
     className={`stone-panel ${gold ? 'gold-frame' : ''} up-panel`}
@@ -51,7 +60,7 @@ export const Panel: React.FC<{
           className="gold-title"
           style={{ fontSize: 12, letterSpacing: 0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}
         >
-          {themed ? plain(title) : title}
+          {lead(title)}
         </div>
         {right && <div style={{ flexShrink: 0, display: 'flex', gap: 5, alignItems: 'center' }}>{right}</div>}
       </div>
@@ -70,9 +79,7 @@ export const Stat: React.FC<{
   icon?: string;
   title?: string;
   big?: boolean;
-}> = ({ label, value, sub, color = '#f3e7cf', icon: emoji, title, big }) => {
-  const classic = useUi() === 'classic';
-  const icon = classic ? emoji : undefined;
+}> = ({ label, value, sub, color = '#f3e7cf', icon, title, big }) => {
   return (
   <div
     className="up-stat"
@@ -89,7 +96,11 @@ export const Stat: React.FC<{
     }}
   >
     <div style={{ fontSize: 9.5, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-      {icon ? `${icon} ` : ''}
+      {icon && (
+        <>
+          <Ico e={icon} />{' '}
+        </>
+      )}
       {label}
     </div>
     <div
@@ -104,7 +115,7 @@ export const Stat: React.FC<{
         lineHeight: 1.2,
       }}
     >
-      {classic ? value : plain(value)}
+      {value}
     </div>
     {sub !== undefined && sub !== null && sub !== '' && (
       <div style={{ fontSize: 9.5, color: '#cdbfa6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
@@ -313,7 +324,7 @@ export const MiniBars: React.FC<{
 /** One label / value line. */
 export const Row: React.FC<{ k: React.ReactNode; v: React.ReactNode; color?: string }> = ({ k, v, color }) => (
   <div className="up-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11, color: '#dcd0b8', minWidth: 0 }}>
-    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{useUi() === 'classic' ? k : plain(k)}</span>
+    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{lead(k)}</span>
     <strong style={{ fontFamily: 'var(--font-mono)', color: color ?? '#f3e7cf', flexShrink: 0 }}>{v}</strong>
   </div>
 );
@@ -323,7 +334,7 @@ export const Facts: React.FC<{ items: { icon: string; text: React.ReactNode }[] 
   <div className="up-facts" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
     {items.map((it, i) => (
       <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', fontSize: 11, color: '#e2d6bf', lineHeight: 1.4 }}>
-        <span className="emoji" style={{ width: 16, textAlign: 'center', flexShrink: 0 }}>{it.icon}</span>
+        <span style={{ width: 18, fontSize: 15, textAlign: 'center', flexShrink: 0 }}><Ico e={it.icon} /></span>
         <span style={{ minWidth: 0 }}>{it.text}</span>
       </div>
     ))}

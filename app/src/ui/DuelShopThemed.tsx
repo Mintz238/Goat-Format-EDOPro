@@ -105,7 +105,7 @@ export const FreeDuelThemed: React.FC<{
                     setTiers((x) => ({ ...x, [ch.id]: n }));
                   }}
                 >
-                  {n > cleared ? <Icon name="lock" size={15} width={2.4} /> : n}
+                  {n > cleared ? <Icon name="lock" size={15} /> : n}
                 </button>
               ))}
               <em>
@@ -116,7 +116,7 @@ export const FreeDuelThemed: React.FC<{
           <div className="uf-go">
             {open ? (
               <button className="u-cta big" disabled={!p.deckValid} onClick={() => (audio.playSfx('confirm'), p.onDuel(ch, tier, deck))}>
-                <Icon name="sword" size={21} width={2.5} /> {p.deckValid ? L('Vào trận', 'Duel') : p.badDeck}
+                <Icon name="sword" size={21} /> {p.deckValid ? L('Vào trận', 'Duel') : p.badDeck}
               </button>
             ) : (
               <span className="uc-lock">
@@ -167,7 +167,7 @@ export const FreeDuelThemed: React.FC<{
       <div className="uf-roster">
         {p.foes.map((f, i) => (
           <button key={f.ch.id} style={step(i)} className={`${f === cur ? 'on' : ''} ${f.cleared ? '' : 'locked'}`} aria-pressed={f === cur} onClick={() => (click(), setId(f.ch.id))}>
-            <Portrait id={f.ch.id}>{!f.cleared && <Icon name="lock" size={17} width={2.4} />}</Portrait>
+            <Portrait id={f.ch.id}>{!f.cleared && <Icon name="lock" size={17} />}</Portrait>
             <b>{name(f.ch)}</b>
             <span className="uf-pips" aria-label={`${f.cleared}/5`}>
               {([1, 2, 3, 4, 5] as ColorTier[]).map((n) => (
@@ -258,7 +258,7 @@ export const ShopThemed: React.FC<{
           <button key={x.pack.code} data-pack={x.pack.code} style={step(i)} className={`${x === cur ? 'on' : ''} ${x.open ? '' : 'locked'}`} aria-pressed={x === cur} onClick={() => (click(), setCode(x.pack.code))}>
             <span className="pic">
               <img src={`goat://packs/${x.pack.code}.png`} alt="" draggable={false} />
-              {!x.open && <Icon name="lock" size={20} width={2.4} />}
+              {!x.open && <Icon name="lock" size={20} />}
             </span>
             <span className="txt">
               <b>{name(x.pack)}</b>
@@ -313,14 +313,14 @@ export const TraderThemed: React.FC<{
         <Art id={32362575} />
         <h1>{p.title}</h1>
         <span className="ut-clock" title={L('Tự làm mới mỗi 30 phút', 'Refreshes every 30 minutes')}>
-          <Icon name="clock" size={17} width={2.3} />
+          <Icon name="clock" size={17} />
           <b>{p.clock}</b>
           <i>
             <u style={{ width: `${Math.max(0, Math.min(100, (p.left / p.span) * 100))}%` }} />
           </i>
         </span>
-        <button className="u-btn" disabled={!p.canRoll} onClick={p.onRoll}>
-          <Icon name="dice" size={18} /> {p.rollLabel}
+        <button className="tm-roll" disabled={!p.canRoll} onClick={p.onRoll}>
+          <Icon name="update" size={17} /> {p.rollLabel}
         </button>
       </header>
       {p.empty ? (
@@ -344,7 +344,7 @@ export const TraderThemed: React.FC<{
             </span>
           </div>
           <button className="u-cta" disabled={!p.buy.can} onClick={p.buy.onBuy}>
-            {p.buy.sold ? <Icon name="check" size={19} width={3} /> : <Icon name="coin" size={19} width={2.4} />} {p.buy.label}
+            {p.buy.sold ? <Icon name="check" size={19} /> : <Icon name="coin" size={19} />} {p.buy.label}
           </button>
         </footer>
       )}

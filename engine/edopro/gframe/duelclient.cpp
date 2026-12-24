@@ -1670,10 +1670,12 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			auto idx = static_cast<size_t>(data & 0xfffff);
 			const bool mine = player == 0;
 			bool modify = false;
+			int look = -1; // the tier mark in front of its text
 			std::wstring clock; // "2/3": a sigil that is still counting (journey_realm.lua, clock)
 			std::wstring name{ gDataManager->GetName(code) };
 			std::wstring text{ gDataManager->GetText(code) };
-			if(!text.empty() && text[0] >= 0xE000 && text[0] <= 0xE003) { // a sigil: rule card, its text starts with U+E000 + tier
+			if(!text.empty() && DuelScene::LookOf(text[0]) >= 0) { // a sigil: rule card, its text starts with the mark
+				look = DuelScene::LookOf(text[0]);
 				text.erase(0, 1);
 				if(idx >> 8)
 					clock = epro::format(L"  {}/{}", idx & 0xff, idx >> 8);
@@ -1687,7 +1689,8 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 					size_t end = text.find(L'\n', pos);
 					if(end == std::wstring::npos)
 						end = text.size();
-					if(end > pos && text[pos] >= 0xE000 && text[pos] <= 0xE003 && found++ == idx) {
+					if(end > pos && DuelScene::LookOf(text[pos]) >= 0 && found++ == idx) {
+						look = DuelScene::LookOf(text[pos]);
 						line = text.substr(pos + 1, end - pos - 1);
 						break;
 					}
@@ -1706,7 +1709,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			}
 			if(clock.empty())
 				DuelScene::Count(player);
-			const int frames = DuelScene::Activate(code, idx, mine, modify, name, text);
+			const int frames = DuelScene::Activate(code, idx, mine, modify, look, name, text);
 			Play(SoundManager::SFX::ACTIVATE);
 			mainGame->WaitFrameSignal(frames, lock);
 			break;

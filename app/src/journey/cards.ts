@@ -294,11 +294,15 @@ export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string
   return (lang === 'en' ? mod.text_en : mod.text_vi).split('{v}').join(String(v)).split('{n}').join(String(inst.n ?? 0));
 }
 
-/** Line written into the card text of a duel: U+E000 + rarity (the native card panel colours it), then the effect. */
+/** First character of a modifier's or sigil's text in a duel: U+E000 + tier, 4 more when it is harmful (the engine draws its gem). */
+export const duelMark = (tier: number, harm: boolean): string => String.fromCharCode(0xe000 + tier + (harm ? 4 : 0));
+
+/** Line written into the card text of a duel: the mark, then "name: effect". */
 export function duelModLine(data: JourneyData, id: number, inst: ModInst, lang: Lang, gold?: number): string {
-  let line = modifyLine(data, inst, lang);
+  const mod = data.mods.get(inst.id)!;
+  let line = `${lang === 'en' ? mod.name_en : mod.name_vi}: ${modifyLine(data, inst, lang)}`;
   if (gold !== undefined && isGoldMod(data, inst)) line += ` (${lang === 'en' ? 'now' : 'hiện'} +${duelModValue(data, inst, gold)} ATK)`;
-  return String.fromCharCode(0xe000 + tierRank(modTier(data, id, inst))) + line;
+  return duelMark(tierRank(modTier(data, id, inst)), isDebuff(data, inst)) + line;
 }
 
 /** Stats after mods, matching what Java writes into run.cdb (ATK/DEF "?" stay as they are). */

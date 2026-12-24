@@ -15,6 +15,7 @@ import {
 } from '../utils/rarity';
 import { CardArtwork } from './CardArtwork';
 import { FoilLayer } from './FoilLayer';
+import { Gem, type ModLine } from '../ui/TierMark';
 import { foilPointerProps } from '../utils/foilPointer';
 import { RARITY_META } from '../utils/rarity';
 
@@ -28,7 +29,7 @@ interface Props {
   compactVertical?: boolean;
   actions?: React.ReactNode;
   /** Journey modifier effects, shown in their own box under the effect text */
-  modLines?: { text: string; color: string }[];
+  modLines?: ModLine[];
   /** Disable gacha rarity foil/badge (used in Journey mode). */
   hideRarity?: boolean;
   /** Glow colour for Journey modified cards. */
@@ -509,12 +510,10 @@ export const CardDetailPanel: React.FC<Props> = ({
         <div style={{ whiteSpace: 'pre-wrap' }}>{language === 'vi' ? card.desc_vi : card.desc_en}</div>
         {modLines && modLines.length > 0 && (
           <div style={{ marginTop: 5, paddingTop: 4, borderTop: `1px dashed ${palette.innerBorder}`, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div style={{ fontSize: compactVertical ? 8.5 : 9.5, fontWeight: 800, letterSpacing: 0.6, color: '#ffe08a' }}>
-              ✦ MODIFY ({modLines.length})
-            </div>
             {modLines.map((l, i) => (
-              <div key={i} style={{ color: l.color, lineHeight: 1.3 }}>
-                {l.text}
+              <div key={i} className="tm-line" data-tier={l.look}>
+                <Gem look={l.look} />
+                <b>{l.name}</b> {l.text}
               </div>
             ))}
           </div>

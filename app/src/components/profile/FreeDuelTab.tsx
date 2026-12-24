@@ -1,3 +1,4 @@
+import { Ico } from '../../ui/icons';
 import React, { useMemo } from 'react';
 import { OpponentRecord } from '../../types';
 import { COLOR_TIERS } from '../../utils/rankSystem';
@@ -36,7 +37,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <Ring w={mv.w} d={mv.d} l={mv.l} size={84} label={L(lang, 'tỉ lệ thắng', 'win rate')} />
           <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontSize: 16, fontWeight: 900, color: '#9fd4ff', fontFamily: 'var(--font-display)' }}><span className="emoji">⚔ </span>{L(lang, 'Đấu Tự Do', 'Free Duel')}</div>
+            <div className="up-title" style={{ fontSize: 16, fontWeight: 900, color: '#9fd4ff', fontFamily: 'var(--font-display)' }}><Ico e="⚔" />{' '}{L(lang, 'Đấu Tự Do', 'Free Duel')}</div>
             <div style={{ fontSize: 11, color: '#cfdcea' }}>
               {mv.duels === 0
                 ? L(lang, 'Chọn bất kỳ đối thủ và độ khó nào để luyện bài — mọi trận sẽ được ghi lại ở đây.', 'Pick any opponent and difficulty to practise — every duel is recorded here.')
@@ -123,7 +124,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-              <span className="emoji">⏰ </span>{L(lang, 'Giờ hay đấu', 'When you duel')}
+              <Ico e="⏰" />{' '}{L(lang, 'Giờ hay đấu', 'When you duel')}
               {peak >= 0 && <b style={{ color: '#ffe07d' }}> · {L(lang, `cao điểm ${peak}h`, `peak ${peak}h`)}</b>}
             </div>
             <MiniBars

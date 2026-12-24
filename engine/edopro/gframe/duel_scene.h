@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 #include <irrlicht.h>
 
 namespace ygo {
@@ -33,7 +34,8 @@ void Setup(irr::video::IVideoDriver* driver, const Look& look, const irr::io::pa
 void Reset(); // a new duel starts
 
 // A sigil or modifier fired. Returns the frames the duel should wait: long for the first one, short for those right behind it.
-int Activate(uint32_t code, size_t line, bool mine, bool modify, const std::wstring& name, const std::wstring& text);
+// look: its tier mark (LookOf), -1 without one
+int Activate(uint32_t code, size_t line, bool mine, bool modify, int look, const std::wstring& name, const std::wstring& text);
 // A monster arrives. Returns the frames to wait, 0 when this one gets no scene. x, y: its zone.
 int Summon(uint32_t code, SummonHow how, int player, float x, float y);
 // The next number over the field: which part of the starting LP it is (its size).
@@ -57,10 +59,20 @@ void ChainEnd();
 void Count(int player);                // one more activation in this turn
 void NewTurn();
 
-// number of modifiers of a card, and the row of gems at its lower edge (world transform of the card already set)
-int ModifierCount(uint32_t code);
-// plate: whose numbers stand over the lower edge (0 the human's, 1 the opponent's, -1 none), plateHeight in pixels
-void DrawGems(int count, int plate, float plateHeight);
+// The lobby puts a mark in front of the text of each sigil and modifier: U+E000 + look. A look is 0..3, common to legendary,
+// and 4 more when it is harmful. Its sign is a gem: the more corners, the stronger; a harmful one is red.
+constexpr int LookOf(wchar_t mark) { return mark >= 0xE000 && mark <= 0xE007 ? mark - 0xE000 : -1; }
+constexpr int TierOf(int look) { return look & 3; }
+constexpr bool Harmful(int look) { return look > 3; }
+// the looks of the modifiers of a card: the best first, the harmful ones last
+const std::vector<uint8_t>& ModifierLooks(uint32_t code);
+// their gems under the card (its world transform is already set): upright on the screen however the card lies.
+// plates: its numbers or its level stand over the lower edge
+// pile: a card count stands on the lower edge; back: the card shows its back; room: how wide a row may get (a card is 0.72), shift: its middle, to the right
+void DrawGems(const std::vector<uint8_t>& looks, bool plates, bool pile, bool back, float room, float shift);
+bool HasGems(); // the interface has the pictures of all gems
+// one gem on the screen, x and y its middle in pixels
+void DrawGem(int look, float x, float y, float size, const irr::core::recti* clip = nullptr);
 
 void DrawField(); // under the windows: counters
 void DrawTop();   // over them: scenes; call it once per frame, it advances the time

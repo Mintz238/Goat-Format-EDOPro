@@ -1,4 +1,5 @@
 // "Sổ tay" (journey/handbook.ts): the words on the left, one page of the notebook on the right. A shelf of the Book and a window of the run.
+import { Ico } from './icons';
 import React, { useMemo, useState } from 'react';
 import type { JourneyData, JourneyRun } from '../journey/types';
 import { instText } from '../journey/env';
@@ -6,6 +7,7 @@ import { HAND_GROUPS, handEntry, HANDBOOK, handOpen } from '../journey/handbook'
 import { chapterDef, DARKNESS, regionDef } from '../journey/world';
 import { soulDef, soulName } from '../journey/heroes';
 import { audio } from '../utils/audio';
+import { lookName, TierBand } from './TierMark';
 import { nameOf, say, tr, type Lang } from './JourneyLands';
 
 /** How this thing stands in the run right now, or null. */
@@ -72,7 +74,7 @@ export const Handbook: React.FC<{ lang: Lang; first?: string; run?: JourneyRun |
                       setOpen(x.id);
                     }}
                   >
-                    <i>{x.icon}</i> {tr(x.short ?? x.name, lang)}
+                    <Ico e={x.icon} /> {tr(x.short ?? x.name, lang)}
                   </button>
                 ))}
             </div>
@@ -81,11 +83,20 @@ export const Handbook: React.FC<{ lang: Lang; first?: string; run?: JourneyRun |
       </div>
       <article className="sheet" key={open}>
         <header>
-          <i>{e.icon}</i>
+          <Ico e={e.icon} />
           <h2>{tr(e.name, lang)}</h2>
           <small>{no}</small>
         </header>
         <p>{tr(e.text, lang)}</p>
+        {(open === 'mod' || open === 'sigil') && (
+          <div className="tm-legend">
+            {(['C', 'B', 'A', 'S', 'XA'] as const).map((k) => (
+              <TierBand key={k} look={k}>
+                {lookName(k, lang)}
+              </TierBand>
+            ))}
+          </div>
+        )}
         {live && (
           <p className="live">
             <b>{L('Lúc này', 'Right now')}</b> {live}

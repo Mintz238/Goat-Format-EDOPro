@@ -17,7 +17,7 @@ export const SLOT_SPINS = 5;
 export const ENDGAME_TRIES = 2;
 export const ENDGAME_POT = [0, 90, 140, 200];
 /** 0 sword, 1 shield, 2 star, 3 gem, 4 skull */
-export const SLOT_FACES = ['🗡️', '🛡️', '⭐', '💎', '💀'];
+export const SLOT_FACES = ['🗡', '🛡', '⭐', '💎', '💀'];
 
 const isMonster = (data: JourneyData, id: number) => !!((data.cards.get(id)?.type ?? 0) & 0x1);
 const EXTRA = 0x4000 | 0x40; // tokens, Fusion Monsters

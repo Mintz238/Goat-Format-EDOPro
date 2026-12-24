@@ -164,7 +164,7 @@ export const ResultThemed: React.FC<{
           </ul>
         )}
         {p.prizes.length > 0 && (
-          <div className="ux-prizes" key={p.prizes.map((x) => x.key).join()}>
+          <div className="ux-prizes" key={p.prizes.map((x) => x.key).join()} style={{ gridTemplateColumns: `repeat(${Math.min(p.prizes.length + (p.onReroll ? 1 : 0), 6)}, minmax(0, 116px))` }}>
             {p.prizes.map((x, i) => (
               <figure key={x.key} style={step(i)} className={x.high ? 'high' : ''}>
                 {x.tile}
@@ -175,8 +175,8 @@ export const ResultThemed: React.FC<{
               </figure>
             ))}
             {p.onReroll && (
-              <button className="u-btn ux-roll" onClick={p.onReroll}>
-                <Icon name="dice" size={20} /> {L('Đổi bài thưởng (1 lần)', 'Re-roll prizes (once)')}
+              <button className="tm-roll ux-roll" onClick={p.onReroll}>
+                <Icon name="update" size={18} /> <span>{L('Đổi bài thưởng', 'Reroll prizes')}</span> <em>1</em>
               </button>
             )}
           </div>

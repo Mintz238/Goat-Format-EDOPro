@@ -54,7 +54,7 @@
  {
   "id": "warrior",
   "kind": "tribe",
-  "icon": "⚔️",
+  "icon": "⚔",
   "name_vi": "Chiến binh",
   "name_en": "Warriors",
   "sigil": "B40",
@@ -207,7 +207,7 @@
  {
   "id": "machine",
   "kind": "tribe",
-  "icon": "⚙️",
+  "icon": "⚙",
   "name_vi": "Cỗ máy",
   "name_en": "Machines",
   "sigil": "B44",
@@ -768,7 +768,7 @@
  {
   "id": "chaos",
   "kind": "deck",
-  "icon": "☯️",
+  "icon": "☯",
   "name_vi": "Hỗn mang",
   "name_en": "Chaos",
   "sigils": [
@@ -815,7 +815,7 @@
  {
   "id": "equip",
   "kind": "deck",
-  "icon": "🗡️",
+  "icon": "🗡",
   "name_vi": "Trang bị",
   "name_en": "Equip Beatdown",
   "sigils": [

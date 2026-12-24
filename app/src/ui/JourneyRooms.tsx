@@ -2,6 +2,8 @@
 // The parts are laid out by src/styles/themes-rooms.css, differently in each interface; the rules stay in src/journey.
 import React from 'react';
 import { Icon, IconName } from './icons';
+import { lookAs, TierBand, TierText } from './TierMark';
+import type { Tier } from '../journey/types';
 
 /** Artwork (a card id) of each room and of each event. */
 export const SCENES: Record<string, number> = {
@@ -123,11 +125,11 @@ export const Options: React.FC<{ list: Option[] }> = ({ list }) => (
     {list.map((o, i) => (
       <button key={o.key} className={`ur-opt ${o.tone ?? 'plain'}`} data-journey={o.key} disabled={o.disabled || !!o.why} onClick={o.onClick}>
         <i>
-          <Icon name={o.icon} size={24} width={2.1} />
+          <Icon name={o.icon} size={24} />
           <u>{i + 1}</u>
         </i>
         <span>
-          <b>{o.title}</b>
+          <b>{typeof o.title === 'string' ? <TierText text={o.title} /> : o.title}</b>
           {o.note && <small>{o.note}</small>}
           {o.why && <em>{o.why}</em>}
         </span>
@@ -136,19 +138,25 @@ export const Options: React.FC<{ list: Option[] }> = ({ list }) => (
   </div>
 );
 
-/** One sigil: tier on the frame, name, effect, then what can be done with it. */
-export const Sigil: React.FC<{ id: string; tier: string; tierName: string; name: string; count?: number; text: string; harm?: boolean; children?: React.ReactNode }> = (p) => (
-  <article className={`ur-sigil ${p.harm ? 'harm' : ''}`} data-env={p.id} data-tier={p.tier}>
-    <header>
-      <i>
-        <Icon name={p.harm ? 'skull' : 'sigil'} size={15} width={2.2} />
-      </i>
-      <b>
-        {p.name}
-        {p.count && p.count > 1 ? ` ×${p.count}` : ''}
-      </b>
-      <small>{p.tierName}</small>
-    </header>
+/** "Another one, please": the same button wherever something can be swapped for another. `left`: how many times still. */
+export const RollBtn: React.FC<{ dj: string; label: string; done?: string; left?: number; used?: boolean; onClick: () => void }> = ({ dj, label, done, left, used, onClick }) => (
+  <button className="tm-roll" data-journey={dj} disabled={used} onClick={onClick}>
+    <Icon name={used ? 'check' : 'update'} size={17} />
+    <span>{used ? (done ?? label) : label}</span>
+    {!used && left !== undefined && <em>{left}</em>}
+  </button>
+);
+
+/** One sigil: its tier on the band, name, effect, then what can be done with it. */
+export const Sigil: React.FC<{ id: string; tier: Tier; tierName: string; name: string; count?: number; text: string; harm?: boolean; harmName?: string; children?: React.ReactNode }> = (p) => (
+  <article className={`ur-sigil ${p.harm ? 'harm' : ''}`} data-env={p.id} data-tier={lookAs(p.tier, !!p.harm)}>
+    <TierBand look={lookAs(p.tier, !!p.harm)}>
+      {(p.harm && p.harmName) || p.tierName}
+    </TierBand>
+    <b className="nm">
+      {p.name}
+      {p.count && p.count > 1 ? ` ×${p.count}` : ''}
+    </b>
     <p>{p.text}</p>
     {p.children}
   </article>
@@ -181,7 +189,7 @@ export const Service: React.FC<{ dj: string; icon: IconName; label: string; pric
 export const Gold: React.FC<{ n: React.ReactNode }> = ({ n }) => (
   <span className="ur-gold">
     {n}
-    <Icon name="coin" size={15} width={2.4} />
+    <Icon name="coin" size={15} />
   </span>
 );
 
@@ -218,7 +226,7 @@ export const PackDraft: React.FC<{
           <button className="see" data-journey={`pack-view-${i}`} aria-label={seeInside} onClick={() => onInspect(i)}>
             {p.art}
             <span className="eye">
-              <Icon name="eye" size={16} width={2.4} />
+              <Icon name="eye" size={16} />
             </span>
             {p.opened > 0 && <span className="cnt">×{p.opened}</span>}
           </button>

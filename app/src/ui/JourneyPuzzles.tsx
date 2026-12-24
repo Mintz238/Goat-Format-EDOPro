@@ -89,7 +89,7 @@ export const PuzzleTab: React.FC<{
           <span>
             <h1>{tr(p, lang)}</h1>
             <small>
-              {'★'.repeat(p.stars)} {worth ? `· ✦ ${worth}` : `· ${L('đã giải', 'solved')} ✓`} {state && !state.won ? `· ${L(`${state.n} lần thử`, `${state.n} tries`)}` : ''}
+              {'★'.repeat(p.stars)} {worth ? `· 💠 ${worth}` : `· ${L('đã giải', 'solved')} ✓`} {state && !state.won ? `· ${L(`${state.n} lần thử`, `${state.n} tries`)}` : ''}
             </small>
           </span>
         </header>
@@ -321,7 +321,7 @@ const Solution: React.FC<{ data: JourneyData; p: PuzzleDef; lang: Lang; last: Pu
     <>
       {last?.won && (
         <strong className="hit">
-          {L('Giải được rồi!', 'Solved!')} {last.gain.shards > 0 && `✦ +${last.gain.shards}`}
+          {L('Giải được rồi!', 'Solved!')} {last.gain.shards > 0 && `💠 +${last.gain.shards}`}
           {last.gain.feats.map((f) => {
             const d = featDef(f);
             return d ? ` · ${d.icon} ${tr(d.name, lang)}` : '';

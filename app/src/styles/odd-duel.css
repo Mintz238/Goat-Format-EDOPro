@@ -70,3 +70,7 @@
 .od[data-w='slim'] .poster { flex-grow: 1.5; }
 .od[data-w='slim'] .stamps small { min-height: 2.1em; font-size: 11px; line-height: 1.05; white-space: normal; }
 .od[data-w='slim'][data-h='short'] .stamps small { min-height: 0; white-space: nowrap; letter-spacing: -0.03em; font-size: 10.5px; }
+
+/* Battle City */
+[data-ui='battle'] .od footer .u-face { border-radius: 0; }
+[data-ui='battle'] .od .stamps small { font: 700 14px/1.05 'Saira Condensed', sans-serif; }

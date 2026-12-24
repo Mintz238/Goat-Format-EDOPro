@@ -148,8 +148,8 @@ export interface EnvDef {
   enemy_ok?: boolean;
   /** never offered again while owned */
   unique?: boolean;
-  /** shown instead of the number: value_names[value - 1] */
-  value_names?: string[];
+  /** the value is a tier (1 = the lowest): its name is shown instead of the number */
+  tier_value?: boolean;
   /** roll weight (default 1, narrow buffs narrow_weight) */
   weight?: number;
   /** a safety net that can turn a duel from this tier on (0: always): enemies only have those tiers on hard roads (env.enemy_rage) */

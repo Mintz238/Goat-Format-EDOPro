@@ -7,7 +7,7 @@ import { instText } from '../journey/env';
 import { landLaw, powerOf } from '../journey/landDuel';
 import { REGIONS } from '../journey/world';
 import { ODDS, ODD_PAY, oddDay, oddDef, oddOf, oddOpen, type OddCtx, type OddGain, type OddState } from '../odd/odd';
-import { Icon, Portrait } from './icons';
+import { Ico, Icon, Portrait } from './icons';
 import { Art } from './JourneyRooms';
 import { Btn, hueVars, say, useRoom, type Lang } from './JourneyLands';
 
@@ -66,7 +66,7 @@ export const OddDuelView: React.FC<{
         <Art id={def.art} />
         <header>
           <small>{id === todays.id ? L(`Trò lạ hôm nay · còn ${hours} giờ`, `Today's odd duel · ${hours} ${hours === 1 ? 'hour' : 'hours'} left`) : L('Chơi lại từ album', 'Again, from the album')}</small>
-          <h1><i>{def.icon}</i>{def.name[lang]}</h1>
+          <h1><Ico e={def.icon} />{def.name[lang]}</h1>
           <p>{def.text[lang]}</p>
         </header>
         {last ? (
@@ -126,7 +126,7 @@ export const OddDuelView: React.FC<{
             const now = o.id === todays.id;
             return (
               <button key={o.id} className={`${has ? 'has' : ''} ${now ? 'now' : ''} ${o.id === id ? 'on' : ''} ${last?.gain.stamp && last.id === o.id ? 'new' : ''}`} style={hueVars(o.hue)} data-journey={`stamp-${o.id}`} disabled={!oddOpen(state, o.id, today)} onClick={() => look(o.id)}>
-                <span><i>{has || now ? o.icon : '?'}</i></span>
+                <span><Ico e={has || now ? o.icon : '?'} /></span>
                 <small>{o.name[lang]}</small>
               </button>
             );

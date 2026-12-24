@@ -1,0 +1,156 @@
+/* How good is it? One set of colours for sigils and card modifiers, on every screen (parts: ui/TierMark.tsx).
+   --c: names and edges, --cb: solid bands and labels, --ci: ink on --cb, --ct: tint of a card, --cg: glow.
+   C common, B rare, A epic, S legendary; with an X in front: harmful. Loaded last: it has to win over the older rules. */
+
+[data-ui] [data-tier='C'], [data-ui] [data-tier='B'], [data-ui] [data-tier='A'], [data-ui] [data-tier='S'], [data-ui] [data-tier^='X'] { --cg: none; }
+[data-ui] [data-tier='C'] { --c: #c8d3e0; --cb: linear-gradient(90deg, #b4c1d1, #8799ae); --ci: #0f1a2c; --ct: rgba(160, 178, 200, 0.12); }
+[data-ui] [data-tier='B'] { --c: #5fd2ff; --cb: linear-gradient(90deg, #6fdcff, #1fa2f5); --ci: #04203a; --ct: rgba(40, 170, 255, 0.24); }
+[data-ui] [data-tier='A'] { --c: #e2a1ff; --cb: linear-gradient(90deg, #eeb0ff, #b04cff); --ci: #24053f; --ct: rgba(186, 80, 255, 0.32); --cg: 0 0 14px rgba(196, 96, 255, 0.55); }
+[data-ui] [data-tier='S'] { --c: #ffd24a; --cb: linear-gradient(90deg, #fff1a6, #ffb520 55%, #ff7f1c); --ci: #3d1600; --ct: rgba(255, 150, 20, 0.36); --cg: 0 0 20px rgba(255, 176, 40, 0.75); }
+[data-ui] [data-tier^='X'] { --c: #ff8088; --cb: linear-gradient(90deg, #ff5d69, #b90e1c); --ci: #fff; --ct: rgba(230, 30, 50, 0.3); --cg: 0 0 12px rgba(255, 60, 80, 0.45); }
+
+/* ---------------------------------------------------------------- the parts */
+.tm-band { position: relative; overflow: hidden; display: flex; align-items: center; gap: 6px; height: 24px; flex-shrink: 0; padding: 0 9px 0 5px; background: linear-gradient(110deg, #0a1026 27px, transparent 28px), var(--cb); color: var(--ci); font: 800 14px/1 'Saira Condensed', var(--u-font, sans-serif); letter-spacing: 0.3px; text-transform: uppercase; white-space: nowrap; }
+.tm-band > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tm-band .tm-gem { width: 20px; height: 20px; margin-right: 5px; }
+/* the gem: the more corners, the stronger. One strip of eight pictures: C B A S and the same as harmful ones */
+.tm-gem { display: inline-block; flex: none; width: 1.3em; height: 1.3em; vertical-align: -0.28em; background: url('/ui/gems.png') 0 0 / 800% 100% no-repeat; }
+.tm-gem[data-gem='B'] { background-position-x: calc(100% / 7); }
+.tm-gem[data-gem='A'] { background-position-x: calc(200% / 7); }
+.tm-gem[data-gem='S'] { background-position-x: calc(300% / 7); }
+.tm-gem[data-gem='XC'] { background-position-x: calc(400% / 7); }
+.tm-gem[data-gem='XB'] { background-position-x: calc(500% / 7); }
+.tm-gem[data-gem='XA'] { background-position-x: calc(600% / 7); }
+.tm-gem[data-gem='XS'] { background-position-x: 100%; }
+/* under a card */
+.tm-gems { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 1px; padding: 7px 1px 1px; font-size: 14px; line-height: 0; background: linear-gradient(transparent, rgba(4, 7, 22, 0.88) 62%); pointer-events: none; }
+.tm-gems .tm-gem { min-width: 0; flex: 0 1 1.3em; background-size: auto 100%; }
+.tm-gems b { align-self: center; margin-left: 1px; font: 800 14px/1 'Saira Condensed', var(--u-font, sans-serif); color: #fff; }
+.tm-gems b[data-bad] { color: #ff8a82; }
+
+/* a legendary one catches the light now and then */
+.tm-band[data-tier='S']::after, .tm-offers article[data-tier='S']::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 46px; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.85), transparent); transform: translateX(-70px); animation: tm-sheen 3.4s ease-in-out infinite; pointer-events: none; }
+@keyframes tm-sheen { 0%, 55% { transform: translateX(-70px); } 100% { transform: translateX(900px); } }
+
+.tm-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 2px; background: linear-gradient(110deg, #0a1026 1.5em, transparent calc(1.5em + 1px)), var(--cb); color: var(--ci); font: 700 12px/1.15 'Saira Condensed', var(--u-font, sans-serif); letter-spacing: 0.1px; border-radius: 2px; overflow-wrap: anywhere; }
+.tm-chip .tm-gem { margin-right: 0.3em; }
+.tm-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.tm-names .tm-chips { justify-content: center; }
+.tm-nocard { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px; text-align: center; font-size: 14px; line-height: 1.35; color: var(--u-muted); border-style: dashed !important; }
+.tm-nocard svg { opacity: 0.5; }
+
+.tm-rows { display: flex; flex-direction: column; gap: 4px; }
+.tm-row { padding: 5px 9px 6px; border-left: 4px solid var(--c); background: linear-gradient(90deg, var(--ct), transparent 130%), var(--u-well, #0c0907); font-size: 13px; line-height: 1.3; color: var(--u-ink, #f0e6d2); }
+.tm-row b { display: flex; align-items: center; gap: 6px; font: 800 17px/1.1 'Saira Condensed', var(--u-title, sans-serif); color: var(--c); }
+.tm-row b small { margin-left: auto; font: 700 11.5px/1 'Saira Condensed', var(--u-font, sans-serif); text-transform: uppercase; opacity: 0.85; white-space: nowrap; }
+
+/* a modifier inside the card panel (small print) */
+.tm-line { padding-left: 6px; border-left: 3px solid var(--c); line-height: 1.32; }
+.tm-line b { color: var(--c); font-weight: 800; }
+.tm-line b::after { content: ':'; }
+
+/* ---------------------------------------------------------------- pictures that stand for characters (icons.tsx, Ico) */
+.gi { font-style: normal; color: var(--h1, currentColor); background: linear-gradient(170deg, var(--h1) 25%, var(--h2) 85%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.gi[data-hue='gold'] { --h1: #fff0a0; --h2: #f5a800; }
+.gi[data-hue='red'] { --h1: #ff9a94; --h2: #e3202f; }
+.gi[data-hue='fire'] { --h1: #ffd75e; --h2: #ff4d12; }
+.gi[data-hue='blue'] { --h1: #a5e4ff; --h2: #2b94ff; }
+.gi[data-hue='teal'] { --h1: #b0fff0; --h2: #13b7ae; }
+.gi[data-hue='green'] { --h1: #ccff9e; --h2: #35b04a; }
+.gi[data-hue='purple'] { --h1: #ecc4ff; --h2: #9a4bff; }
+.gi[data-hue='pink'] { --h1: #ffd0e2; --h2: #ff5a9d; }
+.gi[data-hue='bronze'] { --h1: #ffe0b0; --h2: #c98543; }
+.gi[data-hue='steel'] { --h1: #ffffff; --h2: #a5b6d2; }
+
+/* ---------------------------------------------------------------- "another one": every reroll */
+.tm-roll { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 16px; cursor: pointer; white-space: nowrap; color: #fff; background: linear-gradient(#3d57c4, #2a3f9c); border: 0; border-radius: var(--u-radius, 4px); font: 800 16px/1 'Saira Condensed', var(--u-font, sans-serif); text-transform: uppercase; }
+.tm-roll svg { color: #ffd60a; flex-shrink: 0; transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.tm-roll:hover:not(:disabled) { background: linear-gradient(#4c69de, #3350bd); }
+.tm-roll:hover:not(:disabled) svg { transform: rotate(120deg); }
+.tm-roll:active:not(:disabled) svg { transform: rotate(360deg); transition-duration: 0.12s; }
+.tm-roll:active:not(:disabled) { filter: brightness(0.9); }
+.tm-roll em { min-width: 19px; padding: 2px 5px; font-style: normal; font-size: 14px; line-height: 1.1; text-align: center; color: #0b1330; background: #ffd60a; border-radius: 9px; }
+.tm-roll:disabled { cursor: default; color: #8c9bd6; background: rgba(120, 140, 220, 0.14); }
+.tm-roll:disabled svg { color: #8c9bd6; }
+[data-canvas='xtall'] .tm-offers .pic, [data-canvas='tall'] .tm-offers .pic { flex-basis: 92px; }
+[data-canvas='xtall'] .tm-offers article { max-height: 540px; align-self: center; height: 100%; }
+[data-canvas='xtall'] .tm-offers .tm-row { font-size: 16px; }
+[data-canvas='xtall'] .jl-pacts em[data-tier], [data-canvas='tall'] .jl-pacts em[data-tier] { max-width: 96px; font-size: 13.5px; text-align: center; }
+[data-ui='battle'] .tm-roll { border-radius: 0; clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+
+/* what came instead turns over */
+.ur-pick .ur-sigil, .uj-cards article, .tm-offers article { animation: tm-flip 0.36s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.uj-cards article:nth-child(2), .tm-offers article:nth-child(2) { animation-delay: 0.07s; }
+.uj-cards article:nth-child(3), .tm-offers article:nth-child(3) { animation-delay: 0.14s; }
+.uj-cards article:nth-child(4) { animation-delay: 0.21s; }
+@keyframes tm-flip { from { transform: perspective(700px) rotateY(88deg); opacity: 0.2; } }
+
+/* ---------------------------------------------------------------- sigils */
+[data-ui='battle'] .ur-sigil { position: relative; padding: 0 0 9px; gap: 4px; border: 0; border-radius: 0; background: linear-gradient(180deg, var(--ct), transparent 85%), #131d52; box-shadow: inset 0 0 0 1.5px var(--c), var(--cg, none); }
+[data-ui='battle'] .ur-sigil[data-tier='C'] { box-shadow: inset 0 0 0 1.5px rgba(200, 211, 224, 0.5); }
+.ur-sigil .nm { padding: 3px 11px 0; font: 800 20px/1.08 'Saira Condensed', var(--u-title, sans-serif); text-transform: uppercase; color: var(--c); }
+[data-ui='battle'] .ur-sigil > p { padding: 0 11px; margin: 0; color: #eef1ff; }
+[data-ui='battle'] .ur-sigil > .u-cta { margin-left: 11px; }
+[data-ui='battle'] .ur-room[data-room='sigils'] .ur-row:last-child .ur-sigil { min-height: 158px; }
+[data-ui='battle'] .ur-room[data-room='sigils'] .ur-row:last-child .ur-sigil > p { font-size: 14px; line-height: 1.38; }
+[data-ui='battle'] .ur-pick .btns { gap: 4px; }
+[data-ui='battle'] .ur-pick .btns .u-cta { flex: 1 1 0; min-width: 0; }
+[data-ui='battle'] .ur-pick .btns .tm-roll { flex: 0 0 auto; padding: 0 11px; gap: 5px; }
+
+/* lists of sigils beside other things (before a duel): one line of head each */
+[data-ui='battle'] .uj-duel .ur-sigil, [data-ui='battle'] .jl-campenv .ur-sigil { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; padding: 5px 10px 7px 15px; }
+[data-ui='battle'] .uj-duel .ur-sigil::before, [data-ui='battle'] .jl-campenv .ur-sigil::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--cb); }
+[data-ui='battle'] .uj-duel .ur-sigil .tm-band, [data-ui='battle'] .jl-campenv .ur-sigil .tm-band { grid-column: 2; grid-row: 1; height: 17px; padding: 0 6px; font-size: 12px; }
+[data-ui='battle'] .uj-duel .ur-sigil .nm, [data-ui='battle'] .jl-campenv .ur-sigil .nm { grid-column: 1; grid-row: 1; padding: 0; font-size: 18px; }
+[data-ui='battle'] .uj-duel .ur-sigil > p, [data-ui='battle'] .jl-campenv .ur-sigil > p { grid-column: 1 / 3; padding: 0; font-size: 12.8px; line-height: 1.3; }
+
+/* ---------------------------------------------------------------- three cards, one new modifier each */
+.tm-offers { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 4px 2px 2px; }
+.tm-offers[data-n='1'] { grid-template-columns: minmax(0, 380px); justify-content: center; }
+.tm-offers[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 380px)); justify-content: center; }
+.tm-offers article { position: relative; overflow: hidden; min-height: 0; max-height: 420px; display: flex; flex-direction: column; gap: 8px; padding: 0 0 11px; background: linear-gradient(180deg, var(--ct), transparent 70%), #131d52; box-shadow: inset 0 0 0 2px var(--c), var(--cg, none); }
+.tm-offers header { display: flex; gap: 11px; padding: 2px 12px 0; }
+.tm-offers header > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.tm-offers header b { font: 800 19px/1.05 'Saira Condensed', var(--u-title, sans-serif); text-transform: uppercase; color: #fff; overflow-wrap: anywhere; }
+.tm-offers header small { font-size: 12px; color: var(--u-muted); }
+.tm-offers .pic { position: relative; flex: 0 0 72px; padding: 0; border: 0; background: none; cursor: pointer; }
+.tm-offers .pic img { display: block; width: 100%; border-radius: 3px; box-shadow: 0 0 0 2px var(--c); }
+.tm-offers .pic > i { position: absolute; right: 3px; top: 3px; display: grid; place-items: center; width: 24px; height: 22px; color: #fff; background: rgba(8, 14, 38, 0.86); }
+.tm-offers .tm-row { flex: 1; min-height: 0; overflow-y: auto; margin: 0 12px; font-size: 14.5px; line-height: 1.34; }
+.tm-offers .tm-row b { font-size: 23px; margin-bottom: 3px; }
+.tm-offers .tm-row b small { display: none; }
+.tm-offers .u-cta { margin: 0 12px; min-height: 44px; font-size: 20px; flex-shrink: 0; }
+
+/* ---------------------------------------------------------------- cards of a reward */
+[data-ui='battle'] .uj-cards article { grid-template-rows: auto auto minmax(0, auto) minmax(0, 1fr) auto; padding: 0 0 11px; overflow: hidden; background: linear-gradient(180deg, var(--ct), transparent 55%), #0b1330; box-shadow: inset 0 0 0 2px var(--c), var(--cg, none); }
+[data-ui='battle'] .uj-cards .tm-band { grid-column: 1 / 3; }
+[data-ui='battle'] .uj-cards .pic { position: relative; margin-left: 11px; }
+[data-ui='battle'] .uj-cards .head { padding-right: 10px; }
+[data-ui='battle'] .uj-cards .mods, [data-ui='battle'] .uj-cards .text, [data-ui='battle'] .uj-cards article > .u-cta { margin: 0 11px; }
+
+/* ---------------------------------------------------------------- a grid of the deck */
+.tm-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.tm-grid .cell { position: relative; }
+.tm-grid .tick { position: absolute; left: 50%; top: 33px; transform: translate(-50%, -50%); min-width: 30px; height: 30px; padding: 0 6px; display: grid; place-items: center; font: 900 17px/1 'Saira Condensed', sans-serif; color: #0b1330; background: #ffd60a; border-radius: 15px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); pointer-events: none; }
+.tm-grid[data-big] { gap: 10px 8px; }
+.tm-grid[data-big] .cell { width: 104px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 0 6px; background: var(--u-well); }
+.tm-grid[data-big] .cell.on { background: #ffd60a; }
+.tm-grid[data-big] .cell.on .cap b { color: #0b1330; }
+.tm-grid[data-big] .tick { top: 51px; }
+.tm-grid .cap { width: 100%; padding: 0 5px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; text-align: center; }
+.tm-grid .cap b { font: 700 13px/1.08 'Saira Condensed', var(--u-font, sans-serif); color: var(--u-ink); overflow-wrap: anywhere; }
+.tm-grid .cap .tm-chips { justify-content: center; }
+
+/* ---------------------------------------------------------------- small places */
+.jl-camp em[data-tier], .jl-pacts em[data-tier], .jl-note em[data-tier] { color: var(--ci); background: var(--cb); }
+.jl-pacts em[data-tier] { flex-shrink: 0; max-width: none; padding: 3px 8px; font: 800 14px/1.1 'Saira Condensed', sans-serif; border-radius: 2px; }
+/* more to scroll to: the list fades out instead of being cut */
+[data-ui='battle'] .uj-duel .env { padding-bottom: 18px; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.jl-camp .cards .tm-chips { margin-top: 3px; }
+.jl-revenge li .tm-chips { margin-top: 3px; }
+
+@media (prefers-reduced-motion: reduce) { .tm-band::after, .tm-offers article::after, .ur-pick .ur-sigil, .uj-cards article, .tm-offers article { animation: none !important; } }
+
+.tm-word { display: inline-block; padding: 1px 6px; line-height: 1.12; color: var(--ci); background: var(--cb); border-radius: 2px; white-space: nowrap; }
+.tm-legend { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
+.tm-legend .tm-band { flex: 1 1 124px; padding: 0 6px; font-size: 13px; white-space: nowrap; }
