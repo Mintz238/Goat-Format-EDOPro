@@ -168,6 +168,7 @@ namespace WindBot.Game.AI.Decks
             PlayBurn();
             PlayLock();
             PlayFlips();
+            PlayTurners();
             Rule(C.SolemnJudgment, () => Bot.LifePoints >= 2000 && (SmartSolemn() || Duel.CurrentChain.Count > 0 && Duel.LastChainPlayer == 1 && Util.GetLastChainCard() != null && (CategoryOf(Util.GetLastChainCard()) & 2) != 0 && Bot.GetSpellCount() >= 2));
             WishSet(700, C.DesLacooda);
             WishSet(C.StealthBird, () => Enemy.LifePoints <= 4000 ? 900 : 500);

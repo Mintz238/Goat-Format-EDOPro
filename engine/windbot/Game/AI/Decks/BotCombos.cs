@@ -102,10 +102,13 @@ namespace WindBot.Game.AI.Decks
 
         // ---- burn -----------------------------------------------------------------------------------------------------
 
+        /// <summary>A second Dark Room of Nightmare is not worth its zone in this deck.</summary>
+        protected virtual bool OneRoom { get { return false; } }
+
         protected void PlayBurn()
         {
             Use(C.WaveMotionCannon, () => Card.Location == CardLocation.SpellZone && Card.IsFaceup() ? CannonNow() : true);
-            Use(C.DarkRoomOfNightmare, () => FirstCopy() || Bot.GetSpellCountWithoutField() <= 3); // two of them add 600 to every hit
+            Use(C.DarkRoomOfNightmare, () => FirstCopy() || !OneRoom && Bot.GetSpellCountWithoutField() <= 3); // two of them add 600 to every hit
             Rule(C.LavaGolem, () => true);
             Call(C.LavaGolem, GolemNow);
             Rule(C.OjamaTrio, () => TheirTurn && Enemy.GetMonsterCount() <= 2 && (Ready(C.JustDesserts) || Ready(C.LavaGolem) || Duel.Phase == DuelPhase.End));

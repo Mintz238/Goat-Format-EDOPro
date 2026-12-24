@@ -23,7 +23,7 @@ Phần chung cho mọi bot (`GoatBaseExecutor`, `GoatGenericLogic`, `GoatJourney
 | `Fetch`, `Flip`, `EquipFirst`, `Fusions` | tìm lá gì, lúc nào lật quái, trang bị cho ai, ghép ra ai |
 | `Fear`, `SetLimit`, `CrashBonus` | sợ lượt sau của địch đến đâu, đặt bao nhiêu bài, quái nào nên lao vào chết |
 
-Chiến thuật dùng ở nhiều bộ (Chaos, Goat, khoá bàn, burn, Rồng, Chiến Binh, Exodia, Toon…) là các mô-đun `Play…()` trong `BotCombos.cs`. Hằng số lá bài `C.…` nằm ở `BotCards.cs`, sinh bằng `python tools/gen_bot_cards.py`.
+Chiến thuật dùng ở nhiều bộ (Chaos, Goat, khoá bàn, burn, Rồng, Chiến Binh, Exodia, Toon…) là các mô-đun `Play…()` trong `BotCombos.cs`. Quy tắc cho bộ nhiều lá phá quái và quái tự úp lại nằm ở `BotTempo.cs`. Hằng số lá bài `C.…` nằm ở `BotCards.cs`, sinh bằng `python tools/gen_bot_cards.py`.
 
 ## Ba mức Dễ, Thường, Khó
 
@@ -66,7 +66,29 @@ Bản .NET rút gọn chỉ giữ các lớp ghi trong `engine/windbot/net8/Dont
 
 Không trận nào kẹt hoặc kết thúc lạ. Bản rút gọn như khi phát hành cũng đã chơi đủ 61 bot, mỗi bot một trận.
 
-Bảy bot chưa hơn bot chung cũ khi gộp các lượt đo: Misawa 39%, Marik 41%, Odion 42% (64 trận mỗi bot, sai số ±6 điểm), YugiMaster, PhantomDuelist, Yugi và Strings 46–48% (trong khoảng sai số).
+Bốn bot chưa hơn bot chung cũ khi gộp các lượt đo: YugiMaster, PhantomDuelist, Yugi và Strings 46–48% (trong khoảng sai số). Misawa, Marik và Odion từng đo được 39–42% với 64 trận; đo lại sau đó, bản v2.2.0 của ba bot thắng bot chung cũ lần lượt 47%, 62% và 48% (96 trận mỗi bot).
+
+### Ba bot Misawa, Odion, Marik sau lần sửa thứ hai (2026-12-24)
+
+| Bot | Đấu với bản v2.2.0, cùng bộ bài (230 trận) | Đấu với bốn bộ khác: bản mới / v2.2.0 (168 trận mỗi bản) |
+|---|---|---|
+| Misawa | 60% | 50% / 49% |
+| Odion | 51% | 45% / 41% |
+| Marik | 49% | 88% / 89% |
+
+Sai số khoảng ±3–4 điểm: chỉ Misawa hơn rõ. Marik đã mạnh sẵn. Odion chủ yếu bị giới hạn bởi bộ bài: quái nhỏ và năm lá bẫy phản phải bỏ một lá trên tay. Cả 61 bot so với v2.2.0: 49% (732 trận), tức các sửa đổi chung không làm bot nào mạnh hay yếu đi thấy được, nhưng bỏ được các nước đi sai rõ ràng:
+
+- Mục tiêu "quái mạnh nhất của địch" từng là con đầu tiên đủ mạnh trên sân, không phải con mạnh nhất (`AIUtil.GetOneEnemyBetterThanValue`).
+- Exiled Force đứng yên khi con đầu tiên đó yếu; nay nó phá con mạnh nhất từ 1500 công.
+- Hai Waboku và Sakuretsu Armor từng cùng lật cho một đòn; nay một Waboku là đủ cho cả lượt.
+- Shining Angel, Mystic Tomato không còn gọi quái Lật ra sân ở thế ngửa.
+- Block Attack chỉ dùng khi mở đường cho đòn tấn công của mình.
+- Không dùng Phép lên quái miễn nhiễm Phép, cũng không dùng khi Horus LV8 của địch đang ở trên sân.
+- Magic Jammer và Divine Wrath cần một lá để bỏ: lá rẻ nhất được giữ trên tay thay vì úp xuống.
+- Misawa không hiến tế Horus để gọi Horus khác hay Jinzo, và dùng Fissure, Smashing Ground sớm hơn (`BotTempo.cs`).
+- Des Lacooda, Swarm of Scarabs, Swarm of Locusts và Guardian Sphinx luôn úp lại trước khi hết lượt.
+
+Các luật khác đã thử rồi bỏ vì không hơn khi đo lại với hạt giống mới: Sakuretsu, Compulsory và Trap Hole tích cực hơn, úp quái chiêu mộ làm vật tế, Ojama Trio và Wave-Motion Cannon sớm hơn, nâng giá trị của quái tự úp. Kết quả đẹp của một lượt đo 120–130 trận (tới 62%) nhiều lần biến mất ở lượt sau: chỉ giữ luật còn hơn ở hạt giống khác.
 
 ## Vì sao có `tools/patch_scripts.py`
 

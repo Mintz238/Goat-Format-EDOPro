@@ -473,6 +473,7 @@ namespace WindBot.Game.AI.Decks
             AddExecutor(ExecutorType.Activate, GoatCardId.ImperialOrder, ImperialOrderEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.SolemnJudgment, SolemnJudgmentEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.Waboku, WabokuEffect);
+            AddExecutor(ExecutorType.Activate, C.BlockAttack, BlockNow);
             AddExecutor(ExecutorType.Activate, GoatCardId.Ceasefire, CeasefireEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.OjamaTrio, OjamaTrioEffect);
             AddExecutor(ExecutorType.Activate, GoatCardId.NightmareWheel, NightmareWheelEffect);
@@ -951,7 +952,7 @@ namespace WindBot.Game.AI.Decks
         {
             ClientCard best = Util.GetBestEnemyMonster(false, true);
             if (best == null) return false;
-            if (best.Attack >= 1700 || best.IsFacedown())
+            if (best.Attack >= (Combos ? 1500 : 1700) || best.IsFacedown())
             {
                 AI.SelectCard(best);
                 return true;
@@ -1267,6 +1268,7 @@ namespace WindBot.Game.AI.Decks
 
         protected bool WabokuEffect()
         {
+            if (Combos) return Attacker() != null && WorthStopping(Attacker());
             return Duel.Player == 1 && Duel.Phase == DuelPhase.BattleStart && Enemy.GetMonsterCount() > 0 && Util.IsOneEnemyBetter(true);
         }
 

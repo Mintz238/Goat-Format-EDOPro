@@ -23,6 +23,7 @@ namespace WindBot.Game.AI.Decks
         protected override void Plan()
         {
             PlayFlips();
+            PlayTurners();
             Use(C.EmbodimentOfApophis, ApophisNow);
             Rule(C.SwordsOfRevealingLight, () => Foes > 0 && Behind() && LockNow());
             Rule(C.TrapDustshoot, () => true);
@@ -298,11 +299,16 @@ namespace WindBot.Game.AI.Decks
         {
             PlayLevels();
             PlayFlips();
+            PlayRemoval();
             Rule(C.RoyalDecree, () => !Up(C.RoyalDecree) && (OwnUp(C.HorusTheBlackFlameDragonLV6) != null || OwnUp(C.HorusTheBlackFlameDragonLV8) != null || OwnUp(C.HorusTheBlackFlameDragonLV4) != null && BattleAhead() || Duel.LastChainPlayer == 1));
-            Wish(700, C.HorusTheBlackFlameDragonLV6);
-            Wish(C.Jinzo, () => 500 + 200 * Backs);
-            Keep(600, C.HorusTheBlackFlameDragonLV6, C.HorusTheBlackFlameDragonLV4);
-            Rule(C.SmashingGround, () => OwnUp(C.HorusTheBlackFlameDragonLV4) != null && BattleAhead() && Foes >= 2 || SmartDestroyOne(Enemy.GetMonsters().Where(m => m.IsFaceup()).OrderByDescending(m => m.Defense).FirstOrDefault()));
+            // a Horus is never the price of the next one, nor of Jinzo
+            Func<bool> payer = () => Bot.GetMonsters().Any(m => !m.IsCode(C.HorusTheBlackFlameDragonLV4, C.HorusTheBlackFlameDragonLV6, C.HorusTheBlackFlameDragonLV8, C.Jinzo));
+            Wish(C.HorusTheBlackFlameDragonLV6, () => payer() ? 700 : OwnUp(C.HorusTheBlackFlameDragonLV4) != null ? 300 : No);
+            Wish(C.Jinzo, () => payer() ? 500 + 200 * Backs : No);
+            Keep(C.HorusTheBlackFlameDragonLV6, () => OwnUp(C.HorusTheBlackFlameDragonLV6) != null ? 2500 : 600);
+            Keep(C.HorusTheBlackFlameDragonLV8, () => OwnUp(C.HorusTheBlackFlameDragonLV8) != null ? 4000 : -700);
+            Keep(600, C.HorusTheBlackFlameDragonLV4);
+            Rule(C.SmashingGround, () => OwnUp(C.HorusTheBlackFlameDragonLV4) != null && BattleAhead() && Foes >= 2 || WorthACard(HighestDefense()));
             EquipFirst(C.HorusTheBlackFlameDragonLV4, C.HorusTheBlackFlameDragonLV6);
             Fetch(C.HorusTheBlackFlameDragonLV4, () => !Ready(C.HorusTheBlackFlameDragonLV4));
             Fetch(C.MagicianOfFaith, () => true);

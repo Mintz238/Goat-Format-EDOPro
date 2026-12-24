@@ -107,10 +107,14 @@ namespace WindBot.Game.AI.Decks
                 ShowBoard("turn " + Duel.Turn + (Duel.Player == 0 ? " ME " : " THEM ") + Duel.Phase);
         }
 
+        private int _wabokuTurn = -1;
+        protected bool WabokuUp { get { return _wabokuTurn == Duel.Turn; } }
+
         public override void OnChaining(int player, ClientCard card)
         {
             base.OnChaining(player, card);
             if (player == 0) NoteBurn(card);
+            if (player == 0 && card != null && card.IsCode(C.Waboku)) _wabokuTurn = Duel.Turn;
             Say((player == 0 ? "  I activate " : "  they activate ") + Show(card));
         }
 
@@ -253,6 +257,8 @@ namespace WindBot.Game.AI.Decks
             if (IsBeast(attacker) && Sigil(side, "B45") > 0) s += 350;
             s += 0.6 * (Mod(attacker, "devour") + theirAtk * Mod(attacker, "soul_eater") / 100) + Sigil(side, "B142");
             if (Mod(attacker, "chain_lightning") > 0) s += 300;
+            // it becomes the next Level at the end of this turn
+            if (side == 0 && !attacker.IsDisabled() && attacker.IsCode(C.HorusTheBlackFlameDragonLV4, C.HorusTheBlackFlameDragonLV6)) s += 900;
             return s;
         }
 
@@ -870,6 +876,8 @@ namespace WindBot.Game.AI.Decks
             int cost = ActivationCost(card);
             if (cost > 0 && cost >= Bot.LifePoints) return false;
             if (Overlooks(card)) return false;
+            // Horus LV8 says no to every Spell
+            if (Combos && card.IsSpell() && (card.Location != CardLocation.SpellZone || card.IsFacedown()) && Enemy.GetMonsters().Any(m => m.IsFaceup() && !m.IsDisabled() && m.IsCode(C.HorusTheBlackFlameDragonLV8))) return false;
             // one answer per attack or Summon: my own trap is already on the chain
             if (Duel.Player == 1 && Duel.LastChainPlayer == 0 && (card.IsTrap() || card.HasType(CardType.QuickPlay))
                 && Duel.CurrentChain.Any(c => c.Controller == 0 && (c.IsTrap() || c.HasType(CardType.QuickPlay)))
@@ -880,7 +888,7 @@ namespace WindBot.Game.AI.Decks
         // Is the attack that was just declared worth a trap?
         protected bool WorthStopping(ClientCard attacker)
         {
-            if (attacker == null) return false;
+            if (attacker == null || WabokuUp) return false; // nothing is lost in this Battle Phase
             Clash c = Fight(attacker, 1, -1, Bot.BattlingMonster);
             if (c.Damage >= Bot.LifePoints) return true;
             if (Enemy.GetMonsters().Where(m => m.IsAttack() && !m.Attacked).Sum(m => m.Attack) >= Bot.LifePoints) return true;
@@ -924,6 +932,8 @@ namespace WindBot.Game.AI.Decks
         // attacks would have done to them anyway. A removal card should buy more than itself.
         protected double RemovalGain(List<ClientCard> gone)
         {
+            if (Card != null && Card.IsSpell()) gone = gone.Where(g => !SpellProof(g)).ToList();
+            if (gone.Count == 0) return 0;
             List<ClientCard> foes = Enemy.GetMonsters();
             double before = BestTurn(foes);
             double after = BestTurn(foes.Where(f => !gone.Contains(f)).ToList());
@@ -970,7 +980,7 @@ namespace WindBot.Game.AI.Decks
             }
             if (!BattleAhead() || Bot.GetMonsterCount() == 0) return false;
             int best = ReadyFighters(null).Select(f => f.Card.Attack).DefaultIfEmpty(0).Max();
-            ClientCard wall = Enemy.GetMonsters().Where(m => m.IsFaceup() && m.IsAttack() && m.Attack >= best && m.Attack >= 1700 && m.Defense < best)
+            ClientCard wall = Enemy.GetMonsters().Where(m => m.IsFaceup() && !SpellProof(m) && m.IsAttack() && m.Attack >= best && m.Attack >= 1700 && m.Defense < best)
                 .OrderByDescending(CardValue).FirstOrDefault();
             if (wall == null) return false;
             AI.SelectCard(wall);
@@ -1030,6 +1040,16 @@ namespace WindBot.Game.AI.Decks
             }
             AI.SelectCard(best);
             return true;
+        }
+
+        // "unaffected by any Spell Cards": Horus LV6, Mars, some monsters of the sea while Umi is there
+        protected bool SpellProof(ClientCard m)
+        {
+            if (m.IsFacedown() || m.IsDisabled()) return false;
+            string text = TextOf(m);
+            int at = text.IndexOf("unaffected by", StringComparison.Ordinal);
+            if (at < 0 || text.Contains("monster will be unaffected") || text.IndexOf("spell", at, StringComparison.Ordinal) - at > 40 || text.IndexOf("spell", at, StringComparison.Ordinal) < 0) return false;
+            return !text.Contains("\"umi\"") || UmiUp();
         }
 
         // the opponent's sigil that makes strong monsters ignore my traps

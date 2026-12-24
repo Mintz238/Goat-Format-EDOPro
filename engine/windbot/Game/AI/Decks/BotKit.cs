@@ -127,7 +127,15 @@ namespace WindBot.Game.AI.Decks
         protected int SummonWish(ClientCard c, bool set)
         {
             Func<int> value;
-            return (set ? _set : _face).TryGetValue(c.Id, out value) ? value() : 0;
+            int wish = (set ? _set : _face).TryGetValue(c.Id, out value) ? value() : 0;
+            return !set && c.IsCode(C.ExiledForce) ? wish + ExiledWish() : wish;
+        }
+
+        // Exiled Force leaves at once and takes one of theirs along
+        private int ExiledWish()
+        {
+            ClientCard t = Up(C.SkillDrain) || !Combos ? null : Enemy.GetMonsters().OrderByDescending(CardValue).FirstOrDefault();
+            return t == null || CardValue(t) < 1500 ? 0 : (int)(0.5 * RemovalGain(new List<ClientCard> { t }));
         }
 
         // ---- short words for the plans ------------------------------------------------------------------------------
@@ -248,11 +256,16 @@ namespace WindBot.Game.AI.Decks
             if (hint != HintMsg.AddToHand && hint != HintMsg.SpSummon || AI.HaveSelectedCards()) return null;
             if (max < 1 || cards.Count <= min || !cards.All(c => c.Controller == 0 && (c.Location == CardLocation.Deck || c.Location == CardLocation.Grave))) return null;
             List<ClientCard> pick = new List<ClientCard>();
+            // Shining Angel and the like call it to the field face-up: a Flip monster would only stand there with 300 ATK
+            ClientCard caller = Util.GetLastChainCard();
+            bool faceUp = hint == HintMsg.SpSummon && (caller == null || !TextOf(caller).Contains("face-down defense"));
             foreach (KeyValuePair<int, Func<bool>> f in _fetch)
             {
                 if (pick.Count >= max) break;
                 ClientCard c = cards.FirstOrDefault(x => x.IsCode(f.Key) && !pick.Contains(x));
-                if (c != null && f.Value()) pick.Add(c);
+                if (c == null || !f.Value()) continue;
+                if (faceUp && (IsSetFlip(c) || SetPreferredMonsters.Contains(c.Id))) continue;
+                pick.Add(c);
             }
             if (pick.Count == 0) return null;
             foreach (ClientCard c in cards.OrderByDescending(CardValue))
@@ -262,7 +275,7 @@ namespace WindBot.Game.AI.Decks
 
         private bool SetsSpell(ClientCard c)
         {
-            if (_neverSet.Contains(c.Id)) return false;
+            if (_neverSet.Contains(c.Id) || Combos && KeptToPay(c)) return false;
             if (c.IsTrap() && Combos && (AnyUp(C.Jinzo) || Up(C.RoyalDecree) && !c.IsCode(C.RoyalDecree))) return false;
             // a second copy of a card that only works once
             return !c.HasType(CardType.Continuous) || !Bot.GetSpells().Any(s => s.IsCode(c.Id));

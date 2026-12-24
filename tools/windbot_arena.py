@@ -60,9 +60,12 @@ def write_tsv(extra_cdbs=()):
         for r in db.execute("select id, alias, setcode, type, atk, def, level, race, attribute from datas"):
             rows[r[0]] = r
         db.close()
+    text = "".join(" ".join(str(int(x)) for x in r) + "\n" for r in rows.values())
+    # several arenas may start together: never truncate a file that another one's host is reading
+    if os.path.exists(TSV) and open(TSV, newline="").read() == text:
+        return
     with open(TSV, "w", newline="\n") as f:
-        for r in rows.values():
-            f.write(" ".join(str(int(x)) for x in r) + "\n")
+        f.write(text)
 
 
 def read_ydk(path):

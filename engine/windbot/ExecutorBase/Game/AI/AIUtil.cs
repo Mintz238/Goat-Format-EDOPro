@@ -103,7 +103,8 @@ namespace WindBot.Game.AI
 
         public ClientCard GetOneEnemyBetterThanValue(int value, bool onlyATK = false, bool canBeTarget = false)
         {
-            return Enemy.MonsterZone.GetMonsters()
+            // the strongest of them, not the first one on the field
+            return Enemy.MonsterZone.GetMonsters().OrderByDescending(card => card.GetDefensePower())
                 .FirstOrDefault(card => card.GetDefensePower() >= value && (!onlyATK || card.IsAttack()) && (!canBeTarget || !card.IsShouldNotBeTarget()));
         }
 

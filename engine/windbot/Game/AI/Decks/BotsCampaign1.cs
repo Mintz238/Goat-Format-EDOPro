@@ -132,6 +132,7 @@ namespace WindBot.Game.AI.Decks
             Rule(C.PinchHopper, () => Pick(Bot.Hand.Where(h => h.IsMonster() && h.HasRace(CardRace.Insect)).OrderByDescending(h => h.Attack).FirstOrDefault()));
             Wish(C.InsectQueen, () => 200 * Bot.GetMonsters().Concat(Enemy.GetMonsters()).Count(m => m.IsFaceup() && m.HasRace(CardRace.Insect)));
             PlayFlips();
+            PlayTurners();
             WishSet(C.ManEaterBug, () => Foes > 0 ? 700 : 300);
             WishSet(C.ParasiteParacide, () => Ready(C.InsectBarrier) ? 500 : 0);
             WishSet(C.N4StarredLadybugOfDoom, () => Enemy.GetMonsters().Any(m => m.Level == 4) ? 500 : 100);
@@ -448,6 +449,8 @@ namespace WindBot.Game.AI.Decks
     {
         public MarikBot(GameAI ai, Duel duel) : base(ai, duel) { }
 
+        protected override bool OneRoom { get { return true; } }
+
         protected override double Fear { get { return 1.3; } }
         protected override int SetLimit { get { return 5; } }
 
@@ -456,6 +459,8 @@ namespace WindBot.Game.AI.Decks
             PlayBurn();
             PlayLock();
             PlayFlips();
+            Rule(C.TrapHole, HoleNow);
+            Rule(C.BottomlessTrapHole, HoleNow);
             Rule(C.Scapegoat, SheepNow);
             WishSet(C.SpiritReaper, () => Behind() ? 600 : 300);
             Wish(-300, C.SpiritReaper);
