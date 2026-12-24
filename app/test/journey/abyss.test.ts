@@ -100,7 +100,7 @@ test('the numbers told are the numbers sent to the duel', () => {
       const [card] = ruleCards(d, [{ id: x.id, tier: 2, n: 7 }], owner, 'vi');
       assert.ok(Number.isInteger(card.value) && card.value >= 0, `${x.id} ${card.value}`);
       assert.ok(card.text.endsWith(instText(d, { id: x.id, tier: 2, n: 7 }, owner, 'vi').text), x.id);
-      if (x.scale && !x.forever) assert.ok(card.text.includes(String(card.value)), `${x.id}: ${card.text}`);
+      if (x.scale && !x.forever) assert.ok(card.text.replace(/(\d)\.(?=\d{3})/g, '$1').includes(String(card.value)), `${x.id}: ${card.text}`); // 10.600 LP
     }
   }
 });

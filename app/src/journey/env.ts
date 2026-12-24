@@ -2,6 +2,7 @@
 // rule cards a duel needs. A tier is 0..3 (common, rare, epic, legendary).
 
 import type { EnvDef, EnvInst, FightKind, FloorRates, JourneyData, Lang } from './types.ts';
+import { lpNum } from '../utils/num.ts';
 import { duelMark } from './cards.ts';
 import type { Rng } from './rng.ts';
 import { realmTier } from './world.ts';
@@ -330,16 +331,16 @@ export function envText(data: JourneyData, env: { id: string; value: number; n?:
   let template = (lang === 'en' ? (forever ? def.text_en_forever : def.text_en) : forever ? def.text_vi_forever : def.text_vi)!;
   if (gold !== undefined && def.per_gold) {
     template = (lang === 'en' ? def.text_en_duel : def.text_vi_duel) ?? template;
-    template = template.replace(/\{g\}/g, String(gold));
+    template = template.replace(/\{g\}/g, lpNum(gold));
     env = { ...env, value: goldTotal(env.value, gold) };
   }
   if (sharesOfLeft(data)) template = leftWords(template, lang);
   const words = WORDS[lang][owner];
   const rung = def.tier_value ? data.env.tiers[env.value - 1] : undefined;
-  const shown = rung ? rung[lang] : String(env.value);
+  const shown = rung ? rung[lang] : lpNum(env.value);
   const text = template
     .replace(/\{v\}/g, shown)
-    .replace(/\{n\}/g, String(env.n ?? 0))
+    .replace(/\{n\}/g, lpNum(env.n ?? 0))
     .replace(/\{c([12])\}/g, (_, i: string) => cardName(data, env.cards?.[Number(i) - 1], lang))
     .replace(/\{(me|foe|my|their)\}/gi, (_, key: string) => {
       const word = words[key.toLowerCase()];
