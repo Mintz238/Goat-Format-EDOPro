@@ -100,6 +100,8 @@ void ClientField::Clear() {
 	hovered_card = 0;
 	clicked_card = 0;
 	highlighting_card = 0;
+	show_code = 0;
+	chain_only = -1;
 	hovered_controler = 0;
 	hovered_location = 0;
 	hovered_sequence = 0;

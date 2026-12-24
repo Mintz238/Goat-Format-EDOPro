@@ -1513,6 +1513,32 @@ static void ShowLpChange(int player, int final, uint32_t color, std::wstring tex
 	}
 	mainGame->lpcstring = L"";
 }
+// "Activate X?" instead of "Activate a card or effect?": names what can be activated, shows the card in the panel,
+// and when there is a single effect remembers it, so that "Yes" needs no second tap (BUTTON_YES).
+static std::wstring ChainQuestion(bool trigger) {
+	auto& field = mainGame->dField;
+	const bool vi = CampaignMode::GetLanguage() == "vi";
+	std::vector<uint32_t> codes;
+	for(const auto& card : field.activatable_cards) {
+		const auto code = card->code ? card->code : card->chain_code;
+		if(!code) // not known: the old question
+			return trigger ? epro::format(L"{}\n{}", gDataManager->GetSysString(222), gDataManager->GetSysString(223)) : std::wstring{ gDataManager->GetSysString(203) };
+		if(std::find(codes.begin(), codes.end(), code) == codes.end())
+			codes.push_back(code);
+	}
+	field.show_code = codes[0];
+	if(field.activatable_cards.size() == 1 && field.activatable_descs[0].second != EFFECT_CLIENT_MODE_RESOLVE)
+		field.chain_only = 0;
+	if(codes.size() > 3)
+		return epro::format(vi ? L"Kích hoạt một trong {} lá của bạn?" : L"Activate one of your {} cards?", codes.size());
+	std::wstring names;
+	for(size_t i = 0; i < codes.size(); i++) {
+		if(i)
+			names += i + 1 < codes.size() ? L", " : vi ? L" hoặc " : L" or ";
+		names += epro::format(L"\"{}\"", gDataManager->GetName(codes[i]));
+	}
+	return epro::format(vi ? L"Kích hoạt {}?" : L"Activate {}?", names);
+}
 int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	auto& curMsg = mainGame->dInfo.curMsg;
 	auto PerformQueuedPanelConfirm = [&] {
@@ -2264,6 +2290,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			pcard->is_highlighting = true;
 			mainGame->dField.highlighting_card = pcard;
 		}
+		mainGame->dField.show_code = code;
 		mainGame->stQMessage->setText(text.data());
 		mainGame->PopupElement(mainGame->wQuery);
 		return false;
@@ -2444,6 +2471,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		bool panelmode = false;
 		bool conti_exist = false;
 		bool select_trigger = (specount == 0x7f);
+		mainGame->dField.chain_only = -1;
 		mainGame->dField.activatable_cards.clear();
 		mainGame->dField.activatable_descs.clear();
 		mainGame->dField.conti_cards.clear();
@@ -2569,10 +2597,8 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 			if(!mainGame->dField.chain_forced) {
 				if(count == 0)
 					mainGame->stQMessage->setText(epro::format(L"{}\n{}", gDataManager->GetSysString(201), gDataManager->GetSysString(202)).data());
-				else if(select_trigger)
-					mainGame->stQMessage->setText(epro::format(L"{}\n{}\n{}", event_string, gDataManager->GetSysString(222), gDataManager->GetSysString(223)).data());
 				else
-					mainGame->stQMessage->setText(epro::format(L"{}\n{}", event_string, gDataManager->GetSysString(203)).data());
+					mainGame->stQMessage->setText(epro::format(L"{}\n{}", event_string, ChainQuestion(select_trigger)).data());
 				mainGame->PopupElement(mainGame->wQuery);
 			}
 		}

@@ -19,6 +19,8 @@ public:
 	QuadVertex vCardOutline;
 	QuadVertex vCardOutliner;
 	QuadVertex vCardBack;
+	QuadVertex vCardPeek; // the picture of your own face-down card, on its back
+	QuadVertex vCardPeekLine;
 	QuadVertex vSymbol;
 	QuadVertex vNegate;
 	QuadVertex vChainNum;

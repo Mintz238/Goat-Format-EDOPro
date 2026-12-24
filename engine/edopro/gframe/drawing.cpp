@@ -633,6 +633,13 @@ void Game::DrawCard(ClientCard* pcard) {
 		}
 		driver->setMaterial(matManager.mCard);
 		driver->drawVertexPrimitiveList(matManager.vCardBack, 4, matManager.iRectangle, 2);
+		if(DuelTheme::Active() && pcard->controler == 0 && pcard->code && !pcard->is_moving && (pcard->location & LOCATION_ONFIELD) && (pcard->position & POS_FACEDOWN)) {
+			// you know what you have set: no need to touch every card to find the right one
+			matManager.mCard.setTexture(0, imageManager.GetTextureCard(pcard->code, imgType::ART));
+			driver->setMaterial(matManager.mCard);
+			driver->drawVertexPrimitiveList(matManager.vCardPeek, 4, matManager.iRectangle, 2);
+			DrawSelectionLine(matManager.vCardPeekLine, false, 1, DuelTheme::Get(DuelTheme::LINE));
+		}
 	}
 	if(pcard->is_selectable && (pcard->location & 0xe)) {
 		irr::video::SColor outline_color = skin::DUELFIELD_SELECTABLE_CARD_OUTLINE_VAL;

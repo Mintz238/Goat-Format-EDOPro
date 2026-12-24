@@ -1155,6 +1155,8 @@ void DrawHud() {
 	const uint32_t age = shown ? Now() - shown : BANNER_MS;
 	if(age >= BANNER_MS || !s_prefs.on[BANNER_ON])
 		return;
+	if(mainGame->stHintMsg->isVisible() && *mainGame->stHintMsg->getText())
+		return; // the game is asking for something in the same place
 	std::lock_guard<std::mutex> lock(s_logMutex);
 	if(s_turns.size() < 2)
 		return;

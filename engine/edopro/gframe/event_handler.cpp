@@ -237,6 +237,13 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					break;
 				}
 				case MSG_SELECT_CHAIN: {
+					if(chain_only >= 0) { // the question named the only effect there is
+						DuelClient::SetResponseI(chain_only);
+						chain_only = -1;
+						mainGame->HideElement(mainGame->wQuery, true);
+						ShowCancelOrFinishButton(0);
+						break;
+					}
 					mainGame->HideElement(mainGame->wQuery);
 					if (!chain_forced) {
 						ShowCancelOrFinishButton(1);

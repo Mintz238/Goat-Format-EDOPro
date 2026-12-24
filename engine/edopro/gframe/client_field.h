@@ -131,6 +131,8 @@ public:
 	void AnswerPick(size_t index);
 	// the question of a choice of cards with how many are wanted, then how many are picked
 	std::wstring select_question;
+	uint32_t show_code{ 0 }; // a card the game is asking about: the card panel shows it at the next frame
+	int chain_only{ -1 }; // the one effect a chain question is about, so "Yes" activates it
 	void AskForCards(const std::wstring& question);
 	std::wstring CardCountText() const;
 	void UpdateCardCount();

@@ -2391,7 +2391,10 @@ bool Game::MainLoop() {
 			DuelScene::CoinClear();
 		DuelQol::DrawSheet();
 		DuelFx::DrawRipples(static_cast<int>(window_size.Height));
-		if(cardimagetextureloading) {
+		if(dField.show_code) {
+			ShowCardInfo(dField.show_code);
+			dField.show_code = 0;
+		} else if(cardimagetextureloading) {
 			ShowCardInfo(showingcard);
 		}
 		if(signalFrame > 0) {
