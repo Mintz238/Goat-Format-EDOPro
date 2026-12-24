@@ -6,7 +6,7 @@
 --  * whatever a boss does comes with a clock or a limit the player can see and play around.
 local E=JourneyEnv
 local RULES,L=E.RULES,E.lib
-local damage,heal,heal_share,start_share,percent=L.damage,L.heal,L.heal_share,L.start_share,L.percent
+local damage,heal,heal_share,start_share,burn_share,percent=L.damage,L.heal,L.heal_share,L.start_share,L.burn_share,L.percent
 local on,each_turn,every_turn,at_start,aura,stats=L.on,L.each_turn,L.every_turn,L.at_start,L.aura,L.stats
 local on_damage,battle,by_effect,atk_on,def_on,attack_bonus=L.on_damage,L.battle,L.by_effect,L.atk_on,L.def_on,L.attack_bonus
 local on_summon,on_kill,summoned,tribute_summoned=L.on_summon,L.on_kill,L.summoned,L.tribute_summoned
@@ -142,8 +142,8 @@ RULES.L07=function(c,p,v)
 		show()
 		local d=Duel.TossDice(who,1)
 		if d==1 then
-			damage(0,start_share(0,v),true)
-			damage(1,start_share(1,v),true)
+			damage(0,burn_share(0,v),true)
+			damage(1,burn_share(1,v),true)
 		elseif d==2 then draw(who,1)
 		elseif d==3 then
 			for tc in aux.Next(Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and tc:GetDefense()>=0 end,p,LOCATION_MZONE,LOCATION_MZONE,nil)) do
@@ -195,7 +195,7 @@ end
 RULES.L10=function(c,p,v)
 	every_turn(c,p,function(who)
 		show()
-		if Duel.TossCoin(who,1)==COIN_HEADS then draw(who,1) else damage(who,start_share(who,v),true) end
+		if Duel.TossCoin(who,1)==COIN_HEADS then draw(who,1) else damage(who,burn_share(who,v),true) end
 	end)
 end
 --L11 Shadow Realm: a monster destroyed by battle costs its player v% of its ATK.
@@ -311,8 +311,8 @@ RULES.X03=function(c,p,v)
 		local tc=strongest(1-p)
 		if tc then
 			Duel.Destroy(tc,REASON_EFFECT)
-			damage(1-p,start_share(1-p,v))
-		else damage(1-p,start_share(1-p,2*v)) end
+			damage(1-p,burn_share(1-p,v))
+		else damage(1-p,burn_share(1-p,2*v)) end
 	end)
 end
 --X04 Mai, Mirages: v times in the duel, the first attack of a turn against her monsters hits only a mirage.
@@ -336,7 +336,7 @@ RULES.X05=function(c,p,v)
 		letters=letters+1
 		if letters<5 then clock(letters,5) return end
 		letters=0
-		damage(1-p,start_share(1-p,v))
+		damage(1-p,burn_share(1-p,v))
 	end)
 	on(c,p,EVENT_BATTLE_DESTROYED,function(e,tp,eg)
 		letters=math.max(0,letters-#fallen(eg,p))
@@ -351,7 +351,7 @@ RULES.X06=function(c,p,v)
 		charge=charge+1
 		if charge<3 then clock(charge,3) return end
 		charge=0
-		damage(1-p,start_share(1-p,v))
+		damage(1-p,burn_share(1-p,v))
 	end)
 	on(c,p,EVENT_DESTROYED,function()
 		charge=charge-1
@@ -391,7 +391,7 @@ RULES.X08=function(c,p,v)
 		kind=(Duel.GetTurnCount(1-p)-1)%3+1
 		clock(kind,3)
 	end)
-	on(c,p,EVENT_CHAIN_SOLVED,function() damage(1-p,start_share(1-p,v)) end,function(e,tp,eg,ep,ev,re,r,rp)
+	on(c,p,EVENT_CHAIN_SOLVED,function() damage(1-p,burn_share(1-p,v)) end,function(e,tp,eg,ep,ev,re,r,rp)
 		if rp~=1-p or Duel.GetTurnPlayer()~=1-p then return false end
 		if kind==1 then return activation(re,TYPE_SPELL) end
 		if kind==2 then return activation(re,TYPE_TRAP) end
@@ -402,7 +402,7 @@ end
 RULES.X09=function(c,p,v)
 	every_nth(c,p,1-p,2,function()
 		show()
-		if Duel.CallCoin(1-p) then draw(1-p,1) else damage(1-p,start_share(1-p,v)) end
+		if Duel.CallCoin(1-p) then draw(1-p,1) else damage(1-p,burn_share(1-p,v)) end
 	end)
 end
 --X10 Duke, Dungeon Dice: a die at each of his turns.
@@ -411,7 +411,7 @@ RULES.X10=function(c,p,v)
 	each_turn(c,p,PHASE_STANDBY,p,function()
 		show()
 		local d=Duel.TossDice(p,1)
-		if d==1 then damage(p,start_share(p,3))
+		if d==1 then damage(p,burn_share(p,3))
 		elseif d<=3 then aura(c,p,EFFECT_UPDATE_ATTACK,v,true,false,nil,nil,nil,PHASE_END)
 		elseif d<=5 then draw(p,1)
 		else call_from(p,holder,LOCATION_DECK,function(tc) return tc:IsLevelBelow(4) end) end
@@ -470,7 +470,7 @@ RULES.X15=function(c,p,v)
 		local mine,theirs=Duel.GetLP(p)*JOURNEY_START_LP[1-p],Duel.GetLP(1-p)*JOURNEY_START_LP[p]
 		if mine==theirs then return end
 		local who=mine<theirs and p or 1-p
-		damage(who,start_share(who,v),true)
+		damage(who,burn_share(who,v),true)
 	end
 	each_turn(c,p,PHASE_END,p,cut)
 	each_turn(c,p,PHASE_END,1-p,cut)
@@ -542,7 +542,7 @@ end
 RULES.X20=function(c,p,v)
 	each_turn(c,p,PHASE_END,1-p,function()
 		local d=Duel.GetFieldGroupCount(1-p,LOCATION_ONFIELD,0)-Duel.GetFieldGroupCount(p,LOCATION_ONFIELD,0)
-		if d>0 then damage(1-p,start_share(1-p,v*d)) end
+		if d>0 then damage(1-p,burn_share(1-p,v*d)) end
 	end)
 end
 --X21 the Keeper, the Copyist: once a turn, when the foe Tribute or Special Summons, a copy with v% of its ATK
@@ -582,12 +582,16 @@ RULES.X23=function(c,p,v)
 		pieces=0
 		show()
 		Duel.Destroy(Duel.GetFieldGroup(p,0,LOCATION_MZONE),REASON_EFFECT)
-		damage(1-p,start_share(1-p,v))
+		damage(1-p,burn_share(1-p,v))
 	end)
 	on(c,p,EVENT_BATTLE_DAMAGE,function()
 		pieces=pieces-1
 		clock(pieces,5)
 	end,function(e,tp,eg,ep,ev) return ep==p and ev>=1000 and pieces>0 end)
+end
+--X24 the endless road: all monsters of the owner gain n ATK and DEF; the lobby sets n by the depth (enemies.ts pressureAt).
+RULES.X24=function(c,p,v,data,n)
+	if (n or 0)>0 then stats(c,p,n,true,false,nil,nil,true) end
 end
 
 ---------------------------------------------------------------- souls of the player

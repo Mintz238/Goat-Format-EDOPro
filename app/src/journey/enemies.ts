@@ -1,22 +1,24 @@
 // Enemies: who you fight on a node, their LP and deck (Elite/Boss get modded cards).
 
-import type { EnemyDef, EnemyModRow, EnemyPlan, FightKind, JourneyData, MapNode, RunCard } from './types.ts';
+import type { EnemyDef, EnemyModRow, EnemyPlan, EnvInst, FightKind, JourneyData, MapNode, RunCard } from './types.ts';
 import type { Rng } from './rng.ts';
 import { canGetAnyMod, rollDebuff, rollNewMod } from './cards.ts';
-import { enemyEnv, enemyFitIds, enemySlots, tierAt } from './env.ts';
+import { enemyEnv, enemyFitIds, enemySlots, tierAt, twinIds } from './env.ts';
 import { knobsOf } from './tune.ts';
 import { POWER_OF, realmTier } from './world.ts';
+import { enemyLp, PRESSURE, pressureAt } from './abyss.ts';
+
+export { ABYSS, enemyLp, PRESSURE, pressureAt } from './abyss.ts';
 
 /** Strength of a node: its depth in the lands, its floor in the classic journey. */
 export const strengthOf = (n: { floor: number; depth?: number }) => n.depth ?? n.floor;
 
-/** base + per_floor × (floor − 1), × elite_mult / boss_mult, capped (data/journey/economy.json enemy_lp). */
-export function enemyLp(data: JourneyData, kind: FightKind, floor: number): number {
-  const e = data.economy.enemy_lp;
-  // the elites and bosses of the first lands are not yet the walls the last ones are
-  const grow = (last: number, first = last) => first + (last - first) * Math.min(1, floor / 20);
-  const mult = kind === 'elite' ? grow(e.elite_mult, e.elite_first) : kind === 'boss' ? grow(e.boss_mult, e.boss_first) : 1;
-  return Math.min(e.max, Math.round((e.base + e.per_floor * (floor - 1)) * mult));
+/** The sigils of an enemy at `depth`, with the pressure of the endless road right after its own one (also on foes rolled
+ * before it existed). */
+export function withPressure(data: JourneyData, env: EnvInst[], depth: number): EnvInst[] {
+  const n = pressureAt(data, depth);
+  const rest = env.filter((e) => e.id !== PRESSURE);
+  return n > 0 && data.envDefs.has(PRESSURE) ? [...rest.slice(0, 1), { id: PRESSURE, tier: Math.min(3, realmTier(depth)), n }, ...rest.slice(1)] : rest;
 }
 
 /** Enemies whose buffs reduce damage get a bit less LP, so the duel does not drag. */
@@ -99,9 +101,9 @@ export function landEnv(data: JourneyData, enemyId: string, kind: FightKind, dep
   const power = kind === 'boss' ? POWER_OF[enemyId] : undefined;
   if (power) env.splice(1, 0, { id: power, tier: tierAt(data, power, Math.min(3, realmTier(depth) + (final ? 1 : 0)), depth) });
   if (k.enemyAtk && !env.some((e) => e.id === 'B05')) env.push({ id: 'B05', tier: 1 });
-  const seen = new Set(env.map((e) => e.id));
+  const seen = new Set(env.flatMap((e) => twinIds(data, e.id)));
   for (const id of mutations) if (!seen.has(id) && data.envDefs.has(id)) env.push({ id, tier: data.envDefs.get(id)!.only_tier ?? Math.min(3, realmTier(depth)) });
-  return env;
+  return withPressure(data, env, depth);
 }
 
 /** Buffs of the enemy on node n. A special enemy (elite fight) gets what a normal fight gets, plus its extra_env. */
@@ -110,7 +112,7 @@ function foeEnv(data: JourneyData, n: MapNode, enemyId: string, rng: Rng, land?:
   const fit = fitFor(data, enemyId, at);
   if (land && !n.special) return landEnv(data, enemyId, n.kind as FightKind, at, rng, !!n.final, land.mutations);
   return n.special
-    ? enemyEnv(data, enemyId, 'fight', at, rng, enemySlots(data, 'fight', at) + (data.enemies.special?.extra_env ?? 0), fit)
+    ? withPressure(data, enemyEnv(data, enemyId, 'fight', at, rng, enemySlots(data, 'fight', at) + (data.enemies.special?.extra_env ?? 0), fit), at)
     : enemyEnv(data, enemyId, n.kind as FightKind, n.floor, rng, undefined, fit, enemyDef(data, enemyId).rage);
 }
 
@@ -175,11 +177,11 @@ export function planEnemy(
   const pool = land?.pools[kind] ?? data.enemies.pools[kind];
   const fresh = pool.filter((id) => !used.includes(id));
   const enemy = enemyDef(data, foe?.enemyId ?? rng.pick(fresh.length ? fresh : pool));
-  const env =
-    foe?.env ??
-    (land
+  const env = foe?.env
+    ? withPressure(data, foe.env, floor)
+    : land
       ? landEnv(data, enemy.id, kind, floor, rng, false, land.mutations)
-      : enemyEnv(data, enemy.id, kind, floor, rng, slots, fitFor(data, enemy.id, floor), enemy.rage));
+      : enemyEnv(data, enemy.id, kind, floor, rng, slots, fitFor(data, enemy.id, floor), enemy.rage);
   const main: RunCard[] = enemy.decks[deckKeyFor(data, enemy, floor, kind)].map((base) => ({ base, mods: [] }));
   const extra: RunCard[] = enemy.extra.map((base) => ({ base, mods: [] }));
 

@@ -84,6 +84,28 @@ a won chapter 12. Levels at 12, 36, 80 and 150 points:
   book but never say who tore it.
 - Tests: `app/test/journey/bonds.test.ts` (also checks that every talk fits the box and every picture is in the pool).
 
+## Endless growth
+
+What the player collects in an endless chapter multiplies (modifiers, sigils, relics, growing cards), so past depth 20 the enemies
+multiply too (`app/src/journey/abyss.ts`, `endless` in `tune.ts`). Everything follows the depth only, never the player's strength.
+
+- LP: the usual line × 1.03 per floor. Depth 40 has about twice, 60 four times, 90 ten times the LP of a plain line.
+- ATK and DEF: one sigil every enemy there has, `X24` (kind `pressure`, right behind its own sigil): 450 × (1.05 ^ floors − 1).
+  Depth 40: +740, 60: +2700, 90: +13000. The sigil shows its number; the bag shows it too.
+- Modifiers: more modded cards, of higher tiers, with a second and third modifier (rows up to 36, 54, 78 and beyond).
+- Sigils: higher tiers (rates up to 36, 54, 78 and beyond), but not more of them.
+- The arena counts 60% of a floor (`Knobs.abyss`), a round there holds one duel only.
+
+The fixed numbers of the sigils follow, for both sides, a land at a time (`Knobs.sigilDepth`, `EnvDef.scale`): `atk` and `hit` (LP the
+other side loses) of the player follow the ATK and LP of the enemies to the power 0.65, everything that hits the player and what they
+heal grows 4% per floor, `limit` ("a monster with at most {v} ATK") rises by the pressure. The number told is the number sent.
+
+Damage in % of the starting LP counts from the LP still left in the endless chapters (the `MAXLP` rule with data {1},
+`JOURNEY_BURN_SHARE`), so no pile of such sigils ends a duel in one blow and none is capped. Texts change with it (`leftWords`).
+
+Measured with bots (`3 × LP, 4 more cards, simple foe` as a stand-in for a good player, 24 duels per band): 33% at 25-34, 17% at
+35-46, 21% at 47-60, 12% at 61-90. Before: 6 / 38 / 12 / 38%, and 88% past 90.
+
 ## Hall and arena
 
 Every won run (also a classic or a daily one) leaves deck, sigils, relics and max LP in `meta.hall` (12 decks; a full hall drops

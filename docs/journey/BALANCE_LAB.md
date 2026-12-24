@@ -114,7 +114,7 @@ Số "sau" đo với bot mới của từng kẻ địch và độ khó tăng d�
 - LP đầu run 4000 → 5000, lửa trại hồi 40% → 50%.
 - Mọi vùng đất (`lands()` trong `app/src/journey/tune.ts`): kẻ địch bớt cường hoá và ấn ký; hệ số LP của tinh anh 1,35 → 1,1, của boss 1,5 → 1,1 (boss đầu 1 → 0,8), boss cuối thêm 10% thay vì 20%.
 - Boss gọi viện binh khi còn dưới 50% và 25% LP (trước là 66% và 33%).
-- Hỏa công: phần cộng dồn của sát thương hiệu ứng trong một lượt (B82, B141) tối đa bằng 3 lần.
+- Hỏa công: phần cộng dồn của sát thương hiệu ứng trong một lượt (B82) tối đa bằng 3 lần.
 - Giá trị ấn ký của các pack trong `data/journey/environments.json`. Bảng đầy đủ: [PACK_SIGILS.md](PACK_SIGILS.md).
 
 Còn hơi thấp ở cả ba lượt đo sau khi sửa: Côn trùng & Cây cỏ, Hỗn mang, Pháp sư, Lật úp. Đây là các bộ cần tính trước nhiều lượt, bot chơi kém hơn người, nên chưa tăng thêm.

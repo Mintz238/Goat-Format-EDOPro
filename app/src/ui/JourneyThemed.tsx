@@ -141,8 +141,8 @@ export const JourneyMap: React.FC<{
   road: (n: MapNode) => RoadInfo;
   onEnter: (id: string) => void;
   onPreview: (n: MapNode) => void;
-  /** the land the player is in, its first floor and its scenery */
-  land?: { name: string; from: number; back: React.ReactNode };
+  /** the land the player is in and its scenery */
+  land?: { name: string; back: React.ReactNode };
   /** nodes the Blink Boots can reach */
   jumps?: MapNode[];
 }> = ({ lang, run, actNames, label, road, onEnter, onPreview, land, jumps = [] }) => {
@@ -196,7 +196,7 @@ export const JourneyMap: React.FC<{
             })}
             {run.map.map((_, i) => (
               <span key={i} className={`uj-floor ${i + 1 === now ? 'now' : ''}`} style={{ left: `${((i + 0.5) / m.floors) * 100}%` }}>
-                {i + (land?.from ?? 1)}
+                {i + 1}
               </span>
             ))}
           </div>

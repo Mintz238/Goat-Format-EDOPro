@@ -1,5 +1,6 @@
 // Card and modifier rules: which mods fit a card, tiers, adding mods, displayed stats and modifier lines.
 
+import { leftWords, sharesOfLeft } from './abyss.ts';
 import type { JCard, JourneyData, Lang, ModDef, ModInst, ModKind, ModOffer, RunCard, Tier } from './types.ts';
 import { TIERS } from './types.ts';
 import type { Rng } from './rng.ts';
@@ -291,7 +292,8 @@ export function duelModValue(data: JourneyData, inst: ModInst, gold: number): nu
 export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string {
   const mod = data.mods.get(inst.id)!;
   const v = mod.levels[inst.lv].v;
-  return (lang === 'en' ? mod.text_en : mod.text_vi).split('{v}').join(String(v)).split('{n}').join(String(inst.n ?? 0));
+  const text = lang === 'en' ? mod.text_en : mod.text_vi;
+  return (sharesOfLeft(data) ? leftWords(text, lang) : text).split('{v}').join(String(v)).split('{n}').join(String(inst.n ?? 0));
 }
 
 /** First character of a modifier's or sigil's text in a duel: U+E000 + tier, 4 more when it is harmful (the engine draws its gem). */

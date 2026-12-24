@@ -111,6 +111,16 @@ case("X22 shadow", "X22", 50, "T.run(function() H=T.count(1,LOCATION_HAND) end)\
      [hand(0, DIAN)], own=1)
 case("X23 seal", "X23", 30, NEXT_TURN * 5 + e("sealed", N(1, "MZONE"), 0) + e("30%", LP1, 5600), [field(1, MOKEY)], deck=40)
 
+CASES.append(Case("X24 pressure", e("ATK", atk(1, OX), 1700 + 640) + e("DEF", "T.find(1,LOCATION_MZONE,%d):GetDefense()" % OX, 1000 + 640) + e("not mine", atk(0, OX), 1700),
+                  cards=[field(0, OX), field(1, OX)], rules1=[("X24", 1, None, 640)]))
+
+# endless chapters (MAXLP with data {1}): damage in % counts from the LP left, coming back to life still from the starting LP
+LEFT = ("MAXLP", 8000, [1])
+CASES.append(Case("% of the LP left", lp(1, 4000) + "T.use(%d)\n" % DIAN + PASS + e("10%% of what was left", LP1, 4000 - 400), cards=[hand(0, DIAN)], rules0=[("B02", 10), LEFT]))
+CASES.append(Case("two of them never kill", lp(1, 1000) + PASS + e("half, then half", LP1, 250), rules0=[("B02", 50), ("B02", 50), LEFT]))
+CASES.append(Case("% of the start without it", lp(1, 4000) + PASS + e("10%% of 8000", LP1, 3200), rules0=[("B02", 10), ("MAXLP", 8000)]))
+CASES.append(Case("a modifier follows", lp(1, 4000) + PASS + e("10%% of what was left", LP1, 3600), cards=[(0, "v1", MZONE, ATTACK)], variants=[(OX, [("dusk", 10)])], rules0=[LEFT]))
+
 # ---------------- souls
 case("P01 heart", "P01", 2, "T.run(function() H=T.count(0,LOCATION_HAND) end)\n" + lp(0, 3000) + e("two", "T.count(0,LOCATION_HAND)-H", 2) + lp(0, 2000) + e("once", "T.count(0,LOCATION_HAND)-H", 2))
 for seed in range(1, 5):

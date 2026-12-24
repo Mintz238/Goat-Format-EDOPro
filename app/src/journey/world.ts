@@ -235,14 +235,14 @@ export const CHAPTERS: ChapterDef[] = [
     id: 'tower', icon: '♾', art: 94256039, hue: ['#8a78b8', '#120c20'], scale: 1, endless: true, needs: ['battle_city'], levels: 0,
     name: T('Tháp Vô Tận', 'The Endless Tower'),
     text: T('Không có tầng cuối. Chỉ có tầng cao nhất bạn từng tới.', 'There is no last floor. Only the highest one you reached.'),
-    notes: [T('Không có điểm dừng', 'No end'), T('Từ vùng thứ 3, mỗi vùng mới thêm một biến dị', 'From the third land on every land adds a mutation'), T('Tính điểm theo tầng', 'Scored by floor')],
+    notes: [T('Không có điểm dừng', 'No end'), T('Từ vùng thứ 3, mỗi vùng mới thêm một biến dị', 'From the third land on every land adds a mutation'), T('Qua tầng 20, kẻ địch mạnh lên theo cấp số nhân', 'Past floor 20 the enemies grow exponentially'), T('Tính điểm theo tầng', 'Scored by floor')],
     stages: [{ floors: 6, pool: without('void') }],
   },
   {
     id: 'arena', icon: '🏟', art: 40737112, hue: ['#e08a3a', '#1c0f08'], scale: 1.5, from: 12, endless: true, arena: true, needs: [], levels: 0,
     name: T('Võ Đài Ký Ức', 'The Memory Arena'),
     text: T('Bộ bài đã thắng chưa chịu nghỉ. Hãy cho nó đấu tới khi gục.', 'A deck that has won does not want to rest. Let it fight until it falls.'),
-    notes: [T('Chọn một bộ bài đã thắng trong sảnh', 'Take a won deck from the hall'), T('Mỗi vòng: một chỗ dừng chân, rồi một trùm', 'Every round: one stop, then a boss'), T('Mỗi 5 vòng, Cái Bóng mang một bộ bài khác của bạn tới', 'Every 5 rounds the Shadow brings another deck of yours')],
+    notes: [T('Chọn một bộ bài đã thắng trong sảnh', 'Take a won deck from the hall'), T('Mỗi vòng: một chỗ dừng chân, rồi một trùm mạnh hơn trùm trước', 'Every round: one stop, then a boss stronger than the last'), T('Mỗi 5 vòng, Cái Bóng mang một bộ bài khác của bạn tới', 'Every 5 rounds the Shadow brings another deck of yours')],
     stages: [{ floors: 2, pool: without('void') }],
   },
   {

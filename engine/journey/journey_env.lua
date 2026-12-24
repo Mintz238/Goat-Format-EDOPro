@@ -18,6 +18,12 @@ E.RULES=RULES
 --the enemy LP of later floors. The scripts load while the cards are created, before any LP moves.
 JOURNEY_START_LP=JOURNEY_START_LP or {[0]=Duel.GetLP(0),[1]=Duel.GetLP(1)}
 local function start_share(p,pct) return math.floor(JOURNEY_START_LP[p]*pct/100) end
+--Damage in %: of the starting LP; in the endless chapters of the LP still left (MAXLP), so no pile of sigils ends a duel in one blow.
+function JOURNEY_BURN_SHARE(p,pct)
+	if not JOURNEY_LP_LEFT then return start_share(p,pct) end
+	return math.max(1,math.floor(Duel.GetLP(p)*pct/100))
+end
+local burn_share=JOURNEY_BURN_SHARE
 --Max LP (heals of the player are shares of it) and who the human player is: set by the MAXLP rule below.
 JOURNEY_MAX_LP=JOURNEY_MAX_LP or {[0]=JOURNEY_START_LP[0],[1]=JOURNEY_START_LP[1]}
 JOURNEY_HUMAN=JOURNEY_HUMAN or 0
@@ -183,6 +189,10 @@ local function on_damage(c,p,mine,theirs,fn)
 end
 local function battle(r) return (r&REASON_BATTLE)~=0 end
 local function by_effect(r) return (r&REASON_EFFECT)~=0 end
+--The effect of a sigil: its rule card is a Spell for the engine, but not one for the players.
+local function from_rule(re)
+	return re~=nil and re:GetHandler():GetOriginalCode()>=1950000000
+end
 
 --ATK change on tc; it stays while tc stays face-up (until the end of `reset_phase` if given).
 local function atk_on(c,tc,v,reset_phase)
@@ -248,13 +258,13 @@ end
 ---------------------------------------------------------------- shared pool
 
 RULES.B01=function(c,p,v) each_turn(c,p,PHASE_STANDBY,p,function() heal_share(p,v) end) end
-RULES.B02=function(c,p,v) each_turn(c,p,PHASE_END,p,function() damage(1-p,start_share(1-p,v)) end) end
+RULES.B02=function(c,p,v) each_turn(c,p,PHASE_END,p,function() damage(1-p,burn_share(1-p,v)) end) end
 RULES.B03=function(c,p,v)
 	on_damage(c,p,true,false,function(val,r) if battle(r) then return percent(val,100-v) end return val end)
 end
 RULES.B04=function(c,p,v)
 	on_damage(c,p,true,false,function(val,r,re)
-		if by_effect(r) and re and re:IsActiveType(TYPE_SPELL) then return percent(val,100-v) end
+		if by_effect(r) and re and re:IsActiveType(TYPE_SPELL) and not from_rule(re) then return percent(val,100-v) end
 		return val
 	end)
 end
@@ -460,7 +470,7 @@ RULES.S23=function(c,p,v)
 	end)
 end
 --Marik
-RULES.S24=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() damage(1-p,start_share(1-p,v)) end) end
+RULES.S24=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() damage(1-p,burn_share(1-p,v)) end) end
 
 ---------------------------------------------------------------- more of the pool
 
@@ -487,10 +497,6 @@ end
 local function mill(p,v)
 	local n=math.min(v,Duel.GetFieldGroupCount(p,LOCATION_DECK,0))
 	if n>0 then show() Duel.DiscardDeck(p,n,REASON_EFFECT) end
-end
---Damage or recovery a rule caused is not passed on again by the reflecting rules.
-local function from_rule(re)
-	return re~=nil and re:GetHandler():GetOriginalCode()>=1950000000
 end
 --v(e,tc) for every monster of the given side(s) that passes target.
 local function stats(c,p,v,mine,theirs,target,con,def_too)
@@ -672,7 +678,7 @@ end
 --B63: each Trap of the owner that resolves burns v% of the opponent's starting LP.
 RULES.B63=function(c,p,v)
 	on(c,p,EVENT_CHAIN_SOLVED,function(e,tp,eg,ep,ev,re,r,rp)
-		if rp==p and activation(re,TYPE_TRAP) then damage(1-p,start_share(1-p,v)) end
+		if rp==p and activation(re,TYPE_TRAP) then damage(1-p,burn_share(1-p,v)) end
 	end)
 end
 --B64: each Spell/Trap of the owner that resolves: the owner's monsters gain v DEF until the end
@@ -1694,7 +1700,7 @@ RULES.B69=function(c,p,v)
 	end)
 end
 
---B82/B141: the k-th effect damage the owner deals to the opponent within a turn is k*v% stronger (3*v% at most).
+--B82: the k-th effect damage the owner deals to the opponent within a turn is k*v% stronger (3*v% at most).
 RULES.B82=function(c,p,v)
 	local turn,n,due=-1,0,false
 	local function sofar()
@@ -1713,7 +1719,24 @@ RULES.B82=function(c,p,v)
 		n=sofar()+1
 	end,function(e,tp,eg,ep,ev,re,r) return due and ep==1-p and by_effect(r) end)
 end
-RULES.B141=RULES.B82
+--B141: at the end of each turn the opponent takes v% of the effect damage the owner dealt to them in it.
+RULES.B141=function(c,p,v)
+	local turn,sum,due=-1,0,false
+	on_damage(c,p,false,true,function(val,r,re,rp)
+		if val>0 and by_effect(r) and burn_source(rp)==p then due=true end
+		return val
+	end)
+	on(c,p,EVENT_DAMAGE,function(e,tp,eg,ep,ev)
+		due=false
+		if turn~=Duel.GetTurnCount() then turn,sum=Duel.GetTurnCount(),0 end
+		sum=sum+ev
+	end,function(e,tp,eg,ep,ev,re,r) return due and ep==1-p and by_effect(r) end)
+	local function spread()
+		if turn==Duel.GetTurnCount() then damage(1-p,percent(sum,v)) end
+	end
+	each_turn(c,p,PHASE_END,p,spread)
+	each_turn(c,p,PHASE_END,1-p,spread)
+end
 
 ---------------------------------------------------------------- v1.22: new sigils of the player
 --B142 (grows): each monster destroyed by battle: +v ATK for all, for good.
@@ -2344,7 +2367,7 @@ RULES.F07=function(c,p,v) every_turn(c,p,function(who) heal(who,v) end) end
 RULES.F08=function(c,p,v)
 	aura(c,p,EFFECT_UPDATE_DEFENSE,-v,true,true,function(e,tc) return tc:IsDefensePos() end)
 end
-RULES.F09=function(c,p,v) every_turn(c,p,function(who) damage(who,start_share(who,v),true) end) end
+RULES.F09=function(c,p,v) every_turn(c,p,function(who) damage(who,burn_share(who,v),true) end) end
 RULES.F10=function(c,p,v)
 	local function hit()
 		local g=Duel.GetMatchingGroup(Card.IsFaceup,p,LOCATION_MZONE,LOCATION_MZONE,nil)
@@ -2561,8 +2584,9 @@ end
 --a Fusion can be summoned again and again (Polymerization or Metamorphosis still decide whether it can).
 --Rule cards are created before the decks, so the pool fills at the first Adjust and again whenever the Extra
 --Deck size changes (a Fusion left it).
---MAXLP: the owner is the human player and v their max LP.
-RULES.MAXLP=function(c,p,v)
+--MAXLP: the owner is the human player and v their max LP; data {1}: damage in % counts from the LP left.
+RULES.MAXLP=function(c,p,v,data)
+	JOURNEY_LP_LEFT=data~=nil and data[1]==1
 	JOURNEY_HUMAN=p
 	JOURNEY_MAX_LP[p]=v
 end
@@ -2586,7 +2610,7 @@ end
 
 --journey_realm.lua holds the rest of the rules; it uses these helpers.
 E.lib={
-	damage=damage,heal=heal,heal_share=heal_share,start_share=start_share,percent=percent,
+	damage=damage,heal=heal,heal_share=heal_share,start_share=start_share,burn_share=burn_share,percent=percent,
 	on=on,each_turn=each_turn,every_turn=every_turn,at_start=at_start,aura=aura,stats=stats,
 	on_damage=on_damage,battle=battle,by_effect=by_effect,atk_on=atk_on,def_on=def_on,attack_bonus=attack_bonus,
 	on_summon=on_summon,on_kill=on_kill,summoned=summoned,tribute_summoned=tribute_summoned,

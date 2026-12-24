@@ -98,6 +98,8 @@ Game::~Game() {
 		numFont->drop();
 	if(adFont)
 		adFont->drop();
+	if(adSmallFont)
+		adSmallFont->drop();
 	if(lpcFont)
 		lpcFont->drop();
 	if(lpFont)
@@ -238,6 +240,7 @@ void Game::Initialize() {
 		const auto numbers = themeFont(themeFonts.number, number, themeFonts.numberSize);
 		replace(numFont, numbers);
 		replace(adFont, themeFont(themeFonts.caption.empty() ? themeFonts.number : themeFonts.caption, number, themeFonts.smallSize));
+		replace(adSmallFont, themeFont(themeFonts.caption.empty() ? themeFonts.number : themeFonts.caption, number, themeFonts.smallSize * 4 / 5));
 		replace(lpcFont, themeFont(themeFonts.title, numbers, themeFonts.bigSize));
 		replace(finishFont, themeFont(themeFonts.title, numbers, themeFonts.bigSize * 3 / 2));
 		replace(lpFont, themeFont(themeFonts.lp.empty() ? themeFonts.title : themeFonts.lp, numbers, themeFonts.lpSize));

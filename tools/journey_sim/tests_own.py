@@ -210,8 +210,13 @@ case("B139 once a duel at 1", "B139", 1, TRIB + "T.pass()\nT.pass()\n" + TRIB + 
 case("B139 no Tribute", "B139", 1, "T.summon(%d)\n" % OX + e("nothing", N(0, "GRAVE"), 0), [hand(0, OX)], shown=[])
 case("B140 once a turn", "B140", 200, DESTROY(0, OX) + DESTROY(0, ELF) + e("200", LP1, 7800), [field(0, OX), field(0, ELF)], shown=S1)
 case("B140 foe's monster", "B140", 200, DESTROY(1, OX) + e("nothing", LP1, 8000), [field(1, OX)], shown=[])
-case("B141 card burn", "B141", 10, "T.use(%d)\n" % OOKAZI + e("800 + 10%", LP1, 7120), [hand(0, OOKAZI)], shown=S1)
-case("B141 + B82", None, 0, "T.use(%d)\n" % OOKAZI + e("800 + 10% + 25%", LP1, 6900), [hand(0, OOKAZI)], rules0=[("B141", 10), ("B82", 25)])
+case("B141 spreads at the end of the turn", "B141", 10, "T.use(%d)\nT.use(%d)\n" % (OOKAZI, OOKAZI) + e("2 x 800 so far", LP1, 6400) + "T.pass()\n" + e("10% of 1600 once", LP1, 6240)
+     + "T.pass()\n" + e("nothing in a turn without burn", LP1, 6240), [hand(0, OOKAZI)] * 2, shown=S1)
+case("B141 not battle damage", "B141", 10, ATTACK_ON_MY_TURN + "T.pass()\n" + e("direct attack", LP1, 6300), [field(0, OX)], shown=[])
+case("B141 not the foe's burn", "B141", 10, "T.pass()\nT.use(%d)\nT.pass()\n" % OOKAZI + e("800 only", LP0, 7200) + e("foe", LP1, 8000), [hand(1, OOKAZI)], shown=[])
+case("B141 + B82", None, 0, "T.use(%d)\nT.pass()\n" % OOKAZI + e("1000, then 100 as the 2nd hit + 50%", LP1, 6850), [hand(0, OOKAZI)], rules0=[("B141", 10), ("B82", 25)])
+case("B04 a Spell", None, 0, "T.use(%d)\n" % OOKAZI + e("half of 800", LP1, 7600), [hand(0, OOKAZI)], rules1=[("B04", 50)], shown=[(1, RB + 1, 0)])
+case("B04 not a sigil", None, 0, e("all of 500", LP1, 7500), rules0=[("B15", 500)], rules1=[("B04", 50)], shown=[])
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

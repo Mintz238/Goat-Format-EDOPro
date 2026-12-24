@@ -108,6 +108,8 @@ export interface EnvDef {
     /** lands of the Torn Book: the law of a land (both sides), the power of a boss, the soul that guides the player */
     | 'law'
     | 'power'
+    /** endless chapters: what every enemy there gains as the road gets longer (enemies.ts withPressure) */
+    | 'pressure'
     | 'soul';
   /** signature / core / power / soul: the character who always has it (cores belong to the special enemies only) */
   enemy?: string;
@@ -156,6 +158,9 @@ export interface EnvDef {
   hard_tier?: number;
   /** rage: a small one, for easy roads */
   mild?: boolean;
+  /** endless chapters: what its number is, so it grows with the depth: ATK/DEF, LP the other side loses, LP its owner gains, or
+   * the highest ATK of a monster it may hit (abyss.ts scaled) */
+  scale?: 'atk' | 'hit' | 'heal' | 'limit';
   /** the value counts per 100 gold held when the duel starts; the duel gets the total and text_*_duel ({v} total, {g} gold) */
   per_gold?: boolean;
   text_vi_duel?: string;
@@ -565,6 +570,10 @@ export interface Knobs {
   /** % of the LP of the boss of a land / of the last boss on top of enemyLp's boss_mult */
   bossLp: number;
   finalLp: number;
+  /** endless chapters: how fast the enemies outgrow the plain tables (enemies.ts ABYSS), 0 = not at all */
+  abyss: number;
+  /** depth of the land the player is in: the fixed numbers of the sigils follow it there (abyss.ts sigilFactor) */
+  sigilDepth: number;
 }
 
 export interface JourneyData {

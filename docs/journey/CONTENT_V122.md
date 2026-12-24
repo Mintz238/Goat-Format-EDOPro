@@ -89,7 +89,7 @@ Script trong trận gửi `JOURNEY_GROW <mã> <lá> <ô> <công> <thủ>` bằng
 | B156 | Song sinh | 1 lần mỗi lượt, tối đa {v} lần mỗi trận, khi bạn Triệu hồi Thường quái cấp 4 trở xuống: 1 bản sao của nó xuất hiện cạnh nó. | 1 / 2 / 3 / 99 |
 | B157 | Đường cùng | Khi LP của bạn còn không quá 25% máu tối đa: quái của bạn thêm {v}% công gốc. | 50 / 75 / 100 / 160 |
 
-Cộng dồn đốt: B82 và B141 tăng sát thương hiệu ứng theo %, lần thứ k trong lượt mạnh thêm k lần số %, sang lượt mới tính lại.
+Cộng dồn đốt: B82 tăng sát thương hiệu ứng theo %, lần thứ k trong lượt mạnh thêm k lần số %, sang lượt mới tính lại. B141 cuối lượt gây thêm X% tổng sát thương hiệu ứng của lượt đó.
 
 ## Ấn ký chỉ kẻ địch có
 

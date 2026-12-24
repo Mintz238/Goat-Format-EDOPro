@@ -5,6 +5,7 @@ import type { EnvDef, EnvInst, FightKind, FloorRates, JourneyData, Lang } from '
 import { duelMark } from './cards.ts';
 import type { Rng } from './rng.ts';
 import { realmTier } from './world.ts';
+import { leftWords, scaled, sharesOfLeft } from './abyss.ts';
 
 /** Codes of the rule cards of a duel: RULE_BASE + 1, + 2, ... */
 export const RULE_BASE = 1_950_000_000;
@@ -53,6 +54,9 @@ export const enemyOnlyIds = (data: JourneyData, floor = 99) =>
 /** Value of a sigil at `tier` for its owner. */
 export const envValueAt = (d: EnvDef, tier: number, owner: 'player' | 'enemy') => (owner === 'enemy' ? (d.values_enemy ?? d.values) : d.values)[tier];
 
+/** Its value in the present land: the fixed numbers grow in the endless chapters (abyss.ts). */
+export const envValue = (data: JourneyData, d: EnvDef, tier: number, owner: 'player' | 'enemy') => scaled(data, d, envValueAt(d, tier, owner), owner);
+
 /** Roll weight: narrow buffs weigh less, rare single-tier ones more. */
 export function envWeight(data: JourneyData, d: EnvDef): number {
   return d.weight ?? (d.narrow ? data.env.narrow_weight : 1);
@@ -67,6 +71,9 @@ export function nextTier(d: EnvDef, tier: number): number | null {
   for (let t = tier + 1; t < d.values.length; t++) if (d.values[t] !== d.values[tier]) return t;
   return null;
 }
+
+/** Sigils that do the same as `id` under another name (an enemy's own one and one of the pool), itself included. */
+export const twinIds = (data: JourneyData, id: string) => data.env.defs.filter((d) => d.text_vi === envDef(data, id).text_vi).map((d) => d.id);
 
 /** An enemy's own buff: its signature one, or the core of a special enemy. */
 export function signatureOf(data: JourneyData, enemyId: string): EnvDef {
@@ -156,7 +163,7 @@ export function enemyEnv(
   // a core has one strength: always the top tier
   const sig = { id: own.id, tier: own.kind === 'core' ? own.values.length - 1 : rollEnvTier(rates, rng) };
   const list: EnvInst[] = [sig];
-  const taken = new Set([sig.id]);
+  const taken = new Set(twinIds(data, sig.id));
   const simple = data.env.enemy_simple;
   const easy = (ids: readonly string[]) => {
     if (slots > simple.slots) return ids;
@@ -257,7 +264,7 @@ export function combineEnv(data: JourneyData, list: readonly EnvInst[]): Combine
   for (const e of list) groups.set(e.id, [...(groups.get(e.id) ?? []), e]);
   return [...groups].map(([id, insts]) => {
     const def = envDef(data, id);
-    const values = insts.map((e) => def.values[e.tier]);
+    const values = insts.map((e) => envValue(data, def, e.tier, 'player'));
     let value: number;
     if (def.combine === 'reduce') value = Math.round(100 * (1 - values.reduce((a, v) => a * (1 - v / 100), 1)));
     else if (def.combine === 'increase') value = Math.round(100 * (values.reduce((a, v) => a * (1 + v / 100), 1) - 1));
@@ -310,7 +317,7 @@ const smooth = (text: string) =>
       return who && VERBS.includes(verb) ? (who === 'you' ? verb : third(verb)) : all;
     })
     .replace(/\bthe (field|side) of you\b/g, 'your $1')
-    .replace(/\bstarting LP of you\b/g, 'your starting LP')
+    .replace(/\bthe (starting|remaining) LP of you\b/g, 'your $1 LP')
     .replace(/\bof you\b/g, 'of yours')
     .replace(/\bone of your by\b/g, 'one of yours by')
     .replace(/\b(\d+)((?: [\w/-]+){0,3}?) (\w+)\(s\)/g, (_, n: string, mid: string, what: string) => `${n}${mid} ${what}${n === '1' ? '' : 's'}`);
@@ -326,6 +333,7 @@ export function envText(data: JourneyData, env: { id: string; value: number; n?:
     template = template.replace(/\{g\}/g, String(gold));
     env = { ...env, value: goldTotal(env.value, gold) };
   }
+  if (sharesOfLeft(data)) template = leftWords(template, lang);
   const words = WORDS[lang][owner];
   const rung = def.tier_value ? data.env.tiers[env.value - 1] : undefined;
   const shown = rung ? rung[lang] : String(env.value);
@@ -342,7 +350,7 @@ export function envText(data: JourneyData, env: { id: string; value: number; n?:
 
 /** Text of one owned or offered buff (before any combining). */
 export function instText(data: JourneyData, inst: EnvInst, owner: 'player' | 'enemy', lang: Lang) {
-  return envText(data, { ...inst, value: envValueAt(envDef(data, inst.id), inst.tier, owner) }, owner, lang);
+  return envText(data, { ...inst, value: envValue(data, envDef(data, inst.id), inst.tier, owner) }, owner, lang);
 }
 
 export interface RuleCard {
@@ -374,7 +382,7 @@ export function ruleCards(data: JourneyData, list: readonly EnvInst[], owner: 'p
   // one rule card per sigil owned: two of a kind are two sigils, both act and both are shown
   return list.map((e, i) => {
     const def = envDef(data, e.id);
-    const base = envValueAt(def, e.tier, owner);
+    const base = envValue(data, def, e.tier, owner);
     const { name, text } = envText(data, { ...e, value: base }, owner, lang, gold);
     const value = gold !== undefined && def.per_gold ? goldTotal(base, gold) : base;
     return {

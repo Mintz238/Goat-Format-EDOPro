@@ -4,7 +4,7 @@ import { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
 import { CardDetailPanel } from './CardDetailPanel';
 import { TIERS, type EnvInst, type JourneyData, type JourneyRun, type MapNode, type ModOffer, type NodeKind, type PackDef, type PackTrait, type RunCard, type Tier } from '../journey/types';
-import { envDef, envText, envValueAt } from '../journey/env';
+import { envDef, envText, envValue } from '../journey/env';
 import { cardView, groupDeck, hasDebuff, isDebuff, modifyLine, modTier, variantKey } from '../journey/cards';
 import * as R from '../journey/run';
 import { bundleCards } from '../journey/rewards';
@@ -779,7 +779,7 @@ const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boole
   );
 };
 
-const instView = (data: JourneyData, e: EnvInst, owner: 'player' | 'enemy' = 'player') => ({ ...e, value: envValueAt(envDef(data, e.id), e.tier, owner) });
+const instView = (data: JourneyData, e: EnvInst, owner: 'player' | 'enemy' = 'player') => ({ ...e, value: envValue(data, envDef(data, e.id), e.tier, owner) });
 
 /** A side's sigils, one card each: two of a kind are two sigils. */
 const EnvList: React.FC<{ data: JourneyData; list: EnvInst[]; owner: 'player' | 'enemy'; lang: Language; title: string; empty: string }> = ({
@@ -1138,8 +1138,8 @@ const MapBoard: React.FC<{
   t: Text;
   onEnter: (id: string) => void;
   onPreview: (node: MapNode) => void;
-  /** the land the player is in: its name, its first floor and its scenery instead of the three acts */
-  land?: { name: string; from: number; back: React.ReactNode };
+  /** the land the player is in: its name and its scenery instead of the three acts */
+  land?: { name: string; back: React.ReactNode };
   /** nodes the Blink Boots can reach */
   jumps?: MapNode[];
 }> = ({ run, t, onEnter, onPreview, land, jumps = [] }) => {
@@ -1256,7 +1256,7 @@ const MapBoard: React.FC<{
                   pointerEvents: 'none',
                 }}
               >
-                {i + (land?.from ?? 1)}
+                {f}
               </div>
             );
           })}
@@ -1529,7 +1529,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const heal = data.economy.shop.heal;
   const canPay = (price: number) => R.lpPrice(run, data, price) !== null;
   const stage = R.currentStage(run);
-  const landHere = stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, from: stage.from, back: <LandBackdrop run={run} /> } : undefined;
+  const landHere = stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, back: <LandBackdrop run={run} /> } : undefined;
   const lands = !!run.rules;
   const ui = { run, data, lang, themed, act };
   // the handbook: a dot in the first journeys while the present screen has an entry the player never read

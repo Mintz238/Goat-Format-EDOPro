@@ -190,4 +190,4 @@ Mỗi pack thuộc 2 trong 6 hệ (`PACK_TRAITS` trong `tools/build_journey_data
 | Phép thuật | Pháp sư, Hỏa công, Lật úp, Đế vương, Hỗn mang, Trang bị, Dê kiểm soát | B138 | Dưỡng thuật | 1 lần mỗi lượt, khi Phép của ta giải quyết xong: ta hồi X LP. | 200 / 350 / 500 / 800 |
 | Hiến tế | Long tộc, Cỗ máy, Biển cả, Thiên thần, Bầu trời, Đá & Lửa, Đế vương | B139 | Hoàn tế | 1 lần mỗi lượt, tối đa X lần mỗi trận, khi ta Triệu hồi Hiến tế: 1 quái ngẫu nhiên vừa bị hiến tế về tay. | 1 / 2 / 4 / 99 |
 | Mộ địa | Chiến binh, Ác ma, Côn trùng & Cây cỏ, Xác sống, Hỗn mang, Mãnh thú, Ninja thứ nguyên | B140 | Vong linh | 1 lần mỗi lượt, khi quái của ta vào Mộ: địch mất X LP. | 200 / 350 / 500 / 800 |
-| Thiêu đốt | Ác ma, Cỗ máy, Thiên thần, Đá & Lửa, Hỏa công, Phong ấn, Pacman | B141 | Lửa lan | Mỗi lần địch nhận sát thương hiệu ứng do bài hoặc ấn ký của ta gây ra: thêm X sát thương. | 100 / 150 / 250 / 400 |
+| Thiêu đốt | Ác ma, Cỗ máy, Thiên thần, Đá & Lửa, Hỏa công, Phong ấn, Pacman | B141 | Lửa lan | Cuối mỗi lượt: địch mất thêm X% tổng sát thương hiệu ứng mà bài và ấn ký của ta đã gây ra trong lượt đó. | 8 / 12 / 16 / 24% |

@@ -1180,9 +1180,14 @@ void Game::DrawStatus(ClientCard* pcard) {
 		return skin::DUELFIELD_CARD_LEVEL_VAL;
 	};
 
-	const auto atk = adFont->getDimensionustring(pcard->atkstring);
+	// ATK and DEF of 5 digits (deep in the endless Journey) get a smaller font and 6 digits are rounded (the card panel tells
+	// them all), so the numbers of two neighbours never run into each other
+	const auto digits = [](const std::wstring& s) { return s.size() > 5 ? s.substr(0, s.size() - 3) + L"K" : s; };
+	const auto atkstring = digits(pcard->atkstring), defstring = digits(pcard->defstring);
+	auto* const statFont = adSmallFont && atkstring.size() + defstring.size() > 8 ? adSmallFont : adFont;
+	const auto atk = statFont->getDimensionustring(atkstring);
 
-	const auto slash = adFont->getDimensionustring(L"/");
+	const auto slash = statFont->getDimensionustring(L"/");
 	const auto half_slash_width = static_cast<int>(std::floor(slash.Width / 2));
 	// the wide digits of the classic font would run into the neighbour's numbers
 	const int gap = DuelTheme::Active() ? static_cast<int>(slash.Width) : Scale(1);
@@ -1198,22 +1203,22 @@ void Game::DrawStatus(ClientCard* pcard) {
 		if(pcard->type & TYPE_LINK)
 			plate(x1 - atk.Width / 2, y1, x1 + atk.Width / 2, h);
 		else
-			plate(x1 - half_slash_width - atk.Width - gap, y1, x1 + half_slash_width + gap + adFont->getDimensionustring(pcard->defstring).Width, h);
+			plate(x1 - half_slash_width - atk.Width - gap, y1, x1 + half_slash_width + gap + statFont->getDimensionustring(defstring).Width, h);
 		if(pcard->level != 0 && pcard->rank == 0)
-			plate(x2, y2, x2 + adFont->getDimensionustring(pcard->lvstring).Width, h);
+			plate(x2, y2, x2 + adFont->getDimensionustring(pcard->lvstring).Width, static_cast<int>(adFont->getDimensionustring(pcard->lvstring).Height));
 	}
 
 	const auto padding_1111 = Resize(1, 1, 1, 1);
 	const auto padding_1011 = Resize(1, 0, 1, 1);
 
 	if(pcard->type & TYPE_LINK) {
-		DrawShadowText(adFont, pcard->atkstring, irr::core::recti(x1 - std::floor(atk.Width / 2), y1, x1 + std::floor(atk.Width / 2), y1 + 1),
+		DrawShadowText(statFont, atkstring, irr::core::recti(x1 - std::floor(atk.Width / 2), y1, x1 + std::floor(atk.Width / 2), y1 + 1),
 					   padding_1111, GetAtkColor(), 0xff000000, true);
 	} else {
-		DrawShadowText(adFont, L"/", irr::core::recti(x1 - half_slash_width, y1, x1 + half_slash_width, y1 + 1), padding_1111, 0xffffffff, 0xff000000, true);
-		DrawShadowText(adFont, pcard->atkstring, irr::core::recti(x1 - half_slash_width - atk.Width - gap, y1, x1 - half_slash_width, y1 + 1),
+		DrawShadowText(statFont, L"/", irr::core::recti(x1 - half_slash_width, y1, x1 + half_slash_width, y1 + 1), padding_1111, 0xffffffff, 0xff000000, true);
+		DrawShadowText(statFont, atkstring, irr::core::recti(x1 - half_slash_width - atk.Width - gap, y1, x1 - half_slash_width, y1 + 1),
 					   padding_1111, GetAtkColor(), 0xff000000);
-		DrawShadowText(adFont, pcard->defstring, irr::core::recti(x1 + half_slash_width + gap, y1, x1 - half_slash_width, y1 + 1),
+		DrawShadowText(statFont, defstring, irr::core::recti(x1 + half_slash_width + gap, y1, x1 - half_slash_width, y1 + 1),
 					   padding_1111, GetDefColor(), 0xff000000);
 	}
 

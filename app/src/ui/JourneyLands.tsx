@@ -7,7 +7,7 @@ import type { CampResult, ContractPay, EnemyPlan, EnvInst, JourneyData, JourneyR
 import { ALLY_PCT, nemesisCopies, nemesisLpPct, nemesisTaunt } from '../journey/nemesis';
 import * as R from '../journey/run';
 import { instText } from '../journey/env';
-import { enemyDef } from '../journey/enemies';
+import { enemyDef, withPressure } from '../journey/enemies';
 import { chapterDef, chapterFloors, DARKNESS, regionDef, stageAt, type RegionDef, type Text } from '../journey/world';
 import { soulDef, soulName } from '../journey/heroes';
 import { relicDef, type RelicRarity } from '../journey/relics';
@@ -1037,6 +1037,7 @@ export const Bag: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyDa
   const ch = chapterDef(rules.chapter);
   const st = R.currentStage(run);
   const muts = R.mutationsOf(run);
+  const [pressure] = withPressure(data, [], R.strengthNow(run));
   return (
     <div className="jl-bag">
       <div className="me">
@@ -1135,7 +1136,7 @@ export const Bag: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyDa
           </ul>
         </>
       )}
-      {(rules.level > 0 || muts.length > 0) && (
+      {(rules.level > 0 || muts.length > 0 || pressure) && (
         <>
           <h3>
             {tr(ch.name, lang)}
@@ -1153,6 +1154,11 @@ export const Bag: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: JourneyDa
                 </li>
               );
             })}
+            {pressure && (
+              <li data-journey="pressure">
+                <b>{instText(data, pressure, 'enemy', lang).name}.</b> {instText(data, pressure, 'enemy', lang).text}
+              </li>
+            )}
           </ul>
         </>
       )}

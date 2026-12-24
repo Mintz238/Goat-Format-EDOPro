@@ -4353,6 +4353,7 @@
   },
   {
    "id": "blood_pact",
+   "player_only": true,
    "group": "monster",
    "impl": "price_atk",
    "name_vi": "Huyết Thệ",
@@ -4408,6 +4409,7 @@
   },
   {
    "id": "soul_price",
+   "player_only": true,
    "group": "spelltrap",
    "impl": "price_draw",
    "name_vi": "Bán Linh Hồn",

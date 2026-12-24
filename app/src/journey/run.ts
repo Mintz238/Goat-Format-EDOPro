@@ -72,6 +72,7 @@ import { ALLY_PCT, armNemesis, canBeNemesis, cleanCards, prizeCard } from './nem
 import type { LandFoes } from './enemies.ts';
 import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, POWER_OF, regionDef, REGIONS, stageAt, stageFloors } from './world.ts';
 import { knobsOf, runData } from './tune.ts';
+import { sharesOfLeft } from './abyss.ts';
 import { soulDef } from './heroes.ts';
 import { botDifficulty, journeyDifficulty, type BotModeSetting } from '../utils/botMode.ts';
 import { RELICS, relicDef } from './relics.ts';
@@ -102,6 +103,7 @@ import {
   rollEnvTier,
   ruleCards,
   broadPoolIds,
+  envValue as sigilValue,
 } from './env.ts';
 import { TIERS } from './types.ts';
 import { ruleId } from './cards.ts';
@@ -222,7 +224,7 @@ function toMap(run: JourneyRun) {
 }
 
 /** Strength of the floor the player is on (its depth in the lands). */
-const strengthNow = (run: JourneyRun): number => {
+export const strengthNow = (run: JourneyRun): number => {
   const n = currentNode(run);
   return n ? strengthOf(n) : 1;
 };
@@ -1581,7 +1583,7 @@ function openDuel(data: JourneyData, run: JourneyRun, rng: Rng, screen: Extract<
   run.screen = screen;
   if (run.rules) {
     const e = screen.enemy;
-    screen.contracts = rollContracts(data, e.depth ?? e.floor, e.kind, rng, relicOffers(run, makeRng(1), 1).length > 0, e.final === true);
+    screen.contracts = rollContracts(data, e.depth ?? e.floor, e.kind, rng, relicOffers(run, makeRng(1), 1).length > 0, e.final === true, { mine: run.env, theirs: e.env });
     screen.contract = null;
   }
 }
@@ -1658,8 +1660,9 @@ function growOnWin(run: JourneyRun, data: JourneyData) {
   for (const e of run.env) {
     const d = envDef(data, e.id);
     if (!d.on_win) continue;
-    e.n = (e.n ?? 0) + d.values[e.tier];
-    if (e.id === EVERGREEN) raiseMaxLp(run, d.values[e.tier]);
+    const more = sigilValue(data, d, e.tier, 'player');
+    e.n = (e.n ?? 0) + more;
+    if (e.id === EVERGREEN) raiseMaxLp(run, more);
   }
 }
 
@@ -1753,6 +1756,8 @@ export function buildDuelPayload(run: JourneyRun, data: JourneyData, opts: DuelP
       value: run.maxLp,
       name: 'LP',
       text: '',
+      // endless: damage in % counts from the LP left
+      ...(sharesOfLeft(data) ? { data: [1] } : {}),
     },
   ];
   const def = enemyDef(data, enemy.enemyId);

@@ -43,9 +43,11 @@ export const CONTRACTS: ContractDef[] = [
 const byId = new Map(CONTRACTS.map((c) => [c.id, c]));
 export const contractDef = (id: string): ContractDef | undefined => byId.get(id);
 
-/** Two contracts for a duel at `depth`; the harder ones pay more. */
-export function rollContracts(data: JourneyData, depth: number, kind: 'fight' | 'elite' | 'boss', rng: Rng, relicOk: boolean, last = false): ContractOffer[] {
-  const usable = CONTRACTS.filter((c) => [...(c.mine ?? []), ...(c.theirs ?? [])].every((e) => data.envDefs.has(e.id)));
+/** Two contracts for a duel at `depth`; the harder ones pay more. `has`: the sigils both sides bring to it, a contract never
+ * adds one of them a second time. */
+export function rollContracts(data: JourneyData, depth: number, kind: 'fight' | 'elite' | 'boss', rng: Rng, relicOk: boolean, last = false, has: { mine: readonly EnvInst[]; theirs: readonly EnvInst[] } = { mine: [], theirs: [] }): ContractOffer[] {
+  const fresh = (add: EnvInst[] | undefined, own: readonly EnvInst[]) => (add ?? []).every((e) => data.envDefs.has(e.id) && !own.some((o) => o.id === e.id));
+  const usable = CONTRACTS.filter((c) => fresh(c.mine, has.mine) && fresh(c.theirs, has.theirs));
   const k = kind === 'fight' ? 1 : kind === 'elite' ? 1.4 : 1.8;
   const pay = (data.knobs?.contractPct ?? 100) / 100;
   return rng

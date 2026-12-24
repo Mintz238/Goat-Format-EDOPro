@@ -11,7 +11,7 @@ export const BASE_KNOBS: Readonly<Knobs> = {
   rewardRerolls: 0, victoryHeal: 0, bossHeal: 40, eventHeal: 0, eliteLp: 0, regionChoices: 2, relicChoices: 2,
   contractPct: 100, shardPct: 100, skipGold: 0, payWithLp: false, restBoth: false, restActions: 1, freeWalk: false,
   sigilMinTier: 0, treasure: 0, specials: 0, luck: 0, gamePct: 0, startSigils: 0,
-  fightTricks: 0, allTricks: 0, enemyMods: 0, enemyAtk: false, bossLp: 0, finalLp: 0,
+  fightTricks: 0, allTricks: 0, enemyMods: 0, enemyAtk: false, bossLp: 0, finalLp: 0, abyss: 0, sigilDepth: 0,
 };
 export const knobsOf = (data: JourneyData): Knobs => data.knobs ?? BASE_KNOBS;
 
@@ -111,10 +111,46 @@ function wiser(t: Tuned) {
   sigils(t, 'elite');
   sigils(t, 'boss', 10);
 }
-/** No levels in the endless chapters: their enemies learn as the road gets longer. */
-function endless(t: Tuned) {
+/** No levels in the endless chapters: their enemies learn as the road gets longer. What the player collects there
+ * multiplies, so past the depth of a finished journey the enemies grow the same way: LP, ATK and DEF by `pace` (enemies.ts
+ * ABYSS), more and better modifiers on their cards, sigils of higher tiers. Not more sigils: nobody could read them. */
+const endless = (pace: number) => (t: Tuned) => {
   for (const after of [LAND_2, 17, 26]) for (const kind of ['fight', 'elite', 'boss'] as const) sigils(t, kind, after);
-}
+  t.knobs.abyss = pace;
+  t.env.rates.enemy = [
+    ...t.env.rates.enemy,
+    { to_floor: 36, rates: [5, 35, 40, 20] },
+    { to_floor: 54, rates: [0, 20, 50, 30] },
+    { to_floor: 78, rates: [0, 0, 50, 50] },
+    { to_floor: 9999, rates: [0, 0, 20, 80] },
+  ];
+  const { fight, elite, boss } = t.enemies.mods;
+  t.enemies.mods = {
+    fight: [
+      ...fight,
+      { to_floor: 36, count: [7, 9], tiers: ['B', 'A', 'S'], second: 2 },
+      { to_floor: 54, count: [9, 12], tiers: ['B', 'A', 'S'], second: 4, third: 2 },
+      { to_floor: 78, count: [11, 15], tiers: ['A', 'S'], second: 8, third: 4 },
+      { to_floor: 9999, count: [14, 18], tiers: ['A', 'S'], second: 12, third: 8 },
+    ],
+    elite: [
+      ...elite.slice(0, -1),
+      { ...elite[elite.length - 1], to_floor: 24 },
+      { to_floor: 36, count: [8, 10], tiers: ['B', 'A', 'S'], second: 3, third: 1 },
+      { to_floor: 54, count: [10, 13], tiers: ['B', 'A', 'S'], second: 6, third: 3 },
+      { to_floor: 78, count: [13, 17], tiers: ['A', 'S'], second: 10, third: 6 },
+      { to_floor: 9999, count: [16, 20], tiers: ['S'], second: 14, third: 10 },
+    ],
+    boss: [
+      ...boss.slice(0, -1),
+      { ...boss[boss.length - 1], to_floor: 24 },
+      { to_floor: 36, count: [9, 11], tiers: ['B', 'A', 'S'], second: 4, third: 2 },
+      { to_floor: 54, count: [12, 15], tiers: ['A', 'S'], second: 8, third: 4 },
+      { to_floor: 78, count: [15, 19], tiers: ['A', 'S'], second: 12, third: 8 },
+      { to_floor: 9999, count: [18, 24], tiers: ['S'], second: 18, third: 14 },
+    ],
+  };
+};
 
 const CHAPTER_RULES: Record<string, (t: Tuned) => void> = {
   battle_city: wiser,
@@ -125,8 +161,9 @@ const CHAPTER_RULES: Record<string, (t: Tuned) => void> = {
   },
   memory: (t) => { sigils(t, 'fight', LAND_2); sigils(t, 'elite'); sigils(t, 'boss'); },
   last_page: (t) => { sigils(t, 'fight'); sigils(t, 'elite'); sigils(t, 'boss'); },
-  tower: endless,
-  arena: endless,
+  tower: endless(1),
+  // a round of the arena is 3 floors deep but holds one duel and one stop: the deck there grows slower
+  arena: endless(0.6),
 };
 
 /** How many levels of darkness a chapter counts as when it comes to the safety nets of its enemies. */
@@ -145,23 +182,28 @@ const cache = new WeakMap<JourneyData, Map<string, JourneyData>>();
 const plainOf = new WeakMap<JourneyData, JourneyData>();
 
 /** The data for `run`; the plain data itself for a classic run or none. Cheap to call again (kept per setup). */
-export function runData(data: JourneyData, run: Pick<JourneyRun, 'rules' | 'relics'> | null | undefined): JourneyData {
+export function runData(data: JourneyData, run: Pick<JourneyRun, 'rules' | 'relics' | 'stages'> | null | undefined): JourneyData {
   const plain = plainOf.get(data) ?? data;
   const rules = run?.rules;
   if (!rules) return plain;
   const relics = (run?.relics ?? []).map((r) => r.id);
-  const key = JSON.stringify([rules.chapter, rules.level, rules.soul, rules.perks, rules.twists ?? [], relics]);
+  const chapter = chapterDef(rules.chapter);
+  // a land at a time: the numbers of the sigils do not change under the player's eyes on every floor
+  const land = chapter.endless ? run?.stages?.[run.stages.length - 1] : undefined;
+  const sigilDepth = land ? depthOf(chapter, land.from) : 0;
+  const key = JSON.stringify([sigilDepth, rules.chapter, rules.level, rules.soul, rules.perks, rules.twists ?? [], relics]);
   let known = cache.get(plain);
   if (!known) cache.set(plain, (known = new Map()));
   const have = known.get(key);
   if (have) return have;
   const t: Tuned = { economy: copy(plain.economy), env: { ...copy({ ...plain.env, defs: [] }), defs: plain.env.defs }, knobs: { ...BASE_KNOBS }, enemies: { ...plain.enemies, mods: { ...plain.enemies.mods }, deck_by_floor: copy(plain.enemies.deck_by_floor) } };
   lands(t);
-  CHAPTER_RULES[chapterDef(rules.chapter).id]?.(t);
+  t.knobs.sigilDepth = sigilDepth;
+  CHAPTER_RULES[chapter.id]?.(t);
   for (const [id, rank] of Object.entries(rules.perks)) if (rank > 0) perkDef(id)?.tune?.(t, rank);
   SOUL_GIFTS[rules.soul]?.(t);
   for (let i = 0; i < Math.min(rules.level, DARK.length); i++) DARK[i](t);
-  t.env.enemy_rage = rageFrom(chapterDef(rules.chapter), rules.level);
+  t.env.enemy_rage = rageFrom(chapter, rules.level);
   for (const id of rules.twists ?? []) twistDef(id)?.tune?.(t);
   for (const id of relics) relicDef(id)?.tune?.(t);
   t.economy.player_lp_start = Math.max(1000, t.economy.player_lp_start);

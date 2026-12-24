@@ -762,6 +762,7 @@ public:
 	irr::gui::CGUITTFont* textFont;
 	irr::gui::CGUITTFont* numFont;
 	irr::gui::CGUITTFont* adFont;
+	irr::gui::CGUITTFont* adSmallFont{ nullptr }; // Goat Pro: ATK/DEF with 5 digits or more
 	irr::gui::CGUITTFont* lpcFont;
 	irr::gui::CGUITTFont* lpFont{ nullptr };    // LP of the themed duel screens (duel_theme.h)
 	irr::gui::CGUITTFont* finishFont{ nullptr }; // "You win!" of the themed ones
