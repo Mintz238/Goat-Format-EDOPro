@@ -334,7 +334,7 @@ const Solution: React.FC<{ data: JourneyData; p: PuzzleDef; lang: Lang; last: Pu
         {steps.map((s, i) =>
           s.do === 'phase' ? (
             <li key={i} className="phase">
-              {s.phase === 'battle' ? 'Battle Phase' : 'Main Phase 2'}
+              {s.phase === 'battle' ? L('Pha Chiến Đấu', 'Battle Phase') : L('Pha Chính 2', 'Main Phase 2')}
             </li>
           ) : (
             <li key={i}>
