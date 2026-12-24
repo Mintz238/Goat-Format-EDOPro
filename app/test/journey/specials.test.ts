@@ -71,7 +71,7 @@ test('special nodes: rare, fight nodes only, from floor 6, at most 2 per map, en
       assert.ok(spec.pool.includes(n.foe!.enemyId), `${seed}: ${n.foe!.enemyId}`);
       // the core at its top tier, then what a normal fight of that floor gets
       assert.deepEqual(n.foe!.env[0], { id: E.signatureOf(d, n.foe!.enemyId).id, tier: 3 });
-      assert.ok(n.foe!.env.length >= 1 + E.enemyExtra(d, 'fight', n.floor) + (spec.extra_env ?? 0));
+      assert.ok(n.foe!.env.length >= 1 + E.enemySlots(d, 'fight', n.floor) + (spec.extra_env ?? 0));
     }
     for (const n of run.map.flat().filter((x) => !x.special && x.foe)) assert.ok(!spec.pool.includes(n.foe!.enemyId));
   }

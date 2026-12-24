@@ -16,6 +16,8 @@ import { isMonsterCard } from '../utils/deckRules';
 import { useUi } from '../ui/context';
 import { Icon, Portrait } from '../ui/icons';
 import { JourneyDuel, JourneyHud, JourneyMap, JourneyReward, type RoadInfo } from '../ui/JourneyThemed';
+import { CardTies, DeckCheckup, DeckStrip, FitBar, formulaName, PackAbout, packFits, STYLE_TEXT, WhyTag } from '../ui/DeckTies';
+import { formulasDone, formulasWith, whyFits } from '../journey/synergy';
 import { eventScene, Gold, Options, PackDraft, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
@@ -139,7 +141,11 @@ const TX = {
     startEnvTitle: 'Chọn ấn ký khởi đầu',
     startEnvHint: 'Mỗi ô được đổi một lần. Ấn ký theo bạn suốt hành trình.',
     packTitle: (round: number, of: number) => `Chọn pack để mở — lần ${round}/${of}`,
-    packHint: (n: number, k: number) => `Chạm vào pack để xem các lá bên trong. Chọn 1 trong ${k} pack để mở và nhận ${n} lá ngẫu nhiên khác nhau.`,
+    packHint: (n: number, k: number) => `Chọn 1 trong ${k} pack, nhận ${n} lá ngẫu nhiên. Chạm vào pack để xem bên trong.`,
+    draftHint: 'Mới chơi thì chọn pack có chữ “Dễ chơi”. Từ lần mở thứ hai, game chỉ ra pack nào hợp với bài bạn đang có.',
+    packEasy: 'Dễ chơi',
+    packBest: 'Nên chọn',
+    formulaNew: 'Công thức mới',
     packViewHint: (n: number) => `Mở pack này sẽ nhận ${n} lá ngẫu nhiên khác nhau trong danh sách dưới đây. Chạm vào lá để xem.`,
     packCardsCount: (n: number) => `${n} lá`,
     packMonsters: 'Quái thú',
@@ -334,7 +340,11 @@ const TX = {
     startEnvTitle: 'Choose a starting sigil',
     startEnvHint: 'Each slot can be rolled again once. The sigil stays for the whole journey.',
     packTitle: (round: number, of: number) => `Choose a pack to open: ${round}/${of}`,
-    packHint: (n: number, k: number) => `Tap a pack to see its cards. Choose 1 of ${k} packs to open and get ${n} different random cards.`,
+    packHint: (n: number, k: number) => `Choose 1 of ${k} packs and get ${n} random cards. Tap a pack to look inside.`,
+    draftHint: 'New here? Take a pack marked “Easy”. From the second pack on, the game shows which ones fit your cards.',
+    packEasy: 'Easy',
+    packBest: 'Best fit',
+    formulaNew: 'New formula',
     packViewHint: (n: number) => `Opening this pack gives ${n} different random cards from the list below. Tap a card to read it.`,
     packCardsCount: (n: number) => `${n} cards`,
     packMonsters: 'Monsters',
@@ -748,22 +758,33 @@ const TraitChip: React.FC<{ data: JourneyData; trait: PackTrait; count: number; 
   );
 };
 
-/** Top bar of the starting draft: the packs opened so far and the combo each one reached. */
-/** `brief` (an opened pack is shown below): only packs opened twice or more, and no rules. */
+/** Top bar of the starting draft: how the deck plays and what it lacks, then the combos, formulas and families so far.
+ * `brief` (an opened pack is shown below): only what has been reached. */
 const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boolean; lang: Language; t: (typeof TX)['vi'] }> = ({ data, run, brief, lang, t }) => {
   const steps = data.economy.start_packs.combo.steps;
-  const traitSteps = data.economy.start_packs.traits.steps;
   const traits = R.traitCounts(run, data);
   const rows = [...R.packCounts(run)]
     .map(([id, n]) => ({ pack: data.packs.find((p) => p.id === id)!, n }))
     .filter((r) => r.pack && (!brief || r.n >= steps[0].at))
     .sort((a, b) => b.n - a.n);
+  const families = data.traits
+    .map((x) => ({ x, n: traits.get(x.id) ?? 0 }))
+    .filter((r) => (brief ? R.traitStep(data, r.n) >= 0 : r.n > 0))
+    .sort((a, b) => b.n - a.n);
   const started = traits.size > 0;
+  // under an opened pack a new formula has its own banner
+  const formulas = brief ? [] : formulasDone(data, R.packCounts(run).keys());
   const frame: React.CSSProperties = { flexShrink: 0, padding: '5px 9px', borderRadius: 7, background: 'rgba(14, 10, 8, 0.92)' };
   return (
     <div data-journey="pack-progress" style={{ ...frame, border: '1px solid rgba(199, 152, 56, 0.35)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {rows.length > 0 && (
+      {started && <DeckStrip data={data} deck={run.deck} lang={lang} />}
+      {rows.length + formulas.length + families.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, justifyContent: 'center' }}>
+          {formulas.map((f) => (
+            <span key={f.id} className="dt-why" data-tone="gold" data-journey="formula">
+              ✨ {formulaName(f, lang)}
+            </span>
+          ))}
           {rows.map((r) => {
             const step = R.comboStep(data, r.n);
             const next = steps[step + 1];
@@ -780,26 +801,13 @@ const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boole
               </span>
             );
           })}
+          {families.map(({ x, n }) => (
+            <TraitChip key={x.id} data={data} trait={x} count={n} lang={lang} />
+          ))}
         </div>
       )}
-      {started && (
-        <div data-journey="trait-progress" style={{ display: 'flex', flexWrap: 'wrap', gap: 5, justifyContent: 'center' }}>
-          {data.traits
-            .map((x) => ({ x, n: traits.get(x.id) ?? 0 }))
-            .filter((r) => r.n > 0)
-            .sort((a, b) => b.n - a.n)
-            .map(({ x, n }) => (
-              <TraitChip key={x.id} data={data} trait={x} count={n} lang={lang} />
-            ))}
-        </div>
-      )}
-      {/* the rules, until the first pack is open; later the chips tell the progress */}
-      {!started && (
-        <>
-          <div style={{ fontSize: 10.5, color: '#d8c2a8', textAlign: 'center' }}>{t.packComboHint(steps[0].at, steps[1].at, steps[2].at)}</div>
-          <div style={{ fontSize: 10.5, color: '#d8c2a8', textAlign: 'center' }}>{t.traitHint(traitSteps[0].at, traitSteps[1].at)}</div>
-        </>
-      )}
+      {/* one line for a newcomer until the first pack is open; the rules of combos and families are in the pack itself */}
+      {!started && <div style={{ fontSize: 12, color: '#e8dcc6', textAlign: 'center' }}>{t.draftHint}</div>}
     </div>
   );
 };
@@ -1055,8 +1063,10 @@ const DetailPane: React.FC<{
   card: RunCard | null;
   lang: Language;
   t: Text;
+  /** the run's deck: shows what the card needs and which cards of it work together */
+  deck?: readonly RunCard[];
   children?: React.ReactNode;
-}> = ({ data, idx, card, lang, t, children }) => {
+}> = ({ data, idx, card, lang, t, deck, children }) => {
   const entry = card ? moddedEntry(data, idx, card) : null;
   const modGlow = card && card.mods.some((m) => !isDebuff(data, m)) ? cardView(data, card, 'en').tier : null;
   return (
@@ -1070,6 +1080,7 @@ const DetailPane: React.FC<{
           </div>
         )}
       </div>
+      {card && deck && <CardTies data={data} card={card} deck={deck} nameOf={(id) => cardName(idx, id, lang)} lang={lang} />}
       {children && <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>{children}</div>}
     </div>
   );
@@ -1729,7 +1740,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     if (opened) {
       // the cards of the opened pack, face up
       const link = s.link && s.link.options.length > 1 ? s.link : null;
-      const packTile = (c: RunCard, id: string, on: boolean, onClick: () => void, chosen = false) => {
+      const fresh = run.packPicks ? formulasWith(data, run.packPicks.slice(0, -1), run.packPicks[run.packPicks.length - 1]) : [];
+      const packTile = (c: RunCard, id: string, on: boolean, onClick: () => void, chosen = false, why?: React.ReactNode) => {
         const buffed = c.mods.some((m) => !isDebuff(data, m));
         const tier = buffed ? cardView(data, c, 'en').tier : null;
         return (
@@ -1761,9 +1773,22 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               )}
             </div>
             <ModNames data={data} idx={idx} card={c} lang={lang} />
+            {why}
           </div>
         );
       };
+      const newFormula = fresh.length > 0 && (
+        <div className="dt-new" data-journey="formula-new">
+          {fresh.slice(0, 1).map((f) => (
+            <React.Fragment key={f.id}>
+              <b>
+                ✨ {t.formulaNew}: {formulaName(f, lang)}
+              </b>
+              <span>{lang === 'vi' ? f.how_vi : f.how_en}</span>
+            </React.Fragment>
+          ))}
+        </div>
+      );
       const cards = (link ? opened.slice(0, -1) : opened).map((c, i) => packTile(c, `pack-card-${i}`, packCard === c, () => setPackCard(c)));
       const links = link?.options.map((c, i) =>
         packTile(
@@ -1775,11 +1800,12 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             setPackCard(c);
           },
           link.pick === i,
+          <WhyTag data={data} why={link.why?.[i]} noFormula lang={lang} />,
         ),
       );
       body = themed ? (
         <section className="ur-opened">
-          <DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />
+          <DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} deck={run.deck} />
           <div className="main">
             <div className="ur-bar">
               <h1>{t.packGot(openedPack ? packName(openedPack) : '')}</h1>
@@ -1789,6 +1815,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               </button>
             </div>
             <PackProgress data={data} run={run} brief lang={lang} t={t} />
+            {newFormula}
             <div className="ur-cards" key={screenKey} data-link={link ? 1 : undefined}>
               {cards}
               {link && (
@@ -1801,12 +1828,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           </div>
         </section>
       ) : (
-        <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
+        <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} deck={run.deck} />}>
           <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
             {openedPack ? `${openedPack.icon} ` : ''}
             {t.packGot(openedPack ? packName(openedPack) : '')}
           </div>
           <PackProgress data={data} run={run} brief lang={lang} t={t} />
+          {newFormula}
           {!s.link && <div style={{ fontSize: 11, color: '#d8c2a8', textAlign: 'center' }}>{t.packDeck(run.deck.length)}</div>}
           <div style={{ flex: 1, display: 'flex', gap: link ? 6 : 8, justifyContent: 'center', alignItems: 'center', flexWrap: link ? 'nowrap' : 'wrap', padding: '4px 0' }}>
             {/* 4 cards of the pack and, beside them, the link card options (the chosen one is the 5th card) */}
@@ -1828,6 +1856,23 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         </Split>
       );
     } else {
+      const fits = packFits(data, packs, run.deck);
+      const openedIds = [...R.packCounts(run).keys()];
+      /** What a pack brings, in two lines: how it plays (or how well it fits), and the formula it would complete. */
+      const packTies = (p: PackDef, i: number) => {
+        const f = formulasWith(data, openedIds, p.id)[0];
+        const st = STYLE_TEXT[p.style];
+        return (
+          <>
+            <span className="dt-style">
+              {st.icon} {lang === 'vi' ? st.name[0] : st.name[1]}
+            </span>
+            {run.deck.length > 0 && <FitBar {...fits[i]} lang={lang} />}
+            {f && <WhyTag data={data} why={{ k: 'formula', id: f.id }} lang={lang} />}
+          </>
+        );
+      };
+      const ribbon = (i: number) => (fits[i].best || (packs[i].easy && !run.deck.length)) && <span className="dt-ribbon">{run.deck.length ? t.packBest : t.packEasy}</span>;
       const cover = (p: PackDef) =>
         p.cards.filter(isMonster).sort((a, b) => (idx.byId.get(b)?.atk ?? 0) - (idx.byId.get(a)?.atk ?? 0))[0] ?? p.cards[0];
       body = themed ? (
@@ -1855,15 +1900,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               {s.round >= sp.mod_round && <span className="hint good">{t.packModHint}</span>}
             </>
           }
-          packs={packs.map((p) => {
-            const monsters = p.cards.filter(isMonster).length;
+          packs={packs.map((p, i) => {
             const n = R.packCounts(run).get(p.id) ?? 0;
             return {
               id: p.id,
               name: packName(p),
-              counts: t.packCounts(monsters, p.cards.length - monsters),
-              kind: t.packKind[p.kind ?? 'tribe'],
-              sigils: t.packSigil(p.sigils.length),
+              ribbon: ribbon(i),
+              ties: packTies(p, i),
               chips: data.traits
                 .filter((x) => p.traits.includes(x.id))
                 .map((x) => <TraitChip key={x.id} data={data} trait={x} count={(traitNow.get(x.id) ?? 0) + (n > 0 ? 0 : 1)} gain={n === 0} lang={lang} />),
@@ -1906,7 +1949,6 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           {s.round >= sp.mod_round && <div style={{ fontSize: 11.5, fontWeight: 800, color: BUFF_TEXT, textAlign: 'center' }}>✦ {t.packModHint}</div>}
           <div style={{ display: 'flex', gap: 7, justifyContent: 'center', alignItems: 'stretch', flex: 1, minHeight: 190, padding: '4px 0' }}>
             {packs.map((p, i) => {
-              const monsters = p.cards.filter(isMonster).length;
               const opened = R.packCounts(run).get(p.id) ?? 0;
               return (
                 <div
@@ -1914,6 +1956,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                   data-journey={`pack-${i}`}
                   className="stone-panel gold-frame"
                   style={{
+                    position: 'relative',
                     flex: '1 1 0',
                     maxWidth: 180,
                     minWidth: 0,
@@ -1925,6 +1968,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                     background: 'linear-gradient(165deg, rgba(42, 31, 20, 0.96), rgba(14, 10, 8, 0.98))',
                   }}
                 >
+                  {ribbon(i)}
                   {/* this part scrolls when it is too long: the button under it is always there */}
                   <div className="jp-body">
                   <div
@@ -1991,12 +2035,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                   </div>
                   <div style={{ textAlign: 'center', cursor: 'pointer' }} onClick={() => setPackInspect(i)}>
                     <div style={{ fontSize: 12.5, fontWeight: 900, color: 'var(--gold-bright)' }}>{packName(p)}</div>
-                    <div style={{ fontSize: 10, color: '#c9b79a' }}>{t.packCounts(monsters, p.cards.length - monsters)}</div>
-                    <div style={{ fontSize: 9.5, color: '#e0b654' }}>
-                      <span style={{ color: '#9ee0ff' }}>{t.packKind[p.kind ?? 'tribe']}</span> · {t.packSigil(p.sigils.length)}
-                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>{packTies(p, i)}</div>
                     {/* the count each family would have with this pack */}
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, marginTop: 4 }}>
+                    <div className="dt-chips" style={{ marginTop: 4 }}>
                       {data.traits
                         .filter((x) => p.traits.includes(x.id))
                         .map((x) => (
@@ -2050,8 +2091,11 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               </>
             }
           >
-            <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
-              <div style={{ fontSize: 11, color: '#c9b79a' }}>{t.packViewHint(sp.cards)}</div>
+            <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} deck={run.deck.length ? run.deck : ip.cards.map((base) => ({ base, mods: [] }))} />}>
+              <PackAbout data={data} pack={ip} opened={openedIds} lang={lang} />
+              <div style={{ fontSize: 11, color: '#c9b79a' }}>
+                {t.packCounts(ip.cards.filter(isMonster).length, ip.cards.filter((id) => !isMonster(id)).length)}. {t.packViewHint(sp.cards)}
+              </div>
               {section(t.packMonsters, ip.cards.filter(isMonster))}
               {section(t.packSpellTrap, ip.cards.filter((id) => !isMonster(id)))}
               <div data-journey="pack-view-gifts" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -2065,6 +2109,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 <div style={{ fontSize: 10.5, color: '#c9b79a' }}>{t.awakenHint(sp.awaken.at)}</div>
                 {section(t.giftKind.boss, ip.boss ?? [])}
                 <div style={{ fontSize: 11, color: '#9ee0ff', fontWeight: 800 }}>{t.traitTitle}</div>
+                <div style={{ fontSize: 10.5, color: '#c9b79a' }}>{t.traitHint(sp.traits.steps[0].at, sp.traits.steps[1].at)}</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 5 }}>
                   {data.traits
                     .filter((x) => ip.traits.includes(x.id))
@@ -2115,7 +2160,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
       );
     body = themed ? (
       <section className="ur-opened">
-        <DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />
+        <DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} deck={run.deck} />
         <div className="main">
           <div className="ur-bar">
             <h1>{t.giftTitle(s.index + 1, s.combos.length)}</h1>
@@ -2136,7 +2181,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         </div>
       </section>
     ) : (
-      <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} />}>
+      <Split pane={<DetailPane data={data} idx={idx} card={packCard} lang={lang} t={t} deck={run.deck} />}>
         <div className="gold-title" style={{ fontSize: 15, textAlign: 'center' }}>
           {t.giftTitle(s.index + 1, s.combos.length)}
         </div>
@@ -2719,6 +2764,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             tier: o.tier,
             tierName: o.ante ? (lang === 'vi' ? 'Lá cược' : 'Ante') : o.found ? (lang === 'vi' ? 'Trở về' : 'Returned') : o.tier,
             name: cardName(idx, o.card.base, lang),
+            why: <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />,
             line: e ? (monster ? `${lang === 'vi' ? 'Cấp' : 'Level'} ${e.level}, ATK ${e.atk < 0 ? '?' : e.atk} / DEF ${e.def < 0 ? '?' : e.def}` : getCardKindTag(e, lang)) : '',
             text: e ? (lang === 'vi' ? e.desc_vi : e.desc_en) : '',
             mods: o.card.mods.map((m) => {
@@ -2737,7 +2783,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     body = (
       <Split
         pane={
-          <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
+          <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t} deck={run.deck}>
             {cur && (
               <button className="btn-gold" data-journey="reward-take" style={{ fontSize: 12 }} onClick={() => act(() => R.takeReward(run, data, s.offers.indexOf(cur)))}>
                 {t.takeCard} ({t.copies(cur.ante || cur.found ? 1 : R.pickCopies(run, data, cur.card, s.source))})
@@ -2773,6 +2819,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             >
               <RunCardTile data={data} card={o.card} size={72} />
               <ModNames data={data} idx={idx} card={o.card} lang={lang} />
+              <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />
             </div>
           ))}
         </div>
@@ -2812,7 +2859,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     const minModPrice = Math.min(...s.modOffers.map((o) => R.modOfferPrice(data, o)));
     body = (
       <section className="ur-shop">
-        <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
+        <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t} deck={run.deck}>
           {cur && (
             <button className="u-cta" data-journey="shop-buy" disabled={cur.sold || !canPay(cur.price)} onClick={() => act(() => R.shopBuyCard(run, data, s.cards.indexOf(cur)))}>
               {cur.sold ? (
@@ -2841,6 +2888,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               >
                 <RunCardTile data={data} card={o.card} size={70} />
                 <ModNames data={data} idx={idx} card={o.card} lang={lang} />
+                {!o.sold && <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />}
                 <em>{o.sold ? t.sold : <Gold n={o.price} />}</em>
               </button>
             ))}
@@ -2974,7 +3022,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     body = (
       <Split
         pane={
-          <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t}>
+          <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t} deck={run.deck}>
             {cur && (
               <button
                 className="btn-gold"
@@ -3015,6 +3063,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             >
               <RunCardTile data={data} card={o.card} size={50} />
               <ModNames data={data} idx={idx} card={o.card} lang={lang} />
+              {!o.sold && <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />}
               <div style={{ fontSize: 11, fontWeight: 800, color: o.sold ? '#c9b79a' : !canPay(o.price) ? '#ff9a9a' : '#ffe47a' }}>
                 {o.sold ? t.sold : `${o.price}💰`}
               </div>
@@ -3523,7 +3572,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </>
           }
         >
-          <Split pane={<DetailPane data={data} idx={idx} card={deckFocus} lang={lang} t={t} />}>
+          <Split pane={<DetailPane data={data} idx={idx} card={deckFocus} lang={lang} t={t} deck={run.deck} />}>
+            <DeckCheckup data={data} run={run} lang={lang} />
             <DeckGrid data={data} idx={idx} deck={run.deck} t={t} selected={[]} onTap={(g) => setDeckFocus(g.card)} />
           </Split>
         </Modal>
@@ -3541,7 +3591,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
         >
           <Split
             pane={
-              <DetailPane data={data} idx={idx} card={deckFocus} lang={lang} t={t}>
+              <DetailPane data={data} idx={idx} card={deckFocus} lang={lang} t={t} deck={run.deck}>
                 <button
                   className="btn-gold"
                   data-journey="pick-confirm"

@@ -4,7 +4,6 @@ import { UI_TEXT } from '../i18n';
 import { ASPECT_PRESETS, useViewportScale } from '../utils/viewportScale';
 import { audio } from '../utils/audio';
 import { GiftcodeBar } from './GiftcodeBar';
-import { UI_THEMES } from '../ui/themes';
 import { useUi } from '../ui/context';
 import { SettingPage, SettingsThemed } from '../ui/LobbyThemed';
 import { BOT_MODE_NAMES, type BotModeSetting } from '../utils/botMode';
@@ -31,26 +30,6 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
   const [logNote, setLogNote] = React.useState('');
   const canLog = typeof window.goatAPI.getDebugLog === 'function';
 
-  const picker = (
-          <div className="ui-pick">
-            {UI_THEMES.map((x) => (
-              <button
-                key={x.id}
-                className={x.id === ui ? 'on' : ''}
-                data-ui-pick={x.id}
-                aria-pressed={x.id === ui}
-                onClick={() => {
-                  audio.playSfx('confirm');
-                  onUpdateSettings({ uiTheme: x.id });
-                }}
-              >
-                <img src={`./ui/${x.id}.jpg`} alt="" draggable={false} />
-                <b>{x[lang]}</b>
-                <small>{lang === 'vi' ? x.desc_vi : x.desc_en}</small>
-              </button>
-            ))}
-          </div>
-  );
   const logTools = (
     <>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -91,12 +70,6 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
       { on: !value, label: L('Tắt', 'Off'), set: () => onUpdateSettings({ [key]: false }) },
     ];
     const pages: SettingPage[] = [
-      {
-        id: 'look',
-        icon: 'brush',
-        name: L('Giao diện', 'Interface'),
-        rows: [{ name: L('Chọn giao diện', 'Choose an interface'), note: L('Đổi ngay khi chạm. Mỗi hồ sơ nhớ giao diện riêng.', 'Changes at once. Each profile keeps its own.'), wide: true, body: picker }],
-      },
       {
         id: 'duel',
         icon: 'sword',
@@ -192,17 +165,6 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
     <div className="scroll-pane" style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', height: '100%' }}>
       <div className="stone-panel" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 16, width: '100%' }}>
         <div className="gold-title" style={{ fontSize: 20 }}>{t.settingsTitle}</div>
-
-        {/* Interface */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 9, borderBottom: '1px solid #352918', paddingBottom: 14 }}>
-          <div>
-            <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{lang === 'vi' ? 'Giao diện' : 'Interface'}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-              {lang === 'vi' ? 'Chạm để đổi ngay. Mỗi hồ sơ nhớ giao diện riêng.' : 'Tap to switch at once. Each profile keeps its own.'}
-            </div>
-          </div>
-          {picker}
-        </div>
 
         {/* Duel effects */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, borderBottom: '1px solid #352918', paddingBottom: 14 }}>

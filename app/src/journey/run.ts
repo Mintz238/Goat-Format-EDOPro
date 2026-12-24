@@ -81,11 +81,12 @@ import { notable } from './chronicle.ts';
 import { GAME_KINDS, newGame, playGame, SLOT_BET } from './games.ts';
 import type { GameAction } from './games.ts';
 import { settleRun } from './meta.ts';
+import { deckCheck, ensureJobs, formulasDone, formulasWith, linkOffers, linksIn, type Why } from './synergy.ts';
 import { bundleCards, bundleStock, randomThemedCard, rewardOffers, shopStock } from './rewards.ts';
 import {
   envWeight,
   combineEnv,
-  enemyExtra,
+  enemySlots,
   envDef,
   fieldIds,
   giftPoolIds,
@@ -868,15 +869,24 @@ function packOffers(data: JourneyData, rng: Rng, run?: JourneyRun, avoid: readon
   const fresh = others.filter((id) => !avoid.includes(id));
   const pool = fresh.length >= n - kept.length ? fresh : others;
   const rest = rng.shuffle(pool).slice(0, n - kept.length);
-  // from round 2 at least one new pack shares a family with the deck being built
-  if (run && kept.length && rest.length) {
-    const top = topTraits(run, data);
-    const opened = packCounts(run);
-    const fits = (id: string) => !opened.has(id) && data.packs.find((p) => p.id === id)!.traits.some((t) => top.has(t));
-    if (!rest.some(fits)) {
-      const match = pool.filter(fits);
-      if (match.length) rest[rest.length - 1] = rng.shuffle(match)[0];
+  const packOf = (id: string) => data.packs.find((p) => p.id === id)!;
+  /** Makes sure at least `count` of the free places hold a pack that `fits`; `keep` is never pushed out. */
+  const ensure = (count: number, fits: (id: string) => boolean, keep: (id: string) => boolean = () => false) => {
+    const extra = rng.shuffle(pool.filter((id) => fits(id) && !rest.includes(id)));
+    while (rest.filter(fits).length < count && extra.length) {
+      const i = rest.findIndex((id) => !fits(id) && !keep(id));
+      if (i < 0) return;
+      rest[i] = extra.pop()!;
     }
+  };
+  if (!kept.length) ensure(2, (id) => !!packOf(id).easy);
+  else if (run) {
+    // from round 2: a new pack that makes a formula with an opened one, and a new one of the family being followed
+    const opened = packCounts(run);
+    const top = topTraits(run, data);
+    const pairs = (id: string) => formulasWith(data, opened.keys(), id).length > 0;
+    ensure(1, pairs);
+    ensure(1, (id) => !opened.has(id) && packOf(id).traits.some((t) => top.has(t)), (id) => pairs(id) && rest.filter(pairs).length < 2);
   }
   return rng.shuffle([...kept, ...rest]);
 }
@@ -934,15 +944,20 @@ function packMod(data: JourneyData, card: RunCard, rng: Rng): ModInst | null {
   return modAtMost(data, card, (rng.weighted(data.economy.start_packs.mod_rates) ?? 'C') as Tier, rng);
 }
 
-/** `n` different cards of a pack; high-Level monsters weigh less (level_weight). */
-function packDraw(data: JourneyData, cards: readonly number[], n: number, rng: Rng): number[] {
-  const steps = [...(data.economy.start_packs.level_weight ?? [])].sort((a, b) => b.from - a.from);
-  const weight = (id: number) => {
-    const c = data.cards.get(id);
-    if (!c || !(c.type & 0x1)) return 1;
-    return steps.find((s) => c.level >= s.from)?.weight ?? 1;
-  };
+/** `n` different cards of a pack; high-Level monsters weigh less (level_weight), cards that work with the deck so far
+ * more (link_weight per card they work with, up to link_max), so a mixed deck still holds together. */
+function packDraw(data: JourneyData, cards: readonly number[], n: number, rng: Rng, deck: readonly RunCard[] = []): number[] {
+  const sp = data.economy.start_packs;
+  const steps = [...(sp.level_weight ?? [])].sort((a, b) => b.from - a.from);
   const pool = [...new Set(cards)];
+  const weights = new Map(
+    pool.map((id) => {
+      const c = data.cards.get(id);
+      const level = c && c.type & 0x1 ? (steps.find((s) => c.level >= s.from)?.weight ?? 1) : 1;
+      return [id, level * (1 + sp.link_weight * Math.min(sp.link_max, linksIn(data, id, deck).length))];
+    }),
+  );
+  const weight = (id: number) => weights.get(id) ?? 1;
   const out: number[] = [];
   while (out.length < n && pool.length > 0) {
     const total = pool.reduce((a, id) => a + weight(id), 0);
@@ -965,20 +980,28 @@ export function packOpen(src: JourneyRun, data: JourneyData, index: number): Jou
   const pack = data.packs.find((p) => p.id === s.offers[index]) ?? fail(`no pack ${index}`);
   const spec = data.economy.start_packs;
   withRng(run, (rng) => {
-    // different cards within one opening; the same pack opened again may give more than 3 copies (Journey has no limit)
-    const cards: RunCard[] = packDraw(data, pack.cards, spec.cards, rng).map((base) => ({ base, mods: [] }));
+    // different cards within one opening; the same pack opened again may give more than 3 copies (Journey has no limit).
+    // Every opening brings something that destroys monsters and something that replaces itself, and later on what
+    // removes Spells and Traps, when the deck has too little of it (ensureJobs)
+    const linked = s.round > 1;
+    const st = deckCheck(data, run.deck).roles.find((r) => r.id === 'st')?.have ?? 0;
+    const want = ['kill', 'plus', ...(s.round >= 3 && st < Math.floor(s.round / 2) ? ['st'] : [])];
+    const drawn = ensureJobs(data, pack, packDraw(data, pack.cards, spec.cards - (linked ? 1 : 0), rng, run.deck), want, rng);
+    const cards: RunCard[] = drawn.map((base) => ({ base, mods: [] }));
+    const known = formulasDone(data, packCounts(run).keys());
     (run.packPicks ??= []).push(pack.id);
-    // from round 2 the last card is a link card: one of a few cards of the family the deck follows
+    // from round 2 the last card is a link card: a bridge card of the formula this pack completed, or cards the deck
+    // needs (synergy.ts linkOffers)
     let options: RunCard[] = [];
-    if (s.round > 1) {
+    let why: Why[] = [];
+    if (linked) {
+      const formula = formulasDone(data, packCounts(run).keys()).find((f) => !known.includes(f));
       const top = topTraits(run, data);
-      const drawn = new Set(cards.slice(0, -1).map((c) => c.base));
-      const links = new Set(data.traits.filter((t) => top.has(t.id)).flatMap((t) => t.cards));
-      options = rng
-        .shuffle([...links].filter((id) => !drawn.has(id) && data.cards.has(id)))
-        .slice(0, spec.traits.link_choices)
-        .map((base) => ({ base, mods: [] }));
-      if (options.length) cards[cards.length - 1] = options[0];
+      const family = rng.shuffle(data.traits.filter((t) => top.has(t.id)))[0];
+      const offers = linkOffers(data, [...run.deck, ...cards], drawn, spec.traits.link_choices, rng, formula, family);
+      options = offers.map((o) => ({ base: o.id, mods: [] }));
+      why = offers.map((o) => o.why);
+      if (options.length) cards.push(options[0]);
     }
     if (s.round >= spec.mod_round) {
       for (const c of new Set([...cards, ...options])) {
@@ -986,7 +1009,7 @@ export function packOpen(src: JourneyRun, data: JourneyData, index: number): Jou
         if (mod) c.mods.push(mod);
       }
     }
-    if (options.length) s.link = { options, pick: 0 };
+    if (options.length) s.link = { options, pick: 0, why };
     // the starting deck itself: not counted in stats.cardsAdded
     for (const c of cards) run.deck.push(cloneCard(c));
     s.opened = cards;
@@ -1263,7 +1286,7 @@ export function enterNode(src: JourneyRun, data: JourneyData, nodeId: string): J
         }
         break;
       case 'shop': {
-        const cards = shopStock(data, run.deck, run.picks, rng, run.polySkips ?? 0);
+        const cards = shopStock(data, run.deck, run.picks, rng, run.polySkips ?? 0, run.packPicks);
         const modOffers = rollModOffers(data, run, rng);
         run.screen = { type: 'shop', nodeId: node.id, cards, removeUsed: false, modOffers, modUsed: false, envOffer: shopEnvOffer(data, run, at, rng), lpUsed: false };
         break;
@@ -1472,7 +1495,7 @@ export function altarSacrificeCards(src: JourneyRun, data: JourneyData, cards: n
 function extraElite(data: JourneyData, run: JourneyRun, nodeId: string, rng: Rng, more: number): EnemyPlan {
   const node = findNode(run.map, nodeId)!;
   const foes = landFoes(run);
-  if (!foes) return planEnemy(data, 'elite', node.floor, run.usedEnemies, rng, undefined, more ? enemyExtra(data, 'elite', node.floor) + more : undefined);
+  if (!foes) return planEnemy(data, 'elite', node.floor, run.usedEnemies, rng, undefined, more ? enemySlots(data, 'elite', node.floor) + more : undefined);
   const depth = strengthOf(node);
   const enemy = planEnemy(data, 'elite', node.floor, run.usedEnemies, rng, undefined, undefined, false, { depth, ...foes });
   for (let i = 0; i < more; i++) {
@@ -1989,7 +2012,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
       run.screen = envPick(data, run, rng, s.nodeId, s.challenge ? 'altar' : 'elite', s.challenge ? data.env.altar.challenge_min_tier : 0);
       return;
     }
-    const offers = rewardOffers(data, run.deck, run.picks, kind, rng, undefined, s.enemy.floor, run.polySkips ?? 0);
+    const offers = rewardOffers(data, run.deck, run.picks, kind, rng, undefined, s.enemy.floor, run.polySkips ?? 0, run.packPicks);
     run.screen = { type: 'reward', nodeId: s.nodeId, source: kind, offers };
   });
   return run;
@@ -2077,7 +2100,7 @@ function landVictory(data: JourneyData, run: JourneyRun, s: Extract<RunScreen, {
 }
 
 function cardReward(data: JourneyData, run: JourneyRun, nodeId: string, source: FightKind, at: number, rng: Rng, ante?: string): RunScreen {
-  const offers = rewardOffers(data, run.deck, run.picks, source, rng, undefined, at, run.polySkips ?? 0);
+  const offers = rewardOffers(data, run.deck, run.picks, source, rng, undefined, at, run.polySkips ?? 0, run.packPicks);
   const ace = ante ? enemyDef(data, ante).ace_card : 0;
   if (ace && data.cards.has(ace)) offers.push({ card: { base: ace, mods: [] }, tier: 'A', price: 0, sold: false, ante: true });
   return { type: 'reward', nodeId, source, offers };
@@ -2091,7 +2114,7 @@ export function rewardReroll(src: JourneyRun, data: JourneyData): JourneyRun {
   if ((s.rolled ?? 0) >= knobsOf(data).rewardRerolls) fail('no rolls left');
   const ante = s.offers.filter((o) => o.ante);
   const node = findNode(run.map, s.nodeId)!;
-  s.offers = withRng(run, (rng) => [...rewardOffers(data, run.deck, run.picks, s.source, rng, undefined, strengthOf(node), run.polySkips ?? 0), ...ante]);
+  s.offers = withRng(run, (rng) => [...rewardOffers(data, run.deck, run.picks, s.source, rng, undefined, strengthOf(node), run.polySkips ?? 0, run.packPicks), ...ante]);
   s.rolled = (s.rolled ?? 0) + 1;
   return run;
 }
@@ -2915,7 +2938,7 @@ export function eventChoose(src: JourneyRun, data: JourneyData, choice: number):
         type: 'reward',
         nodeId: s.nodeId,
         source: 'event',
-        offers: rewardOffers(data, run.deck, run.picks, 'event', rng, effect.reward_tier as Tier),
+        offers: rewardOffers(data, run.deck, run.picks, 'event', rng, effect.reward_tier as Tier, undefined, undefined, run.packPicks),
       };
     } else if (effect.env_choose !== undefined) {
       run.screen = envPick(data, run, rng, s.nodeId, 'event', effect.env_choose);

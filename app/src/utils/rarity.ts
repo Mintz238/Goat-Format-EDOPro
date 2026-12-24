@@ -350,7 +350,7 @@ export function getSpellTrapIcon(card: CardEntry, lang: Language): { src: string
   return null;
 }
 
-const RACE_ICON_TABLE: [number, string, string, string][] = [
+export const RACE_ICON_TABLE: [number, string, string, string][] = [
   [0x1, 'warrior', 'Chiến Binh', 'Warrior'],
   [0x2, 'spellcaster', 'Pháp Sư', 'Spellcaster'],
   [0x4, 'fairy', 'Tiên Tộc', 'Fairy'],

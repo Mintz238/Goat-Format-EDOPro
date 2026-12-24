@@ -2,6 +2,7 @@
 // See docs/journey/DESIGN.md §7.
 
 import type { JourneyMeta } from './meta.ts';
+import type { Why } from './synergy.ts';
 
 export type Tier = 'C' | 'B' | 'A' | 'S';
 export const TIERS: readonly Tier[] = ['C', 'B', 'A', 'S'];
@@ -180,10 +181,11 @@ export interface EnvFile {
   tiers: { vi: string; en: string }[];
   hand_cap: { more: number; fewer: number };
   rates: { start: number[]; enemy: FloorRates[]; reward: FloorRates[] };
-  /** extra sigils of an enemy (besides its own), by floor and kind */
-  enemy_extra: { to_floor: number; fight: number; elite: number; boss: number }[];
-  /** sigils only enemies have, on top of enemy_extra (a fraction is a chance) */
-  enemy_only: { to_floor: number; fight: number; elite: number; boss: number }[];
+  /** sigils of an enemy besides its own (and the power of a boss), by floor and kind. This is the table of the classic
+   * journey; the lands have their own, which grows with the chapter and the darkness (tune.ts) */
+  enemy_slots: { to_floor: number; fight: number; elite: number; boss: number }[];
+  /** an enemy with at most `slots` of them only gets sigils of at most `chars` characters */
+  enemy_simple: { slots: number; chars: number };
   /** sigils that fit the enemy's deck: each extra slot takes one with probability `chance` */
   enemy_fit: EnemyFit;
   enemy_lp_factor: { ids: string[]; mult: number };
@@ -243,6 +245,9 @@ export interface EconomyFile {
     mod_rates: Record<Tier, number>;
     /** a monster of Level `from` or higher is drawn from a pack with this weight (others 1); highest `from` first */
     level_weight: { from: number; weight: number }[];
+    /** from round 2 a card weighs this much more for every card of the deck it works with (synergy.ts), up to link_max */
+    link_weight: number;
+    link_max: number;
     /** opening the same pack `at` times gives a gift of step `tier` (the highest step reached counts) */
     combo: {
       steps: { at: number; tier: number }[];
@@ -264,6 +269,8 @@ export interface EconomyFile {
   };
   /** chance that a reward or shop card is one that names a card of the deck (Lord of D. -> Flute) */
   link_chance: number;
+  /** chance that a reward or shop card is chosen because it helps the deck (synergy.ts fitScore): the first card, the others */
+  fit_chance: { first: number; other: number };
   gold: { start: number } & Record<FightKind, [number, number]>;
   shop: {
     card_price: Partial<Record<Tier, number>>;
@@ -425,10 +432,51 @@ export interface PackDef {
   boss?: number[];
   /** the 2 families of the pack (PackTrait ids) */
   traits: string[];
+  /** how the pack wants to win */
+  style: DeckStyle;
+  /** easy to play for a newcomer: the first round always shows some of these */
+  easy?: boolean;
   icon: string;
   name_vi: string;
   name_en: string;
   cards: number[];
+}
+
+/** aggro: attack early; big: Tribute Summon strong monsters; control: answer everything, win later; burn: damage without attacks. */
+export type DeckStyle = 'aggro' | 'big' | 'control' | 'burn';
+
+/** What a card needs around it: cards that give tag `t`, or monsters of some Types (`r`) / an Attribute (`a`) up to `cap` ATK. */
+export interface SynergyNeed {
+  t?: string;
+  r?: number;
+  a?: number;
+  cap?: number;
+}
+export interface SynergyCard {
+  /** jobs in the deck (SynergyFile.roles) */
+  r?: string[];
+  /** what it gives to other cards (SynergyFile.tags) */
+  g?: string[];
+  n?: SynergyNeed[];
+}
+/** Two packs that make a known deck together. */
+export interface PackFormula {
+  id: string;
+  packs: [string, string];
+  name_vi: string;
+  name_en: string;
+  /** how it wins, one line */
+  how_vi: string;
+  how_en: string;
+  /** bridge cards: offered as the link card of the pack that completes it */
+  cards: number[];
+}
+/** data/journey/synergy.json (tools/pack_synergy.py): how the cards a run can get work together. */
+export interface SynergyFile {
+  roles: { id: string; icon: string; name_vi: string; name_en: string; /** cards a deck of 30 wants */ want: number }[];
+  tags: { id: string; icon: string; give_vi: string; give_en: string; need_vi: string; need_en: string }[];
+  formulas: PackFormula[];
+  cards: Record<string, SynergyCard>;
 }
 
 export interface TemplateDeck {
@@ -501,9 +549,7 @@ export interface Knobs {
   gamePct: number;
   /** choices of the first sigil */
   startSigils: number;
-  /** darkness: more sigils of elites / bosses, more tricks of common enemies / of all, modded cards, ATK */
-  eliteSigils: number;
-  bossSigils: number;
+  /** darkness: more tricks of common enemies / of all, modded cards, ATK */
   fightTricks: number;
   allTricks: number;
   enemyMods: number;
@@ -528,6 +574,7 @@ export interface JourneyData {
   tags: Record<string, string[]>;
   /** card id -> ids of the cards its text names (rewards favour them once the deck holds one) */
   links: Record<string, number[]>;
+  synergy: SynergyFile;
   env: EnvFile;
   envDefs: Map<string, EnvDef>;
   cards: Map<number, JCard>;
@@ -781,7 +828,7 @@ export type RunScreen =
   | { type: 'map' }
   /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened (the last one is
    * the link card, which can be swapped for another of `link.options` until the next round) */
-  | { type: 'start_pack'; round: number; offers: string[]; opened: RunCard[] | null; openedIndex?: number; link?: { options: RunCard[]; pick: number } }
+  | { type: 'start_pack'; round: number; offers: string[]; opened: RunCard[] | null; openedIndex?: number; link?: { options: RunCard[]; pick: number; /** why each option is offered */ why?: Why[] } }
   /** gifts of the pack combos, one combo after the other (`index`); then the starting buff */
   | { type: 'start_gift'; combos: PackCombo[]; index: number }
   | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[]; bonus?: EnvInst; envAdded?: EnvInst[] }

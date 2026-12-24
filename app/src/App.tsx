@@ -54,7 +54,7 @@ import { JourneyView } from './components/JourneyView';
 import { LandCard, VersusThemed, type LaunchLand } from './ui/DuelFlowThemed';
 import { STARTER_ART } from './ui/LobbyThemed';
 import { FxContext, UiContext } from './ui/context';
-import { applyUiTheme, isUiTheme } from './ui/themes';
+import { applyUiTheme, LOBBY_UI } from './ui/themes';
 import { ThemedShell } from './ui/ThemedShell';
 import { HomeThemed } from './ui/HomeThemed';
 import { CampaignThemed } from './ui/CampaignThemed';
@@ -96,8 +96,7 @@ import {
 } from './journey/run';
 import { botDifficulty } from './utils/botMode';
 
-const duelUiOf = (p: ProfileData): DuelUi => ({ theme: uiOf(p), fxLevel: p.settings.fxLevel ?? 2 });
-const uiOf = (p: ProfileData | null | undefined): UiThemeId => (isUiTheme(p?.settings.uiTheme) ? p!.settings.uiTheme! : 'classic');
+const duelUiOf = (p: ProfileData): DuelUi => ({ theme: LOBBY_UI, fxLevel: p.settings.fxLevel ?? 2 });
 
 export const App: React.FC = () => {
   const [staticData, setStaticData] = useState<StaticGameData | null>(null);
@@ -129,8 +128,7 @@ export const App: React.FC = () => {
   const [runLossWarning, setRunLossWarning] = useState<UpdateCheckResult | null>(null);
   const [hasCheckedStartup, setHasCheckedStartup] = useState<boolean>(false);
   const vp = useViewportScale(activeProfile?.settings.aspectRatio, activeProfile?.settings.safeArea);
-  // the profile list wears the interface of the profile used last
-  const ui = uiOf(activeProfile ?? profiles.reduce((a, b) => (b && (!a || b.updatedAt > a.updatedAt) ? b : a), null));
+  const ui = LOBBY_UI;
   useLayoutEffect(() => applyUiTheme(ui), [ui]);
   // media queries cannot see the scaled canvas: the stylesheets use this instead
   const canvas = vp.virtualH >= 600 ? 'xtall' : vp.virtualH > 440 ? 'tall' : 'low';
@@ -398,7 +396,7 @@ export const App: React.FC = () => {
         language: lang,
         playerName: activeProfile.name,
         // a new interface brings its own background
-        duelMat: uiOf(activeProfile) === 'classic' ? activeProfile.settings.duelMat : '',
+        duelMat: LOBBY_UI === 'classic' ? activeProfile.settings.duelMat : '',
         botMode: activeProfile.settings.botMode,
       });
       const duelId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -467,7 +465,7 @@ export const App: React.FC = () => {
           language: lang,
           playerName: activeProfile.name,
           botName: (lang === 'vi' ? enemy?.name_vi : enemy?.name_en) ?? 'Duelist',
-          duelMat: uiOf(activeProfile) === 'classic' ? activeProfile.settings.duelMat : '',
+          duelMat: LOBBY_UI === 'classic' ? activeProfile.settings.duelMat : '',
         }),
         duelId: `puzzle-${Date.now().toString(36)}`,
         ui: duelUiOf(activeProfile),
@@ -516,7 +514,7 @@ export const App: React.FC = () => {
         slot: activeProfile.slot,
         language: lang,
         playerName: activeProfile.name,
-        duelMat: uiOf(activeProfile) === 'classic' ? activeProfile.settings.duelMat : '',
+        duelMat: LOBBY_UI === 'classic' ? activeProfile.settings.duelMat : '',
       });
       // the deck is spent before the duel opens
       const journey0 = activeProfile.journey ?? emptyJourneyProfile();
@@ -597,7 +595,7 @@ export const App: React.FC = () => {
         botDifficulty: LEVELS[draftCup.level].difficulty,
         matchMode: false,
         allowForbidden: false,
-        duelMat: uiOf(activeProfile) !== 'classic' ? (arena === 'theme' ? '' : arena) : activeProfile.settings.duelMat || 'classic_stone',
+        duelMat: LOBBY_UI !== 'classic' ? (arena === 'theme' ? '' : arena) : activeProfile.settings.duelMat || 'classic_stone',
         ui: duelUiOf(activeProfile),
         autoSaveReplay: activeProfile.settings.autoSaveReplay ?? true,
         autoStandby: activeProfile.settings.autoStandby ?? true,
@@ -681,7 +679,7 @@ export const App: React.FC = () => {
         noCheckDeck: true,
         matchMode: false,
         allowForbidden: activeProfile.settings.allowForbidden,
-        duelMat: uiOf(activeProfile) !== 'classic' ? (arena === 'theme' ? '' : arena) : activeProfile.settings.duelMat || 'classic_stone',
+        duelMat: LOBBY_UI !== 'classic' ? (arena === 'theme' ? '' : arena) : activeProfile.settings.duelMat || 'classic_stone',
         ui: duelUiOf(activeProfile),
         autoSaveReplay: activeProfile.settings.autoSaveReplay ?? true,
         autoStandby: activeProfile.settings.autoStandby ?? true,
@@ -841,7 +839,7 @@ export const App: React.FC = () => {
         });
 
       const arena = activeProfile.settings.duelArena ?? 'theme';
-      const resolvedMat = uiOf(activeProfile) !== 'classic'
+      const resolvedMat = LOBBY_UI !== 'classic'
         ? (source === 'free_duel' && arena !== 'theme' ? arena : '') // '' = the interface's own background
         : source === 'free_duel'
           ? (activeProfile.settings.duelMat || 'classic_stone')
@@ -1207,7 +1205,7 @@ export const App: React.FC = () => {
             cup={draftCup}
             stats={activeProfile.draft?.stats ?? emptyStats()}
             lang={activeProfile.settings.language}
-            themed={uiOf(activeProfile) !== 'classic'}
+            themed={LOBBY_UI !== 'classic'}
             busy={duelBusy}
             me={activeProfile.name}
             dp={activeProfile.dp}
@@ -1224,7 +1222,7 @@ export const App: React.FC = () => {
             characters={staticData.campaign.characters}
             state={activeProfile.odd ?? emptyOdd()}
             lang={activeProfile.settings.language}
-            themed={uiOf(activeProfile) !== 'classic'}
+            themed={LOBBY_UI !== 'classic'}
             busy={duelBusy}
             deckName={activeDeck?.name ?? ''}
             deckValid={activeDeckValidation.valid}
@@ -1347,13 +1345,16 @@ export const App: React.FC = () => {
       ) : (
         <ThemedShell
           profile={activeProfile}
+          catalog={staticData.catalog}
           screen={page}
+          deckValid={activeDeckValidation.valid}
           hasUpdate={hasUpdate}
           gifts={unclaimedAchCount}
           hud={page === 'journey' && Boolean(activeProfile.journey?.run)}
           onNavigate={setScreen}
           onMail={() => setMailOpen(true)}
           onSwitchProfile={() => setActiveProfile(null)}
+          onLanguage={(language) => handleUpdateSettings({ language })}
         >
           {pages}
         </ThemedShell>

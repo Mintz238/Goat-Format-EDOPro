@@ -12,6 +12,9 @@ export const UI_THEMES: { id: UiThemeId; vi: string; en: string; desc_vi: string
   { id: 'manga', vi: 'Manga', en: 'Manga', desc_vi: 'Khung truyện tranh đen trắng, nhấn đỏ.', desc_en: 'Black and white comic panels with red.' },
 ];
 
+/** The interface everybody plays with. The others are kept in the code but cannot be chosen any more, and nobody tests them. */
+export const LOBBY_UI: UiThemeId = 'battle';
+
 export const isUiTheme = (x: unknown): x is UiThemeId => UI_THEMES.some((t) => t.id === x);
 
 type RGB = [number, number, number];

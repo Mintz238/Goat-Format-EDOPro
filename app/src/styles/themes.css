@@ -1236,7 +1236,8 @@
 [data-ui='battle'] .u-cta { clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); font-size: 18px; border-radius: 0; }
 [data-ui='battle'] .u-cta.big { font-size: 24px; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
 [data-ui='battle'] [data-page='home'] .u-body { padding: 0; }
-[data-ui='battle'] .uj-hud { position: absolute; left: 200px; right: 50px; top: 0; height: 44px; gap: 0; }
+[data-ui='battle'] [data-hud] .u-title { display: none; }
+[data-ui='battle'] .uj-hud { position: absolute; left: 62px; right: 92px; top: 0; height: 44px; gap: 0; }
 [data-ui='battle'] .uj-hud > span, [data-ui='battle'] .uj-hud button { height: 100%; padding: 0 13px; border: 0; border-radius: 0; background: none; color: #fff; font-size: 13.5px; }
 [data-ui='battle'] .uj-hud .lp { background: #e3262e; clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); padding: 0 20px; color: #fff; }
 [data-ui='battle'] .uj-hud .lp > span { color: #fff; }
@@ -1263,9 +1264,36 @@
 .hb-txt.b .u-cta { min-width: 220px; pointer-events: auto; }
 .hb-txt.c { left: 67.5%; width: 31%; }
 .hb-dock { height: 60px; flex-shrink: 0; display: flex; background: #0b1330; position: relative; }
-.hb-dock button { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; font: 700 18px/1 'Saira Condensed', sans-serif !important; text-transform: uppercase; color: #dbe2ff; }
+.hb-dock button { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; font: 700 18px/1 'Saira Condensed', sans-serif !important; text-transform: uppercase; color: #dbe2ff; }
 .hb-dock button + button { box-shadow: inset 1px 0 0 #24357a; }
-.hb-dock .u-dot { text-transform: none; }
+.hb-dock .u-dot { position: absolute; top: 6px; right: 6px; }
+
+/* the menu of the whole lobby (ui/MainMenu.tsx) */
+[data-ui='battle'] .u-head { gap: 8px; }
+[data-ui='battle'] .u-menu { background: #ffd60a; color: #0b1330; width: 46px; height: 100%; margin-right: -8px; clip-path: polygon(20% 0, 100% 0, 100% 100%, 0 100%); padding-left: 6px; }
+.u-lang { display: flex; height: 30px; background: #080e26; border-radius: 4px; overflow: hidden; flex-shrink: 0; }
+.u-head .u-lang button, .mm .u-lang button { display: grid; place-items: center; min-width: 38px; height: 100%; padding: 0 9px; border: 0; border-radius: 0; background: none; color: #b9c6f3; font: 700 14px/1 'Saira Condensed', sans-serif; }
+.u-head .u-lang button.on, .mm .u-lang button.on { background: #fff; color: #0b1330; }
+.mm-back { align-items: stretch; background: rgba(8, 14, 38, 0.72); }
+.mm { width: min(900px, 100%); max-height: 430px; margin: auto; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; background: #0b1330; color: #fff; border-top: 5px solid #ffd60a; animation: mm-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes mm-in { from { transform: translateX(40px); opacity: 0; } }
+.mm > header { display: flex; align-items: center; gap: 14px; padding-top: 10px; }
+.mm > header .u-gear { background: none; border: 0; color: #fff; margin-right: -6px; }
+.mm h1 { font: 800 32px/1 'Saira Condensed', sans-serif; text-transform: uppercase; }
+.mm p { flex: 1; min-width: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 1px 14px; font-size: 13px; line-height: 1.35; color: #c4cffa; }
+.mm p b { color: #fff; }
+.mm p .dp { color: #ffd60a; font-weight: 700; }
+.mm p .ok { color: #7ee6a8; }
+.mm p .bad { color: #ff9d9d; }
+.mm-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(66px, 1fr); gap: 8px; }
+.mm-grid button { position: relative; display: flex; align-items: center; gap: 11px; padding: 0 12px; border: 0; background: #16235a; color: #fff; text-align: left; font: 700 19px/1.05 'Saira Condensed', sans-serif; text-transform: uppercase; box-shadow: inset 4px 0 0 #3f57b8; transition: background 0.12s, transform 0.12s; }
+.mm-grid button > .u-icon, .mm-grid button > svg { flex-shrink: 0; color: #ffd60a; }
+.mm-grid button:hover { background: #22347d; }
+.mm-grid button:active { transform: scale(0.97); }
+.mm-grid button.on { background: #ffd60a; color: #0b1330; box-shadow: none; }
+.mm-grid button.on > svg { color: #0b1330; }
+.mm-grid .u-dot { position: absolute; top: 7px; right: 8px; }
+[data-canvas='xtall'] .mm { max-height: 500px; }
 
 [data-ui='battle'] [data-page='campaign'] .u-body { padding: 0; }
 [data-ui='battle'] .uc { display: grid; grid-template-columns: 41% minmax(0, 1fr); grid-template-rows: 32px 20px minmax(0, 1fr) 84px; gap: 8px 0; padding-top: 10px; }

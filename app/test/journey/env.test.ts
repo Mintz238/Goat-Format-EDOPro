@@ -62,7 +62,7 @@ test('tier rolls follow the rates and respect the minimum', () => {
   assert.equal(E.rollEnvTier([100, 0, 0, 0], rng, 2), 3);
 });
 
-test('the map shows who waits on every fight node, with 1, 2 or 3 buffs (one more with a field buff)', () => {
+test('the map shows who waits on every fight node, with the sigils of its kind and floor (one more with a field buff)', () => {
   for (const seed of SEEDS) {
     const rng = makeRng(seed);
     const map = generateMap(d.economy, rng);
@@ -70,15 +70,14 @@ test('the map shows who waits on every fight node, with 1, 2 or 3 buffs (one mor
     for (const n of map.flat()) {
       if (n.kind === 'fight' || n.kind === 'elite' || n.kind === 'boss') {
         assert.ok(d.enemies.pools[n.kind].includes(n.foe!.enemyId));
-        // its own sigil plus the extra ones of its kind and floor (enemy_extra), one more with a field buff
-        const base = 1 + E.enemyExtra(d, n.kind, n.floor);
-        const field = n.foe!.env.slice(0, base).some((x) => d.envDefs.get(x.id)!.field);
+        // its own sigil plus the ones of its slots (enemy_slots), one more with a field buff and more than one slot
+        const slots = E.enemySlots(d, n.kind, n.floor);
+        const field = slots > d.env.enemy_simple.slots && n.foe!.env.some((x) => d.envDefs.get(x.id)!.field);
+        assert.equal(n.foe!.env.length, 1 + slots + (field ? 1 : 0), `${n.kind} on floor ${n.floor}`);
         const kinds = n.foe!.env.map((x) => d.envDefs.get(x.id)!.kind);
-        assert.equal(kinds.filter((k) => k !== 'enemy' && k !== 'rage').length, base + (field ? 1 : 0));
-        assert.equal(kinds.filter((k) => k === 'rage').length, n.kind === 'fight' ? 0 : 1);
-        const tricks = d.env.enemy_only.find((r) => n.floor <= r.to_floor)![n.kind];
-        const got = kinds.filter((k) => k === 'enemy').length;
-        assert.ok(got === Math.floor(tricks) || got === Math.ceil(tricks), `${n.kind} on floor ${n.floor}: ${got}`);
+        assert.equal(kinds.filter((k) => k === 'rage').length, n.kind === 'boss' || (n.kind === 'elite' && slots >= 2) ? 1 : 0);
+        assert.equal(kinds.filter((k) => k === 'enemy').length, n.kind === 'boss' ? 2 : slots >= (n.kind === 'elite' ? 3 : 2) ? 1 : 0);
+        if (slots <= d.env.enemy_simple.slots) for (const x of n.foe!.env.slice(1)) assert.ok(d.envDefs.get(x.id)!.text_vi.length <= d.env.enemy_simple.chars, `${x.id} is long for a newcomer`);
         // player-only and narrow sigils only when they fit the enemy's deck (and enemy_ok for combo ones)
         const fit = fitFor(d, n.foe!.enemyId, n.floor);
         for (const x of n.foe!.env.slice(1)) {
@@ -270,9 +269,7 @@ test('altar: the curse gives both buffs; the challenge is an elite with one more
   assert.equal(fight.screen.enemy.kind, 'elite');
   // a field buff helps the player too, so its holder gets one more buff
   const hasField = fight.screen.enemy.env.some((e) => E.envDef(d, e.id).field);
-  const base = 1 + E.enemyExtra(d, 'elite', fight.screen.enemy.floor) + 1;
-  const shared = fight.screen.enemy.env.filter((e) => !['enemy', 'rage'].includes(E.envDef(d, e.id).kind));
-  assert.equal(shared.length, base + (hasField ? 1 : 0));
+  assert.equal(fight.screen.enemy.env.length, 1 + E.enemySlots(d, 'elite', fight.screen.enemy.floor) + 1 + (hasField ? 1 : 0));
   const won = R.applyDuelResult(fight, d, win(2000), NOW);
   assert.ok(won.screen.type === 'env_pick' && won.screen.source === 'altar');
   assert.ok(won.screen.offers.every((o) => o.tier >= 2));

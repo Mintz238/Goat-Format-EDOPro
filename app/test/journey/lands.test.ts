@@ -196,7 +196,7 @@ test('shadow games: an endgame costs a try when it opens and pays when it is won
   assert.equal(go(again, { stop: true }).game.pot, 0);
   // the run remembers which ones were asked, and starts with those solved before
   const seen = new Set<string>();
-  for (let seed = 1; seed < 40; seed++) {
+  for (let seed = 1; seed < 80; seed++) { // about one run in three meets a table: fewer runs make the count below a matter of luck
     const end = play(R.newRun(plain, seed, NOW, { rules: rules({ twists: ['casino'] }), solved: ['Q01'] }), seed);
     assert.equal(end.puzzles![0], 'Q01');
     assert.equal(new Set(end.puzzles).size, end.puzzles!.length);

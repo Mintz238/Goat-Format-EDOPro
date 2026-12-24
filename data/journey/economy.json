@@ -1,6 +1,7 @@
 {
  "player_lp_start": 5000,
  "link_chance": 0.2,
+ "fit_chance": { "first": 1, "other": 0.35 },
  "start_packs": {
   "rounds": 6,
   "choices": 5,
@@ -14,6 +15,8 @@
    "S": 0
   },
   "level_weight": [{ "from": 7, "weight": 0.35 }, { "from": 5, "weight": 0.6 }],
+  "link_weight": 0.5,
+  "link_max": 6,
   "combo": {
    "steps": [{ "at": 2, "tier": 0 }, { "at": 3, "tier": 1 }, { "at": 5, "tier": 2 }],
    "options": 3,

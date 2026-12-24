@@ -184,6 +184,7 @@
 [data-ui='battle'] .ur-goods button { background: #1b2a66; border: 0; border-bottom: 5px solid var(--c, #4a62b8); border-radius: 0; }
 [data-ui='battle'] .ur-goods button.on { background: #fff; color: #0b1330; box-shadow: none; }
 [data-ui='battle'] .ur-goods button.on em, [data-ui='battle'] .ur-goods button.on div { color: #0b1330 !important; }
+[data-ui='battle'] .ur-servs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 [data-ui='battle'] .ur-serv { border: 0; border-left: 5px solid #ffd60a; background: #1b2a66; border-radius: 0; }
 [data-ui='battle'] .ur-serv em { color: #ffd60a; }
 [data-ui='battle'] .ur-draft { padding: 8px 12px 10px; background: #0b1330; }

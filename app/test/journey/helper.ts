@@ -24,6 +24,7 @@ export function loadData(): JourneyData {
     bundles: read('journey/fusion_bundles.json'),
     tags: read('journey/card_tags.json'),
     links: read('journey/links.json'),
+    synergy: read('journey/synergy.json'),
     env: read('journey/environments.json'),
   };
   cached = buildJourneyData(raw, read('catalog.json').cards);

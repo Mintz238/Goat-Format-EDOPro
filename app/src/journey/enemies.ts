@@ -3,7 +3,7 @@
 import type { EnemyDef, EnemyModRow, EnemyPlan, FightKind, JourneyData, MapNode, RunCard } from './types.ts';
 import type { Rng } from './rng.ts';
 import { canGetAnyMod, rollDebuff, rollNewMod } from './cards.ts';
-import { enemyEnv, enemyExtra, enemyFitIds } from './env.ts';
+import { enemyEnv, enemyFitIds, enemySlots } from './env.ts';
 import { knobsOf } from './tune.ts';
 import { POWER_OF, realmTier } from './world.ts';
 
@@ -91,20 +91,14 @@ export function fitFor(data: JourneyData, enemyId: string, floor: number, kind: 
   return enemyFitIds(data, enemy.decks[deckKeyFor(data, enemy, floor, kind)] ?? []);
 }
 
-/** How many sigils of each sort an enemy of `kind` gets beyond the tables, by darkness. */
-function darkExtra(data: JourneyData, kind: FightKind) {
+/** Sigils of an enemy of the lands: its own, the power of a boss, the ones of its slots (random ones, tricks, rage;
+ * enemyEnv; the last boss has one slot more), and whatever the darkness and the mutations of the run add to everyone. */
+export function landEnv(data: JourneyData, enemyId: string, kind: FightKind, depth: number, rng: Rng, final: boolean, mutations: readonly string[], slots = enemySlots(data, kind, depth) + (final ? 1 : 0)) {
   const k = knobsOf(data);
-  return { sigils: kind === 'elite' ? k.eliteSigils : kind === 'boss' ? k.bossSigils : 0, tricks: k.allTricks + (kind === 'fight' ? k.fightTricks : 0) };
-}
-
-/** Sigils of an enemy of the lands: its own, the power of a boss, random ones, tricks, rage (enemyEnv), and whatever
- * the darkness and the mutations of the run add to everyone. */
-export function landEnv(data: JourneyData, enemyId: string, kind: FightKind, depth: number, rng: Rng, final: boolean, mutations: readonly string[]) {
-  const extra = darkExtra(data, kind);
-  const env = enemyEnv(data, enemyId, kind, depth, rng, enemyExtra(data, kind, depth) + extra.sigils, fitFor(data, enemyId, depth, kind), enemyDef(data, enemyId).rage, extra.tricks);
+  const env = enemyEnv(data, enemyId, kind, depth, rng, slots, fitFor(data, enemyId, depth, kind), enemyDef(data, enemyId).rage, k.allTricks + (kind === 'fight' ? k.fightTricks : 0));
   const power = kind === 'boss' ? POWER_OF[enemyId] : undefined;
   if (power) env.splice(1, 0, { id: power, tier: Math.min(3, realmTier(depth) + (final ? 1 : 0)) });
-  if (knobsOf(data).enemyAtk) env.push({ id: 'B05', tier: 1 });
+  if (k.enemyAtk && !env.some((e) => e.id === 'B05')) env.push({ id: 'B05', tier: 1 });
   const seen = new Set(env.map((e) => e.id));
   for (const id of mutations) if (!seen.has(id) && data.envDefs.has(id)) env.push({ id, tier: data.envDefs.get(id)!.only_tier ?? Math.min(3, realmTier(depth)) });
   return env;
@@ -116,7 +110,7 @@ function foeEnv(data: JourneyData, n: MapNode, enemyId: string, rng: Rng, land?:
   const fit = fitFor(data, enemyId, at);
   if (land && !n.special) return landEnv(data, enemyId, n.kind as FightKind, at, rng, !!n.final, land.mutations);
   return n.special
-    ? enemyEnv(data, enemyId, 'elite', at, rng, enemyExtra(data, 'fight', at) + (data.enemies.special?.extra_env ?? 0), fit)
+    ? enemyEnv(data, enemyId, 'fight', at, rng, enemySlots(data, 'fight', at) + (data.enemies.special?.extra_env ?? 0), fit)
     : enemyEnv(data, enemyId, n.kind as FightKind, n.floor, rng, undefined, fit, enemyDef(data, enemyId).rage);
 }
 
@@ -163,7 +157,7 @@ export function refreshFoes(data: JourneyData, map: MapNode[][], fromFloor: numb
   }
 }
 
-/** The enemy of a fight: `foe` as rolled on the map, or a fresh one (extraEnv random buffs, default by kind). */
+/** The enemy of a fight: `foe` as rolled on the map, or a fresh one (`slots` sigils besides its own, default by kind). */
 export function planEnemy(
   data: JourneyData,
   kind: FightKind,
@@ -171,7 +165,7 @@ export function planEnemy(
   used: string[],
   rng: Rng,
   foe?: MapNode['foe'],
-  extraEnv?: number,
+  slots?: number,
   special = false,
   /** lands: strength of the floor, who may be met, the boss that ends the chapter */
   land?: { depth: number; pools: Pools; mutations: readonly string[]; final?: boolean },
@@ -185,7 +179,7 @@ export function planEnemy(
     foe?.env ??
     (land
       ? landEnv(data, enemy.id, kind, floor, rng, false, land.mutations)
-      : enemyEnv(data, enemy.id, kind, floor, rng, extraEnv, fitFor(data, enemy.id, floor), enemy.rage));
+      : enemyEnv(data, enemy.id, kind, floor, rng, slots, fitFor(data, enemy.id, floor), enemy.rage));
   const main: RunCard[] = enemy.decks[deckKeyFor(data, enemy, floor, kind)].map((base) => ({ base, mods: [] }));
   const extra: RunCard[] = enemy.extra.map((base) => ({ base, mods: [] }));
 

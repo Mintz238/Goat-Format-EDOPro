@@ -1,12 +1,13 @@
 // Frame of the themed interfaces: grouped navigation, a header with the pages of the open group, the page.
 // Where each part sits (left rail, top tabs, bottom dock, right rail) is up to src/styles/themes.css.
-import React from 'react';
-import type { AppScreen, Language, ProfileData } from '../types';
+import React, { useState } from 'react';
+import type { AppScreen, CatalogData, Language, ProfileData } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { MAX_RANK } from '../utils/rankSystem';
 import { MailDot } from './Mailbox';
 import { Icon, IconName } from './icons';
+import { LangSwitch, MainMenu } from './MainMenu';
 
 interface Group {
   key: string;
@@ -28,7 +29,9 @@ const SYSTEM: Group = { key: 'system', icon: 'gear', vi: 'Cài đặt', en: 'Set
 
 export const ThemedShell: React.FC<{
   profile: ProfileData;
+  catalog: CatalogData;
   screen: AppScreen;
+  deckValid: boolean;
   hasUpdate: boolean;
   gifts: number;
   /** a Journey run is open: its status bar sits in the header */
@@ -36,8 +39,10 @@ export const ThemedShell: React.FC<{
   onNavigate: (s: AppScreen) => void;
   onMail: () => void;
   onSwitchProfile: () => void;
+  onLanguage: (lang: Language) => void;
   children: React.ReactNode;
-}> = ({ profile, screen, hasUpdate, gifts, hud, onNavigate, onMail, onSwitchProfile, children }) => {
+}> = ({ profile, catalog, screen, deckValid, hasUpdate, gifts, hud, onNavigate, onMail, onSwitchProfile, onLanguage, children }) => {
+  const [menu, setMenu] = useState(false);
   const lang: Language = profile.settings.language;
   const t = UI_TEXT[lang];
   const label: Partial<Record<AppScreen, string>> = {
@@ -108,6 +113,7 @@ export const ThemedShell: React.FC<{
         <span className="u-dp">
           <b>{profile.dp.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}</b> DP
         </span>
+        {screen === 'home' && <LangSwitch lang={lang} onLanguage={onLanguage} />}
         {!hud && (
           <button
             className="u-gear"
@@ -126,8 +132,35 @@ export const ThemedShell: React.FC<{
           <Icon name="gear" size={21} />
           {hasUpdate && <em className="u-dot" />}
         </button>
+        <button
+          className="u-gear u-menu"
+          data-nav="menu"
+          aria-label="Menu"
+          onClick={() => {
+            audio.playSfx('click');
+            setMenu(true);
+          }}
+        >
+          <Icon name="menu" size={23} width={3} />
+          {hud && <MailDot mail={profile.mail} />}
+        </button>
       </header>
       <main className="u-body">{children}</main>
+      {menu && (
+        <MainMenu
+          profile={profile}
+          catalog={catalog}
+          screen={screen}
+          deckValid={deckValid}
+          hasUpdate={hasUpdate}
+          gifts={gifts}
+          onNavigate={onNavigate}
+          onMail={onMail}
+          onSwitchProfile={onSwitchProfile}
+          onLanguage={onLanguage}
+          onClose={() => setMenu(false)}
+        />
+      )}
     </div>
   );
 };

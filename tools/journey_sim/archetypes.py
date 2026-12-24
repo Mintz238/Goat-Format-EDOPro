@@ -7,6 +7,7 @@
 For each pack gen_runs.ts plays `--runs` runs whose player opens that pack six times and takes the cards and sigils that go
 with it; every duel on the way is then fought WindBot vs WindBot like in pace.py. The bot plays every deck the same careful
 way, so the numbers compare packs with each other; a person wins more, above all against bosses.
+`--packs naive,advised`: decks mixed from any packs, by a player who takes anything and by one who follows the advice.
 Results: pace_data/arch_<tag>.jsonl
 """
 import argparse

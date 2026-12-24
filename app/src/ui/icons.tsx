@@ -2,6 +2,7 @@ import React from 'react';
 
 /** Line icons of the themed interfaces (24 x 24, drawn with the text colour). */
 const PATHS = {
+  menu: 'M4 6h16M4 12h16M4 18h16',
   mail: 'M3 6h18v13H3zM3 7l9 7 9-7',
   search: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13M15.500 15.500 21 21',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3.500 2.500',

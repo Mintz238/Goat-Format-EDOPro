@@ -331,6 +331,8 @@ export interface RewardCard {
   tierName: string;
   name: string;
   line: string;
+  /** what the card does for the deck (a WhyTag) */
+  why?: React.ReactNode;
   text: string;
   mods: { name: string; text: string }[];
   take: string;
@@ -355,6 +357,7 @@ export const JourneyReward: React.FC<{ title: string; note?: React.ReactNode; to
             <span className="tier">{c.tierName}</span>
             <b>{c.name}</b>
             <small>{c.line}</small>
+            {c.why}
           </div>
           <div className="mods">
             {c.mods.map((m, k) => (

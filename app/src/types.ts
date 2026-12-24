@@ -196,6 +196,7 @@ export interface SettingsData {
   aspectRatio?: AspectRatioPreset;
   safeArea?: boolean;
   /** interface of the lobby and the duel; missing = classic */
+  /** the interface chosen in versions 1.21 to 2.2; everybody has Battle City now (ui/themes.ts LOBBY_UI) */
   uiTheme?: UiThemeId;
   /** Free Duel arena while a new interface is on; missing or 'theme' = the interface's own background */
   duelArena?: 'theme' | SettingsData['duelMat'];

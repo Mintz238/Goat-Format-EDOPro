@@ -11,7 +11,7 @@ export const BASE_KNOBS: Readonly<Knobs> = {
   rewardRerolls: 0, victoryHeal: 0, bossHeal: 40, eventHeal: 0, eliteLp: 0, regionChoices: 2, relicChoices: 2,
   contractPct: 100, shardPct: 100, skipGold: 0, payWithLp: false, restBoth: false, restActions: 1, freeWalk: false,
   sigilMinTier: 0, treasure: 0, specials: 0, luck: 0, gamePct: 0, startSigils: 0,
-  eliteSigils: 0, bossSigils: 0, fightTricks: 0, allTricks: 0, enemyMods: 0, enemyAtk: false, bossLp: 0, finalLp: 0,
+  fightTricks: 0, allTricks: 0, enemyMods: 0, enemyAtk: false, bossLp: 0, finalLp: 0,
 };
 export const knobsOf = (data: JourneyData): Knobs => data.knobs ?? BASE_KNOBS;
 
@@ -42,17 +42,16 @@ function lands(t: Tuned) {
     { to_floor: 16, count: [3, 5], tiers: ['C', 'B', 'A'] },
     { to_floor: 999, count: [4, 6], tiers: ['B', 'A'], second: 1 },
   ];
-  t.env.enemy_extra = [
-    { to_floor: 8, fight: 0, elite: 1, boss: 0 },
-    { to_floor: 16, fight: 1, elite: 1, boss: 1 },
-    { to_floor: 999, fight: 1, elite: 1, boss: 1 },
-  ];
-  t.env.enemy_only = [
-    { to_floor: 3, fight: 0, elite: 1, boss: 0 },
-    { to_floor: 8, fight: 0.5, elite: 1, boss: 1 },
-    { to_floor: 16, fight: 0.5, elite: 1, boss: 1 },
-    { to_floor: 999, fight: 0.7, elite: 1, boss: 1 },
-  ];
+  // the first chapter without darkness: a common enemy only has its own sigil, an elite one more, a boss its power.
+  // Everything else comes with the later chapters (CHAPTER_RULES) and the levels of darkness (DARK).
+  t.env.enemy_slots = [3.5, LAND_2, 10, 17, 26, 999].map((to_floor) => ({ to_floor, fight: 0, elite: 1, boss: 0 }));
+}
+
+/** Depth after which every floor belongs to the second land of a chapter or a later one. */
+const LAND_2 = 7.05;
+/** `n` more sigils for enemies of `kind` deeper than `after`. */
+function sigils(t: Tuned, kind: 'fight' | 'elite' | 'boss', after = 0, n = 1) {
+  for (const r of t.env.enemy_slots) if (r.to_floor > after) r[kind] += n;
 }
 
 const SOUL_GIFTS: Record<string, (t: Tuned) => void> = {
@@ -85,30 +84,48 @@ function earlierDecks(t: Tuned) {
   if (t.enemies.late_from) t.enemies.late_from = { fight: 15, elite: 13 };
 }
 
-/** Darkness level i+1 (world.ts DARKNESS). Level 8 (a curse at the start) is in run.ts. */
+/** Darkness level i+1 (world.ts DARKNESS). Level 8 (a curse at the start) is in run.ts. The enemies' sigils grow a
+ * little with almost every level, so the last one is the first to show them all. */
 const DARK: ((t: Tuned) => void)[] = [
   (t) => enemyLp(t, 10),
-  (t) => void (t.knobs.eliteSigils += 1),
+  (t) => sigils(t, 'elite'),
   (t) => void (t.economy.rest.heal_pct = Math.max(5, t.economy.rest.heal_pct - 10)),
-  (t) => void (t.economy.player_lp_start -= 500),
+  (t) => sigils(t, 'fight', LAND_2),
+  (t) => { t.economy.player_lp_start -= 500; sigils(t, 'boss'); },
   earlierDecks,
-  (t) => shopPrices(t.economy, 25),
-  (t) => void (t.knobs.bossSigils += 1),
-  () => {},
-  (t) => enemyLp(t, 15),
-  (t) => goldGain(t.economy, -25),
-  (t) => void (t.knobs.enemyMods += 2),
+  (t) => { shopPrices(t.economy, 25); sigils(t, 'elite'); },
+  (t) => sigils(t, 'boss'),
+  (t) => { enemyLp(t, 15); sigils(t, 'fight', 3.5); },
+  (t) => { goldGain(t.economy, -25); sigils(t, 'elite'); },
+  (t) => { t.knobs.enemyMods += 2; sigils(t, 'boss'); },
   (t) => void (t.knobs.fightTricks += 1),
-  (t) => void (t.knobs.finalLp += 30),
+  (t) => { t.knobs.finalLp += 30; sigils(t, 'boss'); },
   (t) => void (t.knobs.enemyAtk = true),
   (t) => void (t.knobs.allTricks += 1),
 ];
 
+/** The enemies of the chapters after the first know a little more, whatever the level. */
+function wiser(t: Tuned) {
+  sigils(t, 'fight', LAND_2);
+  sigils(t, 'elite');
+  sigils(t, 'boss', 10);
+}
+/** No levels in the endless chapters: their enemies learn as the road gets longer. */
+function endless(t: Tuned) {
+  for (const after of [LAND_2, 17, 26]) for (const kind of ['fight', 'elite', 'boss'] as const) sigils(t, kind, after);
+}
+
 const CHAPTER_RULES: Record<string, (t: Tuned) => void> = {
+  battle_city: wiser,
   academy: (t) => {
     fusionPrices(t.economy, -50);
     t.economy.poly.chance = Math.min(0.6, t.economy.poly.chance * 2);
+    wiser(t);
   },
+  memory: (t) => { sigils(t, 'fight', LAND_2); sigils(t, 'elite'); sigils(t, 'boss'); },
+  last_page: (t) => { sigils(t, 'fight'); sigils(t, 'elite'); sigils(t, 'boss'); },
+  tower: endless,
+  arena: endless,
 };
 
 const cache = new WeakMap<JourneyData, Map<string, JourneyData>>();

@@ -12,6 +12,7 @@ import type {
   ModifiersFile,
   PackDef,
   PackTrait,
+  SynergyFile,
   TemplateDeck,
 } from './types.ts';
 
@@ -28,6 +29,7 @@ export interface JourneyRawData {
   tags: Record<string, string[]>;
   /** card id -> ids of the cards its text names */
   links: Record<string, number[]>;
+  synergy: SynergyFile;
   env: EnvFile;
 }
 
@@ -50,7 +52,7 @@ export function missingCards(data: JourneyData): number[] {
     e.extra.forEach((id) => ids.add(id));
   }
   for (const t of data.templates) [...t.main, ...t.extra].forEach((id) => ids.add(id));
-  for (const p of [...data.packs, ...data.traits]) p.cards.forEach((id) => ids.add(id));
+  for (const p of [...data.packs, ...data.traits, ...data.synergy.formulas]) p.cards.forEach((id) => ids.add(id));
   for (const b of [...data.bundles.fusion, ...data.bundles.ritual]) [b.id, ...b.materials, ...b.spells].forEach((id) => ids.add(id));
   return [...ids].filter((id) => !data.cards.has(id));
 }

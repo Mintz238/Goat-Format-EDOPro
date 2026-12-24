@@ -125,9 +125,12 @@ export const HomeThemed: React.FC<{
   if (ui === 'battle') {
     const dock: [AppScreen, IconName, string][] = [
       ['deck_builder', 'cards', L('Bộ bài', 'Deck')],
-      ['shop', 'shop', L('Mở pack', 'Packs')],
-      ['trader', 'coin', L('Chợ bài', 'Market')],
       ['album', 'book', L('Bảo tàng', 'Album')],
+      ['shop', 'pack', L('Mở pack', 'Packs')],
+      ['trader', 'coin', L('Chợ bài', 'Market')],
+      ['draft', 'crown', L('Draft', 'Draft')],
+      ['odd', 'dice', L('Trò lạ', 'Odd duel')],
+      ['replays', 'play', L('Replay', 'Replays')],
       ['info', 'user', L('Hồ sơ', 'Profile')],
     ];
     return (

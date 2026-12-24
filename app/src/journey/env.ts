@@ -113,9 +113,19 @@ export function rollEnvs(
   return out;
 }
 
+/** What fills the slots of an enemy after its own sigil (and the power of a boss), in this order: a sigil of the
+ * shared pool, a trick only enemies know, or the card they call when their LP get low (rage). */
+type Filler = 'pool' | 'trick' | 'rage';
+const FILL: Record<FightKind, Filler[]> = {
+  fight: ['pool', 'trick', 'pool', 'trick', 'pool'],
+  elite: ['pool', 'rage', 'trick', 'pool', 'trick', 'pool'],
+  boss: ['rage', 'trick', 'pool', 'pool', 'trick', 'pool'],
+};
+
 /**
- * An enemy's buffs: its signature one, then `extra` random ones from the shared pool. A field buff helps the
- * player too, so an enemy holding one gets one more random buff (once).
+ * An enemy's sigils: its own one, then `slots` more (enemySlots, FILL) and `moreTricks` tricks on top. An enemy
+ * with few of them gets the ones with short texts (enemy_simple), so a newcomer has little to read. A field sigil
+ * helps the player too: an enemy with several sigils and a field one gets one more (once).
  */
 export function enemyEnv(
   data: JourneyData,
@@ -123,7 +133,7 @@ export function enemyEnv(
   kind: FightKind,
   floor: number,
   rng: Rng,
-  extra = enemyExtra(data, kind, floor),
+  slots = enemySlots(data, kind, floor),
   fit: readonly string[] = [],
   rage: readonly number[] = [],
   moreTricks = 0,
@@ -134,44 +144,47 @@ export function enemyEnv(
   const sig = { id: own.id, tier: own.kind === 'core' ? own.values.length - 1 : rollEnvTier(rates, rng) };
   const list: EnvInst[] = [sig];
   const taken = new Set([sig.id]);
-  // each extra slot: a sigil that fits the enemy's deck (enemyFitIds), else any broad one
-  const one = (): EnvInst | null => {
-    const chosen = fit.filter((id) => !taken.has(id));
+  const simple = data.env.enemy_simple;
+  const easy = (ids: readonly string[]) => {
+    if (slots > simple.slots) return ids;
+    const short = ids.filter((id) => envDef(data, id).text_vi.length <= simple.chars && !envDef(data, id).field);
+    return short.length ? short : ids;
+  };
+  // a slot of the pool: a sigil that fits the enemy's deck (enemyFitIds), else any broad one
+  const pool = () => {
+    const chosen = easy(fit).filter((id) => !taken.has(id));
+    let e: EnvInst | undefined;
     if (chosen.length && rng.next() < data.env.enemy_fit.chance) {
       const id = rng.pick(chosen);
-      return { id, tier: envDef(data, id).only_tier ?? rollEnvTier(rates, rng) };
-    }
-    return rollEnvs(data, broadPoolIds(data).filter((id) => !taken.has(id)), 1, rates, rng)[0] ?? null;
-  };
-  for (let i = 0; i < extra; i++) {
-    const e = one();
-    if (!e) break;
+      e = { id, tier: envDef(data, id).only_tier ?? rollEnvTier(rates, rng) };
+    } else e = rollEnvs(data, easy(broadPoolIds(data)).filter((id) => !taken.has(id)), 1, rates, rng)[0];
+    if (!e) return;
     list.push(e);
     taken.add(e.id);
-  }
-  // a field buff helps the player too: one more buff for the enemy
-  if (list.some((e) => envDef(data, e.id).field)) {
-    const e = one();
-    if (e) list.push(e);
-  }
+  };
   // tricks only enemies know; the ones that suit the character come up more often
-  const spec = data.env.enemy_only.find((r) => floor <= r.to_floor) ?? data.env.enemy_only[data.env.enemy_only.length - 1];
-  const want = spec[kind];
-  const tricks = Math.floor(want) + (rng.next() < want % 1 ? 1 : 0) + moreTricks;
-  const ids = enemyOnlyIds(data, floor);
+  let tricks = moreTricks;
+  let raging = false;
+  const fill = FILL[kind].filter((f) => f !== 'rage' || rage.length > 0);
+  for (const f of fill.slice(0, slots)) {
+    if (f === 'pool') pool();
+    else if (f === 'trick') tricks++;
+    else raging = true;
+  }
+  if (slots > simple.slots && list.some((e) => envDef(data, e.id).field)) pool();
   const weight = (_: JourneyData, d: EnvDef) => (d.weight ?? 1) * (d.suits?.includes(enemyId) ? 5 : 1);
-  list.push(...rollEnvs(data, ids, tricks, rates, rng, 0, weight));
+  list.push(...rollEnvs(data, enemyOnlyIds(data, floor), tricks, rates, rng, 0, weight));
   // elites and bosses do not go down quietly
-  if (rage.length && (kind === 'elite' || kind === 'boss')) {
+  if (raging) {
     const d = envDef(data, kind === 'boss' ? 'R02' : 'R01');
     list.push({ id: d.id, tier: d.only_tier ?? rollEnvTier(rates, rng), cards: kind === 'boss' ? rage.slice(0, 2) : [(floor <= 8 ? rage[0] : rage[1]) ?? rage[0]] });
   }
   return list;
 }
 
-/** Extra sigils (besides its own) an enemy of `kind` gets on `floor`. */
-export function enemyExtra(data: JourneyData, kind: FightKind, floor: number): number {
-  const t = data.env.enemy_extra;
+/** Sigils (besides its own and the power of a boss) an enemy of `kind` gets on `floor`. */
+export function enemySlots(data: JourneyData, kind: FightKind, floor: number): number {
+  const t = data.env.enemy_slots;
   return (t.find((r) => floor <= r.to_floor) ?? t[t.length - 1])[kind];
 }
 

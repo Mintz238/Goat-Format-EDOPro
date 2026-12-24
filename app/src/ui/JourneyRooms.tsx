@@ -188,10 +188,10 @@ export const Gold: React.FC<{ n: React.ReactNode }> = ({ n }) => (
 export interface PackView {
   id: string;
   name: string;
-  counts: string;
-  /** kind of pack and its number of sigils */
-  kind: string;
-  sigils: string;
+  /** on top of the tile: the pack that fits best */
+  ribbon: React.ReactNode;
+  /** how it plays, how well it fits the deck, the formula it completes */
+  ties: React.ReactNode;
   chips: React.ReactNode;
   art: React.ReactNode;
   opened: number;
@@ -223,11 +223,8 @@ export const PackDraft: React.FC<{
             {p.opened > 0 && <span className="cnt">×{p.opened}</span>}
           </button>
           <b className="name">{p.name}</b>
-          <small>
-            {p.counts}
-            <br />
-            <strong>{p.kind}</strong> · {p.sigils}
-          </small>
+          {p.ribbon}
+          {p.ties}
           <div className="chips">{p.chips}</div>
           <button className="u-cta" data-journey={`pack-open-${i}`} onClick={() => onOpen(i)}>
             {open}

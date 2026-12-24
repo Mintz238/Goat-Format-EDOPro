@@ -118,3 +118,28 @@ Số "sau" đo với bot mới của từng kẻ địch và độ khó tăng d�
 - Giá trị ấn ký của các pack trong `data/journey/environments.json`. Bảng đầy đủ: [PACK_SIGILS.md](PACK_SIGILS.md).
 
 Còn hơi thấp ở cả ba lượt đo sau khi sửa: Côn trùng & Cây cỏ, Hỗn mang, Pháp sư, Lật úp. Đây là các bộ cần tính trước nhiều lượt, bot chơi kém hơn người, nên chưa tăng thêm.
+
+## Pack nối với nhau và ấn ký địch nhẹ lúc đầu (2026-12-24)
+
+Hai thay đổi được đo cùng lúc: vá các pack và cho phần thưởng hợp bộ bài ([PACK_LINKS.md](PACK_LINKS.md)); số ấn ký của địch tăng dần theo tầng và theo Bóng Tối.
+
+`archetypes.py` có hai "pack" giả để đo người mới: `naive` mở pack lung tung và lấy phần thưởng nào cũng được, `advised` làm theo gợi ý của game. Hành trình và mức Bóng Tối đặt ở `--chapter`, ví dụ `--chapter kingdom:0`.
+
+| Đo ở đâu | Trước (bản 2.2.0) | Sau |
+|---|---|---|
+| Hành trình đầu, Bóng Tối 0, trộn pack lung tung | 59% (287 trận) | 71% (299 trận) |
+| Hành trình đầu, Bóng Tối 0, theo gợi ý | chưa có gợi ý | 73% (291 trận) |
+| Trùm của hành trình đầu | 12% | 45% |
+| Thành Phố Quyết Đấu, Bóng Tối 0, 22 pack | 53% | 57% (1045 trận) |
+| Thành Phố Quyết Đấu, Bóng Tối 15, trộn lung tung | 28% (190 trận) | 21% (186 trận) |
+
+Làm theo gợi ý chưa cho thấy hơn hẳn trộn lung tung (73% và 71%, nằm trong sai số): phần lớn mức tăng đến từ pack đã vá và địch nhẹ hơn. Chênh lệch ở Bóng Tối 15 cũng sát sai số.
+
+Hai pack yếu nhất được đổi vài lá sau lượt đo trên. Số dưới đây gộp nhiều lượt, mỗi ô ít nhất 225 trận, sai số ±3 điểm:
+
+| Pack | Trước khi đổi | Sau khi đổi |
+|---|---|---|
+| Bầu Trời | 46% | 61% |
+| Pháp Sư | 50% | 57% |
+
+Các pack còn lại nằm trong khoảng 50% đến 67%. Hỏa Công 51%.

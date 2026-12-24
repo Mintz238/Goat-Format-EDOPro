@@ -35,10 +35,10 @@ test('a new run: empty deck, 6 starting packs of 5 cards (the last one modded), 
       const opened = (r.screen as { opened: { base: number; mods: unknown[] }[] }).opened;
       assert.equal(opened.length, spec.cards);
       assert.equal(new Set(opened.map((c) => c.base)).size, spec.cards, 'different cards');
-      // from round 2 the last card is a link card of a family
+      // from round 2 the last card is a link card, from any pack, family or formula
       const own = round > 1 ? opened.slice(0, -1) : opened;
       assert.ok(own.every((c) => pack.cards.includes(c.base)), 'cards of that pack');
-      if (round > 1) assert.ok(d.traits.some((t) => t.cards.includes(opened.at(-1)!.base)), 'a link card');
+      if (round > 1) assert.ok([...d.traits, ...d.packs, ...d.synergy.formulas].some((t) => t.cards.includes(opened.at(-1)!.base)), 'a link card');
       assert.ok(opened.every((c) => (round === spec.mod_round ? c.mods.length === 1 : c.mods.length === 0)), `mods in round ${round}`);
       assert.equal(r.deck.length, before + spec.cards);
       r = R.packNext(r, d);

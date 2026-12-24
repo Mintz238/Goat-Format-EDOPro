@@ -19,6 +19,7 @@ Split of duties, kept strictly: **sigils act inside duels** (Lua), **relics act 
 | Souls (who guides the run) | `heroes.ts` | one duel power (env kind `soul`, P01..) + one rule outside duels |
 | Relics | `relics.ts` | 40 or so run-long items |
 | Shards, tree, achievements | `meta.ts` | progress between runs |
+| How cards and packs fit | `synergy.ts`, `ui/DeckTies.tsx` | link cards, fitting rewards, formulas of two packs, deck check-up: see [PACK_LINKS.md](PACK_LINKS.md) |
 | Contracts | `contracts.ts` | optional conditions of a duel for more reward |
 | Shadow games | `games.ts` | small games on `game` nodes; one of them is an endgame from `puzzles.ts` |
 | Nemesis | `nemesis.ts` | who ended the last run comes back with the player's best card |
@@ -197,6 +198,12 @@ everybody has 48 cards, builds a deck of at least 40, and the eight fight a knoc
 
 `ui/Guide.tsx`: a window with twelve doors to the things only this branch has. It opens by itself once for every save (`profile.guide`) and
 later from the settings. `ui/hubLink.ts` carries the wish for a tab of the hub (and a shelf of its book) to the page that is about to open.
+
+## Battle City is the only interface
+
+Since 2026-12-24 the player cannot choose an interface any more: `LOBBY_UI` in `ui/themes.ts` is `battle`, for the lobby and for the duel skin.
+The code of the others stays, but nobody develops or checks them. A saved `uiTheme` is ignored. `ui/MainMenu.tsx` (the yellow button at the top
+right of every page, also during a run) opens every place of the game, the mail, the language and the profile switch.
 
 ## Weather
 

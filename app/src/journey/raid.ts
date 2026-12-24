@@ -23,6 +23,8 @@ export const LAST_FACE = FACES - 1;
 export const FACE_LP = [13000, 14000, 15000, 16000, 20000];
 /** Strength of the faces on the scale of the classic 24 floors. */
 export const FACE_DEPTH = [18, 20, 22, 24, 26];
+/** Sigils of a face besides its own and its power: the raid is for decks that have won. */
+const FACE_SIGILS = 6;
 const LOANS = 2;
 const LOAN_DEPTH = 22;
 const LOAN_LP = 12000;
@@ -103,7 +105,7 @@ export function raidEnemy(plain: JourneyData, s: RaidState, i: number, hall: rea
   const rng = rngOf(s.week, `face ${i}`);
   const mutations = hungerOf(s);
   // the deck first: it stays the same for the whole week, whatever the hunger adds later
-  const env = landEnv(plain, f.boss, 'boss', depth, rng, i === LAST_FACE, mutations);
+  const env = landEnv(plain, f.boss, 'boss', depth, rng, i === LAST_FACE, mutations, FACE_SIGILS);
   const enemy = planEnemy(plain, 'boss', depth, [], rngOf(s.week, `deck ${i}`), { enemyId: f.boss, env }, undefined, false, { depth, pools: { fight: [f.boss], elite: [f.boss], boss: [f.boss] }, mutations, final: i === LAST_FACE });
   const own = i === LAST_FACE && hall.length ? hall[seedOf(s.week) % hall.length] : null;
   if (own) {

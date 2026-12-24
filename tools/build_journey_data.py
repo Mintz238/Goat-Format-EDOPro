@@ -8,6 +8,8 @@ import os
 import re
 import sys
 
+import pack_synergy as PS
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 OUT = os.path.join(DATA, "journey")
@@ -2109,6 +2111,10 @@ def build_packs(templates):
         out.append({"id": pid, "kind": "deck", "icon": icon, "name_vi": nv, "name_en": ne,
                     "sigils": PACK_SIGILS[pid], "boss": boss, "cards": cards})
     for p in out:
+        p["cards"] = PS.swap_pack(p["id"], p["cards"], BY_NAME, BY_ID)
+        p["style"] = PS.STYLES[p["id"]]
+        if p["id"] in PS.EASY:
+            p["easy"] = True
         p["traits"] = PACK_TRAITS[p["id"]]
         for tr in p["traits"]:
             n = sum(1 for i in p["cards"] if trait_fit(BY_ID[i], tr))
@@ -2305,20 +2311,24 @@ def main():
     starter = expand(STARTER)
     assert len(starter) == 25, f"starter has {len(starter)} cards"
     fusions, rituals = build_bundles()
+    templates = build_templates(specs, phantoms)
+    packs, traits = build_packs(templates), build_traits()
     files = {
         "starter.json": {"main": starter, "extra": []},
         "modifiers.json": {"rules": MOD_RULES, "modifiers": MODIFIERS},
         "enemies.json": {"pools": ENEMY_POOLS, "special": ENEMY_SPECIAL, "mods": ENEMY_MODS, "debuffs": ENEMY_DEBUFFS, "deck_by_floor": ENEMY_DECK_BY_FLOOR, "late_from": ENEMY_LATE_FROM, "enemies": build_enemy_decks(specs)},
-        "templates.json": build_templates(specs, phantoms),
-        "packs.json": build_packs(build_templates(specs, phantoms)),
-        "traits.json": build_traits(),
+        "templates.json": templates,
+        "packs.json": packs,
+        "traits.json": traits,
+        "synergy.json": PS.build_synergy(packs, templates, traits, BY_NAME, BY_ID, lambda c: trait_fit(c, "burn"),
+                                         lambda c: neutral_card(c, DECK_PACK_ALLOW)),
         "fusion_bundles.json": {"fusion": fusions, "ritual": rituals},
         "card_tags.json": build_card_tags(),
         "links.json": build_links(),
     }
     for name, data in files.items():
         with open(os.path.join(OUT, name), "w", encoding="utf-8", newline="\n") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1 if name not in ("card_tags.json", "links.json") else None)
+            json.dump(data, f, ensure_ascii=False, indent=1 if name not in ("card_tags.json", "links.json", "synergy.json") else None)
     print(f"Wrote {len(files)} files to {OUT}")
     print(f"starter={len(starter)} mods={len(MODIFIERS)} (debuffs={len(DEBUFFS)}) "
           f"enemies={len(files['enemies.json']['enemies'])} templates={len(files['templates.json'])} "

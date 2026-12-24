@@ -98,7 +98,7 @@ export const FreeDuelView: React.FC<Props> = ({
           deckValid={deckValid}
           badDeck={t.deckInvalid}
           arenas={[
-            { id: 'theme', name: lang === 'vi' ? 'Sàn theo giao diện' : 'Interface arena' },
+            { id: 'theme', name: lang === 'vi' ? 'Sàn mặc định' : 'Default field' },
             ...FREE_DUEL_MATS.map((m) => ({ id: m.id, name: lang === 'vi' ? m.label_vi : m.label_en })),
           ]}
           arena={selectedMat}
@@ -156,7 +156,7 @@ export const FreeDuelView: React.FC<Props> = ({
             }}
             title={lang === 'vi' ? 'Chọn Sàn Đấu Tự Do' : 'Select Free Duel Mat'}
           >
-            {themed && <option value="theme">{lang === 'vi' ? 'Sàn theo giao diện' : 'Interface arena'}</option>}
+            {themed && <option value="theme">{lang === 'vi' ? 'Sàn mặc định' : 'Default field'}</option>}
             {FREE_DUEL_MATS.map((m) => (
               <option key={m.id} value={m.id}>{lang === 'vi' ? m.label_vi : m.label_en}</option>
             ))}

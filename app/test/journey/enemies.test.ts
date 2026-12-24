@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData, SEEDS } from './helper.ts';
 import { makeRng } from '../../src/journey/rng.ts';
-import { buffedLp, enemyLp, planEnemy, deckKeyFor, enemyDef, modRow, fitFor } from '../../src/journey/enemies.ts';
-import { enemyEnv, enemyExtra, envDef } from '../../src/journey/env.ts';
+import { buffedLp, enemyLp, planEnemy, deckKeyFor, enemyDef, modRow, fitFor, landEnv } from '../../src/journey/enemies.ts';
+import { enemyEnv, enemySlots, envDef, instText } from '../../src/journey/env.ts';
+import { runData } from '../../src/journey/tune.ts';
+import { MAX_DARKNESS } from '../../src/journey/world.ts';
 import { isDebuff, modTier, tierRank } from '../../src/journey/cards.ts';
 
 const d = loadData();
@@ -75,27 +77,68 @@ test('enemies are not repeated while the pool has others', () => {
   assert.equal(new Set(used).size, used.length);
 });
 
-test('enemies get more sigils later: kind x floor table, the last boss has 4, plus its own tricks and its rage', () => {
-  const want = (kind: 'fight' | 'elite' | 'boss', floor: number) => 1 + enemyExtra(d, kind, floor);
-  assert.deepEqual([1, 8, 9, 16, 17, 24].map((f) => want('fight', f)), [1, 1, 2, 2, 2, 2]);
-  assert.deepEqual([1, 8, 9, 16, 17, 24].map((f) => want('elite', f)), [2, 2, 2, 2, 3, 3]);
-  assert.deepEqual([1, 8, 9, 16, 17, 24].map((f) => want('boss', f)), [3, 3, 3, 3, 4, 4]);
+test('classic journey: enemies get more sigils later, the last boss has 6', () => {
+  const want = (kind: 'fight' | 'elite' | 'boss', floor: number) => 1 + enemySlots(d, kind, floor);
+  assert.deepEqual([1, 8, 9, 16, 17, 24].map((f) => want('fight', f)), [1, 1, 2, 2, 3, 3]);
+  assert.deepEqual([1, 8, 9, 16, 17, 24].map((f) => want('elite', f)), [2, 2, 3, 3, 4, 4]);
+  assert.deepEqual([1, 8, 9, 16, 17, 24].map((f) => want('boss', f)), [4, 4, 5, 5, 6, 6]);
   for (const seed of SEEDS.slice(0, 60)) {
     const rng = makeRng(seed);
     const env = enemyEnv(d, 'kaiba', 'boss', 24, rng, undefined, fitFor(d, 'kaiba', 24));
-    const kinds = (k: string) => env.filter((e) => envDef(d, e.id).kind === k);
-    const tricks = kinds('enemy').length;
-    const shared = env.length - tricks - kinds('rage').length;
-    assert.ok(shared >= 4 && shared <= 5, `${shared}`);
-    assert.equal(tricks, 3);
-    assert.equal(kinds('rage').length, 0, 'no rage without its cards');
+    assert.ok(env.length >= 6 && env.length <= 7, `${env.length}`);
+    assert.ok(!env.some((e) => envDef(d, e.id).kind === 'rage'), 'no rage without its cards');
     assert.equal(new Set(env.map((e) => e.id)).size, env.length);
+  }
+});
+
+/** What the enemies of a chapter carry at a level of darkness: average sigils and characters to read. */
+const load = (chapter: string, level: number, kind: 'fight' | 'elite' | 'boss', depth: number, final = false) => {
+  const t = runData(d, { rules: { chapter, level, soul: 'yugi', perks: {} }, relics: [] } as never);
+  let count = 0;
+  let chars = 0;
+  let n = 0;
+  for (const id of d.enemies.pools[kind]) {
+    for (let seed = 1; seed <= 25; seed++) {
+      const env = landEnv(t, id, kind, depth, makeRng(seed), final, []);
+      count += env.length;
+      chars += env.reduce((a, e) => a + instText(t, e, 'enemy', 'vi').text.length, 0);
+      n++;
+    }
+  }
+  return { count: count / n, chars: chars / n };
+};
+
+test('lands: little to read without darkness, a little more with the levels, the most at the last one', () => {
+  // the first chapter as a newcomer meets it
+  for (const depth of [1, 5, 9, 13]) {
+    assert.equal(load('kingdom', 0, 'fight', depth).count, 1);
+    assert.equal(load('kingdom', 0, 'elite', depth).count, 2);
+    assert.ok(load('kingdom', 0, 'fight', depth).chars < 80);
+    assert.ok(load('kingdom', 0, 'elite', depth).chars < 130);
+  }
+  assert.equal(load('kingdom', 0, 'boss', 6).count, 2);
+  assert.equal(load('kingdom', 0, 'boss', 13, true).count, 3);
+  for (const chapter of ['kingdom', 'battle_city', 'academy', 'memory', 'last_page']) {
+    for (const [kind, depth] of [['fight', 5], ['fight', 12], ['elite', 5], ['elite', 12], ['boss', 7], ['boss', 13]] as const) {
+      const by = Array.from({ length: MAX_DARKNESS + 1 }, (_, level) => load(chapter, level, kind, depth).count);
+      const label = `${chapter} ${kind} at ${depth}: ${by.map((x) => x.toFixed(1))}`;
+      // never less than the level before, never a jump of two, and no level near the top is as light as the last
+      for (let i = 1; i < by.length; i++) {
+        assert.ok(by[i] >= by[i - 1] - 0.35, label);
+        assert.ok(by[i] - by[i - 1] <= 1.6, label);
+      }
+      assert.ok(by[MAX_DARKNESS] >= by[0] + 3, label);
+      assert.ok(by[MAX_DARKNESS] > by[10] + 0.9, label);
+      // the later chapters start heavier than the first
+      if (chapter !== 'kingdom' && depth >= 12) assert.ok(by[0] >= load('kingdom', 0, kind, depth).count + 0.9, label);
+      assert.ok(by[MAX_DARKNESS] <= 9.6, label);
+    }
   }
 });
 
 test('elites call one card when their LP get low, a stronger one from floor 9 on; bosses call two', () => {
   const rageOf = (id: string, kind: 'fight' | 'elite' | 'boss', floor: number) =>
-    enemyEnv(d, id, kind, floor, makeRng(floor), undefined, [], enemyDef(d, id).rage).find((e) => envDef(d, e.id).kind === 'rage');
+    enemyEnv(d, id, kind, floor, makeRng(floor), 4, [], enemyDef(d, id).rage).find((e) => envDef(d, e.id).kind === 'rage');
   for (const id of d.enemies.pools.elite) {
     const cards = enemyDef(d, id).rage!;
     assert.equal(cards.length, 2, id);

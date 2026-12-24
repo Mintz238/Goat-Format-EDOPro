@@ -119,6 +119,11 @@ export const HANDBOOK: HandEntry[] = [
     text: T('Lúc khởi đầu, chọn cùng một pack 2, 3 hoặc 5 lần để nhận quà. Chọn 3 hoặc 5 pack khác nhau cùng hệ thì được ấn ký của hệ đó.', 'At the start, take the same pack 2, 3 or 5 times for gifts. Take 3 or 5 different packs of one family for the sigil of that family.'),
     aside: T('Sáu lượt chọn. Ai cũng tiếc lượt thứ tư.', 'Six picks. Everybody regrets the fourth.'),
   },
+  {
+    id: 'formula', group: 'duel', icon: '✨', name: T('Công thức và bài hợp nhau', 'Formulas and cards that fit'), short: T('Công thức', 'Formulas'),
+    text: T('Có những cặp pack ghép thành một bộ bài thật, gọi là công thức. Lá nối sẽ gắn hai pack lại. Mở Bộ bài để xem bạn đang thiếu gì, rồi lấy những lá ghi “Đang thiếu” hoặc “Hợp … lá”.', 'Some pairs of packs make a real deck: a formula. The link card ties the two together. Open your Deck to see what it lacks, then take cards marked “Missing” or “Fits … cards”.'),
+    aside: T('Một kế hoạch tầm thường vẫn hơn sáu kế hoạch thiên tài. Ta đã đếm.', 'One plain plan beats six brilliant ones. I have counted.'),
+  },
   // ---- between journeys
   {
     id: 'relic', group: 'home', icon: '🏺', name: T('Cổ vật', 'Relics'),
@@ -170,6 +175,7 @@ export function handFor(run: JourneyRun): string {
   const s = run.screen;
   switch (s.type) {
     case 'start_pack':
+      return 'formula';
     case 'start_gift':
       return 'combo';
     case 'start_env':

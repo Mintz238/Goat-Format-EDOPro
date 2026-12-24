@@ -1,0 +1,49 @@
+/* What ties a Journey deck together (ui/DeckTies.tsx). The classic interface has no --u-* colours: the fallbacks are its own. */
+.dt-why { display: inline-block; max-width: 100%; padding: 1px 7px 2px; border-radius: 9px; font-size: 11px; line-height: 1.25; font-weight: 800; text-align: center; background: #2b3b4a; color: #cfe6f5; }
+.dt-why[data-tone='gold'] { background: #6a4a08; color: #ffe9a8; }
+.dt-why[data-tone='need'] { background: #7a2418; color: #ffe0d6; }
+.dt-why[data-tone='link'] { background: #17502f; color: #d3ffe2; }
+
+.dt-fit { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; font-size: 11.5px; line-height: 1.15; font-weight: 700; color: var(--u-ink, #e8dcc6); }
+.dt-fit > i { display: block; width: 78%; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(0, 0, 0, 0.35); }
+.dt-fit > i > i { display: block; height: 100%; border-radius: 3px; background: #8d9aa6; }
+.dt-fit[data-best] > i > i { background: #35b56a; }
+
+.dt-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; font-size: 12px; line-height: 1.35; color: var(--u-ink, #e8dcc6); }
+.dt-strip > b { font-size: 13px; }
+.dt-strip > span { white-space: nowrap; }
+.dt-strip em, .dt-ties em, .dt-check em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dt-strip > span[data-low] { padding: 0 7px; border-radius: 8px; background: #7a2418; color: #ffe0d6; font-weight: 700; }
+
+.dt-new { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 8px; padding: 4px 12px 5px; border-radius: 8px; background: linear-gradient(90deg, #4c3405, #7a560d 50%, #4c3405); color: #fff3cf; font-size: 12.5px; line-height: 1.3; animation: dt-pop 0.4s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.dt-new b { font-size: 14px; }
+@keyframes dt-pop { from { transform: scale(0.86); opacity: 0; } }
+
+.dt-ties { flex-shrink: 0; padding: 5px 8px 6px; border-radius: 7px; font-size: 11.5px; line-height: 1.32; background: var(--u-well, rgba(14, 10, 8, 0.92)); color: var(--u-ink, #e8dcc6); border: 1px solid var(--u-line, rgba(199, 152, 56, 0.35)); }
+.dt-ties .with { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.dt-ties [data-low] em { color: #c0392b; }
+
+.dt-check { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px 16px; padding: 9px 13px 10px; border-radius: 9px; font-size: 12.5px; line-height: 1.4; background: var(--u-well, rgba(14, 10, 8, 0.92)); color: var(--u-ink, #e8dcc6); border: 1px solid var(--u-line, rgba(199, 152, 56, 0.35)); flex-shrink: 0; }
+.dt-check p { margin: 0; }
+.dt-check .who > b { font-size: 16px; line-height: 1.3; }
+.dt-check .jobs { display: grid; gap: 3px; align-content: start; }
+.dt-check .jobs span { display: grid; grid-template-columns: 20px minmax(0, 1fr) 54px 32px; white-space: nowrap; align-items: center; gap: 6px; }
+.dt-check .jobs i { font-style: normal; }
+.dt-check .jobs u { display: block; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(0, 0, 0, 0.35); text-decoration: none; }
+.dt-check .jobs u > u { height: 100%; background: #35b56a; }
+.dt-check .jobs em { text-align: right; }
+.dt-check .jobs [data-low] { font-weight: 800; }
+.dt-check .jobs [data-low] u > u { background: #d5553f; }
+.dt-check .tip, .dt-check ul { grid-column: 1 / -1; }
+.dt-check .tip { font-weight: 700; }
+.dt-check ul { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+
+/* the pack to take, and an easy one */
+.dt-ribbon { position: absolute; left: 50%; top: -1px; z-index: 3; transform: translateX(-50%); padding: 1px 10px 2px; border-radius: 0 0 9px 9px; font-size: 11px; line-height: 1.25; font-weight: 800; white-space: nowrap; background: #1f7a45; color: #fff; }
+.dt-style { font-size: 11.5px; line-height: 1.25; font-weight: 700; color: var(--u-gold, #e0b654); white-space: nowrap; }
+.dt-about { flex-shrink: 0; padding: 7px 11px 8px; border-radius: 8px; font-size: 12px; line-height: 1.38; background: var(--u-well, rgba(14, 10, 8, 0.92)); color: var(--u-ink, #e8dcc6); border: 1px solid var(--u-line, rgba(199, 152, 56, 0.35)); }
+.dt-about p { margin: 0; }
+.dt-about ul { margin: 3px 0 0; padding: 0; list-style: none; display: grid; gap: 1px; }
+.dt-about li[data-have] b { padding: 0 6px 1px; border-radius: 7px; background: #17502f; color: #d3ffe2; }
+.dt-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
+@media (prefers-reduced-motion: reduce) { .dt-new { animation: none; } }

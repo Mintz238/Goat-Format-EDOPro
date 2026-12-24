@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as R from '../../src/journey/run.ts';
 import * as E from '../../src/journey/env.ts';
+import { formulasWith, synergyOf } from '../../src/journey/synergy.ts';
 import { makeRng } from '../../src/journey/rng.ts';
 import type { JourneyData, JourneyRun } from '../../src/journey/types.ts';
 import { loadData } from './helper.ts';
@@ -56,7 +57,7 @@ test('pack cards never name another card; every pack has its sigils and boss car
       assert.ok(d.envDefs.get(id)!.combo && d.envDefs.get(id)!.unique, `${p.id}: ${id} is combo-only and unique`);
     }
     assert.ok((p.boss ?? []).length >= 2 && p.boss!.every((id) => d.cards.has(id)), `${p.id} bosses`);
-    assert.ok(p.cards.length >= 20 && p.cards.length <= 27, `${p.id}: ${p.cards.length} cards`);
+    assert.ok(p.cards.length >= 20 && p.cards.length <= 28, `${p.id}: ${p.cards.length} cards`);
   }
   assert.equal(d.packs.length, 22);
   assert.equal(new Set(d.packs.map((p) => p.id)).size, 22);
@@ -363,7 +364,7 @@ test('the finished draft owns its free sigils and the starting offer shows them'
   assert.ok(shown > 0);
 });
 
-test('link card: from round 2, 1 of 3 of the family followed; it can be swapped until Continue', () => {
+test('link card: from round 2, 1 of 3, each with a reason; it can be swapped until Continue', () => {
   for (let seed = 1; seed <= 120; seed++) {
     let run = R.newRun(d, seed, NOW);
     while (run.screen.type === 'start_pack') {
@@ -374,10 +375,19 @@ test('link card: from round 2, 1 of 3 of the family followed; it can be swapped 
       if (round === 1) assert.equal(link, undefined);
       else {
         assert.equal(link!.options.length, spec.traits.link_choices);
+        assert.equal(link!.why!.length, link!.options.length);
         const counts = R.traitCounts(run, d);
         const best = Math.max(...counts.values());
-        const pool = d.traits.filter((t) => counts.get(t.id) === best).flatMap((t) => t.cards);
-        assert.ok(link!.options.every((c) => pool.includes(c.base)));
+        link!.why!.forEach((w, i) => {
+          const id = link!.options[i].base;
+          if (w.k === 'family') assert.ok(counts.get(w.trait) === best && d.traits.find((t) => t.id === w.trait)!.cards.includes(id));
+          if (w.k === 'role') assert.ok(synergyOf(d, id).r!.includes(w.role));
+          if (w.k === 'formula') {
+            // both packs are open and this one completed it
+            const f = d.synergy.formulas.find((x) => x.id === w.id)!;
+            assert.ok(f.cards.includes(id) && f.packs.every((p) => R.packCounts(run).has(p)) && f.packs.includes(run.packPicks!.at(-1)!));
+          }
+        });
         const size = run.deck.length;
         for (const i of [2, 1]) {
           run = R.packLink(run, d, i);
@@ -396,6 +406,9 @@ test('link card: from round 2, 1 of 3 of the family followed; it can be swapped 
         const best = Math.max(...counts.values());
         const news = run.screen.offers.filter((id) => !R.packCounts(run).has(id));
         assert.ok(news.some((id) => d.packs.find((p) => p.id === id)!.traits.some((t) => counts.get(t) === best)), `seed ${seed}`);
+        // and at least one makes a formula with an opened pack, while such a pack is left
+        const pairs = (id: string) => formulasWith(d, R.packCounts(run).keys(), id).length > 0;
+        assert.ok(news.some(pairs) || !d.packs.some((p) => pairs(p.id)), `seed ${seed}: no formula on offer`);
       }
     }
   }
