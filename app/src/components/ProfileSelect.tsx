@@ -1,3 +1,4 @@
+import { numLang } from '../utils/num';
 import { ask } from '../ui/Ask';
 import React, { useEffect, useRef, useState } from 'react';
 import { InstalledVersionInfo, Language, ProfileData, ProfileSlot, StarterDef } from '../types';
@@ -133,7 +134,7 @@ export const ProfileSelect: React.FC<Props> = ({
                     <div style={{ fontSize: 21, fontWeight: 800, color: 'var(--gold-bright)' }}>{prof.name}</div>
                     <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: '#ddd0b8' }}>
                       <div>{t.rank}: <strong>{prof.rank} / 7</strong></div>
-                      <div>{t.dp}: <strong style={{ color: 'var(--gold-bright)' }}>{prof.dp.toLocaleString()} DP</strong></div>
+                      <div>{t.dp}: <strong style={{ color: 'var(--gold-bright)' }}>{prof.dp.toLocaleString(numLang.id)} DP</strong></div>
                       <div>{t.winsCount}: <strong>{prof.totalWins}W / {prof.totalLosses}L</strong></div>
                     </div>
                   </div>

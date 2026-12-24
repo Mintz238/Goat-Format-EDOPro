@@ -1,3 +1,4 @@
+import { numLang } from '../utils/num';
 import React from 'react';
 import { CharacterDef, ColorTier, DuelResult, Language, MysteryDeckDef, ProfileData, PulledCard, RankDef } from '../types';
 import { UI_TEXT } from '../i18n';
@@ -63,41 +64,41 @@ function getDuelTitle(result: DuelResult, lang: Language): { label: string; colo
   if (isWin) {
     if (result.player_lp >= 8000) {
       return {
-        label: lang === 'vi' ? '★ Áp Đảo Tuyệt Đối (Full LP)' : '★ Flawless Domination',
+        label: lang === 'vi' ? '★ Không mất một điểm LP' : '★ Not a scratch',
         color: '#ffe67a',
       };
     }
     if (result.turns > 0 && result.turns <= 5) {
       return {
-        label: lang === 'vi' ? '⚡ Hạ Gục Chớp Nhoáng' : '⚡ Blitz Victory',
+        label: lang === 'vi' ? '⚡ Thắng chớp nhoáng' : '⚡ Blitz victory',
         color: '#8ce6ff',
       };
     }
     if (result.player_lp > 0 && result.player_lp <= 2000) {
       return {
-        label: lang === 'vi' ? '🔥 Lội Ngược Dòng Ngoạn Mục' : '🔥 Clutch Comeback',
+        label: lang === 'vi' ? '🔥 Lội ngược dòng' : '🔥 Clutch comeback',
         color: '#ff9666',
       };
     }
     if (result.max_single_hit >= 3000) {
       return {
-        label: lang === 'vi' ? '💥 Đòn Kết Liễu Hủy Diệt' : '💥 Devastating Finisher',
+        label: lang === 'vi' ? '💥 Đòn đánh hủy diệt' : '💥 Devastating hit',
         color: '#ffa8e6',
       };
     }
     return {
-      label: lang === 'vi' ? '⚔ Chiến Thắng Bản Lĩnh' : '⚔ True Duelist Victory',
+      label: lang === 'vi' ? '⚔ Thắng bằng bản lĩnh' : '⚔ A true duelist',
       color: '#f5d16c',
     };
   }
   if (result.winner === 'draw') {
     return {
-      label: lang === 'vi' ? '⚖ Bất Phân Thắng Bại' : '⚖ Stalemate Draw',
+      label: lang === 'vi' ? '⚖ Bất phân thắng bại' : '⚖ Nobody gave way',
       color: '#9ed4ff',
     };
   }
   return {
-    label: lang === 'vi' ? '🛡 Kiên Cường Chiến Đấu' : '🛡 Undaunted Spirit',
+    label: lang === 'vi' ? '🛡 Đã đấu hết mình' : '🛡 Fought to the end',
     color: '#ff9e9e',
   };
 }
@@ -149,24 +150,24 @@ export const PostDuelModal: React.FC<Props> = ({
 
   const statItems: { label: string; val: string; color?: string }[] = [
     {
-      label: lang === 'vi' ? 'LP Cuối (Bạn / Địch)' : 'Final LP (You / Opp)',
+      label: lang === 'vi' ? 'LP cuối, bạn / địch' : 'Final LP, you / foe',
       val: `${result.player_lp} / ${result.bot_lp}`,
       color: result.player_lp >= result.bot_lp ? '#8ef5aa' : '#ff9898',
     },
     { label: t.turns, val: String(result.turns || 0) },
     { label: lang === 'vi' ? 'Thời lượng' : 'Duration', val: formatDuration(result.duration_sec) },
-    { label: t.damageDealt, val: result.damage_dealt.toLocaleString(), color: '#ffe07d' },
-    { label: t.maxHit, val: result.max_single_hit.toLocaleString() },
+    { label: t.damageDealt, val: result.damage_dealt.toLocaleString(numLang.id), color: '#ffe07d' },
+    { label: t.maxHit, val: result.max_single_hit.toLocaleString(numLang.id) },
     {
-      label: lang === 'vi' ? 'Quái Triệu Hồi' : 'Monsters Summoned',
+      label: lang === 'vi' ? 'Quái đã triệu hồi' : 'Monsters summoned',
       val: String(result.monsters_summoned ?? 0),
     },
     {
-      label: lang === 'vi' ? 'Phép / Bẫy Đã Dùng' : 'Spells / Traps Used',
+      label: lang === 'vi' ? 'Phép / Bẫy đã dùng' : 'Spells / Traps used',
       val: `${result.spells_activated ?? 0} / ${result.traps_activated ?? 0}`,
     },
     {
-      label: lang === 'vi' ? 'Quái Địch Tiêu Diệt' : 'Monsters Destroyed',
+      label: lang === 'vi' ? 'Quái địch đã hạ' : 'Monsters destroyed',
       val: String(result.monsters_destroyed ?? 0),
     },
   ];
@@ -191,7 +192,7 @@ export const PostDuelModal: React.FC<Props> = ({
       });
     }
     if (milestoneGrants.length) {
-      const dp = milestoneGrants.reduce((s, g) => s + g.dp + g.refundDp, 0).toLocaleString();
+      const dp = milestoneGrants.reduce((s, g) => s + g.dp + g.refundDp, 0).toLocaleString(numLang.id);
       const cards = milestoneGrants.flatMap((g) => g.cards).map((c) => idx.byId.get(c.baseId)?.name_en ?? c.baseId);
       news.push({ key: 'gift', tone: 'gift', text: `${lang === 'vi' ? 'Quà lên hạng' : 'Rank gift'}: +${dp} DP${cards.length ? `, ${cards.join(', ')}` : ''}` });
     }
@@ -410,7 +411,7 @@ export const PostDuelModal: React.FC<Props> = ({
             <div style={{ fontSize: 11.5, fontWeight: 800, color: '#a8dcff' }}>
               🎁 {lang === 'vi' ? 'QUÀ VƯỢT MỐC (1 LẦN DUY NHẤT):' : 'ONE-TIME RANK MILESTONE REWARD:'}{' '}
               <span style={{ color: '#ffe47a' }}>
-                +{milestoneGrants.reduce((s, g) => s + g.dp + g.refundDp, 0).toLocaleString()} DP
+                +{milestoneGrants.reduce((s, g) => s + g.dp + g.refundDp, 0).toLocaleString(numLang.id)} DP
               </span>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

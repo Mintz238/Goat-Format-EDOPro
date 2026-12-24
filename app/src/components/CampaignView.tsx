@@ -1,3 +1,4 @@
+import { numLang } from '../utils/num';
 import React, { useEffect, useState } from 'react';
 import { CampaignData, CharacterDef, ColorTier, ProfileData } from '../types';
 import { UI_TEXT } from '../i18n';
@@ -74,7 +75,7 @@ export const CampaignView: React.FC<Props> = ({
                 {selectedRankTitle}
               </div>
               <span className="pill pill-gold" style={{ fontSize: 10, padding: '1px 7px' }}>
-                {rp.toLocaleString()} RP
+                {rp.toLocaleString(numLang.id)} RP
               </span>
               {rankObj.milestone_reward && (
                 <span

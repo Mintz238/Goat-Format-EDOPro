@@ -1,4 +1,5 @@
 // Small building blocks shared by the profile tabs.
+import { numLang } from '../../utils/num';
 import { Ico } from '../../ui/icons';
 import { withAlpha } from '../../ui/alpha';
 import React from 'react';
@@ -16,7 +17,7 @@ export const MODE_COLOR = {
 } as const;
 
 export const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
-export const fmt = (n: number) => Math.round(n).toLocaleString();
+export const fmt = (n: number) => Math.round(n).toLocaleString(numLang.id);
 
 export const L = (lang: Language, vi: string, en: string) => (lang === 'vi' ? vi : en);
 

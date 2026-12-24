@@ -1,3 +1,4 @@
+import { numLang } from '../utils/num';
 import { Ico } from '../ui/icons';
 import React, { useState } from 'react';
 import { CatalogData, ProfileData } from '../types';
@@ -61,8 +62,8 @@ export const GiftcodeBar: React.FC<Props> = ({ profile, catalog, onUpdateProfile
         kind: 'success',
         text:
           lang === 'vi'
-            ? `Đã mở khoá toàn bộ bài (3 lá/loại) — mở mới ${unlockedArtworks.toLocaleString()} artwork (+${addedCopies.toLocaleString()} bản sao)!`
-            : `Unlocked all cards (3x each) — ${unlockedArtworks.toLocaleString()} new artworks (+${addedCopies.toLocaleString()} copies)!`,
+            ? `Đã mở khoá toàn bộ bài (3 lá/loại) — mở mới ${unlockedArtworks.toLocaleString(numLang.id)} artwork (+${addedCopies.toLocaleString(numLang.id)} bản sao)!`
+            : `Unlocked all cards (3x each) — ${unlockedArtworks.toLocaleString(numLang.id)} new artworks (+${addedCopies.toLocaleString(numLang.id)} copies)!`,
       });
       return;
     }

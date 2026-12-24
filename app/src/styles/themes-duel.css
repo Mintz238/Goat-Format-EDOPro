@@ -184,8 +184,6 @@
 [data-ui] .us-inside .gold-title { font-size: 18px !important; }
 
 /* ================================================================ small dialogs */
-[data-ui] .ui-foe .gold-title { font-size: 21px !important; }
-[data-ui] .ui-foe button { font-size: 14px !important; min-height: 36px; }
 [data-ui] .ui-foe .card-tile { animation: ux-in 0.22s ease-out backwards; }
 [data-ui] .ui-fx button { min-height: 36px; font-size: 13.5px !important; }
 [data-ui] .ui-fx .gold-title { font-size: 19px !important; }

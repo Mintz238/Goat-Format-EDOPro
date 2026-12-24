@@ -1,3 +1,4 @@
+import { numLang } from '../../utils/num';
 import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { AchievementCategory, AchievementItem, AchievementTier } from '../../utils/playerStats';
@@ -50,8 +51,8 @@ export const BadgesTab: React.FC<
                     onClick={() => claimAchievements(claimableAchs)}
                   >
                     <Ico e="🎁" />{' '}{lang === 'vi'
-                      ? `Nhận Tất Cả (${claimableAchs.length}) +${totalClaimableDp.toLocaleString()} DP`
-                      : `Claim All (${claimableAchs.length}) +${totalClaimableDp.toLocaleString()} DP`}
+                      ? `Nhận Tất Cả (${claimableAchs.length}) +${totalClaimableDp.toLocaleString(numLang.id)} DP`
+                      : `Claim All (${claimableAchs.length}) +${totalClaimableDp.toLocaleString(numLang.id)} DP`}
                   </button>
                 )}
               </div>
@@ -205,7 +206,7 @@ export const BadgesTab: React.FC<
                           <span />
                         ) : (
                           <span style={{ fontSize: 12, fontWeight: 700, color: '#ffe08a' }}>
-                            +{ach.rewardDp.toLocaleString()} DP
+                            +{ach.rewardDp.toLocaleString(numLang.id)} DP
                           </span>
                         )}
 

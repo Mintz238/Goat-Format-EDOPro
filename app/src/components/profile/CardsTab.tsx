@@ -1,3 +1,4 @@
+import { numLang } from '../../utils/num';
 import { Ico } from '../../ui/icons';
 import React, { useMemo, useState } from 'react';
 import { normalizeRarity, RARITY_META } from '../../utils/rarity';
@@ -207,10 +208,10 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                     Alt-Art: {collectionBreakdown.unlockedAltArts}/{collectionBreakdown.totalAltArts}
                   </span>
                   <span className="pill" style={{ fontSize: 12.5, borderColor: 'var(--pf-line, #5b4628)', color: 'var(--pf-soft, #e5d8c0)' }}>
-                    {lang === 'vi' ? 'Tổng lá:' : 'Copies:'} {collectionBreakdown.totalCopies.toLocaleString()}
+                    {lang === 'vi' ? 'Tổng lá:' : 'Copies:'} {collectionBreakdown.totalCopies.toLocaleString(numLang.id)}
                   </span>
                   <span className="pill pill-gold" style={{ fontSize: 12.5 }}>
-                    ≈ {collectionBreakdown.estimatedDpValue.toLocaleString()} DP
+                    ≈ {collectionBreakdown.estimatedDpValue.toLocaleString(numLang.id)} DP
                   </span>
                 </div>
               </div>

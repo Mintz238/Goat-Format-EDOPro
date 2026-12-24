@@ -1,3 +1,4 @@
+import { numLang } from '../utils/num';
 import { say } from '../ui/Ask';
 import React, { useMemo, useRef, useState } from 'react';
 import { CardEntry, PackDef, ProfileData, PulledCard, Rarity } from '../types';
@@ -220,7 +221,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
           <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {lang === 'vi' ? 'Chạm vào pack để xem tỉ lệ & danh sách bài' : 'Tap pack to view cards & rates'}
           </span>
-          <span className="pill pill-gold" style={{ fontSize: 12 }}>{profile.dp.toLocaleString()} DP</span>
+          <span className="pill pill-gold" style={{ fontSize: 12 }}>{profile.dp.toLocaleString(numLang.id)} DP</span>
         </div>
       </div>
 
@@ -358,7 +359,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                         flexShrink: 0,
                       }}
                     >
-                      {pk.price.toLocaleString()} DP
+                      {pk.price.toLocaleString(numLang.id)} DP
                     </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -380,7 +381,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     onClick={() => handleBuy(pk, 1)}
                   >
                     <span style={{ fontWeight: 900 }}>x1</span>
-                    <span style={{ fontSize: 9.5, opacity: 0.92 }}>{pk.price.toLocaleString()}</span>
+                    <span style={{ fontSize: 9.5, opacity: 0.92 }}>{pk.price.toLocaleString(numLang.id)}</span>
                   </button>
                   <button
                     className="btn-stone"
@@ -389,7 +390,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     onClick={() => handleBuy(pk, 5)}
                   >
                     <span style={{ fontWeight: 800 }}>x5</span>
-                    <span style={{ fontSize: 9.5, color: '#e6d4a8' }}>{(pk.price * 5).toLocaleString()}</span>
+                    <span style={{ fontSize: 9.5, color: '#e6d4a8' }}>{(pk.price * 5).toLocaleString(numLang.id)}</span>
                   </button>
                   <button
                     className="btn-stone"
@@ -398,7 +399,7 @@ export const ShopView: React.FC<Props> = ({ profile, packs, idx, onUpdateProfile
                     onClick={() => handleBuy(pk, 20)}
                   >
                     <span style={{ fontWeight: 800 }}>x20</span>
-                    <span style={{ fontSize: 9.5, color: '#ffe47a' }}>{(pk.price * 20).toLocaleString()}</span>
+                    <span style={{ fontSize: 9.5, color: '#ffe47a' }}>{(pk.price * 20).toLocaleString(numLang.id)}</span>
                   </button>
                 </div>
               </div>

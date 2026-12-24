@@ -1,3 +1,4 @@
+import { numLang } from '../utils/num';
 import React from 'react';
 import { AppScreen, CatalogData, Language, ProfileData } from '../types';
 import { UI_TEXT } from '../i18n';
@@ -71,7 +72,7 @@ export const TopStatusBar: React.FC<Props> = ({
           <Icon name="mail" size={19} />
           <MailDot mail={profile.mail} />
         </button>
-        <span className="pill pill-gold" style={{ fontSize: 10.5, padding: '2px 7px' }}>{profile.dp.toLocaleString()} DP</span>
+        <span className="pill pill-gold" style={{ fontSize: 10.5, padding: '2px 7px' }}>{profile.dp.toLocaleString(numLang.id)} DP</span>
         <span className="pill pill-blue" style={{ fontSize: 10.5, padding: '2px 7px' }}>{stats.unlockedUnique}/{stats.totalUnique} ({stats.pct}%)</span>
         <span
           className={`pill ${activeDeckValidation.valid ? 'pill-green' : 'pill-red'}`}

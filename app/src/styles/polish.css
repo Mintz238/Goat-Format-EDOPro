@@ -194,7 +194,7 @@
 [data-ui='battle'] .uu > .uu-now { grid-row: 1 / 4; }
 [data-ui='battle'] .uu-now { align-items: flex-start; gap: 12px; padding: 20px 46px 20px 24px !important; background: linear-gradient(160deg, #f0323a, #b51621); }
 .uu-label { font: 700 19px/1.1 'Saira Condensed', sans-serif; }
-[data-ui='battle'] .uu-now .uu-ver { margin: -6px 0 6px; font: 800 84px/0.95 'Saira Condensed', sans-serif; animation: ux-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+[data-ui='battle'] .uu-now .uu-ver { margin: 2px 0 6px; font: 800 84px/0.95 'Saira Condensed', sans-serif; animation: ux-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
 [data-ui='battle'] .uu-now .btn-gold { align-self: stretch; min-height: 48px; padding: 0 14px; font-size: 19px !important; }
 [data-ui='battle'] .uu-now .uu-link { min-height: 40px; padding: 0; border: 0; background: none; font: 600 15.5px/1 'Saira', sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 [data-ui='battle'] .uu-next { justify-content: flex-start; gap: 6px; padding: 16px 20px 14px !important; background: linear-gradient(180deg, #14205a, #0b1330 60%); }
@@ -323,3 +323,46 @@
 [data-canvas='low'] .ui-fx { width: 96%; }
 .us-list .us-cards .none { opacity: 0.72; filter: grayscale(0.55); }
 [data-ui='battle'] [data-canvas='low'] .pack-rip-wrapper { width: 184px; }
+
+/* ---------------------------------------------------------------- the opponent before a duel */
+.ui-foe { width: 96%; height: 95%; padding: 10px; display: grid; grid-template-columns: clamp(225px, 28%, 265px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; overflow: hidden; }
+.ui-foe aside, .ui-foe section { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ui-foe aside > .cdp { flex: 1; min-height: 0; }
+[data-ui='battle'] .ui-foe aside > button { min-height: 38px; font-size: 16px !important; }
+.foe-who { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: #1b2a66; }
+.foe-who img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.foe-who::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 38%, rgba(8, 14, 44, 0.95) 78%); }
+.foe-who > div { position: relative; z-index: 1; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 3px; }
+.foe-who h2 { margin: 0; font: 800 30px/1 'Saira Condensed', sans-serif; text-transform: uppercase; }
+.foe-who p { margin: 0; font-size: 14px; line-height: 1.35; color: #dbe3ff; }
+.foe-who .tier { font: 700 17px/1.2 'Saira Condensed', sans-serif; }
+.ui-foe header { display: flex; justify-content: space-between; gap: 8px; }
+.foe-tabs { display: flex; gap: 6px; }
+[data-ui='battle'] .ui-foe header button { min-height: 42px; padding: 0 22px; font-size: 19px !important; }
+[data-ui='battle'] .ui-foe header .btn-danger { padding: 0; min-width: 46px; }
+.foe-tabs small { font: 700 15px/1 'Saira Condensed', sans-serif; opacity: 0.75; }
+.foe-cards { flex: 1; min-height: 0; padding: 12px; background: #0b1330; }
+.foe-cards h3 { margin: 0 0 9px; font: 700 18px/1.1 'Saira Condensed', sans-serif; color: #c9d4ff; }
+.foe-cards h3 small { margin-left: 4px; font: inherit; color: #93a4e6; }
+.foe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.foe-secret { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.foe-secret b { font: 800 120px/0.9 'Saira Condensed', sans-serif; color: #ffd60a; }
+.foe-secret h3 { margin: 0; font-size: 26px; color: #fff; text-transform: uppercase; }
+.foe-secret p { margin: 0; max-width: 460px; font-size: 15px; line-height: 1.5; color: #c9d4ff; }
+.foe-who > .u-face { position: absolute; inset: 0; z-index: 0; padding: 0; }
+
+/* ---------------------------------------------------------------- the end of a duel */
+[data-ui='battle'] .ux-end { --r: #ffd60a; }
+[data-ui='battle'] .ux-end[data-r='loss'] { --r: #ff4a50; }
+[data-ui='battle'] .ux-end[data-r='draw'], [data-ui='battle'] .ux-end[data-r='closed'] { --r: #7fb0ff; }
+[data-ui='battle'] .ux-end header em { background: #1b2a66; color: #fff; font: 700 17px/1 'Saira Condensed', sans-serif; padding: 5px 13px 6px; }
+[data-ui='battle'] .ux-lines { padding: 10px 16px; font-size: 15px; background: #1b2a66; }
+[data-ui='battle'] .ux-lines li { padding: 3px 0; }
+.ux-lines ~ .ux-prizes, .ux-lines ~ .ux-stats { display: none; }
+[data-ui='battle'] .ux-dp small { font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
+[data-ui='battle'] .ux-end header p { margin-top: 9px; }
+[data-ui='battle'] [data-canvas='xtall'] .ux-end header p { margin-top: 14px; }
+[data-ui='battle'] .ux-main > :first-child { margin-top: 0; }
+[data-ui='battle'] [data-canvas='xtall'] .ux-main > :first-child { margin-top: 26px; }
+[data-ui='battle'] [data-canvas='low'] .ux-lines { padding: 6px 16px; font-size: 14.5px; }
+[data-ui='battle'] [data-canvas='low'] .ux-lines li { padding: 1.5px 0; }

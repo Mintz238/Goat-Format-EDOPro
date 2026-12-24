@@ -1,3 +1,4 @@
+import { numLang } from './num';
 import {
   CampaignData,
   CardDuelStat,
@@ -1042,7 +1043,7 @@ export function computeAchievements(
       desc_en,
       unlocked,
       claimed: unlocked && claimedSet.has(id),
-      progressLabel: progressOverride ?? `${clamped.toLocaleString()}/${target.toLocaleString()}`,
+      progressLabel: progressOverride ?? `${clamped.toLocaleString(numLang.id)}/${target.toLocaleString(numLang.id)}`,
       pct: unlocked ? 100 : Math.min(99, Math.round((clamped / Math.max(1, target)) * 100)),
     };
   };

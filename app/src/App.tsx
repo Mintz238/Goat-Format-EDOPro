@@ -76,6 +76,7 @@ import { OddDuelView } from './ui/OddDuelView';
 import { dayKey } from './journey/daily';
 import { answer as answerLetter, emptyMail, morning, SPARE, tell, toss, type DuelMode, type DuelNews, type MailCtx, type News } from './mail/mail';
 import { News as Notes } from './ui/News';
+import { setNumLang } from './utils/num';
 import { AskHost } from './ui/Ask';
 import { Mailbox, MailFlash } from './ui/Mailbox';
 import { hubLink } from './ui/hubLink';
@@ -1137,6 +1138,7 @@ export const App: React.FC = () => {
   }
 
   const lang = activeProfile.settings.language;
+  setNumLang(lang); // before the pages are drawn, so that every number on them follows
   const t = UI_TEXT[lang];
 
   const hasUpdate = Boolean(updateCheck?.ok && updateCheck.updateAvailable);
