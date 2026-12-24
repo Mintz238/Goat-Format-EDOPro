@@ -75,6 +75,7 @@ import { emptyOdd, oddDay, oddDuel, oddOpen, oddPlayed, type OddCtx, type OddGai
 import { OddDuelView } from './ui/OddDuelView';
 import { dayKey } from './journey/daily';
 import { answer as answerLetter, emptyMail, morning, SPARE, tell, toss, type DuelMode, type DuelNews, type MailCtx, type News } from './mail/mail';
+import { News as Notes } from './ui/News';
 import { AskHost } from './ui/Ask';
 import { Mailbox, MailFlash } from './ui/Mailbox';
 import { hubLink } from './ui/hubLink';
@@ -1465,39 +1466,15 @@ export const App: React.FC = () => {
 
       {showUpdateModal && updateCheck?.ok && updateCheck.updateAvailable && (
         <div className="modal-backdrop">
-          <div className="stone-panel gold-frame u-modal u-ask" style={{ padding: '22px 26px', maxWidth: 480, width: '92%', display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <div className="gold-title" style={{ fontSize: 18 }}>⟳ {t.updateAvailableTitle}</div>
-              <span className="pill pill-gold">
-                v{updateCheck.targetVersionName || updateCheck.remote?.versionName || '?'}
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span className={`pill ${updateCheck.updateType === 'patch' ? 'pill-green' : 'pill-blue'}`}>
-                {updateCheck.updateType === 'patch' ? t.updateTypePatch : t.updateTypeApk}
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                {t.updateSizeLabel}: <strong style={{ color: 'var(--text-main)' }}>{formatBytes(updateCheck.fileSize)}</strong>
-              </span>
-            </div>
-            <div style={{ fontSize: 13, color: '#e8dcc6', lineHeight: 1.5 }}>
-              {updateCheck.updateType === 'patch' ? t.updateModalBodyPatch : t.updateModalBodyApk}
-            </div>
-            {(lang === 'vi' ? updateCheck.changelogVi || updateCheck.changelogEn : updateCheck.changelogEn || updateCheck.changelogVi) && (
-              <div
-                style={{
-                  background: 'rgba(10, 8, 6, 0.72)',
-                  border: '1px solid #3c2e1c',
-                  borderRadius: 6,
-                  padding: '8px 10px',
-                  fontSize: 12,
-                  color: '#d8cbb4',
-                  maxHeight: 130,
-                  overflowY: 'auto',
-                  whiteSpace: 'pre-wrap',
-                }}
-              >
-                {lang === 'vi' ? updateCheck.changelogVi || updateCheck.changelogEn : updateCheck.changelogEn || updateCheck.changelogVi}
+          <div className="stone-panel gold-frame u-modal u-ask uu-pop">
+            <h2>
+              {t.updateAvailableTitle}: {updateCheck.targetVersionName || updateCheck.remote?.versionName || '?'}
+              <small>{formatBytes(updateCheck.fileSize)}</small>
+            </h2>
+            <p>{updateCheck.updateType === 'patch' ? t.updateModalBodyPatch : t.updateModalBodyApk}</p>
+            {(updateCheck.changelogVi || updateCheck.changelogEn) && (
+              <div className="uu-news">
+                <Notes text={(lang === 'vi' ? updateCheck.changelogVi || updateCheck.changelogEn : updateCheck.changelogEn || updateCheck.changelogVi) || ''} />
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
@@ -1525,7 +1502,7 @@ export const App: React.FC = () => {
                   }
                 }}
               >
-                ⬇ {t.updateNowBtn}
+                {t.updateNowBtn}
               </button>
             </div>
           </div>

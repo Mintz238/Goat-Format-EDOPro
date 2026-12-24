@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { OpponentRecord } from '../../types';
 import { clampColorTier, COLOR_TIERS, getMaxClearedTier, getNextRankDef, getProfileRp, MAX_RANK } from '../../utils/rankSystem';
 import { charName, H2HGrid, headToHead, MatchList, ModeCombat, modeView, rivals, TabProps } from './common';
-import { Bar, Cols, Empty, FormDots, fmt, L, MODE_COLOR, pct, Panel, Portrait, resultLetter, Ring, Row, SinceNote, Spotlight, Stat } from './ui';
+import { Bar, Cols, Empty, FormDots, fmt, L, MODE_COLOR, pct, Panel, Portrait, resultLetter, Ring, Row, SinceNote, Spotlight, Stat, wl } from './ui';
 
 export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang }) => {
   const mv = modeView(stats, 'campaign');
@@ -63,7 +63,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
               color: '#2a1a05',
             }}
           >
-            <span style={{ fontSize: 9, fontWeight: 900, letterSpacing: 1 }}>{L(lang, 'HẠNG', 'RANK')}</span>
+            <span style={{ fontSize: 11.5, fontWeight: 900, letterSpacing: 1 }}>{L(lang, 'HẠNG', 'RANK')}</span>
             <span style={{ fontSize: 26, fontWeight: 900, fontFamily: 'var(--font-display)', lineHeight: 1 }}>{profile.rank}</span>
           </div>
           <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -71,32 +71,32 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
               {cur ? (lang === 'vi' ? cur.name_vi : cur.name_en) : `Rank ${profile.rank}`}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Bar value={rankPct} h={8} color="linear-gradient(90deg, #b88424, #ffd966)" bg="#0c0907" />
-              <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>
+              <Bar value={rankPct} h={8} color="linear-gradient(90deg, #b88424, #ffd966)" bg="var(--pf-well, #0c0907)" />
+              <span style={{ fontSize: 13, fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)', flexShrink: 0 }}>
                 {profile.rank < MAX_RANK && next ? `${rp}/${nextMin} RP` : `${rp} RP · MAX`}
               </span>
             </div>
             {next ? (
-              <div style={{ fontSize: 10.5, color: '#d8c8a8', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ fontSize: 12.5, color: '#d8c8a8', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span>
                   {L(lang, `Còn ${Math.max(0, nextMin - rp)} RP để lên`, `${Math.max(0, nextMin - rp)} RP to`)}{' '}
                   <b style={{ color: '#ffe9b0' }}>{lang === 'vi' ? next.name_vi : next.name_en}</b>
                 </span>
                 {next.milestone_reward && (
-                  <span className="pill pill-gold" style={{ fontSize: 9.5 }}>
+                  <span className="pill pill-gold" style={{ fontSize: 12 }}>
                     <Ico e="🎁" />{' '}{fmt(next.milestone_reward.dp)} DP
                     {next.milestone_reward.cards.map((c) => ` + ${c.count}×${c.rarity}`).join('')}
                   </span>
                 )}
               </div>
             ) : (
-              <div style={{ fontSize: 10.5, color: '#ffe9b0' }}>{L(lang, '👑 Bạn đã đứng trên đỉnh cao nhất của Chiến Dịch.', '👑 You stand at the very top of the Campaign.')}</div>
+              <div style={{ fontSize: 12.5, color: '#ffe9b0' }}>{L(lang, '👑 Bạn đã đứng trên đỉnh cao nhất của Chiến Dịch.', '👑 You stand at the very top of the Campaign.')}</div>
             )}
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ flex: '1 1 100%', display: 'flex', gap: 12, alignItems: 'center' }}>
             <Ring w={mv.w} d={mv.d} l={mv.l} label={L(lang, 'thắng', 'wins')} />
-            <div className="up-tiles" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(84px, 1fr))', gap: 5 }}>
-              <Stat label={L(lang, 'Trận', 'Duels')} value={mv.duels} sub={`${mv.w}W · ${mv.l}L`} />
+            <div className="up-tiles" style={{ display: 'grid', flex: 1, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+              <Stat label={L(lang, 'Trận', 'Duels')} value={mv.duels} sub={wl(lang, mv.w, mv.l)} />
               <Stat label={L(lang, 'Đã hạ', 'Defeated')} value={`${clearedCount}/${roster.length}`} color="#7ef2a6" />
               <Stat label={L(lang, 'Chuỗi thắng', 'Streak')} value={`🔥 ${mv.m?.currentStreak ?? 0}`} sub={`${L(lang, 'kỷ lục', 'best')} ${mv.m?.bestStreak ?? 0}`} color="#ffb570" />
               <Stat label={L(lang, 'Cấp Đỏ', 'Red tier')} value={`${tierCleared[4]}/${roster.length - 1}`} color={COLOR_TIERS[5].accentText} />
@@ -130,19 +130,19 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontWeight: 900,
-                      fontSize: 13,
+                      fontSize: 14,
                       fontFamily: 'var(--font-mono)',
                       background: here ? 'radial-gradient(circle,#fff1b8,#d9a531)' : done ? '#6b4f1c' : '#1b150f',
-                      color: here ? '#2a1a05' : done ? '#ffe9b0' : '#6d6150',
-                      border: `2px solid ${here ? '#fff1b8' : done ? '#c79838' : '#3a2e1f'}`,
+                      color: here ? '#2a1a05' : done ? '#ffe9b0' : 'var(--pf-dim, #6d6150)',
+                      border: `2px solid ${here ? '#fff1b8' : done ? '#c79838' : 'var(--pf-line, #3a2e1f)'}`,
                       boxShadow: here ? '0 0 12px rgba(255,224,130,0.7)' : undefined,
                     }}
                   >
                     {done ? '✓' : r.rank}
                   </div>
-                  <div style={{ fontSize: 8.5, color: here ? '#ffe9b0' : '#8d7f68', whiteSpace: 'nowrap' }}>{r.min_rp} RP</div>
+                  <div style={{ fontSize: 11, color: here ? '#ffe9b0' : 'var(--pf-dim, #8d7f68)', whiteSpace: 'nowrap' }}>{r.min_rp} RP</div>
                   {reward && (
-                    <div style={{ fontSize: 9, color: claimed.has(r.rank) ? '#7ef2a6' : done || here ? '#ffe08a' : '#6d6150' }}>
+                    <div style={{ fontSize: 11.5, color: claimed.has(r.rank) ? '#7ef2a6' : done || here ? '#ffe08a' : 'var(--pf-dim, #6d6150)' }}>
                       {claimed.has(r.rank) ? '✓🎁' : '🎁'}
                     </div>
                   )}
@@ -161,7 +161,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
               color="#7ef2a6"
               id={rv.victim?.ch.id}
               name={charName(rv.victim?.ch, '', lang)}
-              line={rv.victim && `${rv.victim.rec.wins}W-${rv.victim.rec.losses}L`}
+              line={rv.victim && wl(lang, rv.victim.rec.wins, rv.victim.rec.losses)}
               empty={L(lang, 'Chưa hạ ai', 'Nobody yet')}
             />
             <Spotlight
@@ -169,7 +169,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
               color="#ff8e8e"
               id={rv.nemesis?.ch.id}
               name={charName(rv.nemesis?.ch, '', lang)}
-              line={rv.nemesis && `${rv.nemesis.rec.wins}W-${rv.nemesis.rec.losses}L`}
+              line={rv.nemesis && wl(lang, rv.nemesis.rec.wins, rv.nemesis.rec.losses)}
               empty={L(lang, 'Chưa thua ai', 'Unbeaten')}
             />
             <Spotlight
@@ -183,7 +183,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
           </div>
           {form.length > 0 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 10, color: 'var(--text-muted)', flexShrink: 0 }}>{L(lang, 'Phong độ gần đây', 'Recent form')}</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 }}>{L(lang, 'Phong độ gần đây', 'Recent form')}</span>
               <FormDots results={form} size={13} />
             </div>
           )}
@@ -205,20 +205,20 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
               const ts = COLOR_TIERS[t];
               const rec = mv.m?.tiers[String(t)];
               return (
-                <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 10.5 }}>
+                <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}>
                   <span style={{ width: 64, color: ts.accentText, fontWeight: 800, flexShrink: 0 }}>{lang === 'vi' ? ts.short_vi : ts.short_en}</span>
                   <Bar value={pct(tierCleared[t - 1], roster.length)} color={ts.borderColor} h={7} />
-                  <span style={{ width: 44, textAlign: 'right', fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>
+                  <span style={{ width: 44, textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)', flexShrink: 0 }}>
                     {tierCleared[t - 1]}/{roster.length}
                   </span>
-                  <span style={{ width: 70, textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', fontSize: 9.5, flexShrink: 0 }}>
+                  <span style={{ width: 70, textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', fontSize: 12, flexShrink: 0 }}>
                     {rec ? `${rec.wins}/${rec.duels} · ${Math.round(pct(rec.wins, rec.duels))}%` : '—'}
                   </span>
                 </div>
               );
             })}
           </div>
-          <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
             {L(lang, 'Thanh: số đối thủ đã hạ ở cấp đó · bên phải: thắng/trận ở cấp đó.', 'Bar: opponents beaten at that tier · right: wins/duels at that tier.')}
           </div>
         </Panel>
@@ -227,7 +227,7 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
       {/* roster */}
       <Panel
         title={`🎴 ${L(lang, 'DANH SÁCH ĐỐI THỦ', 'OPPONENT ROSTER')}`}
-        right={<span className="pill pill-green" style={{ fontSize: 10 }}>{clearedCount}/{roster.length}</span>}
+        right={<span className="pill pill-green" style={{ fontSize: 12 }}>{clearedCount}/{roster.length}</span>}
       >
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 }}>
           {roster.map((ch) => {
@@ -247,14 +247,14 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
                   padding: 5,
                   borderRadius: 6,
                   minWidth: 0,
-                  background: top ? top.cardBg : 'rgba(13,10,8,0.8)',
+                  background: top ? top.cardBg : 'var(--pf-box, rgba(13,10,8,0.8))',
                   border: `1px solid ${top ? top.borderColor : '#30251a'}`,
                   opacity: played ? 1 : 0.55,
                 }}
               >
-                <Portrait id={ch.id} size={36} dim={!played} border={top?.borderColor ?? '#3a2e1f'} />
+                <Portrait id={ch.id} size={36} dim={!played} border={top?.borderColor ?? 'var(--pf-line, #3a2e1f)'} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 800, color: '#f3e7cf', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--pf-ink, #f3e7cf)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {ch.is_bonus_master ? '☀ ' : ''}
                     {charName(ch, ch.id, lang)}
                   </div>
@@ -266,14 +266,14 @@ export const CampaignTab: React.FC<TabProps> = ({ profile, campaign, stats, lang
                           width: 12,
                           height: 5,
                           borderRadius: 2,
-                          background: t <= max ? COLOR_TIERS[t].borderColor : '#2a2117',
+                          background: t <= max ? COLOR_TIERS[t].borderColor : 'var(--pf-well, #2a2117)',
                         }}
                       />
                     ))}
                   </div>
-                  <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                     {L(lang, 'H', 'R')}
-                    {ch.rank} · {rec && rec.duels > 0 ? `${rec.wins}W-${rec.losses}L` : beat ? '✓' : L(lang, 'chưa đấu', 'unplayed')}
+                    {ch.rank} · {rec && rec.duels > 0 ? wl(lang, rec.wins, rec.losses) : beat ? '✓' : L(lang, 'chưa đấu', 'unplayed')}
                   </div>
                 </div>
               </div>

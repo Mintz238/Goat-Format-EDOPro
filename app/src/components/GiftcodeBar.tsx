@@ -86,12 +86,12 @@ export const GiftcodeBar: React.FC<Props> = ({ profile, catalog, onUpdateProfile
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <div className="gold-title" style={{ fontSize: 12, whiteSpace: 'nowrap', flexShrink: 0 }}>
+        <div className="gold-title" style={{ fontSize: 13.5, whiteSpace: 'nowrap', flexShrink: 0 }}>
           <Ico e="🎁" />{' '}GIFTCODE
         </div>
         <input
           className="input-stone"
-          style={{ flex: 1, minWidth: 160, fontSize: 12, padding: '5px 9px' }}
+          style={{ flex: 1, minWidth: 160, fontSize: 13.5, padding: '5px 9px' }}
           value={input}
           maxLength={40}
           placeholder={lang === 'vi' ? 'Nhập mã giftcode...' : 'Enter giftcode...'}
@@ -102,7 +102,7 @@ export const GiftcodeBar: React.FC<Props> = ({ profile, catalog, onUpdateProfile
         />
         <button
           className="btn-gold"
-          style={{ fontSize: 11.5, padding: '5px 14px', whiteSpace: 'nowrap', flexShrink: 0 }}
+          style={{ fontSize: 13, padding: '5px 14px', whiteSpace: 'nowrap', flexShrink: 0 }}
           disabled={!input.trim()}
           onClick={handleRedeem}
         >
@@ -113,7 +113,7 @@ export const GiftcodeBar: React.FC<Props> = ({ profile, catalog, onUpdateProfile
       {feedback && (
         <div
           style={{
-            fontSize: 11.5,
+            fontSize: 13,
             fontWeight: 700,
             color:
               feedback.kind === 'success'

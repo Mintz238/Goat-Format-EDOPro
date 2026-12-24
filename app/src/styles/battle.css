@@ -28,12 +28,7 @@
 [data-ui='battle'] .uf-info { gap: 6px; padding-top: 4px; padding-bottom: 4px; }
 
 /* ---------------------------------------------------------------- updates */
-[data-ui='battle'] .uu-now { gap: 10px !important; padding-right: 52px !important; }
-[data-ui='battle'] .uu-now .gold-title { font-size: 30px !important; line-height: 1; text-transform: uppercase; }
-[data-ui='battle'] .uu-now .stone-panel { background: rgba(11, 19, 48, 0.32) !important; border: 0; }
-[data-ui='battle'] .uu-now .btn-gold { min-height: 42px; padding: 0 22px; font-size: 18px !important; }
 [data-ui='battle'] .uu-next { border: 0; border-top: 7px solid #ffd60a; }
-[data-ui='battle'] .uu-next .btn-stone, [data-ui='battle'] .uu-next .btn-gold, [data-ui='battle'] .uu-next .btn-danger { min-height: 42px; padding: 0 22px; }
 
 /* ---------------------------------------------------------------- small repairs */
 [data-ui='battle'] .jl-book .shelves button { font-size: 13.5px; gap: 6px; padding: 0 9px 0 11px; }

@@ -125,10 +125,10 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
   return (
     <>
       {live && (
-        <Panel accent={MODE_COLOR.journey} title={`🔥 ${L(lang, 'HÀNH TRÌNH ĐANG DIỄN RA', 'JOURNEY IN PROGRESS')}`} right={<span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{formatShortDate(live.startedAt, lang)}</span>}>
+        <Panel accent={MODE_COLOR.journey} title={`🔥 ${L(lang, 'HÀNH TRÌNH ĐANG DIỄN RA', 'JOURNEY IN PROGRESS')}`} right={<span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{formatShortDate(live.startedAt, lang)}</span>}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ flex: '2 1 240px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                 <span style={{ color: MODE_COLOR.journey, fontWeight: 800 }}>
                   {live.rules ? `${chapterDef(live.rules.chapter).name[lang]}, ${soulName(soulDef(live.rules.soul), lang)}: ` : ''}
                   {L(lang, 'Tầng', 'Floor')} {currentFloor(live)}/{liveFloors ?? '∞'}
@@ -165,14 +165,14 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
           <DoneRing v={way.done} max={way.total} size={84} label={L(lang, 'chương', 'chapters')} color={MODE_COLOR.journey} />
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div className="up-title" style={{ fontSize: 16, fontWeight: 900, color: '#8ff0cf', fontFamily: 'var(--font-display)' }}><Ico e="🧭" />{' '}{L(lang, 'Hành Trình', 'Journey')}</div>
-            <div style={{ fontSize: 12, color: '#cfe6dc' }}>
+            <div style={{ fontSize: 13.5, color: 'var(--pf-soft, #cfe6dc)' }}>
               {way.done === way.total
                 ? L(lang, 'Bạn đã đi hết cuốn sách. Bóng Tối vẫn còn sâu hơn.', 'You have read the whole book. The Darkness goes deeper.')
                 : way.next
                 ? L(lang, `Chương tiếp theo: ${way.next.name.vi}.`, `Next chapter: ${way.next.name.en}.`)
                 : ''}
             </div>
-            <div style={{ fontSize: 11, color: '#d9c4ff', fontWeight: 800 }}>
+            <div style={{ fontSize: 13, color: '#d9c4ff', fontWeight: 800 }}>
               💠 {fmt(meta.shards)} <small style={{ fontWeight: 400, color: 'var(--text-muted)' }}>{L(lang, `mảnh ký ức đang có, đã nhặt ${fmt(meta.earned)}`, `memory shards now, ${fmt(meta.earned)} found`)}</small>
             </div>
           </div>
@@ -183,7 +183,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
           <Stat icon="👑" label={L(lang, 'Trùm đã hạ', 'Bosses beaten')} value={way.bosses} color="#ffb570" />
           <Stat icon="♾" label={L(lang, 'Tháp Vô Tận', 'Endless Tower')} value={meta.tower ? L(lang, `Tầng ${meta.tower}`, `Floor ${meta.tower}`) : '—'} color={MODE_COLOR.journey} />
           <Stat icon="🏟" label={L(lang, 'Võ Đài Ký Ức', 'Memory Arena')} value={meta.arena ? L(lang, `${meta.arena} trùm`, `${meta.arena} bosses`) : '—'} color="#ff9d7a" />
-          <Stat icon="⏳" label={L(lang, 'Thời gian trên đường', 'Time on the road')} value={totals?.playMs ? formatMs(totals.playMs, lang) : '—'} sub={L(lang, `${rec.runs} lần lên đường`, `${rec.runs} journeys`)} color="#e5d8c0" />
+          <Stat icon="⏳" label={L(lang, 'Thời gian trên đường', 'Time on the road')} value={totals?.playMs ? formatMs(totals.playMs, lang) : '—'} sub={L(lang, `${rec.runs} lần lên đường`, `${rec.runs} journeys`)} color="var(--pf-soft, #e5d8c0)" />
         </StatGrid>
       </Panel>
 
@@ -193,11 +193,11 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
             const line = chapterLine(c, meta.arena ?? 0, lang);
             const color = c.wins > 0 || (line.seen && c.floors === null) ? '#ffd447' : MODE_COLOR.journey;
             return (
-              <div key={c.ch.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '5px 9px', borderRadius: 6, background: 'rgba(13,10,8,0.86)', borderLeft: `3px solid ${line.seen ? c.ch.hue[0] : '#3a2e1f'}`, opacity: line.seen || c.open ? 1 : 0.55, minWidth: 0 }}>
+              <div key={c.ch.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '5px 9px', borderRadius: 6, background: 'var(--pf-box, rgba(13,10,8,0.86))', borderLeft: `3px solid ${line.seen ? c.ch.hue[0] : 'var(--pf-line, #3a2e1f)'}`, opacity: line.seen || c.open ? 1 : 0.55, minWidth: 0 }}>
                 <span style={{ width: 25, fontSize: 21, textAlign: 'center', flexShrink: 0 }}><Ico e={c.open || line.seen ? c.ch.icon : '🔒'} /></span>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, lineHeight: 1.2 }}>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: '#f3e7cf' }}>{c.ch.name[lang]}</div>
-                  <div style={{ fontSize: 10, color: line.seen ? '#dcd0b8' : 'var(--text-muted)' }}>{line.text}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--pf-ink, #f3e7cf)' }}>{c.ch.name[lang]}</div>
+                  <div style={{ fontSize: 12, color: line.seen ? 'var(--pf-soft, #dcd0b8)' : 'var(--text-muted)' }}>{line.text}</div>
                   <Bar value={line.full} color={color} h={4} />
                 </div>
               </div>
@@ -248,14 +248,14 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
                 empty="—"
               />
             </div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}><Ico e="👑" />{' '}{L(lang, 'Trùm đã hạ', 'Bosses beaten')}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}><Ico e="👑" />{' '}{L(lang, 'Trùm đã hạ', 'Bosses beaten')}</div>
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${bossIds.length > 4 ? 6 : 4}, minmax(0, 1fr))`, gap: 5 }}>
               {bossIds.map((id) => {
                 const n = bossWins(id);
                 return (
                   <div key={id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, minWidth: 0 }}>
-                    <Portrait id={id} size={34} dim={!n} border={n > 0 ? '#ffd447' : '#3a2e1f'} title={name(id)} />
-                    <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: n ? '#e5d8c0' : '#6d6150' }}>
+                    <Portrait id={id} size={34} dim={!n} border={n > 0 ? '#ffd447' : 'var(--pf-line, #3a2e1f)'} title={name(id)} />
+                    <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: n ? 'var(--pf-soft, #e5d8c0)' : 'var(--pf-dim, #6d6150)' }}>
                       {n ? `×${n}` : '?'}
                     </span>
                   </div>
@@ -271,7 +271,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
             )}
           </Panel>
 
-          <Panel title={`🃏 ${L(lang, 'LÁ BÀI ĐỒNG HÀNH', 'TRAVEL COMPANIONS')}`} right={<span style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>{L(lang, 'số lần cùng đi', 'journeys')}</span>}>
+          <Panel title={`🃏 ${L(lang, 'LÁ BÀI ĐỒNG HÀNH', 'TRAVEL COMPANIONS')}`} right={<span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{L(lang, 'số lần cùng đi', 'journeys')}</span>}>
             {companions.length === 0 ? (
               <Empty>{L(lang, 'Chưa có dữ liệu.', 'No data yet.')}</Empty>
             ) : (
@@ -292,7 +292,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
                         onError={missingPic}
                         style={{ width: '100%', aspectRatio: '59 / 86', objectFit: 'cover', borderRadius: 4, border: '1px solid #4a3a24' }}
                       />
-                      <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: '#e5d8c0' }}>
+                      <span style={{ fontSize: 11.5, fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)' }}>
                         ×{c.runs}
                       </span>
                     </div>
@@ -310,13 +310,13 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {sigils.map((s) => (
-                  <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 10.5 }}>
+                  <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}>
                     <span style={{ width: 118, flexShrink: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: s.harm ? '#ff9a9a' : '#e9dcff', fontWeight: 700 }}>
                       {s.harm ? '☠ ' : '🔮 '}
                       {envName(s.id)}
                     </span>
                     <Bar value={pct(s.runs, sigils[0].runs)} color={s.harm ? '#c25a5a' : '#8f7ae0'} h={6} />
-                    <span style={{ width: 24, textAlign: 'right', fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>{s.runs}</span>
+                    <span style={{ width: 24, textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)', flexShrink: 0 }}>{s.runs}</span>
                   </div>
                 ))}
               </div>
@@ -329,14 +329,14 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {mods.map((m) => (
-                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 10.5 }}>
+                  <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}>
                     <span style={{ width: 122, flexShrink: 0, display: 'flex', minWidth: 0 }}>
                       <Chip look={m.def!.levels[m.def!.levels.length - 1].tier}>
                         {lang === 'vi' ? m.def!.name_vi : m.def!.name_en}
                       </Chip>
                     </span>
                     <Bar value={pct(m.n, mods[0].n)} color="#4fbf8f" h={6} />
-                    <span style={{ width: 24, textAlign: 'right', fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>{m.n}</span>
+                    <span style={{ width: 24, textAlign: 'right', fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)', flexShrink: 0 }}>{m.n}</span>
                   </div>
                 ))}
               </div>
@@ -370,7 +370,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
           </StatGrid>
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
             {PLACES.map(([k, vi, en]) => (
-              <span key={k} className="pill" style={{ fontSize: 10, borderColor: '#3f5a50', color: '#cfe6dc' }}>
+              <span key={k} className="pill" style={{ fontSize: 12, borderColor: '#3f5a50', color: 'var(--pf-soft, #cfe6dc)' }}>
                 {NODE_ICON[k]} {L(lang, vi, en)}: <b>{totals.nodes[k] ?? 0}</b>
               </span>
             ))}
@@ -381,7 +381,7 @@ export const JourneyTab: React.FC<TabProps> = ({ profile, campaign, idx, journey
           title={`📜 ${L(lang, 'CÁC HÀNH TRÌNH ĐÃ QUA', 'PAST JOURNEYS')}`}
           right={
             history.length > 6 ? (
-              <button className="btn-stone" style={{ fontSize: 10, padding: '3px 8px' }} onClick={() => setShowAll((v) => !v)}>
+              <button className="btn-stone" style={{ fontSize: 12, padding: '3px 8px' }} onClick={() => setShowAll((v) => !v)}>
                 {showAll ? L(lang, 'Thu gọn', 'Less') : L(lang, `Xem cả ${history.length}`, `All ${history.length}`)}
               </button>
             ) : undefined
@@ -447,30 +447,30 @@ const RunRow: React.FC<{
         alignItems: 'center',
         padding: '6px 8px',
         borderRadius: 6,
-        background: h.won ? 'linear-gradient(100deg, rgba(120, 90, 20, 0.35), rgba(13,10,8,0.9) 45%)' : 'rgba(13,10,8,0.86)',
-        border: `1px solid ${h.won ? '#8a6a1c' : '#352918'}`,
+        background: h.won ? 'linear-gradient(100deg, rgba(120, 90, 20, 0.35), var(--pf-box, rgba(13,10,8,0.9)) 45%)' : 'var(--pf-box, rgba(13,10,8,0.86))',
+        border: `1px solid ${h.won ? '#8a6a1c' : 'var(--pf-line, #352918)'}`,
         borderLeft: `3px solid ${color}`,
         flexWrap: 'wrap',
         minWidth: 0,
       }}
     >
       <div style={{ width: 54, textAlign: 'center', flexShrink: 0 }}>
-        <div style={{ fontSize: 8.5, color: 'var(--text-muted)' }}>#{no}</div>
+        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>#{no}</div>
         <div style={{ fontSize: 18, lineHeight: 1.1 }}>{h.won ? '🏆' : h.end === 'duel' ? '☠' : '🏳'}</div>
-        <div style={{ fontSize: 8.5, fontWeight: 900, color }}>{endWord}</div>
+        <div style={{ fontSize: 11, fontWeight: 900, color }}>{endWord}</div>
       </div>
       {h.foe && <Portrait id={art(h.foe)!} size={38} border={color} title={name(h.foe)} />}
       <div style={{ flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', minWidth: 0 }}>
-          <span style={{ fontSize: 12, fontWeight: 900, color: '#f3e7cf', flexShrink: 0 }}>
+          <span style={{ fontSize: 13.5, fontWeight: 900, color: 'var(--pf-ink, #f3e7cf)', flexShrink: 0 }}>
             {h.chapter ? `${chapterDef(h.chapter).icon} ${chapterDef(h.chapter).name[lang]} · ` : ''}
             {L(lang, 'Tầng', 'Floor')} {endless ? h.floor : `${h.floor}/${h.floors}`}
           </span>
-          <span style={{ marginLeft: 'auto', fontSize: 9, color: '#9c8d74', flexShrink: 0 }}>
+          <span style={{ marginLeft: 'auto', fontSize: 11.5, color: 'var(--pf-dim, #9c8d74)', flexShrink: 0 }}>
             {formatShortDate(h.endedAt, lang)}
           </span>
         </div>
-        <div style={{ fontSize: 10.5, color: '#dcd0b8' }}>
+        <div style={{ fontSize: 12.5, color: 'var(--pf-soft, #dcd0b8)' }}>
           {[
             h.foe ? (h.won ? L(lang, `Hạ ${name(h.foe)} ở trận cuối`, `Beat ${name(h.foe)} in the last duel`) : h.end === 'duel' ? L(lang, `Dừng bước trước ${name(h.foe)}`, `Stopped by ${name(h.foe)}`) : '') : '',
             ms > 0 ? formatMs(ms, lang) : '',
@@ -479,10 +479,10 @@ const RunRow: React.FC<{
         {/* one notch per floor */}
         <div style={{ display: endless ? 'none' : 'flex', gap: 1 }}>
           {Array.from({ length: h.floors }, (_, f) => (
-            <div key={f} style={{ flex: 1, height: 4, borderRadius: 1, background: f < h.floor ? (h.won ? '#ffd447' : MODE_COLOR.journey) : '#2a2117' }} />
+            <div key={f} style={{ flex: 1, height: 4, borderRadius: 1, background: f < h.floor ? (h.won ? '#ffd447' : MODE_COLOR.journey) : 'var(--pf-well, #2a2117)' }} />
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8, fontSize: 9.5, color: '#cdbfa6', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8, fontSize: 12, color: 'var(--pf-soft, #cdbfa6)', flexWrap: 'wrap' }}>
           <span>⚔ {h.fights + h.elites + h.bosses}</span>
           <span>🃏 {h.deckSize} ({h.modded} ✦)</span>
           <span>💰 {fmt(h.gold)}</span>

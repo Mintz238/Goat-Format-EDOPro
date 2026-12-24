@@ -9,6 +9,7 @@ import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
 import { formatBytes } from '../utils/updater';
 import { BranchPanel } from './BranchPanel';
+import { News } from '../ui/News';
 import { ICON_AUTHORS } from '../ui/iconData';
 
 interface Props {
@@ -24,6 +25,9 @@ interface Props {
   onOpenExternal: (url: string) => void;
 }
 
+const BUSY: UpdateProgressEvent['phase'][] = ['downloading', 'verifying', 'applying', 'installing'];
+
+/** Left: the version in use and the one button to look for a newer one. Right: what was found, and what is new in it. */
 export const UpdateView: React.FC<Props> = ({
   language,
   versionInfo,
@@ -39,18 +43,18 @@ export const UpdateView: React.FC<Props> = ({
   const t = UI_TEXT[language];
 
   useEffect(() => {
-    if (!updateCheck && !checking) {
-      onCheck();
-    }
+    if (!updateCheck && !checking) onCheck();
   }, [updateCheck, checking, onCheck]);
 
   const installed = updateCheck?.installed || versionInfo;
-  const isBusy =
-    updateProgress != null &&
-    (updateProgress.phase === 'downloading' ||
-      updateProgress.phase === 'verifying' ||
-      updateProgress.phase === 'applying' ||
-      updateProgress.phase === 'installing');
+  const isBusy = updateProgress != null && BUSY.includes(updateProgress.phase);
+  const canInstall = installed.platform === 'android' || installed.platform === 'windows';
+  const newest = updateCheck?.targetVersionName || updateCheck?.remote?.versionName || '';
+  const found = !!updateCheck?.ok && updateCheck.updateAvailable;
+  const changelog =
+    language === 'vi'
+      ? updateCheck?.changelogVi || updateCheck?.changelogEn || ''
+      : updateCheck?.changelogEn || updateCheck?.changelogVi || '';
 
   const phaseText = (() => {
     if (!updateProgress) return '';
@@ -70,270 +74,105 @@ export const UpdateView: React.FC<Props> = ({
       case 'cancelled':
         return t.updatePhaseCancelled;
       case 'error':
-        return updateProgress.message || 'Error';
+        return updateProgress.message || t.updateFailed;
     }
   })();
 
-  const changelog =
-    language === 'vi'
-      ? updateCheck?.changelogVi || updateCheck?.changelogEn || ''
-      : updateCheck?.changelogEn || updateCheck?.changelogVi || '';
+  const press = (sfx: 'click' | 'confirm', run: () => void) => () => {
+    audio.playSfx(sfx);
+    run();
+  };
 
   return (
-    <div className="scroll-pane uu" style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 920 }}>
-      {/* Installed Version Summary */}
-      <div className="stone-panel uu-now" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div>
-            <div className="gold-title" style={{ fontSize: 20 }}>{t.updateTitle}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-              {t.updateRepoLabel}:{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  audio.playSfx('click');
-                  onOpenExternal(installed.releasesUrl);
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  color: 'var(--gold-bright)',
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 700,
-                }}
-              >
-                github.com/{installed.repo}
-              </button>
-            </div>
-          </div>
+    <div className="scroll-pane uu">
+      <section className="stone-panel uu-now">
+        <span className="uu-label">{t.updateInstalledLabel}</span>
+        <strong className="uu-ver">{installed.displayVersion}</strong>
+        <button className="btn-gold" data-update="check" disabled={checking || isBusy} onClick={press('click', onCheck)}>
+          {checking ? t.updateChecking : t.updateCheckBtn}
+        </button>
+        <button className="uu-link" onClick={press('click', () => onOpenExternal(updateCheck?.releaseUrl || installed.releasesUrl))}>
+          {t.updateOpenGithubBtn}
+        </button>
+      </section>
 
-          <button
-            className="btn-gold"
-            disabled={checking || isBusy}
-            onClick={() => {
-              audio.playSfx('click');
-              onCheck();
-            }}
-          >
-            {checking ? `⟳ ${t.updateChecking}` : `⟳ ${t.updateCheckBtn}`}
-          </button>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: 10,
-            paddingTop: 4,
-          }}
-        >
-          <div className="stone-panel" style={{ padding: '10px 14px', background: 'rgba(12, 9, 7, 0.7)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t.updateInstalledLabel}</div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--gold-bright)', marginTop: 2 }}>
-              v{installed.displayVersion}
-            </div>
-          </div>
-          <div className="stone-panel" style={{ padding: '10px 14px', background: 'rgba(12, 9, 7, 0.7)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t.updateAppBuild}</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-main)', marginTop: 3 }}>
-              #{installed.appVersionCode} (v{installed.appVersionName})
-            </div>
-          </div>
-          <div className="stone-panel" style={{ padding: '10px 14px', background: 'rgba(12, 9, 7, 0.7)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t.updateContentPatch}</div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-main)', marginTop: 3 }}>
-              Patch #{installed.contentVersion}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Remote Status / Update Action Card */}
-      <div className="stone-panel gold-frame uu-next" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <section className={`stone-panel gold-frame uu-next${found ? ' found' : ''}`}>
         {checking && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0' }}>
-            <div className="goat-spinner" style={{ width: 26, height: 26, margin: 0 }} />
-            <div style={{ fontSize: 14, color: 'var(--gold-bright)', fontWeight: 600 }}>{t.updateChecking}</div>
+          <div className="uu-wait">
+            <div className="goat-spinner" />
+            <span>{t.updateChecking}</span>
           </div>
         )}
 
         {!checking && updateCheck && !updateCheck.ok && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="pill pill-red">!</span>
-              <span style={{ fontWeight: 700, color: '#ff8a80' }}>
-                {updateCheck.error || 'Failed to check updates'}
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button className="btn-gold" onClick={() => { audio.playSfx('click'); onCheck(); }}>
+          <>
+            <h2 className="bad">{t.updateFailed}</h2>
+            <p className="uu-sub">{t.updateFailedHint}</p>
+            <div className="uu-btns">
+              <button className="btn-gold" onClick={press('click', onCheck)}>
                 {t.updateRetryBtn}
               </button>
-              <button
-                className="btn-stone"
-                onClick={() => { audio.playSfx('click'); onOpenExternal(updateCheck.releaseUrl); }}
-              >
-                {t.updateOpenGithubBtn}
-              </button>
             </div>
-          </div>
+          </>
         )}
 
-        {!checking && updateCheck && updateCheck.ok && !updateCheck.updateAvailable && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span className="pill pill-green">✓</span>
-              <div>
-                <div style={{ fontWeight: 700, color: '#9cf5b8', fontSize: 15 }}>{t.updateUpToDate}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                  {t.updateLatestLabel}: v{updateCheck.remote?.versionName || installed.displayVersion} • {t.updateLastCheckedLabel}{' '}
-                  {new Date(updateCheck.checkedAt).toLocaleTimeString()}
-                </div>
-              </div>
-            </div>
-            <button
-              className="btn-stone"
-              onClick={() => { audio.playSfx('click'); onOpenExternal(updateCheck.releaseUrl); }}
-            >
-              {t.updateOpenGithubBtn}
-            </button>
-          </div>
-        )}
+        {!checking && updateCheck?.ok && (
+          <>
+            <h2 className={found ? '' : 'good'}>{found ? `${t.updateAvailableTitle}: ${newest || '?'}` : t.updateUpToDate}</h2>
+            <p className="uu-sub">
+              {found
+                ? `${updateCheck.updateType === 'patch' ? t.updateTypePatch : t.updateTypeApk} · ${formatBytes(updateCheck.fileSize)}`
+                : `${t.updateLastCheckedLabel} ${new Date(updateCheck.checkedAt).toLocaleTimeString(language === 'vi' ? 'vi-VN' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}`}
+            </p>
 
-        {!checking && updateCheck && updateCheck.ok && updateCheck.updateAvailable && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span className="gold-title" style={{ fontSize: 17 }}>{t.updateAvailableTitle}</span>
-                <span className="pill pill-gold" style={{ fontSize: 12 }}>
-                  v{updateCheck.targetVersionName || updateCheck.remote?.versionName || '?'}
-                </span>
-                <span className={`pill ${updateCheck.updateType === 'patch' ? 'pill-green' : 'pill-blue'}`}>
-                  {updateCheck.updateType === 'patch' ? t.updateTypePatch : t.updateTypeApk}
-                </span>
+            {found && updateProgress && (
+              <div className={`uu-prog${updateProgress.phase === 'error' ? ' bad' : ''}`}>
+                <span>{phaseText}</span>
+                <b>
+                  {updateProgress.total > 0
+                    ? `${formatBytes(updateProgress.downloaded)} / ${formatBytes(updateProgress.total)}`
+                    : `${updateProgress.percent}%`}
+                </b>
+                <i>
+                  <u style={{ width: `${Math.max(0, Math.min(100, updateProgress.percent))}%` }} />
+                </i>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                {t.updateSizeLabel}: <strong style={{ color: 'var(--text-main)' }}>{formatBytes(updateCheck.fileSize)}</strong>
-              </div>
-            </div>
+            )}
 
             {changelog && (
-              <div
-                style={{
-                  background: 'rgba(10, 8, 6, 0.72)',
-                  border: '1px solid #3c2e1c',
-                  borderRadius: 6,
-                  padding: '10px 12px',
-                  fontSize: 12.5,
-                  color: '#e8dcc6',
-                  whiteSpace: 'pre-wrap',
-                  lineHeight: 1.5,
-                }}
-              >
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold-bright)', marginBottom: 4 }}>
-                  {t.updateChangelogLabel}
-                </div>
-                {changelog}
+              <div className="uu-news">
+                <h3>{t.updateChangelogLabel}</h3>
+                <News text={changelog} />
               </div>
             )}
 
-            {/* Progress Bar */}
-            {updateProgress && (
-              <div
-                style={{
-                  background: 'rgba(10, 8, 6, 0.85)',
-                  border: '1px solid var(--gold-dark)',
-                  borderRadius: 6,
-                  padding: 12,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 8,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 700 }}>
-                  <span style={{ color: updateProgress.phase === 'error' ? '#ff8a80' : 'var(--gold-bright)' }}>
-                    {phaseText}
-                  </span>
-                  <span style={{ color: 'var(--text-main)' }}>
-                    {updateProgress.total > 0
-                      ? `${formatBytes(updateProgress.downloaded)} / ${formatBytes(updateProgress.total)} (${updateProgress.percent}%)`
-                      : `${updateProgress.percent}%`}
-                  </span>
-                </div>
-                <div style={{ width: '100%', height: 8, background: '#1e1711', borderRadius: 4, overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      width: `${Math.max(0, Math.min(100, updateProgress.percent))}%`,
-                      height: '100%',
-                      background:
-                        updateProgress.phase === 'error'
-                          ? '#d32f2f'
-                          : 'linear-gradient(90deg, #a57723, #f5d16c)',
-                      transition: 'width 0.15s ease',
-                    }}
-                  />
-                </div>
+            {found && (
+              <div className="uu-btns">
+                {!canInstall && (
+                  <button className="btn-gold" onClick={press('confirm', () => onOpenExternal(updateCheck.releaseUrl))}>
+                    {t.updateOpenGithubBtn}
+                  </button>
+                )}
+                {canInstall && !isBusy && !(updateProgress?.phase === 'done' && updateProgress.needsReload) && (
+                  <button className="btn-gold" onClick={press('confirm', onStartUpdate)}>
+                    {t.updateNowBtn}
+                  </button>
+                )}
+                {canInstall && updateProgress?.phase === 'downloading' && (
+                  <button className="btn-danger" onClick={press('click', onCancelUpdate)}>
+                    {t.updateCancelBtn}
+                  </button>
+                )}
+                {canInstall && updateProgress?.phase === 'done' && updateProgress.needsReload && (
+                  <button className="btn-gold" onClick={press('confirm', onReloadLobby)}>
+                    {t.updateReloadBtn}
+                  </button>
+                )}
               </div>
             )}
-
-            {/* Action Buttons */}
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-              {installed.platform === 'android' || installed.platform === 'windows' ? (
-                <>
-                  {!isBusy && (
-                    <button
-                      className="btn-gold"
-                      onClick={() => {
-                        audio.playSfx('confirm');
-                        onStartUpdate();
-                      }}
-                    >
-                      ⬇ {t.updateNowBtn}
-                    </button>
-                  )}
-                  {isBusy && updateProgress?.phase === 'downloading' && (
-                    <button
-                      className="btn-danger"
-                      onClick={() => {
-                        audio.playSfx('click');
-                        onCancelUpdate();
-                      }}
-                    >
-                      ✕ {t.updateCancelBtn}
-                    </button>
-                  )}
-                  {updateProgress?.phase === 'done' && updateProgress.needsReload && (
-                    <button
-                      className="btn-gold"
-                      onClick={() => {
-                        audio.playSfx('confirm');
-                        onReloadLobby();
-                      }}
-                    >
-                      ⟳ {t.updateReloadBtn}
-                    </button>
-                  )}
-                </>
-              ) : (
-                <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t.updateDesktopHint}</div>
-              )}
-
-              <button
-                className="btn-stone"
-                onClick={() => {
-                  audio.playSfx('click');
-                  onOpenExternal(updateCheck.releaseUrl);
-                }}
-              >
-                {t.updateOpenGithubBtn}
-              </button>
-            </div>
-          </div>
+          </>
         )}
-      </div>
+      </section>
 
       <BranchPanel language={language} installed={installed} remote={updateCheck?.remote} disabled={isBusy} />
 

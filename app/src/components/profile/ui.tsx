@@ -20,6 +20,10 @@ export const fmt = (n: number) => Math.round(n).toLocaleString();
 
 export const L = (lang: Language, vi: string, en: string) => (lang === 'vi' ? vi : en);
 
+/** "4 thắng, 1 thua": wins and losses in words. */
+export const wl = (lang: Language, w: number, l: number, d = 0) =>
+  lang === 'vi' ? `${w} thắng, ${l} thua${d ? `, ${d} hòa` : ''}` : `${w} won, ${l} lost${d ? `, ${d} drawn` : ''}`;
+
 /** A title that starts with a sign ("🏆 ..."): the sign as a picture in its own colour. */
 export const lead = (x: React.ReactNode): React.ReactNode => {
   const m = typeof x === 'string' && x.match(/^([\p{Extended_Pictographic}\u2600-\u27bf])\s+(.*)$/su);
@@ -58,7 +62,7 @@ export const Panel: React.FC<{
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <div
           className="gold-title"
-          style={{ fontSize: 12, letterSpacing: 0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}
+          style={{ fontSize: 13.5, letterSpacing: 0.4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}
         >
           {lead(title)}
         </div>
@@ -79,14 +83,14 @@ export const Stat: React.FC<{
   icon?: string;
   title?: string;
   big?: boolean;
-}> = ({ label, value, sub, color = '#f3e7cf', icon, title, big }) => {
+}> = ({ label, value, sub, color = 'var(--pf-ink, #f3e7cf)', icon, title, big }) => {
   return (
   <div
     className="up-stat"
     title={title}
     style={{
-      background: 'rgba(13, 10, 8, 0.82)',
-      border: '1px solid #352918',
+      background: 'var(--pf-box, rgba(13, 10, 8, 0.82))',
+      border: '1px solid var(--pf-line, #352918)',
       borderRadius: 6,
       padding: big ? '7px 9px' : '5px 8px',
       minWidth: 0,
@@ -95,7 +99,7 @@ export const Stat: React.FC<{
       gap: 1,
     }}
   >
-    <div style={{ fontSize: 9.5, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+    <div style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
       {icon && (
         <>
           <Ico e={icon} />{' '}
@@ -118,7 +122,7 @@ export const Stat: React.FC<{
       {value}
     </div>
     {sub !== undefined && sub !== null && sub !== '' && (
-      <div style={{ fontSize: 9.5, color: '#cdbfa6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
+      <div style={{ fontSize: 12, color: 'var(--pf-soft, #cdbfa6)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
     )}
   </div>
   );
@@ -142,14 +146,14 @@ export const DoneRing: React.FC<{ v: number; max: number; size?: number; label?:
   return (
     <div className="up-ring" style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#241c13" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--pf-well, #241c13)" strokeWidth={stroke} />
         {v > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeDasharray={`${(Math.min(v, max) / max) * c} ${c}`} />}
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', lineHeight: 1.05 }}>
-        <span style={{ fontSize: size >= 70 ? 17 : 14, fontWeight: 900, fontFamily: 'var(--font-mono)', color: v > 0 ? color : '#8d7f68' }}>
+        <span style={{ fontSize: size >= 70 ? 17 : 14, fontWeight: 900, fontFamily: 'var(--font-mono)', color: v > 0 ? color : 'var(--pf-dim, #8d7f68)' }}>
           {v}/{max}
         </span>
-        {label && <span style={{ fontSize: size >= 70 ? 9.5 : 8.5, color: 'var(--text-muted)', marginTop: 1 }}>{label}</span>}
+        {label && <span style={{ fontSize: size >= 70 ? 12 : 11, color: 'var(--text-muted)', marginTop: 1 }}>{label}</span>}
       </div>
     </div>
   );
@@ -176,9 +180,9 @@ export const Ring: React.FC<{ w: number; d?: number; l: number; size?: number; l
   let offset = 0;
   const rate = pct(w, total);
   return (
-    <div className="up-ring" style={{ position: 'relative', width: size, height: size, flexShrink: 0 }} title={`${w}W / ${d}D / ${l}L`}>
+    <div className="up-ring" style={{ position: 'relative', width: size, height: size, flexShrink: 0 }} >
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#241c13" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--pf-well, #241c13)" strokeWidth={stroke} />
         {segs.map((sg, i) => {
           if (sg.v <= 0) return null;
           const len = (sg.v / total) * c;
@@ -212,10 +216,10 @@ export const Ring: React.FC<{ w: number; d?: number; l: number; size?: number; l
           lineHeight: 1.05,
         }}
       >
-        <span style={{ fontSize: size >= 70 ? 15 : 12, fontWeight: 900, fontFamily: 'var(--font-mono)', color: color ?? (total === 0 ? '#8d7f68' : rate >= 50 ? '#8ef5aa' : '#ffd07d') }}>
+        <span style={{ fontSize: size >= 70 ? 15 : 12, fontWeight: 900, fontFamily: 'var(--font-mono)', color: color ?? (total === 0 ? 'var(--pf-dim, #8d7f68)' : rate >= 50 ? '#8ef5aa' : '#ffd07d') }}>
           {total > 0 ? `${Math.round(rate)}%` : '—'}
         </span>
-        {label && <span style={{ fontSize: 8.5, color: 'var(--text-muted)', marginTop: 1 }}>{label}</span>}
+        {label && <span style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{label}</span>}
       </div>
     </div>
   );
@@ -225,7 +229,7 @@ export const Ring: React.FC<{ w: number; d?: number; l: number; size?: number; l
 export const WLBar: React.FC<{ w: number; d?: number; l: number; h?: number }> = ({ w, d = 0, l, h = 8 }) => {
   const total = w + d + l;
   return (
-    <div style={{ height: h, borderRadius: h / 2, overflow: 'hidden', background: '#16110c', border: '1px solid #3c2d18', display: 'flex', gap: total > 0 ? 2 : 0 }}>
+    <div style={{ height: h, borderRadius: h / 2, overflow: 'hidden', background: 'var(--pf-well, #16110c)', border: '1px solid var(--pf-line, #3c2d18)', display: 'flex', gap: total > 0 ? 2 : 0 }}>
       {total > 0 && (
         <>
           {w > 0 && <div style={{ flex: w, background: WIN }} />}
@@ -238,7 +242,7 @@ export const WLBar: React.FC<{ w: number; d?: number; l: number; h?: number }> =
 };
 
 /** A plain progress bar. */
-export const Bar: React.FC<{ value: number; color?: string; h?: number; bg?: string }> = ({ value, color = 'var(--gold-bright)', h = 5, bg = '#1a140e' }) => (
+export const Bar: React.FC<{ value: number; color?: string; h?: number; bg?: string }> = ({ value, color = 'var(--gold-bright)', h = 5, bg = 'var(--pf-well, #1a140e)' }) => (
   <div style={{ height: h, background: bg, borderRadius: h / 2, overflow: 'hidden', width: '100%', flexShrink: 1, minWidth: 0 }}>
     <div style={{ width: `${Math.max(0, Math.min(100, value))}%`, height: '100%', background: color, borderRadius: h / 2 }} />
   </div>
@@ -260,7 +264,7 @@ export const Portrait: React.FC<{ id: string; size?: number; border?: string; di
       height: size,
       borderRadius: 6,
       border: `1px solid ${border}`,
-      background: '#1a140e',
+      background: 'var(--pf-well, #1a140e)',
       overflow: 'hidden',
       flexShrink: 0,
       filter: dim ? 'grayscale(0.85) brightness(0.6)' : undefined,
@@ -298,7 +302,7 @@ export const FormDots: React.FC<{ results: ('W' | 'L' | 'D')[]; size?: number }>
           fontFamily: 'var(--font-mono)',
         }}
       >
-        {size >= 13 ? r : ''}
+        {size >= 13 ? (r === 'W' ? '✓' : r === 'L' ? '×' : '=') : ''}
       </span>
     ))}
   </div>
@@ -327,7 +331,7 @@ export const MiniBars: React.FC<{
               style={{
                 width: '100%',
                 height: v > 0 ? `${Math.max(6, (v / max) * 100)}%` : 2,
-                background: v > 0 ? (i === highlight ? '#ffe07d' : color) : '#2a2117',
+                background: v > 0 ? (i === highlight ? '#ffe07d' : color) : 'var(--pf-well, #2a2117)',
                 borderRadius: '3px 3px 0 0',
               }}
             />
@@ -337,7 +341,7 @@ export const MiniBars: React.FC<{
       {labels && (
         <div style={{ display: 'flex', gap: 2 }}>
           {labels.map((lb, i) => (
-            <div key={i} style={{ flex: 1, minWidth: 0, fontSize: 8.5, color: 'var(--text-muted)', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'visible' }}>
+            <div key={i} style={{ flex: 1, minWidth: 0, fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'visible' }}>
               {lb ?? ''}
             </div>
           ))}
@@ -349,9 +353,9 @@ export const MiniBars: React.FC<{
 
 /** One label / value line. */
 export const Row: React.FC<{ k: React.ReactNode; v: React.ReactNode; color?: string }> = ({ k, v, color }) => (
-  <div className="up-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 11, color: '#dcd0b8', minWidth: 0 }}>
+  <div className="up-row" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, color: 'var(--pf-soft, #dcd0b8)', minWidth: 0 }}>
     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{lead(k)}</span>
-    <strong style={{ fontFamily: 'var(--font-mono)', color: color ?? '#f3e7cf', flexShrink: 0 }}>{v}</strong>
+    <strong style={{ fontFamily: 'var(--font-mono)', color: color ?? 'var(--pf-ink, #f3e7cf)', flexShrink: 0 }}>{v}</strong>
   </div>
 );
 
@@ -359,7 +363,7 @@ export const Row: React.FC<{ k: React.ReactNode; v: React.ReactNode; color?: str
 export const Facts: React.FC<{ items: { icon: string; text: React.ReactNode }[] }> = ({ items }) => (
   <div className="up-facts" style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
     {items.map((it, i) => (
-      <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', fontSize: 11, color: '#e2d6bf', lineHeight: 1.4 }}>
+      <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', fontSize: 13, color: 'var(--pf-soft, #e2d6bf)', lineHeight: 1.4 }}>
         <span style={{ width: 18, fontSize: 15, textAlign: 'center', flexShrink: 0 }}><Ico e={it.icon} /></span>
         <span style={{ minWidth: 0 }}>{it.text}</span>
       </div>
@@ -368,12 +372,12 @@ export const Facts: React.FC<{ items: { icon: string; text: React.ReactNode }[] 
 );
 
 export const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div style={{ fontSize: 11.5, color: 'var(--text-muted)', padding: '14px 6px', textAlign: 'center', lineHeight: 1.45 }}>{children}</div>
+  <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '14px 6px', textAlign: 'center', lineHeight: 1.45 }}>{children}</div>
 );
 
 /** Muted note that detailed numbers only start with this version. */
 export const SinceNote: React.FC<{ lang: Language }> = ({ lang }) => (
-  <div style={{ fontSize: 9.5, color: '#9c8d74', fontStyle: 'italic' }}>
+  <div style={{ fontSize: 12, color: 'var(--pf-dim, #9c8d74)', fontStyle: 'italic' }}>
     {L(lang, '* Số liệu chi tiết được ghi từ bản cập nhật này.', '* Detailed numbers are recorded from this update on.')}
   </div>
 );
@@ -394,7 +398,7 @@ export const Spotlight: React.FC<{
 }> = ({ caption, color, id, name, line, empty }) => (
   <div
     style={{
-      background: 'rgba(13,10,8,0.82)',
+      background: 'var(--pf-box, rgba(13,10,8,0.82))',
       border: `1px solid ${withAlpha(color, '55')}`,
       borderRadius: 6,
       padding: 7,
@@ -408,15 +412,15 @@ export const Spotlight: React.FC<{
       <>
         <Portrait id={id} size={38} border={color} />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 9, color, fontWeight: 800, letterSpacing: 0.3 }}>{caption}</div>
-          <div style={{ fontSize: 11.5, fontWeight: 800, color: '#f3e7cf', lineHeight: 1.15 }}>{name}</div>
-          <div style={{ fontSize: 9.5, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{line}</div>
+          <div style={{ fontSize: 11.5, color, fontWeight: 800, letterSpacing: 0.3 }}>{caption}</div>
+          <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--pf-ink, #f3e7cf)', lineHeight: 1.15 }}>{name}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{line}</div>
         </div>
       </>
     ) : (
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 9, color, fontWeight: 800 }}>{caption}</div>
-        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{empty}</div>
+        <div style={{ fontSize: 11.5, color, fontWeight: 800 }}>{caption}</div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{empty}</div>
       </div>
     )}
   </div>

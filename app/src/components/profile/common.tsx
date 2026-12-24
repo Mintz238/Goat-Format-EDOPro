@@ -16,7 +16,7 @@ import type { JourneyData } from '../../journey/types';
 import { CatalogIndex } from '../../utils/deckRules';
 import { formatDurationHuman, formatShortDate } from '../../utils/playerStats';
 import { clampColorTier, COLOR_TIERS } from '../../utils/rankSystem';
-import { Bar, Empty, fmt, L, LOSS, pct, Portrait, Stat, StatGrid, WIN } from './ui';
+import { Bar, Empty, fmt, L, LOSS, pct, Portrait, Stat, StatGrid, WIN, wl } from './ui';
 
 export type ProfileTab = 'overview' | 'campaign' | 'free' | 'journey' | 'cards' | 'badges';
 
@@ -75,11 +75,11 @@ export const ModeCombat: React.FC<{ m: ModeDuelStats | null; lang: Language }> =
       <Stat icon="⏳" label={L(lang, 'Trận dài nhất', 'Longest duel')} value={`${m.longestTurns} ${L(lang, 'lượt', 'turns')}`} color="#9ee0ff" />
       <Stat icon="🔄" label={L(lang, 'TB lượt / trận', 'Avg turns')} value={avgTurns.toFixed(1)} color="#9ee0ff" />
       <Stat icon="❤" label={L(lang, 'LP TB khi thắng', 'Avg LP on wins')} value={m.wins > 0 ? fmt(avgLp) : '—'} color="#8ef5aa" />
-      <Stat icon="⏱" label={L(lang, 'Thời gian đấu', 'Time dueling')} value={formatDurationHuman(m.durationSec, lang)} color="#e5d8c0" />
+      <Stat icon="⏱" label={L(lang, 'Thời gian đấu', 'Time dueling')} value={formatDurationHuman(m.durationSec, lang)} color="var(--pf-soft, #e5d8c0)" />
       <Stat icon="🌟" label={L(lang, 'Thắng hoàn hảo', 'Flawless wins')} value={m.perfectWins} color="#f5d16c" title="8000 LP" />
       <Stat icon="💎" label={L(lang, 'Lội ngược dòng', 'Clutch wins')} value={m.clutchWins} color="#c9a6ff" title="≤ 2000 LP" />
       <Stat icon="⚡" label={L(lang, 'Thắng chớp nhoáng', 'Blitz wins')} value={m.blitzWins} color="#ffd36e" title="≤ 5" />
-      <Stat icon="🏳" label={L(lang, 'Đầu hàng', 'Surrenders')} value={m.surrenders} color="#cdbfa6" />
+      <Stat icon="🏳" label={L(lang, 'Đầu hàng', 'Surrenders')} value={m.surrenders} color="var(--pf-soft, #cdbfa6)" />
       <Stat icon="🐉" label={L(lang, 'Triệu hồi / trận', 'Summons / duel')} value={(m.summons / m.duels).toFixed(1)} color="#e5c28a" />
       <Stat icon="✨" label={L(lang, 'Phép / Bẫy', 'Spells / Traps')} value={`${m.spells}/${m.traps}`} color="#7fd8c6" />
       <Stat icon="💀" label={L(lang, 'Quái tiêu diệt', 'Destroyed')} value={m.destroyed} color="#ff9e9e" />
@@ -119,8 +119,8 @@ export const MatchList: React.FC<{ matches: RecentMatchEntry[]; campaign: Campai
               alignItems: 'center',
               gap: 8,
               padding: '4px 7px',
-              background: 'rgba(13, 10, 8, 0.84)',
-              border: '1px solid #352918',
+              background: 'var(--pf-box, rgba(13, 10, 8, 0.84))',
+              border: '1px solid var(--pf-line, #352918)',
               borderLeft: `3px solid ${color}`,
               borderRadius: 5,
               minWidth: 0,
@@ -129,14 +129,14 @@ export const MatchList: React.FC<{ matches: RecentMatchEntry[]; campaign: Campai
             <Portrait id={m.opponentId} size={30} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                <span style={{ fontSize: 9.5, fontWeight: 900, color, flexShrink: 0 }}>{word}</span>
-                <span style={{ fontSize: 11.5, fontWeight: 800, color: '#f3e7cf', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 12, fontWeight: 900, color, flexShrink: 0 }}>{word}</span>
+                <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--pf-ink, #f3e7cf)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {charName(ch, m.opponentName, lang)}
                 </span>
                 {tier && (
                   <span
                     style={{
-                      fontSize: 8.5,
+                      fontSize: 11,
                       padding: '0 5px',
                       borderRadius: 3,
                       border: `1px solid ${tier.borderColor}`,
@@ -148,9 +148,9 @@ export const MatchList: React.FC<{ matches: RecentMatchEntry[]; campaign: Campai
                     {lang === 'vi' ? tier.short_vi : tier.short_en}
                   </span>
                 )}
-                {m.matchMode && <span style={{ fontSize: 8.5, color: 'var(--gold-mid)', flexShrink: 0 }}>BO3</span>}
+                {m.matchMode && <span style={{ fontSize: 11, color: 'var(--gold-mid)', flexShrink: 0 }}>BO3</span>}
               </div>
-              <div style={{ fontSize: 9.5, color: 'var(--text-muted)', display: 'flex', gap: 8, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', gap: 8, whiteSpace: 'nowrap', overflow: 'hidden' }}>
                 <span>LP {fmt(m.playerLp)}–{fmt(m.botLp)}</span>
                 <span>{m.turns} {L(lang, 'lượt', 'turns')}</span>
                 {m.maxSingleHit > 0 && <span>☄ {fmt(m.maxSingleHit)}</span>}
@@ -158,7 +158,7 @@ export const MatchList: React.FC<{ matches: RecentMatchEntry[]; campaign: Campai
                 <span style={{ marginLeft: 'auto', overflow: 'hidden', textOverflow: 'ellipsis' }}>🃏 {m.deckName}</span>
               </div>
             </div>
-            <span style={{ fontSize: 9, color: '#9c8d74', flexShrink: 0, textAlign: 'right' }}>{formatShortDate(m.timestamp, lang)}</span>
+            <span style={{ fontSize: 11.5, color: 'var(--pf-dim, #9c8d74)', flexShrink: 0, textAlign: 'right' }}>{formatShortDate(m.timestamp, lang)}</span>
           </div>
         );
       })}
@@ -191,8 +191,8 @@ export const H2HGrid: React.FC<{ list: H2H[]; lang: Language; max?: number }> = 
         <div
           key={h.ch.id}
           style={{
-            background: 'rgba(13, 10, 8, 0.84)',
-            border: '1px solid #352918',
+            background: 'var(--pf-box, rgba(13, 10, 8, 0.84))',
+            border: '1px solid var(--pf-line, #352918)',
             borderRadius: 5,
             padding: 6,
             display: 'flex',
@@ -203,11 +203,11 @@ export const H2HGrid: React.FC<{ list: H2H[]; lang: Language; max?: number }> = 
         >
           <Portrait id={h.ch.id} size={34} border={h.rate >= 50 ? '#3f8f5f' : '#8f3f3f'} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {charName(h.ch, h.ch.id, lang)}
             </div>
-            <div style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: '#dcd0b8' }}>
-              {h.rec.wins}W-{h.rec.losses}L{h.rec.draws > 0 ? `-${h.rec.draws}D` : ''} · {Math.round(h.rate)}%
+            <div style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #dcd0b8)' }}>
+              {wl(lang, h.rec.wins, h.rec.losses, h.rec.draws)}
             </div>
             <div style={{ marginTop: 3, display: 'flex' }}>
               <Bar value={h.rate} color={h.rate >= 50 ? WIN : '#e07a5a'} h={4} />

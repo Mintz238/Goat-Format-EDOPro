@@ -180,3 +180,60 @@
 [data-ui='battle'] .ur2-auto.on i { background: #ffd60a; }
 [data-ui='battle'] .ur2-auto.on i::after { translate: 27px 0; background: #0b1330; }
 [data-ui='battle'] .ur2-auto { font: 700 17px/1 'Saira Condensed', sans-serif; }
+
+/* ---------------------------------------------------------------- updates */
+.u-news { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 14.5px; line-height: 1.42; }
+.u-news li { position: relative; padding-left: 17px; }
+.u-news li::before { content: ''; position: absolute; left: 1px; top: 0.42em; width: 8px; height: 8px; background: #ffd60a; transform: skewX(-14deg); }
+.u-news li.plain { padding-left: 0; }
+.u-news li.plain::before { display: none; }
+.u-news b { color: #fff; }
+.uu-now, .uu-next { display: flex; flex-direction: column; }
+[data-ui='battle'] .uu { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr); grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+[data-ui='battle'] .uu > .uu-next { grid-row: 1; grid-column: 2; min-height: 0; }
+[data-ui='battle'] .uu > .uu-now { grid-row: 1 / 4; }
+[data-ui='battle'] .uu-now { align-items: flex-start; gap: 12px; padding: 20px 46px 20px 24px !important; background: linear-gradient(160deg, #f0323a, #b51621); }
+.uu-label { font: 700 19px/1.1 'Saira Condensed', sans-serif; }
+[data-ui='battle'] .uu-now .uu-ver { margin: -6px 0 6px; font: 800 84px/0.95 'Saira Condensed', sans-serif; animation: ux-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+[data-ui='battle'] .uu-now .btn-gold { align-self: stretch; min-height: 48px; padding: 0 14px; font-size: 19px !important; }
+[data-ui='battle'] .uu-now .uu-link { min-height: 40px; padding: 0; border: 0; background: none; font: 600 15.5px/1 'Saira', sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+[data-ui='battle'] .uu-next { justify-content: flex-start; gap: 6px; padding: 16px 20px 14px !important; background: linear-gradient(180deg, #14205a, #0b1330 60%); }
+.uu-next h2, .uu-pop h2 { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font: 800 29px/1.05 'Saira Condensed', sans-serif; text-transform: uppercase; color: #ffd60a; }
+.uu-next h2.good { color: #fff; }
+.uu-next h2.bad { color: #ff8b90; }
+.uu-sub { margin: 0; font-size: 14px; line-height: 1.4; color: #aebdff; }
+.uu-news { flex: 1 1 auto; min-height: 0; margin-top: 8px; padding: 12px 14px 14px; overflow-y: auto; background: #1b2a66; color: #dbe3ff; }
+.uu-news h3 { margin: 0 0 9px; font: 700 18px/1 'Saira Condensed', sans-serif; color: #aebdff; }
+.uu-btns { display: flex; gap: 10px; margin-top: 8px; }
+[data-ui='battle'] .uu-btns button { min-height: 46px; padding: 0 26px; font-size: 19px !important; }
+.uu-wait { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; font: 700 20px/1 'Saira Condensed', sans-serif; }
+.uu-wait .goat-spinner { width: 44px; height: 44px; margin: 0; }
+.uu-prog { margin-top: 6px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 14px; font-size: 14.5px; line-height: 1.35; }
+.uu-prog i { grid-column: 1 / 3; height: 14px; overflow: hidden; background: #24357a; transform: skewX(-14deg); }
+.uu-prog u { display: block; height: 100%; background: #ffd60a; transition: width 0.15s ease; }
+.uu-prog.bad { color: #ff8b90; }
+.uu-prog.bad u { background: #e3262e; }
+[data-ui='battle'] .uu-credits { grid-column: 2; font-size: 12px; color: #93a4e6; }
+.uu-pop { width: 92%; max-width: 560px; max-height: 92%; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.uu-pop h2 small { font: 600 16px/1 'Saira', sans-serif; text-transform: none; color: #aebdff; }
+.uu-pop p { margin: 0; font-size: 15px; line-height: 1.45; }
+.uu-pop .uu-news { margin: 0; }
+[data-ui='battle'] .uu-btns button { padding: 0 34px; }
+[data-ui='battle'] .uu-next:has(> h2.bad) { justify-content: center; align-items: center; text-align: center; }
+[data-ui='battle'] .uu:has(.uu-next.found) .uu-now .btn-gold { background: rgba(11, 19, 48, 0.38); color: #fff !important; }
+
+/* ---------------------------------------------------------------- profile: the page in blue, and letters that can be read */
+[data-ui='battle'] .up { --pf-ink: #fff; --pf-soft: #d5deff; --pf-dim: #93a4e6; --pf-well: #0b1330; --pf-line: #33468f; --pf-box: #1b2a66; }
+.up-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; align-items: start; }
+.up-two > div { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+[data-ui='battle'] .up .up-stat > div:first-child { font: 600 14.5px/1.2 'Saira Condensed', sans-serif !important; color: #aebdff !important; }
+/* the lowest canvas: the picture lies behind the name, so the six pages get buttons a thumb can hit */
+[data-ui='battle'] [data-canvas='low'] .up-id { gap: 2px; padding: 9px 12px 8px; overflow: hidden; }
+[data-ui='battle'] [data-canvas='low'] .up-id > * { position: relative; }
+[data-ui='battle'] [data-canvas='low'] .up-art { position: absolute; inset: 0; height: auto; margin: 0; clip-path: none; opacity: 0.62; mask-image: linear-gradient(90deg, transparent 22%, #000 78%); -webkit-mask-image: linear-gradient(90deg, transparent 22%, #000 78%); }
+[data-ui='battle'] [data-canvas='low'] .up-rank { position: absolute; top: 9px; right: 10px; width: 46px; height: 32px; }
+[data-ui='battle'] [data-canvas='low'] .up-since { display: none; }
+[data-ui='battle'] .up-title { font: 700 16px/1.15 'Saira Condensed', sans-serif; }
+[data-ui='battle'] .up-rp { font-size: 13px; }
+[data-ui='battle'] .up-tabs button { max-height: 54px; }
+[data-ui='battle'] .up-tabs button:not(.on):hover { background: #1b2a66; }

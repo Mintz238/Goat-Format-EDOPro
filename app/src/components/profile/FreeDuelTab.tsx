@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { OpponentRecord } from '../../types';
 import { COLOR_TIERS } from '../../utils/rankSystem';
 import { charName, H2HGrid, headToHead, MatchList, ModeCombat, modeView, rivals, TabProps } from './common';
-import { Bar, Cols, Empty, FormDots, L, MiniBars, MODE_COLOR, pct, Panel, resultLetter, Ring, Row, SinceNote, Spotlight, Stat, WIN } from './ui';
+import { Bar, Cols, Empty, FormDots, L, MiniBars, MODE_COLOR, pct, Panel, resultLetter, Ring, Row, SinceNote, Spotlight, Stat, WIN, wl } from './ui';
 
 export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
   const mv = modeView(stats, 'free_duel');
@@ -38,14 +38,14 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
           <Ring w={mv.w} d={mv.d} l={mv.l} size={84} label={L(lang, 'tỉ lệ thắng', 'win rate')} />
           <div style={{ flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div className="up-title" style={{ fontSize: 16, fontWeight: 900, color: '#9fd4ff', fontFamily: 'var(--font-display)' }}><Ico e="⚔" />{' '}{L(lang, 'Đấu Tự Do', 'Free Duel')}</div>
-            <div style={{ fontSize: 11, color: '#cfdcea' }}>
+            <div style={{ fontSize: 13, color: '#cfdcea' }}>
               {mv.duels === 0
                 ? L(lang, 'Chọn bất kỳ đối thủ và độ khó nào để luyện bài — mọi trận sẽ được ghi lại ở đây.', 'Pick any opponent and difficulty to practise — every duel is recorded here.')
                 : L(lang, `Bạn đã đấu ${mv.duels} trận với ${h2h.length} đối thủ khác nhau.`, `${mv.duels} duels against ${h2h.length} different opponents.`)}
             </div>
             {form.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>{L(lang, 'Phong độ', 'Form')}</span>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap', flexShrink: 0 }}>{L(lang, 'Phong độ', 'Form')}</span>
                 <FormDots results={form} size={13} />
               </div>
             )}
@@ -59,7 +59,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
             <Stat
               label={L(lang, 'Thắng cấp cao nhất', 'Top tier won')}
               value={topWinTier ? (lang === 'vi' ? COLOR_TIERS[topWinTier.t].short_vi : COLOR_TIERS[topWinTier.t].short_en) : '—'}
-              color={topWinTier ? COLOR_TIERS[topWinTier.t].accentText : '#8d7f68'}
+              color={topWinTier ? COLOR_TIERS[topWinTier.t].accentText : 'var(--pf-dim, #8d7f68)'}
             />
           </div>
         </div>
@@ -75,10 +75,10 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
                 const ts = COLOR_TIERS[t];
                 const rate = pct(rec.wins, rec.duels);
                 return (
-                  <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 10.5 }}>
+                  <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}>
                     <span style={{ width: 64, color: ts.accentText, fontWeight: 800, flexShrink: 0 }}>{lang === 'vi' ? ts.short_vi : ts.short_en}</span>
                     <Bar value={rec.duels > 0 ? rate : 0} color={ts.borderColor} h={7} />
-                    <span style={{ width: 96, textAlign: 'right', fontFamily: 'var(--font-mono)', color: rec.duels ? '#e5d8c0' : '#6d6150', flexShrink: 0 }}>
+                    <span style={{ width: 96, textAlign: 'right', fontFamily: 'var(--font-mono)', color: rec.duels ? 'var(--pf-soft, #e5d8c0)' : 'var(--pf-dim, #6d6150)', flexShrink: 0 }}>
                       {rec.duels > 0 ? `${rec.wins}/${rec.duels} · ${Math.round(rate)}%` : '—'}
                     </span>
                   </div>
@@ -102,7 +102,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
               color="#7ef2a6"
               id={rv.victim?.ch.id}
               name={charName(rv.victim?.ch, '', lang)}
-              line={rv.victim && `${rv.victim.rec.wins}W-${rv.victim.rec.losses}L`}
+              line={rv.victim && wl(lang, rv.victim.rec.wins, rv.victim.rec.losses)}
               empty={L(lang, 'Chưa hạ ai', 'Nobody yet')}
             />
             <Spotlight
@@ -110,7 +110,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
               color="#ff8e8e"
               id={rv.nemesis?.ch.id}
               name={charName(rv.nemesis?.ch, '', lang)}
-              line={rv.nemesis && `${rv.nemesis.rec.wins}W-${rv.nemesis.rec.losses}L`}
+              line={rv.nemesis && wl(lang, rv.nemesis.rec.wins, rv.nemesis.rec.losses)}
               empty={L(lang, 'Chưa thua ai', 'Unbeaten')}
             />
             <Spotlight
@@ -123,7 +123,7 @@ export const FreeDuelTab: React.FC<TabProps> = ({ campaign, stats, lang }) => {
             />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               <Ico e="⏰" />{' '}{L(lang, 'Giờ hay đấu', 'When you duel')}
               {peak >= 0 && <b style={{ color: '#ffe07d' }}> · {L(lang, `cao điểm ${peak}h`, `peak ${peak}h`)}</b>}
             </div>

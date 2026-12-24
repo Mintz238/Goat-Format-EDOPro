@@ -5,7 +5,7 @@ import { computeCollectionBreakdown, computeHighestWinRateCard, computeTopCards 
 import { audio } from '../../utils/audio';
 import { CardTile } from '../CardTile';
 import { TabProps } from './common';
-import { L, Panel } from './ui';
+import { L, Panel, wl } from './ui';
 
 export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lang, onInspect }) => {
   const [cardSort, setCardSort] = useState<'most_used' | 'win_rate' | 'most_wins'>('most_used');
@@ -35,17 +35,17 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 18, fontWeight: 900, fontFamily: 'var(--font-mono)', color: '#7ef2a6' }}>{highestWinCard.winRate}%</span>
-                <span style={{ fontSize: 11, color: '#dcd0b8', fontFamily: 'var(--font-mono)' }}>
-                  {highestWinCard.stat.wins}W - {highestWinCard.stat.losses}L - {highestWinCard.stat.draws}D
+                <span style={{ fontSize: 13, color: 'var(--pf-soft, #dcd0b8)', fontFamily: 'var(--font-mono)' }}>
+                  {wl(lang, highestWinCard.stat.wins, highestWinCard.stat.losses, highestWinCard.stat.draws)}
                 </span>
-                <span style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {L(lang, `ngưỡng ≥ ${highestWinCard.minThreshold} trận`, `min ${highestWinCard.minThreshold} duel(s)`)}
                 </span>
               </div>
             </div>
           </div>
         ) : (
-          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
             {L(lang, 'Hãy hoàn thành ít nhất 1 trận đấu để thống kê tỉ lệ thắng từng lá bài.', 'Finish a duel to track per-card win rates.')}
           </div>
         )}
@@ -55,7 +55,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
             {/* Top Cards Analytics */}
             <div className="stone-panel" style={{ padding: 11, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <div className="gold-title" style={{ fontSize: 12.5 }}>
+                <div className="gold-title" style={{ fontSize: 13.5 }}>
                   <Ico e="🃏" />{' '}{lang === 'vi' ? 'THỐNG KÊ TỪNG LÁ BÀI' : 'CARD PERFORMANCE'}
                 </div>
                 <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -69,7 +69,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                     <button
                       key={opt.id}
                       className={cardSort === opt.id ? 'btn-gold' : 'btn-stone'}
-                      style={{ fontSize: 10, padding: '3px 7px' }}
+                      style={{ fontSize: 12, padding: '3px 7px' }}
                       onClick={() => {
                         audio.playSfx('click');
                         setCardSort(opt.id);
@@ -82,7 +82,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
               </div>
 
               {topCards.length === 0 ? (
-                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', padding: '20px 6px', textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '20px 6px', textAlign: 'center' }}>
                   {lang === 'vi'
                     ? 'Chưa có thống kê trận đấu cho từng lá bài. Hãy thi đấu một trận để xem bảng xếp hạng!'
                     : 'No card battle stats recorded yet. Finish a duel to populate rankings!'}
@@ -105,13 +105,13 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                           gap: 8,
                           padding: '5px 7px',
                           borderRadius: 5,
-                          background: 'rgba(13, 10, 8, 0.84)',
-                          border: '1px solid #352918',
+                          background: 'var(--pf-box, rgba(13, 10, 8, 0.84))',
+                          border: '1px solid var(--pf-line, #352918)',
                           cursor: 'pointer',
                           minWidth: 0,
                         }}
                       >
-                        <span style={{ width: 18, fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 800, color: idxRank < 3 ? 'var(--gold-bright)' : 'var(--text-muted)', textAlign: 'center', flexShrink: 0 }}>
+                        <span style={{ width: 18, fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 800, color: idxRank < 3 ? 'var(--gold-bright)' : 'var(--text-muted)', textAlign: 'center', flexShrink: 0 }}>
                           #{idxRank + 1}
                         </span>
                         <img
@@ -121,19 +121,19 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                            <span style={{ fontSize: 11.5, fontWeight: 800, color: '#f3e7cf', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--pf-ink, #f3e7cf)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {entry.card.name_en}
                             </span>
-                            <span className={`badge-tier badge-tier-${r}`} style={{ position: 'static', fontSize: 8.5, flexShrink: 0 }}>
+                            <span className={`badge-tier badge-tier-${r}`} style={{ position: 'static', fontSize: 11, flexShrink: 0 }}>
                               {r}
                             </span>
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
-                            <div style={{ flex: 1, height: 5, background: '#1a140e', borderRadius: 3, overflow: 'hidden' }}>
+                            <div style={{ flex: 1, height: 5, background: 'var(--pf-well, #1a140e)', borderRadius: 3, overflow: 'hidden' }}>
                               <div style={{ width: `${entry.winRate}%`, height: '100%', background: entry.winRate >= 50 ? '#5ce096' : '#d89b3c' }} />
                             </div>
-                            <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: '#dcd0b8', flexShrink: 0 }}>
-                              {entry.winRate}% ({entry.stat.wins}W-{entry.stat.losses}L • {entry.stat.duels} {lang === 'vi' ? 'trận' : 'duels'})
+                            <span style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #dcd0b8)', flexShrink: 0 }}>
+                              {entry.winRate}% · {wl(lang, entry.stat.wins, entry.stat.losses, entry.stat.draws)}
                             </span>
                           </div>
                         </div>
@@ -146,12 +146,12 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
 
             {/* Deck Performance */}
             <div className="stone-panel" style={{ padding: 11, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-              <div className="gold-title" style={{ fontSize: 12.5 }}>
+              <div className="gold-title" style={{ fontSize: 13.5 }}>
                 <Ico e="🏛" />{' '}{lang === 'vi' ? 'HIỆU SUẤT BỘ BÀI' : 'DECK PERFORMANCE'}
               </div>
 
               {deckRecords.length === 0 ? (
-                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', padding: '20px 6px', textAlign: 'center' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)', padding: '20px 6px', textAlign: 'center' }}>
                   {lang === 'vi'
                     ? 'Chưa có thống kê theo bộ bài. Số bộ bài hiện có: ' + profile.decks.length
                     : 'No deck battle records yet. Saved decks: ' + profile.decks.length}
@@ -162,8 +162,8 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                     <div
                       key={dk.deckId}
                       style={{
-                        background: 'rgba(13, 10, 8, 0.84)',
-                        border: `1px solid ${dk.deckId === profile.activeDeckId ? 'var(--gold-mid)' : '#352918'}`,
+                        background: 'var(--pf-box, rgba(13, 10, 8, 0.84))',
+                        border: `1px solid ${dk.deckId === profile.activeDeckId ? 'var(--gold-mid)' : 'var(--pf-line, #352918)'}`,
                         borderRadius: 5,
                         padding: '7px 9px',
                         display: 'flex',
@@ -172,18 +172,18 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {dk.deckName}
                         </span>
-                        <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: dk.winRate >= 50 ? '#7ef2a6' : '#ffd07d', fontWeight: 800 }}>
+                        <span style={{ fontSize: 13, fontFamily: 'var(--font-mono)', color: dk.winRate >= 50 ? '#7ef2a6' : '#ffd07d', fontWeight: 800 }}>
                           {dk.winRate}%
                         </span>
                       </div>
-                      <div style={{ height: 5, background: '#1a140e', borderRadius: 3, overflow: 'hidden' }}>
+                      <div style={{ height: 5, background: 'var(--pf-well, #1a140e)', borderRadius: 3, overflow: 'hidden' }}>
                         <div style={{ width: `${dk.winRate}%`, height: '100%', background: 'linear-gradient(90deg, #b88424, #5ce096)' }} />
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                        <span>{dk.wins}W - {dk.losses}L - {dk.draws}D</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                        <span>{wl(lang, dk.wins, dk.losses, dk.draws)}</span>
                         <span>{dk.duels} {lang === 'vi' ? 'trận' : 'duels'}</span>
                       </div>
                     </div>
@@ -196,20 +196,20 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
             {/* Collection Tier Breakdown */}
             <div className="stone-panel" style={{ padding: 11, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <div className="gold-title" style={{ fontSize: 12.5 }}>
+                <div className="gold-title" style={{ fontSize: 13.5 }}>
                   <Ico e="📖" />{' '}{lang === 'vi' ? 'PHÂN BỔ BỘ SƯU TẬP & GIÁ TRỊ KHO BÀI' : 'COLLECTION TIERS & TRUNK VALUE'}
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <span className="pill pill-blue" style={{ fontSize: 10.5 }}>
+                  <span className="pill pill-blue" style={{ fontSize: 12.5 }}>
                     {collectionBreakdown.unlockedUnique}/{collectionBreakdown.totalUnique} ({collectionBreakdown.pct}%)
                   </span>
-                  <span className="pill pill-gold" style={{ fontSize: 10.5 }}>
+                  <span className="pill pill-gold" style={{ fontSize: 12.5 }}>
                     Alt-Art: {collectionBreakdown.unlockedAltArts}/{collectionBreakdown.totalAltArts}
                   </span>
-                  <span className="pill" style={{ fontSize: 10.5, borderColor: '#5b4628', color: '#e5d8c0' }}>
+                  <span className="pill" style={{ fontSize: 12.5, borderColor: 'var(--pf-line, #5b4628)', color: 'var(--pf-soft, #e5d8c0)' }}>
                     {lang === 'vi' ? 'Tổng lá:' : 'Copies:'} {collectionBreakdown.totalCopies.toLocaleString()}
                   </span>
-                  <span className="pill pill-gold" style={{ fontSize: 10.5 }}>
+                  <span className="pill pill-gold" style={{ fontSize: 12.5 }}>
                     ≈ {collectionBreakdown.estimatedDpValue.toLocaleString()} DP
                   </span>
                 </div>
@@ -222,7 +222,7 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                     <div
                       key={tr.tier}
                       style={{
-                        background: 'rgba(13, 10, 8, 0.84)',
+                        background: 'var(--pf-box, rgba(13, 10, 8, 0.84))',
                         border: `1px solid ${meta.border}`,
                         borderRadius: 5,
                         padding: '6px 9px',
@@ -231,13 +231,13 @@ export const CardsTab: React.FC<TabProps> = ({ profile, catalog, idx, stats, lan
                         gap: 4,
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
                         <span style={{ fontWeight: 900, color: meta.color }}>Tier {tr.tier}</span>
-                        <span style={{ fontFamily: 'var(--font-mono)', color: '#e5d8c0', fontSize: 10.5 }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)', fontSize: 12.5 }}>
                           {tr.owned}/{tr.total} ({tr.pct}%)
                         </span>
                       </div>
-                      <div style={{ height: 6, background: '#1a140e', borderRadius: 3, overflow: 'hidden' }}>
+                      <div style={{ height: 6, background: 'var(--pf-well, #1a140e)', borderRadius: 3, overflow: 'hidden' }}>
                         <div style={{ width: `${tr.pct}%`, height: '100%', background: meta.color }} />
                       </div>
                     </div>

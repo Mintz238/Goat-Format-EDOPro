@@ -425,10 +425,6 @@
 [data-ui] .uu-corner { left: auto; bottom: auto; right: 20px; top: 60px; color: var(--u-btn-ink); background: var(--u-btn); border: var(--u-btn-border); border-radius: var(--u-radius); font-family: var(--u-font); }
 [data-ui] .uu-corner.is-other { color: var(--u-cta-ink); background: var(--u-cta); border: var(--u-cta-border); }
 [data-ui] .uu-now { justify-content: center; }
-[data-ui] .uu-now > div:first-child { flex-direction: column; align-items: flex-start !important; }
-[data-ui] .uu-now > div:last-child { grid-template-columns: 1fr 1fr !important; }
-[data-ui] .uu-now > div:last-child > div:first-child { grid-column: 1 / 3; background: none !important; border: 0; padding: 0 !important; }
-[data-ui] .uu-now > div:last-child > div:first-child > div:last-child { font: var(--u-title-weight) 54px/1 var(--u-title) !important; animation: ux-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
 [data-ui] .uu-next { justify-content: center; animation: ux-in 0.3s ease-out backwards; }
 [data-ui] .uu button { min-height: 40px; font-size: 14.5px !important; }
 [data-ui='battle'] .uu-now { background: #e3262e; border: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%); }

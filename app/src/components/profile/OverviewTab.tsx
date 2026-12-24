@@ -28,7 +28,9 @@ import { CardArtwork } from '../CardArtwork';
 import { CardTile } from '../CardTile';
 import { GiftcodeBar } from '../GiftcodeBar';
 import { modeView, ProfileTab, TabProps } from './common';
-import { Bar, Cols, daysSince, DoneRing, Facts, fmt, L, MiniBars, MODE_COLOR, pct, Panel, Ring, Row, Stat, StatGrid } from './ui';
+import { Bar, daysSince, DoneRing, Facts, fmt, L, MiniBars, MODE_COLOR, pct, Panel, Ring, Row, Stat, StatGrid, wl } from './ui';
+
+const ATTR_VI: Record<string, string> = { EARTH: 'Đất', WATER: 'Nước', FIRE: 'Lửa', WIND: 'Gió', LIGHT: 'Sáng', DARK: 'Tối', DIVINE: 'Thần' };
 
 export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; onClaimAll: () => void }> = (props) => {
   const { profile, catalog, campaign, idx, stats, lang, onInspect, onGo, onUpdateProfile, claimable, onClaimAll } = props;
@@ -122,7 +124,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
     { id: 'worlds', icon: '🌍', vi: 'Thế giới', en: 'Worlds' },
   ];
 
-  const wld = (m: { w: number; d: number; l: number }) => `${m.w}W · ${m.l}L${m.d > 0 ? ` · ${m.d}D` : ''}`;
+  const wld = (m: { w: number; d: number; l: number }) => wl(lang, m.w, m.l, m.d);
   const modeCards: {
     tab: ProfileTab;
     icon: string;
@@ -220,10 +222,10 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
                     if (e.key === 'Escape') setEditingName(false);
                   }}
                 />
-                <button className="btn-gold" style={{ fontSize: 11, padding: '4px 10px' }} disabled={!nameDraft.trim()} onClick={commitRename}>
+                <button className="btn-gold" style={{ fontSize: 13, padding: '4px 10px' }} disabled={!nameDraft.trim()} onClick={commitRename}>
                   ✓ {t.saveBtn}
                 </button>
-                <button className="btn-stone" style={{ fontSize: 11, padding: '4px 9px' }} onClick={() => setEditingName(false)}>
+                <button className="btn-stone" style={{ fontSize: 13, padding: '4px 9px' }} onClick={() => setEditingName(false)}>
                   {t.cancel}
                 </button>
               </>
@@ -234,7 +236,7 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
                 </div>
                 <button
                   className="btn-stone"
-                  style={{ fontSize: 10.5, padding: '3px 8px' }}
+                  style={{ fontSize: 12.5, padding: '3px 8px' }}
                   onClick={() => {
                     audio.playSfx('click');
                     setNameDraft(profile.name);
@@ -243,54 +245,52 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
                 >
                   ✎ {t.renameBtn}
                 </button>
-                <span className="pill" style={{ fontSize: 10.5, borderColor: playstyle.color, color: playstyle.color, background: 'rgba(16, 12, 9, 0.9)' }}>
+                <span className="pill" style={{ fontSize: 12.5, borderColor: playstyle.color, color: playstyle.color, background: 'var(--pf-box, rgba(16, 12, 9, 0.9))' }}>
                   ★ {lang === 'vi' ? playstyle.title_vi : playstyle.title_en}
                 </span>
               </>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', fontSize: 10.5 }}>
-            <span className="pill" style={{ fontSize: 9.5, borderColor: '#5b4628', color: '#e6d8be' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', fontSize: 12.5 }}>
+            <span className="pill" style={{ fontSize: 12, borderColor: 'var(--pf-line, #5b4628)', color: 'var(--pf-soft, #e6d8be)' }}>
               Slot #{profile.slot}
             </span>
             {starterDef && (
-              <span className="pill" style={{ fontSize: 9.5, borderColor: '#4d3b1f', color: '#cfc0a6' }}>
+              <span className="pill" style={{ fontSize: 12, borderColor: 'var(--pf-line, #4d3b1f)', color: 'var(--pf-soft, #cfc0a6)' }}>
                 {lang === 'vi' ? starterDef.name_vi : starterDef.name_en}
               </span>
             )}
-            <span className="pill" style={{ fontSize: 9.5, borderColor: '#4d3b1f', color: '#cfc0a6' }}>
+            <span className="pill" style={{ fontSize: 12, borderColor: 'var(--pf-line, #4d3b1f)', color: 'var(--pf-soft, #cfc0a6)' }}>
               {profile.settings.allowForbidden ? L(lang, 'Truyền Thống x1', 'Trad x1') : 'Goat 04/05'}
             </span>
             {activeDeck && (
-              <span className="pill pill-blue" style={{ fontSize: 9.5 }}>
+              <span className="pill pill-blue" style={{ fontSize: 12 }}>
                 🃏 {activeDeck.name}
               </span>
             )}
-            <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               {L(lang, 'Gia nhập', 'Joined')} {formatShortDate(profile.createdAt, lang)} · {days} {L(lang, 'ngày', 'days')}
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, gap: 8 }}>
               <span style={{ color: 'var(--gold-bright)', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {curRank ? (lang === 'vi' ? curRank.name_vi : curRank.name_en) : `${t.rank} ${profile.rank}`}
               </span>
-              <span style={{ fontFamily: 'var(--font-mono)', color: '#e5d8c0', flexShrink: 0 }}>
+              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)', flexShrink: 0 }}>
                 {profile.rank < MAX_RANK && nextRank ? `${rp}/${nextMin} RP` : `${rp} RP (MAX)`}
               </span>
             </div>
-            <Bar value={rankPct} h={7} color="linear-gradient(90deg, #b88424, #ffd966)" bg="#0c0907" />
+            <Bar value={rankPct} h={7} color="linear-gradient(90deg, #b88424, #ffd966)" bg="var(--pf-well, #0c0907)" />
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(92px, 1fr))', gap: 5, flexShrink: 0 }}>
           <Stat label="DP" value={fmt(profile.dp)} color="var(--gold-bright)" />
-          <Stat label={L(lang, 'Tổng trận (mọi chế độ)', 'Duels (all modes)')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', 'wins')}`} color="#f3e7cf" />
+          <Stat label={L(lang, 'Tổng trận (mọi chế độ)', 'Duels (all modes)')} value={fmt(duelsAll)} sub={`${fmt(winsAll)} ${L(lang, 'thắng', 'wins')}`} color="var(--pf-ink, #f3e7cf)" />
           <Stat label={L(lang, 'Chuỗi thắng', 'Win streak')} value={`🔥 ${stats.currentWinStreak}`} sub={`${L(lang, 'kỷ lục', 'best')} ${stats.bestWinStreak}`} color="#ff9e66" />
           <Stat label={L(lang, 'Sưu tập', 'Collection')} value={`${collection.pct}%`} sub={`${collection.unlockedUnique}/${collection.totalUnique}`} color="#9ee0ff" />
         </div>
       </div>
-
-      <GiftcodeBar profile={profile} catalog={catalog} onUpdateProfile={onUpdateProfile} />
 
       {/* the three modes */}
       <div className="up-modes" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 9 }}>
@@ -316,12 +316,12 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
             {mc.ring}
             <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <span className="up-title" style={{ fontSize: 13.5, fontWeight: 900, color: mc.color, fontFamily: 'var(--font-display)' }}>
+                <span className="up-title" style={{ fontSize: 15, fontWeight: 900, color: mc.color, fontFamily: 'var(--font-display)' }}>
                   {themed ? '' : mc.icon} {mc.title}
                 </span>
-                <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>›</span>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>›</span>
               </div>
-              <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: '#e5d8c0' }}>
+              <div style={{ fontSize: 12.5, fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)' }}>
                 {mc.record}
               </div>
               {mc.lines.map(([k, v]) => (
@@ -341,36 +341,37 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
         </StatGrid>
       </Panel>
 
-      <Cols min={255}>
+      <div className="up-two">
+        <div>
         <Panel
           title={`🎭 ${L(lang, 'PHONG CÁCH BÀI THỦ', 'PLAYSTYLE')}`}
           right={
             playstyle.preferredAttr ? (
-              <span className="pill" style={{ fontSize: 9.5, background: playstyle.preferredAttr.bg, borderColor: playstyle.preferredAttr.border, color: '#fff' }}>
-                {L(lang, 'Hệ', 'Attr')}: {playstyle.preferredAttr.label}
+              <span className="pill" style={{ fontSize: 12, background: playstyle.preferredAttr.bg, borderColor: playstyle.preferredAttr.border, color: '#fff' }}>
+                {L(lang, `Hệ ${ATTR_VI[playstyle.preferredAttr.key] ?? playstyle.preferredAttr.label}`, playstyle.preferredAttr.label)}
               </span>
             ) : undefined
           }
         >
-          <div style={{ fontSize: 11, color: '#e2d4bc', fontStyle: 'italic' }}>{lang === 'vi' ? playstyle.subtitle_vi : playstyle.subtitle_en}</div>
+          <div style={{ fontSize: 13, color: 'var(--pf-soft, #e2d4bc)', fontStyle: 'italic' }}>{lang === 'vi' ? playstyle.subtitle_vi : playstyle.subtitle_en}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
             {playstyle.ratings.map((rt) => (
-              <div key={rt.key} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 10.5 }}>
-                <span style={{ width: 78, color: '#dcd0b8', flexShrink: 0 }}>{lang === 'vi' ? rt.label_vi : rt.label_en}</span>
-                <Bar value={rt.value} color={rt.color} h={6} bg="#0e0b08" />
+              <div key={rt.key} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}>
+                <span style={{ width: 78, color: 'var(--pf-soft, #dcd0b8)', flexShrink: 0 }}>{lang === 'vi' ? rt.label_vi : rt.label_en}</span>
+                <Bar value={rt.value} color={rt.color} h={6} bg="var(--pf-well, #0e0b08)" />
                 <span style={{ width: 26, textAlign: 'right', fontFamily: 'var(--font-mono)', color: rt.color, fontWeight: 800 }}>{rt.value}</span>
               </div>
             ))}
           </div>
           {playstyle.deckMix.total > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, borderTop: '1px solid rgba(111,80,26,0.3)', paddingTop: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-muted)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)' }}>
                 <span>{L(lang, 'Cơ cấu bộ chính', 'Main deck mix')}</span>
                 <span>
                   {playstyle.deckMix.monsters} {L(lang, 'Quái', 'Mon')} · {playstyle.deckMix.spells} {L(lang, 'Phép', 'Spell')} · {playstyle.deckMix.traps} {L(lang, 'Bẫy', 'Trap')}
                 </span>
               </div>
-              <div style={{ height: 7, borderRadius: 4, overflow: 'hidden', display: 'flex', gap: 2, background: '#0e0b08' }}>
+              <div style={{ height: 7, borderRadius: 4, overflow: 'hidden', display: 'flex', gap: 2, background: 'var(--pf-well, #0e0b08)' }}>
                 <div style={{ width: `${playstyle.deckMix.monsterPct}%`, background: '#d48d3b' }} />
                 <div style={{ width: `${playstyle.deckMix.spellPct}%`, background: '#1ba38a' }} />
                 <div style={{ width: `${playstyle.deckMix.trapPct}%`, background: '#b83b82' }} />
@@ -378,11 +379,48 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
             </div>
           )}
         </Panel>
-
+        <Panel gold title={`★ ${L(lang, 'LÁ BÀI CHỦ ĐẠO', 'SIGNATURE CARD')}`}>
+          {signature ? (
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
+              <div style={{ width: 66, flexShrink: 0 }}>
+                <CardTile card={signature.card} allowForbidden={profile.settings.allowForbidden} language={lang} onClick={() => onInspect(signature.card)} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {lang === 'vi' && signature.card.name_vi ? signature.card.name_vi : signature.card.name_en}
+                </div>
+                <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  {isMonsterCard(signature.card)
+                    ? `LV ${signature.card.level} • ATK ${signature.card.atk >= 0 ? signature.card.atk : '?'} / DEF ${signature.card.def >= 0 ? signature.card.def : '?'}`
+                    : getCardKindTag(signature.card, lang)}
+                </div>
+                {signature.source === 'duels' ? (
+                  <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                    <span className="pill pill-blue" style={{ fontSize: 12 }}>
+                      {signature.stat.duels} {L(lang, 'trận', 'duels')}
+                    </span>
+                    <span className="pill pill-green" style={{ fontSize: 12 }}>
+                      {L(lang, `thắng ${signature.winRate}%`, `${signature.winRate}% won`)}
+                    </span>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12, color: '#b7c9df' }}>
+                    {L(lang, `${signature.deckCopies} bản trong ${signature.deckCount} bộ bài`, `${signature.deckCopies} copies across ${signature.deckCount} deck(s)`)}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>—</div>
+          )}
+        </Panel>
+        <GiftcodeBar profile={profile} catalog={catalog} onUpdateProfile={onUpdateProfile} />
+        </div>
+        <div>
         <Panel title={`📖 ${L(lang, 'DẤU ẤN BÀI THỦ', 'DUELIST NOTES')}`}>
           <Facts items={facts} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 'auto' }}>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               <Ico e="⏰" />{' '}{L(lang, 'Giờ vàng thi đấu', 'Golden hours')}
               {peak >= 0 ? (
                 <b style={{ color: '#ffe07d' }}> · {L(lang, `bạn hay đấu nhất lúc ${peak}h`, `you duel most at ${peak}h`)}</b>
@@ -399,54 +437,15 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
             />
           </div>
         </Panel>
-      </Cols>
-
-      <Cols min={255}>
-        <Panel gold title={`★ ${L(lang, 'LÁ BÀI CHỦ ĐẠO', 'SIGNATURE CARD')}`}>
-          {signature ? (
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
-              <div style={{ width: 66, flexShrink: 0 }}>
-                <CardTile card={signature.card} allowForbidden={profile.settings.allowForbidden} language={lang} onClick={() => onInspect(signature.card)} />
-              </div>
-              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--gold-bright)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {lang === 'vi' && signature.card.name_vi ? signature.card.name_vi : signature.card.name_en}
-                </div>
-                <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-                  {isMonsterCard(signature.card)
-                    ? `LV ${signature.card.level} • ATK ${signature.card.atk >= 0 ? signature.card.atk : '?'} / DEF ${signature.card.def >= 0 ? signature.card.def : '?'}`
-                    : getCardKindTag(signature.card, lang)}
-                </div>
-                {signature.source === 'duels' ? (
-                  <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                    <span className="pill pill-blue" style={{ fontSize: 9.5 }}>
-                      {signature.stat.duels} {L(lang, 'trận', 'duels')}
-                    </span>
-                    <span className="pill pill-green" style={{ fontSize: 9.5 }}>
-                      {signature.winRate}% ({signature.stat.wins}W-{signature.stat.losses}L)
-                    </span>
-                  </div>
-                ) : (
-                  <div style={{ fontSize: 10, color: '#b7c9df' }}>
-                    {L(lang, `${signature.deckCopies} bản trong ${signature.deckCount} bộ bài`, `${signature.deckCopies} copies across ${signature.deckCount} deck(s)`)}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>—</div>
-          )}
-        </Panel>
-
         <Panel
           title={`🏅 ${L(lang, 'THÀNH TỰU', 'ACHIEVEMENTS')}`}
           right={
             claimable.length > 0 ? (
-              <button className="btn-gold" style={{ fontSize: 10, padding: '3px 9px' }} onClick={onClaimAll}>
+              <button className="btn-gold" style={{ fontSize: 12, padding: '3px 9px' }} onClick={onClaimAll}>
                 <Ico e="🎁" />{' '}{L(lang, 'Nhận', 'Claim')} {claimable.length}
               </button>
             ) : (
-              <span className="pill pill-gold" style={{ fontSize: 10 }}>
+              <span className="pill pill-gold" style={{ fontSize: 12 }}>
                 {unlocked}/{achievements.length}
               </span>
             )
@@ -457,12 +456,12 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
               const list = achievements.filter((a) => a.category === c.id);
               const got = list.filter((a) => a.unlocked).length;
               return (
-                <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 10.5, minWidth: 0 }}>
+                <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12.5, minWidth: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                    <span style={{ color: '#dcd0b8' }}>
+                    <span style={{ color: 'var(--pf-soft, #dcd0b8)' }}>
                       {themed ? '' : c.icon} {L(lang, c.vi, c.en)}
                     </span>
-                    <span style={{ fontFamily: 'var(--font-mono)', color: '#e5d8c0' }}>
+                    <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--pf-soft, #e5d8c0)' }}>
                       {got}/{list.length}
                     </span>
                   </div>
@@ -471,11 +470,12 @@ export const OverviewTab: React.FC<TabProps & { claimable: AchievementItem[]; on
               );
             })}
           </div>
-          <button className="btn-stone" style={{ fontSize: 10.5, padding: '4px 0' }} onClick={() => onGo('badges')}>
+          <button className="btn-stone" style={{ fontSize: 12.5, padding: '4px 0' }} onClick={() => onGo('badges')}>
             {L(lang, 'Xem tất cả huy hiệu ›', 'All badges ›')}
           </button>
         </Panel>
-      </Cols>
+        </div>
+      </div>
     </>
   );
 };
