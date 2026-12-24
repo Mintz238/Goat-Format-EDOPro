@@ -140,6 +140,11 @@ case("R03 sets cards", "R03", 2, damage(0, 3900) + e("4100 LP: calm", N(0, "SZON
 case("R04 heals", "R04", 3000, damage(0, 4500) + e("healed", LP0, 6500) + damage(0, 3000) + e("once", LP0, 3500))
 case("R05 draws", "R05", 2, SAVE + damage(0, 4500) + e("drew 2", DELTA, 2) + damage(0, 100) + e("once", DELTA, 2))
 case("R06 goats", "R06", 2, damage(0, 4500) + e("two goats", N(0, "MZONE"), 2) + e("in Defense", "T.mon(0,73915052):IsDefensePos()", "true") + damage(0, 100) + e("once", N(0, "MZONE"), 2))
+case("three nets at once run once each", "R04", 3000, SAVE + damage(0, 4500) + e("healed", LP0, 6500) + e("drew 2", DELTA, 2) + e("two goats", N(0, "MZONE"), 2) + e("one set", N(0, "SZONE"), 1), [deck(0, CALL)] * 4, more=[("R03", 1), ("R05", 2), ("R06", 2)])
+case("three nets at once after an attack", "R04", 3000, SETLP % (0, 4500) + SAVE + OPPONENT_ATTACKS + e("healed", LP0, 5800) + e("two goats", N(0, "MZONE"), 2) + e("one set", N(0, "SZONE"), 1),
+     [deck(0, CALL)] * 4 + [field(1, OX)], more=[("R03", 1), ("R05", 2), ("R06", 2)])
+case("Yugi's own sigil and R02 run once each", "S22", 2, SAVE + damage(0, 4500) + e("drew 2", DELTA, 2) + e("one ace", N(0, "MZONE"), 1) + damage(0, 2000) + e("2 more", DELTA, 4) + e("two aces", N(0, "MZONE"), 2), more=[("R02", 500, [BEWD, BEUD])])
+case("E21 and R04 run once each", "E21", 50, damage(0, 6000) + e("5000 each, then healed", "math.max(" + LP0 + "," + LP1 + ")", 8000), more=[("R04", 3000)])
 case("R06 goats are no Tributes", "R06", 2, damage(0, 4500) + e("held", "T.mon(0,73915052):IsReleasableByEffect() and T.mon(0,73915052):IsHasEffect(EFFECT_UNRELEASABLE_SUM)~=nil", "true"))
 case("R06 full field", "R06", 3, damage(0, 4500) + e("room for one", N(0, "MZONE"), 5), [field(0, MOKEY)] * 4)
 case("R02 two rages", "R02", 500, damage(0, 3000) + e("5000 LP: calm", N(0, "MZONE"), 0) + damage(0, 1500) + e("first ace", atk(0, BEWD), 3000) + SAVE + damage(0, 2000) + e("second ace", atk(0, BEUD), 3700) + e("drew 2", DELTA, 2), [field(1, GEMINI)], data=[BEWD, BEUD])

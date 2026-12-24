@@ -135,7 +135,7 @@ LP của người chơi đi theo từ trận này sang trận khác, nên ở đ
 
 | Loại | Ấn ký |
 | --- | --- |
-| Nhỏ (có `mild`) | Phòng xa (R03, úp 1 Phép/Bẫy từ Deck), Lấy lại sức (R04, hồi 1500 đến 5000 LP), Tính lại nước cờ (R05, rút 2 lá), Dê chắn đường (R06, gọi Token Dê) |
+| Nhỏ (có `mild`) | Phòng xa (R03, úp 1 Phép/Bẫy từ Deck), Lấy lại sức (R04, hồi 1000 đến 5000 LP), Tính lại nước cờ (R05, rút 2 lá), Dê chắn đường (R06, gọi Token Dê) |
 | Lật kèo (`hard_tier` hoặc R01, R02) | Tung hết sức, Nổi cơn thịnh nộ, Bất tử thân, Cán cân, Phản công từ bậc Cực hiếm, quyền năng của Marik và Yugi từ bậc Cực hiếm |
 
 Tinh anh luôn mang một ấn ký loại này, trùm mang khi có ô ấn ký. Loại nhỏ không bao giờ trùng tác dụng với ấn ký riêng của kẻ địch.

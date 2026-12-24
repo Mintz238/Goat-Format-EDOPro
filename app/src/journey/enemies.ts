@@ -13,9 +13,9 @@ export const strengthOf = (n: { floor: number; depth?: number }) => n.depth ?? n
 /** base + per_floor × (floor − 1), × elite_mult / boss_mult, capped (data/journey/economy.json enemy_lp). */
 export function enemyLp(data: JourneyData, kind: FightKind, floor: number): number {
   const e = data.economy.enemy_lp;
-  // the bosses of the first lands are not yet the walls the last ones are
-  const boss = e.boss_first ? e.boss_first + (e.boss_mult - e.boss_first) * Math.min(1, floor / 20) : e.boss_mult;
-  const mult = kind === 'elite' ? e.elite_mult : kind === 'boss' ? boss : 1;
+  // the elites and bosses of the first lands are not yet the walls the last ones are
+  const grow = (last: number, first = last) => first + (last - first) * Math.min(1, floor / 20);
+  const mult = kind === 'elite' ? grow(e.elite_mult, e.elite_first) : kind === 'boss' ? grow(e.boss_mult, e.boss_first) : 1;
   return Math.min(e.max, Math.round((e.base + e.per_floor * (floor - 1)) * mult));
 }
 

@@ -80,6 +80,8 @@ end
 --Continuous duel effect owned by player p, at most `limit` times per turn if given.
 --While its operation is still running (it summoned, and something answered) it cannot start again:
 --the core stops a duel effect that calls itself with an error.
+--EVENT_ADJUST: the core lists all effects that may run, then runs them. When one of them changes the LP the event comes again
+--in the middle, the others run there, and once more when the list goes on: so they have to look again before they act.
 local function on(c,p,code,op,con,limit)
 	local e=Effect.CreateEffect(c)
 	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
@@ -88,12 +90,27 @@ local function on(c,p,code,op,con,limit)
 	e:SetCondition(function(...) return busy~=Duel.GetTurnCount() and (not con or con(...)) end)
 	if limit then e:SetCountLimit(limit) end
 	e:SetOperation(function(...)
+		if code==EVENT_ADJUST and con and not con(...) then return end
 		busy=Duel.GetTurnCount()
 		acting(c,p,op,...)
 		busy=-1
 	end)
 	Duel.RegisterEffect(e,p)
 	return e
+end
+--Once per duel, as soon as con holds. Several of them may wait for the same moment: when the first one gains LP the others
+--still happen (due). Returns a function that tells whether it is over.
+local function once(c,p,op,con)
+	local due,used=false,false
+	on(c,p,EVENT_ADJUST,function()
+		used=true
+		show()
+		op()
+	end,function()
+		due=not used and (due or con())
+		return due
+	end)
+	return function() return used end
 end
 
 --Once per turn at the start of the Standby/End Phase of player `turn`. All such rules of a
@@ -425,12 +442,10 @@ end
 --Yugi
 RULES.S22=function(c,p,v)
 	local half=Duel.GetLP(p)//2
-	on(c,p,EVENT_ADJUST,function(e)
-		if Duel.GetLP(p)>=half or Duel.GetLP(p)<=0 then return end
-		e:Reset()
+	once(c,p,function()
 		local n=math.min(v,Duel.GetFieldGroupCount(p,LOCATION_DECK,0))
-		if n>0 then show() Duel.Draw(p,n,REASON_EFFECT) end
-	end)
+		if n>0 then Duel.Draw(p,n,REASON_EFFECT) end
+	end,function() return Duel.GetLP(p)<half and Duel.GetLP(p)>0 end)
 end
 --Pegasus
 RULES.S23=function(c,p,v)
@@ -1966,13 +1981,9 @@ end
 RULES.E08=function(c,p,v) stats(c,p,function() return v*hand(1-p) end,true,false) end
 --E09: the first time the owner's LP reach 0 they come back with v% of the starting LP.
 RULES.E09=function(c,p,v)
-	local used=false
-	player_effect(c,p,EFFECT_CANNOT_LOSE_LP,nil,function() return not used end)
-	on(c,p,EVENT_ADJUST,function()
-		used=true
-		show()
-		Duel.SetLP(p,math.max(1,start_share(p,v)))
-	end,function() return not used and Duel.GetLP(p)<=0 end)
+	local over
+	player_effect(c,p,EFFECT_CANNOT_LOSE_LP,nil,function() return not (over and over()) end)
+	over=once(c,p,function() Duel.SetLP(p,math.max(1,start_share(p,v))) end,function() return Duel.GetLP(p)<=0 end)
 end
 --E10: v times a turn, a Spell the foe uses is copied into the owner's hand.
 RULES.E10=function(c,p,v)
@@ -2109,16 +2120,13 @@ RULES.E20=function(c,p,v)
 end
 --E21: once, when the owner's LP fall below v% of the start while the foe has more: both get the average.
 RULES.E21=function(c,p,v)
-	local used=false
-	on(c,p,EVENT_ADJUST,function()
-		used=true
+	once(c,p,function()
 		local half=(Duel.GetLP(0)+Duel.GetLP(1))//2
-		show()
 		Duel.SetLP(1-p,half)
 		Duel.SetLP(p,half)
 	end,function()
 		local lp=Duel.GetLP(p)
-		return not used and lp>0 and lp<start_share(p,v) and Duel.GetLP(1-p)>lp
+		return lp>0 and lp<start_share(p,v) and Duel.GetLP(1-p)>lp
 	end)
 end
 --E22: when the duel starts the owner copies v random cards of the foe's Deck into their hand.
@@ -2184,14 +2192,9 @@ end
 
 --Rage: once, as soon as the owner's LP are below pct% of the start (outside the Damage Step).
 local function below(c,p,pct,op)
-	local used=false
-	on(c,p,EVENT_ADJUST,function()
-		used=true
-		show()
-		op()
-	end,function()
+	once(c,p,op,function()
 		local ph=Duel.GetCurrentPhase()
-		return not used and Duel.GetLP(p)>0 and Duel.GetLP(p)<start_share(p,pct) and ph~=PHASE_DAMAGE and ph~=PHASE_DAMAGE_CAL
+		return Duel.GetLP(p)>0 and Duel.GetLP(p)<start_share(p,pct) and ph~=PHASE_DAMAGE and ph~=PHASE_DAMAGE_CAL
 	end)
 end
 --The Egyptian Gods leave at the End Phase when they are Special Summoned: they simply appear, and stay.

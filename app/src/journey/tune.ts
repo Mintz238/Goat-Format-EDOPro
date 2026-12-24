@@ -29,6 +29,7 @@ function lands(t: Tuned) {
   e.elite_bonus = { floors: [], lp: 0 };
   e.enemy_lp.max = 1_000_000;
   e.enemy_lp.elite_mult = 1.1;
+  e.enemy_lp.elite_first = 0.85;
   e.enemy_lp.boss_mult = 1.1;
   e.enemy_lp.boss_first = 0.8;
   t.knobs.finalLp += 10;

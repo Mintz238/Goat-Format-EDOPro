@@ -231,7 +231,7 @@ export interface EnvInst {
 export interface EconomyFile {
   /** LP and max LP at the start of a run */
   player_lp_start: number;
-  enemy_lp: { base: number; per_floor: number; elite_mult: number; boss_mult: number; /** lands: the multiplier at floor 0, growing to boss_mult at strength 20 */ boss_first?: number; max: number };
+  enemy_lp: { base: number; per_floor: number; elite_mult: number; boss_mult: number; /** lands: the multipliers at floor 0, growing to the ones above at strength 20 */ elite_first?: number; boss_first?: number; max: number };
   /** copies of a picked card: copies_per_pick, copies_early on early fight floors, copies_owned if already in the deck */
   copies_per_pick: number;
   copies_early: { to_floor: number; copies: number };

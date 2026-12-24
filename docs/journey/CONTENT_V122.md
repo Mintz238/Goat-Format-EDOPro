@@ -139,7 +139,7 @@ Số ấn ký loại này mỗi kẻ địch nhận, theo tầng (`enemy_only`):
 | R01 | Tung hết sức | Khi LP của địch xuống dưới 50%: địch gọi {c1} ra sân, phá 1 lá của bạn, quái của địch thêm {v} công đến hết trận. | 200 / 300 / 400 / 600 |
 | R02 | Nổi cơn thịnh nộ | LP của địch dưới 50%: gọi {c1}, phá 1 lá của bạn. Dưới 25%: gọi {c2}, rút 2 lá, quái của địch thêm {v} công và lượt đó không bị phá bởi hiệu ứng. | 500 / 700 / 1000 / 1400 |
 | R03 | Phòng xa | Lần đầu LP của địch dưới 50%: úp {v} Phép/Bẫy từ Deck lên sân. | 1 / 1 / 1 / 2 |
-| R04 | Lấy lại sức | Lần đầu LP của địch dưới 50%: địch hồi {v} LP. | 1500 / 3000 / 4000 / 5000 |
+| R04 | Lấy lại sức | Lần đầu LP của địch dưới 50%: địch hồi {v} LP. | 1000 / 2500 / 4000 / 5000 |
 | R05 | Tính lại nước cờ | Lần đầu LP của địch dưới 50%: địch rút {v} lá. | 2 / 2 / 2 / 3 |
 | R06 | Dê chắn đường | Lần đầu LP của địch dưới 50%: {v} Token Dê ra sân, thế thủ. | 1 / 2 / 2 / 3 |
 

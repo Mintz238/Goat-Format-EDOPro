@@ -151,6 +151,7 @@ Các pack còn lại nằm trong khoảng 50% đến 67%. Hỏa Công 51%.
 | Đo ở đâu | Trước | Sau |
 |---|---|---|
 | Trùm cuối (Pegasus), 40 trận mỗi bên | 22% | 42% |
-| Tinh anh cả đường, khoảng 100 trận mỗi bên | 58% | 59% |
+| Tinh anh tầng 1 đến 8, khoảng 50 trận mỗi bên | 58% | 67% |
+| Tinh anh cả đường, khoảng 120 trận mỗi bên | 60% | 61% |
 
-Tinh anh gần như không đổi: trước đây chúng có một ấn ký ngẫu nhiên, giờ là một đường lui nhỏ. Token Dê của địch không làm vật tế được, giống lá Scapegoat.
+Đường lui nhỏ vẫn mạnh hơn ấn ký ngẫu nhiên mà tinh anh có trước đây, nên lượt đo đầu chỉ còn khoảng 54%. Vì vậy LP của tinh anh ở đầu đường giảm (`elite_first` 0,85, tăng dần tới 1,1 như trùm) và Lấy lại sức hồi ít hơn ở hai bậc đầu. Token Dê của địch không làm vật tế được, giống lá Scapegoat.

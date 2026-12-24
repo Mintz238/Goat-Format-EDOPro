@@ -298,6 +298,8 @@ What an enemy does when it is losing. The player's LP go from duel to duel, so o
   a power can turn a duel (E09, E21: always; B27, X11, X13: from epic). R01 and R02 call monsters and are always strong.
 - `env.enemy_rage` says from which floor the strong ones are allowed; `rageFrom` in `tune.ts` works it out from the chapter and the level of
   darkness. `env.ts` does the rest: `rageOf` chooses the rage, `tierAt` caps tiers, `enemyOnlyIds` leaves the others out.
+- In journey_env.lua, what happens once per duel goes through `once`: when two of them wait for the same moment, the core ran the second one
+  twice in a real duel (the simulator does not show it).
 - A new sigil that saves its owner needs a `hard_tier` if it can turn a duel. The full table: PACK_LINKS.md.
 
 ## Letters ("Hộp thư")
