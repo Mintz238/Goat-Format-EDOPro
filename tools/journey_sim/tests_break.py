@@ -50,6 +50,12 @@ STILL = "T.run(function() Duel.Damage(0,5,REASON_RULE) end)\n" + e("the duel goe
 case("ring of 2, no chain", "CONT(1,EVENT_DAMAGE,FOR(1),function() Duel.Recover(1,100,REASON_EFFECT) end)\n"
      "CONT(2,EVENT_RECOVER,FOR(1),function() Duel.Damage(1,100,REASON_EFFECT) end)\n"
      + START + e("first effect", "N[1]", 10) + e("second effect", "N[2]", 10) + STILL, 1)
+# an effect that lets monsters battle while it resolves (the phase changes under it), then sets off one trigger 15 times
+case("a battle inside an effect", "T.run(function()\nT.field(1,%d)\nTRIG(1,0,EFFECT_TYPE_TRIGGER_F,EVENT_DAMAGE,FOR(1),function()\n"
+     "Duel.CalculateDamage(Duel.GetFieldGroup(0,LOCATION_MZONE,0):GetFirst(),Duel.GetFieldGroup(1,LOCATION_MZONE,0):GetFirst())\n"
+     "for i=1,15 do Duel.Recover(0,100,REASON_EFFECT) end end,1)\nend)\n"
+     "CONT(2,EVENT_RECOVER,FOR(0),function() Duel.Damage(0,1,REASON_EFFECT) end)\n" % OX
+     + START + e("the effect", "N[1]", 1) + e("the trigger", "N[2]", 15), 0)
 # the same with chains
 PAIR = """T.run(function()
 TRIG(1,0,EFFECT_TYPE_TRIGGER_%s,EVENT_DAMAGE,FOR(1),function() Duel.Recover(1,100,REASON_EFFECT) end)

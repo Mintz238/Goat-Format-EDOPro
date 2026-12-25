@@ -1,14 +1,14 @@
 --- a/effect.cpp
 +++ b/effect.cpp
-@@ -147,6 +147,8 @@
+@@ -146,6 +146,8 @@
+ 	if(!(type & EFFECT_TYPE_ACTIONS))
  		return FALSE;
  	if(!check_count_limit(playerid))
- 		return FALSE;
-+	if(pduel->game_field->loop_is_cut(this))
 +		return FALSE;
++	if(pduel->game_field->loop_is_cut(this))
+ 		return FALSE;
  	if (!is_flag(EFFECT_FLAG_FIELD_ONLY)) {
  		if (type & EFFECT_TYPE_ACTIVATE) {
- 			if((handler->current.controler != playerid) && !(flag[0] & EFFECT_FLAG_BOTH_SIDE))
 --- a/field.h
 +++ b/field.h
 @@ -38,6 +38,7 @@
@@ -135,18 +135,18 @@
  		lua_Integer integer;
 --- a/ocgapi.cpp
 +++ b/ocgapi.cpp
-@@ -132,6 +132,11 @@
+@@ -130,6 +130,11 @@
+ void OCG_DuelSetResponse(OCG_Duel ocg_duel, const void* buffer, uint32_t length) {
+ 	auto* pduel = static_cast<duel*>(ocg_duel);
  	pduel->set_response(buffer, length);
- }
- 
++}
++
 +void OCG_DuelAnswerByHand(OCG_Duel ocg_duel, int by_hand) {
 +	auto* pduel = static_cast<duel*>(ocg_duel);
 +	pduel->game_field->core.answer_by_hand = by_hand != 0;
-+}
-+
+ }
+ 
  int OCG_LoadScript(OCG_Duel ocg_duel, const char* buffer, uint32_t length, const char* name) {
- 	auto* pduel = static_cast<duel*>(ocg_duel);
- 	return pduel->lua->load_script(buffer, length, name);
 --- a/ocgapi.h
 +++ b/ocgapi.h
 @@ -37,6 +37,8 @@
@@ -170,7 +170,7 @@
  /* Card Hints */
 --- a/processor.cpp
 +++ b/processor.cpp
-@@ -193,6 +193,126 @@
+@@ -193,6 +193,135 @@
  	}
  	return FALSE;
  }
@@ -202,6 +202,11 @@
 +		return;
 +	core.loop_stamp = stamp;
 +	loop_reset();
++	// a card may change the phase while it resolves (a battle inside an effect): what it goes on to do has no cause left
++	for(const auto& ch : core.current_chain)
++		core.loop_last[ch.triggering_effect] = -1;
++	if(core.reason_effect)
++		core.loop_last[core.reason_effect] = -1;
 +}
 +int64_t field::loop_cause(uint32_t event_code, effect* reason_effect) {
 +	loop_refresh();
@@ -212,8 +217,12 @@
 +			if(!peffect)
 +				continue;
 +			auto it = core.loop_last.find(peffect);
-+			if(it != core.loop_last.end() && it->second >= core.loop_base)
++			if(it == core.loop_last.end())
++				continue;
++			if(it->second >= core.loop_base)
 +				return core.loop_recent = it->second;
++			if(it->second < 0)
++				return -1;
 +		}
 +	}
 +	return core.loop_recent;
@@ -297,7 +306,7 @@
  void field::raise_event(card* event_card, uint32_t event_code, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t event_player, uint32_t event_value) {
  	auto& new_event = core.queue_event.emplace_back();
  	new_event.trigger_card = nullptr;
-@@ -209,6 +329,7 @@
+@@ -209,6 +338,7 @@
  	new_event.event_player = event_player;
  	new_event.event_value = event_value;
  	new_event.global_id = infos.event_id;
@@ -305,7 +314,7 @@
  }
  void field::raise_event(card_set event_cards, uint32_t event_code, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t event_player, uint32_t event_value) {
  	auto& new_event = core.queue_event.emplace_back();
-@@ -223,6 +344,7 @@
+@@ -223,6 +353,7 @@
  	new_event.event_player = event_player;
  	new_event.event_value = event_value;
  	new_event.global_id = infos.event_id;
@@ -313,7 +322,7 @@
  }
  void field::raise_single_event(card* trigger_card, card_set* event_cards, uint32_t event_code, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t event_player, uint32_t event_value) {
  	auto& new_event = core.single_event.emplace_back();
-@@ -240,6 +362,7 @@
+@@ -240,6 +371,7 @@
  	new_event.event_player = event_player;
  	new_event.event_value = event_value;
  	new_event.global_id = infos.event_id;
@@ -321,7 +330,7 @@
  }
  int32_t field::check_event(uint32_t code, tevent* pe) {
  	for(const auto& ev : core.point_event) {
-@@ -319,7 +442,7 @@
+@@ -319,7 +451,7 @@
  			effect* peffect = eit->second;
  			++eit;
  			peffect->set_activate_location();
@@ -330,7 +339,7 @@
  				continue;
  			peffect->id = infos.field_id++;
  			core.select_chains.emplace_back().triggering_effect = peffect;
-@@ -330,7 +453,7 @@
+@@ -330,7 +462,7 @@
  			effect* peffect = eit->second;
  			++eit;
  			//effects.continuous_effect may be changed in is_activateable (e.g. Rescue Cat)
@@ -339,7 +348,7 @@
  				continue;
  			peffect->id = infos.field_id++;
  			core.select_chains.emplace_back().triggering_effect = peffect;
-@@ -363,7 +486,7 @@
+@@ -363,7 +495,7 @@
  				effect* peffect = eit->second;
  				++eit;
  				peffect->set_activate_location();
@@ -348,7 +357,7 @@
  					continue;
  				peffect->id = infos.field_id++;
  				core.select_chains.emplace_back().triggering_effect = peffect;
-@@ -626,7 +749,7 @@
+@@ -626,7 +758,7 @@
  				update_triggering_state();
  			}
  			uint8_t tp = clit->triggering_player;
@@ -357,7 +366,7 @@
  			   && check_trigger_effect(*clit)
  			   && peffect->is_chainable(tp)
  			   && peffect->is_activateable(tp, clit->evt, TRUE, FALSE, FALSE, is_flag(DUEL_TRIGGER_WHEN_PRIVATE_KNOWLEDGE), is_flag(DUEL_TRIGGER_WHEN_PRIVATE_KNOWLEDGE))) {
-@@ -707,7 +830,7 @@
+@@ -707,7 +839,7 @@
  				update_triggering_state();
  			}
  			uint8_t tp = clit->triggering_player;
@@ -366,7 +375,7 @@
  			   && (is_flag(DUEL_TRIGGER_WHEN_PRIVATE_KNOWLEDGE) || check_nonpublic_trigger(*clit))
  			   && check_trigger_effect(*clit)
  			   && peffect->is_chainable(tp)
-@@ -952,7 +1075,7 @@
+@@ -952,7 +1084,7 @@
  		for(auto ifit = core.quick_f_chain.begin(); ifit != core.quick_f_chain.end(); ) {
  			effect* peffect = ifit->first;
  			card* phandler = peffect->get_handler();
@@ -375,7 +384,7 @@
  					&& phandler->is_has_relation(ifit->second)) {
  				if(ifit->second.triggering_player == check_player)
  					core.select_chains.push_back(ifit->second);
-@@ -1449,6 +1572,7 @@
+@@ -1449,6 +1581,7 @@
  bool field::process(Processors::IdleCommand& arg) {
  	switch(arg.step) {
  	case 0: {
@@ -383,7 +392,7 @@
  		bool must_attack = false;
  		core.select_chains.clear();
  		nil_event.event_code = EVENT_FREE_CHAIN;
-@@ -1795,6 +1919,7 @@
+@@ -1795,6 +1928,7 @@
  bool field::process(Processors::BattleCommand& arg) {
  	switch(arg.step) {
  	case 0: {
@@ -391,7 +400,7 @@
  		core.select_chains.clear();
  		nil_event.event_code = EVENT_FREE_CHAIN;
  		if(!core.chain_attack) {
-@@ -3734,6 +3859,7 @@
+@@ -3734,6 +3868,7 @@
  			phandler->create_relation(clit);
  		}
  		peffect->effect_owner = clit.triggering_player;
@@ -399,7 +408,7 @@
  		// DISABLE_CHAIN should be check before cost
  		effect* deffect;
  		if(!peffect->is_flag(EFFECT_FLAG_FIELD_ONLY) && phandler->is_has_relation(clit) && (deffect = phandler->is_affected_by_effect(EFFECT_DISABLE_EFFECT)) != nullptr) {
-@@ -4023,6 +4149,14 @@
+@@ -4023,6 +4158,14 @@
  			core.solving_continuous.pop_front();
  			return TRUE;
  		}
