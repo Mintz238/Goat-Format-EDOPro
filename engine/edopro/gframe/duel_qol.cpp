@@ -279,21 +279,13 @@ void CardPicture(uint32_t code, const recti& r, const recti* clip = nullptr) {
 	auto& images = mainGame->imageManager;
 	auto* tex = code ? images.GetTextureCard(code, imgType::THUMB) : nullptr;
 	if(tex && r.getWidth() * 4 > static_cast<int>(tex->getOriginalSize().Width) * 5) // a thumbnail this large is only blocks
-		tex = images.GetTextureCard(code, imgType::ART);
+		tex = images.GetSharpCard(code);
 	if(!tex)
 		tex = images.tCover[0];
 	if(!tex)
 		return;
 	const auto size = tex->getOriginalSize();
-	auto* driver = mainGame->driver;
-	auto& look = driver->getMaterial2D();
-	const auto plain = look;
-	look.TextureLayer[0].BilinearFilter = true;
-	driver->enableMaterial2D(true);
-	driver->draw2DImage(tex, r, recti(0, 0, size.Width, size.Height), clip, nullptr, true);
-	look = plain;
-	const auto type = driver->getDriverType(); // OpenGL ES keeps its own 2D material (utils_gui.cpp)
-	driver->enableMaterial2D(type == irr::video::EDT_OGLES1 || type == irr::video::EDT_OGLES2);
+	T::DrawSmooth(tex, r, recti(0, 0, size.Width, size.Height), clip);
 }
 std::wstring CardName(uint32_t code) {
 	return code ? std::wstring(gDataManager->GetName(code)) : std::wstring(L(L"Lá úp", L"Face-down card"));

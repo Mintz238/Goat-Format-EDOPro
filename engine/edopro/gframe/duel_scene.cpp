@@ -241,7 +241,7 @@ void Shape(const P (&c)[4], SColor col) { Shape(c, { col, col, col, col }); }
 
 // the art of a card with soft edges; everything under ground is cut off (it rises out of there)
 void SoftArt(uint32_t code, float cx, float cy, float w, float h, float rot, float alpha, float ground, float soft = 0.16f) {
-	auto* tex = mainGame->imageManager.GetTextureCard(code, imgType::ART);
+	auto* tex = mainGame->imageManager.GetSharpCard(code);
 	if(!tex)
 		return;
 	constexpr int N = 12;
@@ -777,7 +777,7 @@ void DrawCut(Cut& c, float ms) {
 		}
 	}
 	const float room = 1 - 0.75f * leave;
-	auto* card = c.modify ? mainGame->imageManager.GetTextureCard(c.code, imgType::ART) : nullptr;
+	auto* card = c.modify ? mainGame->imageManager.GetSharpCard(c.code) : nullptr;
 	if(card) {
 		// the card's own art in a leaning frame that breaks out of the strip
 		const float hw = 70 * u, hh = 64 * u * room, lean = 13 * u;

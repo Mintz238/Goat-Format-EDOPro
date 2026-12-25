@@ -1872,14 +1872,14 @@ void Game::DrawGUI() {
 				artTop = (1.0f - artShare) * 0.3f;
 			}
 
-			auto* artTex = imageManager.GetTextureCard(showingcard, imgType::ART);
+			auto* artTex = imageManager.GetSharpCard(showingcard);
 			if(artTex) {
 				const auto tsz = artTex->getOriginalSize();
 				const irr::core::recti srcCrop(static_cast<irr::s32>(tsz.Width * 0.125f), static_cast<irr::s32>(tsz.Height * (0.185f + 0.51f * artTop)),
 											   static_cast<irr::s32>(tsz.Width * 0.875f), static_cast<irr::s32>(tsz.Height * (0.185f + 0.51f * (artTop + artShare))));
-				driver->draw2DImage(artTex, artRect, srcCrop, 0, 0, true);
+				DuelTheme::DrawSmooth(artTex, artRect, srcCrop);
 			}
-			if(!isJourney && tier >= 3 && artTex) {
+			if(!isJourney && tier >= 3 && artTex && artTex != imageManager.tUnknown) { // the shine is read off the real picture
 				auto it = s_foilDetail.find(static_cast<uint32_t>(showingcard));
 				if(it == s_foilDetail.end())
 					it = s_foilDetail.emplace(static_cast<uint32_t>(showingcard), ComputeFoilDetail(driver, artTex, static_cast<uint32_t>(showingcard))).first;
@@ -2761,7 +2761,7 @@ void Game::ShowElement(irr::gui::IGUIElement * win, int autoframe) {
 	win->setEnabled(false);
 	for(auto fit = fadingList.begin(); fit != fadingList.end(); ++fit) {
 		if(win == fit->guiFading) {
-			if(win != wOptions) // the size of wOptions is always set by ClientField::ShowSelectOption before showing it
+			if(win != wOptions && !((win == wCardSelect || win == wCardDisplay) && (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()))) // their size is set right before they are shown
 				fu.fadingSize = fit->fadingSize;
 			fu.wasEnabled = fit->wasEnabled;
 		}

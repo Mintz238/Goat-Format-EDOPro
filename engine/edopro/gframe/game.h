@@ -654,6 +654,7 @@ public:
 	irr::core::recti CardListBox(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2) const;
 	irr::core::recti CardListWindow() const;
 	void PlaceCardLists();
+	void FitCardLists();
 	irr::core::recti ResizeWinFromCenter(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, irr::s32 xoff = 0, irr::s32 yoff = 0) const;
 	irr::core::recti ResizeWin(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, bool chat = false) const;
 	void SetCentered(irr::gui::IGUIElement* elem, bool use_offset = true) const;

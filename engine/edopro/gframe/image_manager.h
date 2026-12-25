@@ -92,6 +92,8 @@ public:
 	irr::video::IImage* GetScaledImageFromFile(const irr::io::path& file, int width, int height);
 	irr::video::ITexture* GetTextureFromFile(const irr::io::path& file, int width, int height);
 	irr::video::ITexture* GetTextureCard(uint32_t code, imgType type, bool wait = false, bool fit = false, int* chk = nullptr);
+	/// The picture for large places (side panel, scenes); the normal one until the sharp one is loaded.
+	irr::video::ITexture* GetSharpCard(uint32_t code);
 	irr::video::ITexture* GetTextureField(uint32_t code);
 	irr::video::ITexture* GetCheckboxScaledTexture(float scale);
 	irr::video::ITexture* guiScalingResizeCached(irr::video::ITexture* src, const irr::core::rect<irr::s32>& srcrect,
@@ -147,7 +149,8 @@ private:
 	void replaceTextureLoadingAnySize(irr::video::ITexture*& texture, irr::video::ITexture* fallback, epro::path_stringview texture_name);
 	load_return LoadCardTexture(uint32_t code, imgType type, const std::atomic<irr::s32>& width, const std::atomic<irr::s32>& height, chrono_time timestamp_id, const std::atomic<chrono_time>& source_timestamp_id);
 	epro::path_string textures_path;
-	std::pair<std::atomic<irr::s32>, std::atomic<irr::s32>> sizes[3];
+	std::pair<std::atomic<irr::s32>, std::atomic<irr::s32>> sizes[4]; // card, old info box, thumbnail, sharp card
+	void SizeSharpCard();
 	std::atomic<chrono_time> timestamp_id;
 	std::map<epro::path_string, irr::video::ITexture*> g_txrCache;
 	std::map<irr::io::path, irr::video::IImage*> g_imgCache; //ITexture->getName returns a io::path

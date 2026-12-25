@@ -454,6 +454,7 @@ void ClientField::ShowSelectCard(bool buttonok, bool chain) {
 	}
 	NameListButton();
 	mainGame->btnSelectOK->setVisible(buttonok);
+	mainGame->FitCardLists();
 	mainGame->PopupElement(mainGame->wCardSelect);
 }
 void ClientField::ShowChainCard() {
@@ -512,6 +513,7 @@ void ClientField::ShowChainCard() {
 	if(!chain_forced)
 		mainGame->btnSelectOK->setVisible(true);
 	else mainGame->btnSelectOK->setVisible(false);
+	mainGame->FitCardLists();
 	mainGame->PopupElement(mainGame->wCardSelect);
 }
 void ClientField::ShowLocationCard() {
@@ -575,6 +577,7 @@ void ClientField::ShowLocationCard() {
 	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly())
 		mainGame->btnDisplayOK->setText(CampaignMode::GetLanguage() == "vi" ? L"Đóng" : L"Close");
 	mainGame->btnDisplayOK->setVisible(true);
+	mainGame->FitCardLists();
 	mainGame->PopupElement(mainGame->wCardDisplay);
 }
 void ClientField::ShowSelectOption(uint64_t select_hint, bool should_lock) {

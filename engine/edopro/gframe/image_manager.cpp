@@ -1,5 +1,6 @@
 #include "game_config.h"
 #include "utils.h"
+#include "campaign_mode.h"
 #include <IImage.h>
 #include <IGUIImage.h>
 #include <IVideoDriver.h>
@@ -251,7 +252,24 @@ bool ImageManager::Initial() {
 	sizes[0].second = sizes[1].second = toPow2(driver, CARD_IMG_HEIGHT * gGameConfig->dpi_scale);
 	sizes[2].first = toPow2(driver, CARD_THUMB_WIDTH * gGameConfig->dpi_scale);
 	sizes[2].second = toPow2(driver, CARD_THUMB_HEIGHT * gGameConfig->dpi_scale);
+	SizeSharpCard();
 	return true;
+}
+void ImageManager::SizeSharpCard() {
+	if(!CampaignMode::IsActive() && !CampaignMode::IsReplayOnly()) {
+		sizes[3].first = sizes[1].first.load();
+		sizes[3].second = sizes[1].second.load();
+		return;
+	}
+	// the side panel shows three quarters of the card's width over 258 units
+	const auto width = std::min(512, static_cast<int>(344 * gGameConfig->dpi_scale));
+	sizes[3].first = toPow2(driver, width);
+	sizes[3].second = toPow2(driver, width * CARD_IMG_HEIGHT / CARD_IMG_WIDTH);
+}
+irr::video::ITexture* ImageManager::GetSharpCard(uint32_t code) {
+	int state = 0;
+	auto* sharp = GetTextureCard(code, imgType::ART, false, true, &state);
+	return state == 1 ? sharp : GetTextureCard(code, imgType::ART);
 }
 void ImageManager::replaceTextureLoadingFixedSize(irr::video::ITexture*& texture, irr::video::ITexture* fallback, epro::path_stringview texture_name, int width, int height) {
 	auto* tmp = loadTextureFixedSize(texture_name, width, height);
@@ -340,6 +358,7 @@ void ImageManager::ClearTexture(bool resize) {
 		sizes[1].second = toPow2(driver, card_sizes.Height);
 		sizes[2].first = toPow2(driver, CARD_THUMB_WIDTH * mainGame->window_scale.X * gGameConfig->dpi_scale);
 		sizes[2].second = toPow2(driver, CARD_THUMB_HEIGHT * mainGame->window_scale.Y * gGameConfig->dpi_scale);
+		SizeSharpCard();
 		RefreshCovers();
 	} else
 		ClearCachedTextures();
@@ -393,7 +412,7 @@ void ImageManager::RefreshCachedTextures() {
 		}
 	};
 	LoadTexture(0, tMap[0], sizes[0], imgType::ART);
-	LoadTexture(1, tMap[1], sizes[1], imgType::ART);
+	LoadTexture(1, tMap[1], sizes[3], imgType::ART);
 	LoadTexture(2, tThumb, sizes[2], imgType::THUMB);
 	LoadTexture(3, tCovers, sizes[1], imgType::COVER);
 }
@@ -653,7 +672,7 @@ irr::video::ITexture* ImageManager::GetTextureCard(uint32_t code, imgType type, 
 		switch(type) {
 			case imgType::ART: {
 				index = fit ? 1 : 0;
-				size_index = index;
+				size_index = fit ? 3 : 0;
 				return tMap[fit ? 1 : 0];
 			}
 			case imgType::THUMB: {

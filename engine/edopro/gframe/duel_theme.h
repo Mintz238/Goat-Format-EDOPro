@@ -84,6 +84,8 @@ irr::core::recti DrawButton(Frame id, const irr::core::recti& rect, const void* 
 // text helpers of the HUD
 std::wstring Ellipsis(irr::gui::CGUITTFont* font, const std::wstring& text, int width);
 // one line, centred, in the first font it fits in
+/// draw2DImage with the picture smoothed: for card art that is drawn at another size than its own.
+void DrawSmooth(irr::video::ITexture* tex, const irr::core::recti& dest, const irr::core::recti& src, const irr::core::recti* clip = nullptr);
 void DrawFit(std::initializer_list<irr::gui::CGUITTFont*> fonts, const std::wstring& text, const irr::core::recti& rect, irr::video::SColor color,
 			 irr::video::SColor shadow = 0, bool center = true);
 

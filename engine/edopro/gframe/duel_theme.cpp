@@ -266,6 +266,18 @@ std::wstring Ellipsis(irr::gui::CGUITTFont* font, const std::wstring& text, int 
 	}
 	return L"";
 }
+void DrawSmooth(irr::video::ITexture* tex, const irr::core::recti& dest, const irr::core::recti& src, const irr::core::recti* clip) {
+	auto* driver = mainGame->driver; // also without a theme
+	auto& look = driver->getMaterial2D();
+	const auto plain = look;
+	look.TextureLayer[0].BilinearFilter = true;
+	driver->enableMaterial2D(true);
+	driver->draw2DImage(tex, dest, src, clip, nullptr, true);
+	look = plain;
+	const auto type = driver->getDriverType(); // OpenGL ES keeps its own 2D material (utils_gui.cpp)
+	driver->enableMaterial2D(type == irr::video::EDT_OGLES1 || type == irr::video::EDT_OGLES2);
+}
+
 void DrawFit(std::initializer_list<irr::gui::CGUITTFont*> fonts, const std::wstring& text, const irr::core::recti& r, irr::video::SColor color,
 			 irr::video::SColor shadow, bool center) {
 	irr::gui::CGUITTFont* font = nullptr;

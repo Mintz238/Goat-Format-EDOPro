@@ -4324,6 +4324,21 @@ void Game::PlaceCardLists() {
 	};
 	place(dField.selectable_cards.size(), btnCardSelect, stCardPos);
 	place(dField.display_cards.size(), btnCardDisplay, stDisplayPos);
+	FitCardLists();
+}
+/// A list of cards is as high as what it holds: no empty rows for a scroll bar or a button that is not there.
+void Game::FitCardLists() {
+	if(!(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()))
+		return;
+	const auto fit = [&](irr::gui::IGUIElement* list, irr::gui::IGUIElement* bar, irr::gui::IGUIElement* button) {
+		const int row = bar->isVisible() ? 259 : 237, bottom = button->isVisible() ? row + 41 : bar->isVisible() ? 266 : 238;
+		button->setRelativePosition(CardListBox(270, row, 410, row + 37));
+		auto window = CardListWindow();
+		window.LowerRightCorner.Y = window.UpperLeftCorner.Y + window.getHeight() * bottom / 300;
+		list->setRelativePosition(window);
+	};
+	fit(wCardSelect, scrCardList, btnSelectOK);
+	fit(wCardDisplay, scrDisplayList, btnDisplayOK);
 }
 irr::core::recti Game::ResizeWinFromCenter(irr::s32 x, irr::s32 y, irr::s32 x2, irr::s32 y2, irr::s32 xoff, irr::s32 yoff) const {
 	auto size = driver->getScreenSize();

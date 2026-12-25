@@ -739,10 +739,12 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					} else if (sel >= select_min) {
 						select_ready = true;
 						mainGame->btnSelectOK->setVisible(true);
+						mainGame->FitCardLists();
 						ShowCancelOrFinishButton(2);
 					} else {
 						select_ready = false;
 						mainGame->btnSelectOK->setVisible(false);
+						mainGame->FitCardLists();
 						if (select_cancelable && sel == 0)
 							ShowCancelOrFinishButton(1);
 						else
