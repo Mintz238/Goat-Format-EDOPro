@@ -23,6 +23,19 @@ const SFX_FILE_MAP: Record<SfxName, string> = {
   rank_up: 'rank_up.wav',
 };
 
+/** A sound file of the game. Android's WebView refuses fetch() for goat://, but not the older request. */
+const readSound = (file: string): Promise<ArrayBuffer | null> =>
+  window.AndroidGoatBridge
+    ? new Promise((done) => {
+        const x = new XMLHttpRequest();
+        x.open('GET', `goat://audio/${file}`);
+        x.responseType = 'arraybuffer';
+        x.onload = () => done(x.status === 200 ? (x.response as ArrayBuffer) : null);
+        x.onerror = () => done(null);
+        x.send();
+      })
+    : fetch(`goat://audio/${file}`).then((r) => (r.ok ? r.arrayBuffer() : null));
+
 class AudioManager {
   private sfxVolume = 0.7;
   private bgmVolume = 0.45;
@@ -51,6 +64,11 @@ class AudioManager {
     return this.getAudioContext();
   }
 
+  /** The sounds of taps and cards, in memory before the first tap ends. */
+  warm() {
+    if (this.sfxVolume > 0.01) for (const name of ['click', 'confirm', 'hover', 'card_flip', 'pack_open'] as const) void this.loadBuffer(name);
+  }
+
   /** the player put music of their own into the folder: it plays instead of the game's */
   hasOwnTracks(): boolean {
     return this.bgmTracks.length > 0;
@@ -74,9 +92,8 @@ class AudioManager {
       try {
         const ctx = this.getAudioContext();
         if (!ctx) return null;
-        const resp = await fetch(`goat://audio/${SFX_FILE_MAP[name]}`);
-        if (!resp.ok) return null;
-        const arr = await resp.arrayBuffer();
+        const arr = await readSound(SFX_FILE_MAP[name]);
+        if (!arr) return null;
         const decoded = await ctx.decodeAudioData(arr);
         this.bufferCache.set(name, decoded);
         return decoded;
@@ -155,3 +172,4 @@ class AudioManager {
 }
 
 export const audio = new AudioManager();
+if (typeof window !== 'undefined') window.addEventListener?.('pointerdown', () => audio.warm(), { once: true, capture: true, passive: true });
