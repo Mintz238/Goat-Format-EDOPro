@@ -28,13 +28,14 @@
 		android:roundIcon="@mipmap/ic_launcher_round"
 		tools:replace="android:allowBackup,android:label">
 
+		<!-- long phones (20:9 and more) use their whole screen; below that number Android adds black bars -->
 		<meta-data
 			android:name="android.max_aspect"
-			android:value="2.1" />
+			android:value="3.0" />
 
 		<activity
 			android:name=".GoatLobbyActivity"
-			android:configChanges="orientation|keyboardHidden|navigation|screenSize"
+			android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|layoutDirection|colorMode|grammaticalGender|fontWeightAdjustment|screenSize|smallestScreenSize"
 			android:exported="true"
 			android:launchMode="singleTop"
 			android:screenOrientation="sensorLandscape"
@@ -170,9 +171,10 @@
 		<!-- <activity -->
 			<!-- android:name=".SdlLauncher"> -->
 		<!-- </activity> -->
+		<!-- every change is listed: a phone that turns to dark mode at sunset must not end the duel -->
 		<activity
 			android:name=".EpNativeActivity"
-			android:configChanges="orientation|keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize"
+			android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|density|layoutDirection|colorMode|grammaticalGender|fontWeightAdjustment|screenSize|smallestScreenSize"
 			android:enableOnBackInvokedCallback="false"
 			android:excludeFromRecents="true"
 			android:exported="false"
