@@ -3,6 +3,11 @@
   python tools/patch_scripts.py [script folder ...]     # default: engine/runtime/script
 
 tools/build_goat_pool.py applies them after copying the scripts. Applying them twice changes nothing.
+
+A fix is written `fix(card id, (old text, new text), ...)`, with the reason in a comment above it; the first argument may also
+be a list of cards that share the same lines. Every old text must stand exactly once in the script. More than one fix may
+touch the same card (they are applied in the order of this file). In Journey a player can have more than three copies of a
+card, decks are small and LP go from 1000 to a million, so "up to 2" and the like must be counted by the script itself.
 """
 import os
 import sys
@@ -17,7 +22,43 @@ TOON = [
      "\tif amt==0 then return Duel.GetLocationCount(tp,LOCATION_MZONE)>0 end\n\treturn Duel.CheckReleaseGroup("),
     ("(lv>6 and 2) or (lv>5 and 1) or 0", "(lv>6 and 2) or (lv>4 and 1) or 0"),
 ]
-PATCHES = {65458948: TOON, 53183600: TOON, 91842653: TOON}
+PATCHES = {}  # card id -> [(old text, new text), ...]
+
+
+def fix(cards, *edits):
+    for code in [cards] if isinstance(cards, int) else cards:
+        PATCHES.setdefault(code, []).extend(edits)
+
+
+fix([65458948, 53183600, 91842653], *TOON)
+
+# ---------------- cards that search, summon or count copies by name (any id)
+
+# ---------------- cards 0-270 of the pool (303660 ... 19153634)
+
+# ---------------- cards 271-541
+
+# ---------------- cards 542-812
+
+# ---------------- cards 813-1083
+
+# ---------------- cards 1084-1355
+
+# Obelisk, Slifer: "no cards or effects when it is Normal Summoned" also stopped the modifiers on the card itself (Impact, Scout,
+# Regal Entrance ...). Only its own effects are let through, as Ra does it.
+fix([10000000, 10000020], ("Duel.SetChainLimitTillChainEnd(aux.FALSE)",
+                           "local c=e:GetHandler()\n\tDuel.SetChainLimitTillChainEnd(function(re) return re:GetHandler()==c end)"))
+# Firebird: a Winged Beast destroyed by battle was looked at without the player (Lua error, no +500 ATK).
+fix(87473172, ("s.cfilter2(Duel.GetAttacker()) or s.cfilter2(Duel.GetAttackTarget())",
+               "s.cfilter2(Duel.GetAttacker(),tp) or s.cfilter2(Duel.GetAttackTarget(),tp)"))
+
+
+def apply(text, old, new):
+    """The text with this edit, unchanged if it is already there, None if the script is not the one the edit was made for."""
+    done = new in text if old in new else old not in text
+    if done:
+        return text if new in text else None
+    return text.replace(old, new) if text.count(old) == 1 else None
 
 
 def patch(folder):
@@ -32,11 +73,10 @@ def patch(folder):
         nl = "\r\n" if "\r\n" in text else "\n"
         text = text.replace("\r\n", "\n")
         for a, b in edits:
-            if b in text:
-                continue
-            if text.count(a) != 1:
+            edited = apply(text, a, b)
+            if edited is None:
                 raise SystemExit(f"{path}: the script changed, look at this patch again: {a!r}")
-            text = text.replace(a, b)
+            text = edited
         text = text.replace("\n", nl)
         if text != old:
             with open(path, "w", encoding="utf-8", newline="") as f:

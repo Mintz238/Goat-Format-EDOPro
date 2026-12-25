@@ -175,7 +175,9 @@
      "tier": "C"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "own_pierce"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -197,7 +199,9 @@
      "tier": "S"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "battle_proof"
+   ],
    "kind": "buff"
   },
   {
@@ -221,7 +225,8 @@
    "exclude": [
     "exodia"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "for_owner": true
   },
   {
    "id": "impact",
@@ -246,7 +251,8 @@
     }
    ],
    "exclude": [
-    "special_summon_only"
+    "special_summon_only",
+    "ritual"
    ],
    "kind": "buff"
   },
@@ -256,8 +262,8 @@
    "impl": "direct_attack_low_atk",
    "name_vi": "Đột Kích",
    "name_en": "Ambush",
-   "text_vi": "Lá này có thể tấn công trực tiếp; khi đó sát thương chiến đấu gây ra là {v}% (kể cả khi ATK của nó tăng lên sau này).",
-   "text_en": "This card can attack directly; when it does, the battle damage it inflicts is {v}% (even if its ATK is raised later).",
+   "text_vi": "Lá này có thể tấn công trực tiếp dù đối thủ có quái (kể cả khi ATK của nó tăng lên sau này); khi đó sát thương chiến đấu gây ra là {v}%.",
+   "text_en": "This card can attack directly even while your opponent controls monsters (also if its ATK is raised later); the battle damage it then inflicts is {v}%.",
    "levels": [
     {
      "v": 50,
@@ -274,7 +280,8 @@
    ],
    "exclude": [
     "atk_unknown",
-    "atk_1000_plus"
+    "atk_1000_plus",
+    "own_direct_attack"
    ],
    "kind": "buff",
    "once": true
@@ -299,7 +306,8 @@
    ],
    "exclude": [
     "draws",
-    "searches"
+    "searches",
+    "no_activation"
    ],
    "kind": "buff"
   },
@@ -321,7 +329,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff",
    "player_only": true
   },
@@ -343,7 +353,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -364,7 +376,9 @@
      "tier": "S"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -382,7 +396,8 @@
     }
    ],
    "exclude": [
-    "not_trap"
+    "not_trap",
+    "no_activation"
    ],
    "kind": "buff",
    "once": true
@@ -422,7 +437,9 @@
      "tier": "S"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "implement_last": true,
    "kind": "buff",
    "once": true
@@ -433,8 +450,8 @@
    "impl": "effect_indes_count",
    "name_vi": "Bền Bỉ",
    "name_en": "Sturdy",
-   "text_vi": "Mỗi lượt 1 lần, lá này không bị phá hủy bởi hiệu ứng.",
-   "text_en": "Once per turn, this card cannot be destroyed by card effects.",
+   "text_vi": "Mỗi lượt 1 lần, lá này đang mặt ngửa thì không bị phá hủy bởi hiệu ứng.",
+   "text_en": "Once per turn, this face-up card cannot be destroyed by card effects.",
    "levels": [
     {
      "v": 1,
@@ -484,7 +501,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "equip_foe"
+   ],
    "kind": "buff"
   },
   {
@@ -501,7 +520,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "own_double_attack"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -541,7 +562,9 @@
     }
    ],
    "exclude": [
-    "special_summon_only"
+    "special_summon_only",
+    "ritual",
+    "only_set"
    ],
    "kind": "buff"
   },
@@ -568,8 +591,8 @@
    "impl": "on_attacked_damage",
    "name_vi": "Gai Nhọn",
    "name_en": "Thorns",
-   "text_vi": "Khi lá này bị chọn làm mục tiêu tấn công: gây {v} sát thương cho đối thủ.",
-   "text_en": "When this card is targeted for an attack: inflict {v} damage to your opponent.",
+   "text_vi": "Khi lá này đang mặt ngửa và bị chọn làm mục tiêu tấn công: gây {v} sát thương cho đối thủ.",
+   "text_en": "When this face-up card is targeted for an attack: inflict {v} damage to your opponent.",
    "levels": [
     {
      "v": 500,
@@ -597,7 +620,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "battle_proof"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -607,8 +632,8 @@
    "impl": "effect_indes_count",
    "name_vi": "Kiên Cường",
    "name_en": "Stalwart",
-   "text_vi": "Mỗi lượt 1 lần, lá này không bị phá hủy bởi hiệu ứng.",
-   "text_en": "Once per turn, this card cannot be destroyed by card effects.",
+   "text_vi": "Mỗi lượt 1 lần, lá này đang mặt ngửa thì không bị phá hủy bởi hiệu ứng.",
+   "text_en": "Once per turn, this face-up card cannot be destroyed by card effects.",
    "levels": [
     {
      "v": 1,
@@ -675,7 +700,8 @@
    "exclude": [
     "exodia"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "for_owner": true
   },
   {
    "id": "exile_gift",
@@ -694,7 +720,8 @@
    "exclude": [
     "exodia"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "for_owner": true
   },
   {
    "id": "dusk",
@@ -734,7 +761,8 @@
    "exclude": [
     "exodia"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "for_owner": true
   },
   {
    "id": "banner",
@@ -976,8 +1004,8 @@
    "impl": "immune_opp_traps",
    "name_vi": "Thánh Giáp",
    "name_en": "Holy Ward",
-   "text_vi": "Lá này không chịu ảnh hưởng bởi Bẫy của đối thủ.",
-   "text_en": "This card is unaffected by your opponent's Trap effects.",
+   "text_vi": "Khi mặt ngửa, lá này không chịu ảnh hưởng bởi Bẫy của đối thủ.",
+   "text_en": "While face-up, this card is unaffected by your opponent's Trap effects.",
    "levels": [
     {
      "v": 1,
@@ -1061,7 +1089,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1082,7 +1112,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1099,7 +1131,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1116,7 +1150,9 @@
      "tier": "S"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1133,7 +1169,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1150,7 +1188,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1168,7 +1208,8 @@
     }
    ],
    "exclude": [
-    "draws"
+    "draws",
+    "no_activation"
    ],
    "kind": "buff"
   },
@@ -1190,7 +1231,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff",
    "player_only": true
   },
@@ -1212,7 +1255,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1229,7 +1274,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1246,7 +1293,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -1364,7 +1413,10 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "own_pierce",
+    "equip_foe"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -1382,7 +1434,10 @@
      "tier": "S"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "own_double_attack",
+    "equip_foe"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -1532,7 +1587,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "own_direct_attack"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -1560,8 +1617,8 @@
    "impl": "cannot_be_attacked_if_not_alone",
    "name_vi": "Ẩn Nấp",
    "name_en": "In the Shadows",
-   "text_vi": "Khi bạn có quái khác: đối thủ không thể tấn công lá này.",
-   "text_en": "While you control another monster, your opponent cannot attack this card.",
+   "text_vi": "Khi lá này mặt ngửa và bạn có quái khác: đối thủ không thể tấn công nó.",
+   "text_en": "While this card is face-up and you control another monster, your opponent cannot attack it.",
    "levels": [
     {
      "v": 1,
@@ -1578,8 +1635,8 @@
    "impl": "cannot_be_targeted",
    "name_vi": "Ẩn Thân",
    "name_en": "Veil",
-   "text_vi": "Đối thủ không thể chọn lá này làm mục tiêu của hiệu ứng.",
-   "text_en": "Your opponent cannot target this card with card effects.",
+   "text_vi": "Khi lá này mặt ngửa: đối thủ không thể chọn nó làm mục tiêu của hiệu ứng.",
+   "text_en": "While this card is face-up, your opponent cannot target it with card effects.",
    "levels": [
     {
      "v": 1,
@@ -1596,8 +1653,8 @@
    "impl": "immune_opp_spells",
    "name_vi": "Kháng Phép",
    "name_en": "Spell Ward",
-   "text_vi": "Lá này không chịu ảnh hưởng bởi Phép của đối thủ.",
-   "text_en": "This card is unaffected by your opponent's Spell effects.",
+   "text_vi": "Khi mặt ngửa, lá này không chịu ảnh hưởng bởi Phép của đối thủ.",
+   "text_en": "While face-up, this card is unaffected by your opponent's Spell effects.",
    "levels": [
     {
      "v": 1,
@@ -1624,7 +1681,9 @@
    ],
    "exclude": [
     "exodia",
-    "special_summon_only"
+    "special_summon_only",
+    "leaves_the_duel",
+    "battle_proof"
    ],
    "kind": "buff",
    "once": true
@@ -1708,7 +1767,8 @@
     }
    ],
    "exclude": [
-    "exodia"
+    "exodia",
+    "battle_proof"
    ],
    "kind": "buff"
   },
@@ -1819,7 +1879,7 @@
    "impl": "on_flip_bounce",
    "name_vi": "Lật Cuốn Gió",
    "name_en": "Flip Gale",
-   "text_vi": "Khi lá này được lật mặt ngửa: trả ngẫu nhiên 1 quái khác của đối thủ về tay.",
+   "text_vi": "Khi lá này được lật mặt ngửa: trả ngẫu nhiên 1 quái của đối thủ về tay.",
    "text_en": "When this card is flipped face-up: return a random monster your opponent controls to the hand.",
    "levels": [
     {
@@ -1982,7 +2042,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff",
    "player_only": true
   },
@@ -2004,7 +2066,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2029,7 +2093,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2054,7 +2120,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2079,7 +2147,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2100,7 +2170,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2119,7 +2191,8 @@
    ],
    "exclude": [
     "draws",
-    "searches"
+    "searches",
+    "no_activation"
    ],
    "kind": "buff"
   },
@@ -2139,7 +2212,8 @@
    ],
    "exclude": [
     "draws",
-    "searches"
+    "searches",
+    "no_activation"
    ],
    "kind": "buff"
   },
@@ -2157,7 +2231,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -2175,7 +2251,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2196,7 +2274,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2218,7 +2298,8 @@
     }
    ],
    "exclude": [
-    "draws"
+    "draws",
+    "no_activation"
    ],
    "kind": "buff"
   },
@@ -2240,7 +2321,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2257,7 +2340,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2279,7 +2364,8 @@
     }
    ],
    "exclude": [
-    "draws"
+    "draws",
+    "no_activation"
    ],
    "kind": "buff"
   },
@@ -2297,7 +2383,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2319,7 +2407,8 @@
     }
    ],
    "exclude": [
-    "draws"
+    "draws",
+    "no_activation"
    ],
    "kind": "buff"
   },
@@ -2337,7 +2426,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2346,7 +2437,7 @@
    "impl": "on_opp_summon_damage",
    "name_vi": "Tháp Canh",
    "name_en": "Watchtower",
-   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Thường hoặc lật mặt, họ mất {v} LP.",
+   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Thường hoặc Triệu hồi Lật, gây {v} sát thương cho họ.",
    "text_en": "While this card is face-up: each time your opponent Normal or Flip Summons, inflict {v} damage.",
    "levels": [
     {
@@ -2367,7 +2458,7 @@
    "impl": "on_opp_spsummon_damage",
    "name_vi": "Trạm Thu Phí",
    "name_en": "Toll Gate",
-   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Đặc biệt, họ mất {v} LP.",
+   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Đặc biệt, gây {v} sát thương cho họ.",
    "text_en": "While this card is face-up: each time your opponent Special Summons, inflict {v} damage.",
    "levels": [
     {
@@ -2388,7 +2479,7 @@
    "impl": "on_opp_attack_damage",
    "name_vi": "Bãi Chông",
    "name_en": "Thorn Field",
-   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi lần quái đối thủ tuyên bố tấn công, họ mất {v} LP.",
+   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi lần quái đối thủ tuyên bố tấn công, gây {v} sát thương cho họ.",
    "text_en": "While this card is face-up: each time an opponent's monster declares an attack, inflict {v} damage.",
    "levels": [
     {
@@ -2430,7 +2521,7 @@
    "impl": "on_opp_monster_to_grave_damage",
    "name_vi": "Thuế Mộ",
    "name_en": "Grave Tax",
-   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi quái của đối thủ vào Mộ, họ mất {v} LP.",
+   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi quái của đối thủ vào Mộ, gây {v} sát thương cho họ.",
    "text_en": "While this card is face-up: inflict {v} damage for each opponent's monster sent to the Graveyard.",
    "levels": [
     {
@@ -2473,8 +2564,8 @@
    "impl": "cannot_be_targeted",
    "name_vi": "Ẩn Trận",
    "name_en": "Hidden Ward",
-   "text_vi": "Đối thủ không thể chọn lá này làm mục tiêu của hiệu ứng.",
-   "text_en": "Your opponent cannot target this card with card effects.",
+   "text_vi": "Khi lá này mặt ngửa: đối thủ không thể chọn nó làm mục tiêu của hiệu ứng.",
+   "text_en": "While this card is face-up, your opponent cannot target it with card effects.",
    "levels": [
     {
      "v": 1,
@@ -2551,8 +2642,8 @@
    "impl": "equip_direct_reduced",
    "name_vi": "Cánh Gió",
    "name_en": "Wind Wings",
-   "text_vi": "Quái được trang bị có thể tấn công trực tiếp; khi đó sát thương chiến đấu gây ra là {v}%.",
-   "text_en": "The equipped monster can attack directly; when it does, the battle damage it inflicts is {v}%.",
+   "text_vi": "Quái được trang bị có thể tấn công trực tiếp dù đối thủ có quái; khi đó sát thương chiến đấu gây ra là {v}%.",
+   "text_en": "The equipped monster can attack directly even while your opponent controls monsters; the battle damage it then inflicts is {v}%.",
    "levels": [
     {
      "v": 20,
@@ -2567,7 +2658,10 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "own_direct_attack",
+    "equip_foe"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -2585,7 +2679,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "equip_foe"
+   ],
    "kind": "buff"
   },
   {
@@ -2602,7 +2698,9 @@
      "tier": "S"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "equip_foe"
+   ],
    "kind": "buff"
   },
   {
@@ -2747,7 +2845,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "battle_proof"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -2768,7 +2868,8 @@
    "exclude": [
     "draws",
     "searches",
-    "stays_on_field"
+    "stays_on_field",
+    "no_activation"
    ],
    "kind": "buff",
    "once": true
@@ -2811,7 +2912,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -2846,7 +2949,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -2992,7 +3097,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "debuff"
   },
   {
@@ -3013,7 +3120,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "debuff"
   },
   {
@@ -3030,7 +3139,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "debuff"
   },
   {
@@ -3104,7 +3215,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "battle_proof"
+   ],
    "kind": "debuff"
   },
   {
@@ -3136,8 +3249,8 @@
    "impl": "cannot_change_position",
    "name_vi": "Đông Cứng",
    "name_en": "Frozen",
-   "text_vi": "Không thể thay đổi thế trận của lá này.",
-   "text_en": "This card's battle position cannot be changed.",
+   "text_vi": "Bạn không thể tự đổi thế trận của lá này, cũng không thể Triệu hồi Lật nó.",
+   "text_en": "You cannot change this card's battle position yourself, nor Flip Summon it.",
    "levels": [
     {
      "v": 1,
@@ -3162,7 +3275,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "debuff"
   },
   {
@@ -3183,7 +3298,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "debuff"
   },
   {
@@ -3348,7 +3465,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "debuff"
   },
   {
@@ -3566,7 +3685,9 @@
      "tier": "B"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "burns_on_heal"
+   ],
    "require": [
     "fx_damage"
    ],
@@ -3591,7 +3712,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "destroys_all"
+   ],
    "require": [
     "fx_destroy"
    ],
@@ -3616,7 +3739,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "destroys_no_monster"
+   ],
    "require": [
     "fx_destroy"
    ],
@@ -4203,7 +4328,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "grow": "value",
    "player_only": true,
    "no_grant": true,
@@ -4231,7 +4358,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "grow": "value",
    "player_only": true,
    "no_grant": true,
@@ -4259,7 +4388,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "player_only": true,
    "no_grant": true,
    "kind": "buff"
@@ -4315,7 +4446,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "equip_foe"
+   ],
    "grow": "value",
    "player_only": true,
    "no_grant": true,
@@ -4353,7 +4486,6 @@
   },
   {
    "id": "blood_pact",
-   "player_only": true,
    "group": "monster",
    "impl": "price_atk",
    "name_vi": "Huyết Thệ",
@@ -4377,6 +4509,7 @@
    "exclude": [
     "atk_unknown"
    ],
+   "player_only": true,
    "kind": "buff"
   },
   {
@@ -4409,7 +4542,6 @@
   },
   {
    "id": "soul_price",
-   "player_only": true,
    "group": "spelltrap",
    "impl": "price_draw",
    "name_vi": "Bán Linh Hồn",
@@ -4431,8 +4563,10 @@
     }
    ],
    "exclude": [
-    "draws"
+    "draws",
+    "no_activation"
    ],
+   "player_only": true,
    "kind": "buff"
   },
   {
@@ -4474,7 +4608,8 @@
     }
    ],
    "exclude": [
-    "stays_on_field"
+    "stays_on_field",
+    "no_activation"
    ],
    "require": [
     "fx_draw",
@@ -4501,7 +4636,8 @@
     }
    ],
    "exclude": [
-    "stays_on_field"
+    "stays_on_field",
+    "no_activation"
    ],
    "no_grant": true,
    "kind": "buff",
@@ -4529,7 +4665,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff"
   },
   {
@@ -4579,7 +4717,8 @@
    ],
    "exclude": [
     "draws",
-    "searches"
+    "searches",
+    "no_activation"
    ],
    "kind": "buff"
   },
@@ -4597,7 +4736,9 @@
      "tier": "A"
     }
    ],
-   "exclude": [],
+   "exclude": [
+    "no_activation"
+   ],
    "kind": "buff",
    "once": true
   },
@@ -4607,8 +4748,8 @@
    "impl": "summon_copy",
    "name_vi": "Phân Thân",
    "name_en": "Twin Call",
-   "text_vi": "Khi lá này được triệu hồi Thường: Triệu hồi Đặc biệt 1 bản sao của nó với {v}% ATK gốc.",
-   "text_en": "When this card is Normal Summoned: Special Summon a copy of it with {v}% of its original ATK.",
+   "text_vi": "Khi lá này được triệu hồi Thường: Triệu hồi Đặc biệt 1 bản sao không có modify của nó, với {v}% ATK in trên bài.",
+   "text_en": "When this card is Normal Summoned: Special Summon a copy of it without modifiers, with {v}% of the printed ATK.",
    "levels": [
     {
      "v": 40,
@@ -4626,7 +4767,10 @@
    "exclude": [
     "atk_unknown",
     "special_summon_only",
-    "exodia"
+    "exodia",
+    "ritual",
+    "only_set",
+    "one_alone"
    ],
    "player_only": true,
    "kind": "buff",
@@ -4656,7 +4800,8 @@
    ],
    "exclude": [
     "atk_unknown",
-    "spirit"
+    "spirit",
+    "always_tributes"
    ],
    "player_only": true,
    "kind": "buff",
@@ -4686,7 +4831,9 @@
    ],
    "exclude": [
     "exodia",
-    "special_summon_only"
+    "special_summon_only",
+    "spirit",
+    "no_revive"
    ],
    "kind": "buff",
    "once": true

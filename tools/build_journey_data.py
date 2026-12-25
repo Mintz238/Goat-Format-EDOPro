@@ -117,8 +117,8 @@ MODIFIERS = [
      "exclude": ["special_summon_only"]},
     {"id": "ambush", "group": "monster", "impl": "direct_attack_low_atk",
      "name_vi": "Đột Kích", "name_en": "Ambush",
-     "text_vi": "Lá này có thể tấn công trực tiếp; khi đó sát thương chiến đấu gây ra là {v}% (kể cả khi ATK của nó tăng lên sau này).",
-     "text_en": "This card can attack directly; when it does, the battle damage it inflicts is {v}% (even if its ATK is raised later).",
+     "text_vi": "Lá này có thể tấn công trực tiếp dù đối thủ có quái (kể cả khi ATK của nó tăng lên sau này); khi đó sát thương chiến đấu gây ra là {v}%.",
+     "text_en": "This card can attack directly even while your opponent controls monsters (also if its ATK is raised later); the battle damage it then inflicts is {v}%.",
      "levels": [{"v": 50, "tier": "C"}, {"v": 75, "tier": "B"}, {"v": 100, "tier": "A"}],
      "exclude": ["atk_unknown", "atk_1000_plus"]},
     # ---------------- spells / traps ----------------
@@ -176,12 +176,12 @@ MODIFIERS = [
     # ---------------- cards that stay on the field ----------------
     {"id": "sturdy", "group": "persistent", "impl": "effect_indes_count",
      "name_vi": "Bền Bỉ", "name_en": "Sturdy",
-     "text_vi": "Mỗi lượt 1 lần, lá này không bị phá hủy bởi hiệu ứng.",
-     "text_en": "Once per turn, this card cannot be destroyed by card effects.",
+     "text_vi": "Mỗi lượt 1 lần, lá này đang mặt ngửa thì không bị phá hủy bởi hiệu ứng.",
+     "text_en": "Once per turn, this face-up card cannot be destroyed by card effects.",
      "levels": [{"v": 1, "tier": "A"}], "exclude": []},
     {"id": "upkeep", "group": "persistent", "impl": "standby_recover",
      "name_vi": "Duy Trì", "name_en": "Upkeep",
-     "text_vi": "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: hồi {v} LP.",
+     "text_vi": "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: hồi {v} LP.",
      "text_en": "During each of your Standby Phases, if this card is face-up: gain {v} LP.",
      "levels": [{"v": 200, "tier": "C"}, {"v": 400, "tier": "B"}], "exclude": []},
     {"id": "forge", "group": "equip", "impl": "equip_atk_bonus",
@@ -262,7 +262,7 @@ MODIFIERS_MORE = [
       "Khi lá này phá hủy quái của đối thủ trong chiến đấu: hồi {v} LP.",
       "When this card destroys an opponent's monster by battle: gain {v} LP.", [(500, "C"), (1000, "B")]),
     M("double_attack", "monster", "extra_attack", "Song Kích", "Double Strike",
-      "Lá này có thể tấn công 2 lần mỗi Battle Phase.",
+      "Lá này có thể tấn công 2 lần mỗi Pha Chiến Đấu.",
       "This card can make a second attack during each Battle Phase.", [(1, "A")]),
     M("rampage", "monster", "atk_when_attacking", "Cuồng Nộ", "Rampage",
       "Khi lá này tấn công: +{v} ATK trong Damage Step.",
@@ -283,19 +283,19 @@ MODIFIERS_MORE = [
       "Khi lá này được triệu hồi thành công: thêm ngẫu nhiên 1 lá Phép từ Mộ của bạn lên tay.",
       "When this card is Summoned: add a random Spell from your Graveyard to your hand.", [(1, "A")]),
     M("thorns", "monster", "on_attacked_damage", "Gai Nhọn", "Thorns",
-      "Khi lá này bị chọn làm mục tiêu tấn công: gây {v} sát thương cho đối thủ.",
-      "When this card is targeted for an attack: inflict {v} damage to your opponent.", [(300, "C"), (600, "B")]),
+      "Khi lá này đang mặt ngửa và bị chọn làm mục tiêu tấn công: gây {v} sát thương cho đối thủ.",
+      "When this face-up card is targeted for an attack: inflict {v} damage to your opponent.", [(300, "C"), (600, "B")]),
     M("revenge", "monster", "on_battle_destroyed_destroy_attacker", "Báo Thù", "Vengeance",
       "Khi lá này bị phá hủy trong chiến đấu: phá hủy quái đã chiến đấu với nó.",
       "When this card is destroyed by battle: destroy the monster it battled.", [(1, "A")]),
     M("stalwart", "monster", "effect_indes_count", "Kiên Cường", "Stalwart",
-      "Mỗi lượt 1 lần, lá này không bị phá hủy bởi hiệu ứng.",
-      "Once per turn, this card cannot be destroyed by card effects.", [(1, "A")]),
+      "Mỗi lượt 1 lần, lá này đang mặt ngửa thì không bị phá hủy bởi hiệu ứng.",
+      "Once per turn, this face-up card cannot be destroyed by card effects.", [(1, "A")]),
     M("shield_bearer", "monster", "avoid_battle_damage", "Khiên Chắn", "Shield Bearer",
       "Bạn không nhận sát thương chiến đấu từ các trận có lá này.",
       "You take no battle damage from battles involving this card.", [(1, "B")]),
     M("lifeline", "monster", "standby_recover", "Mạch Sống", "Lifeline",
-      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: hồi {v} LP.",
+      "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: hồi {v} LP.",
       "During each of your Standby Phases, if this card is face-up: gain {v} LP.", [(200, "C"), (400, "B")]),
     M("offering", "monster", "on_release_draw", "Hiến Dâng", "Offering",
       "Khi lá này được hiến tế: rút 1 lá.", "When this card is Tributed: draw 1 card.", [(1, "B")], ["exodia"]),
@@ -305,7 +305,7 @@ MODIFIERS_MORE = [
       "Khi lá này từ sân trở về tay: hồi {v} LP.",
       "When this card returns from the field to the hand: gain {v} LP.", [(500, "C"), (1000, "B")]),
     M("dusk", "monster", "end_phase_damage", "Hoàng Hôn", "Dusk",
-      "Mỗi End Phase của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
+      "Mỗi Pha Kết Thúc của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
       "During each of your End Phases, if this card is face-up: your opponent takes damage equal to {v}% of their starting LP.",
       [(3, "C"), (5, "B")]),
     M("testament", "monster", "on_material_draw", "Di Chúc", "Testament",
@@ -350,8 +350,8 @@ MODIFIERS_MORE = [
       "Khi lá này được triệu hồi Nghi thức: rút {v} lá.", "When this card is Ritual Summoned: draw {v} card(s).",
       [(1, "B"), (2, "A")]),
     M("holy_ward", "ritual_monster", "immune_opp_traps", "Thánh Giáp", "Holy Ward",
-      "Lá này không chịu ảnh hưởng bởi Bẫy của đối thủ.",
-      "This card is unaffected by your opponent's Trap effects.", [(1, "A")]),
+      "Khi mặt ngửa, lá này không chịu ảnh hưởng bởi Bẫy của đối thủ.",
+      "While face-up, this card is unaffected by your opponent's Trap effects.", [(1, "A")]),
     M("fusion_burst", "fusion_monster", "on_fusion_summon_damage", "Hợp Thể Bùng Nổ", "Fusion Burst",
       "Khi lá này được triệu hồi Fusion: gây {v} sát thương cho đối thủ.",
       "When this card is Fusion Summoned: inflict {v} damage to your opponent.", [(500, "C"), (1000, "B")]),
@@ -414,11 +414,11 @@ MODIFIERS_MORE = [
       "Khi lá này mặt ngửa trên sân: quái của đối thủ mất {v} ATK.",
       "While this card is face-up: monsters your opponent controls lose {v} ATK.", [(200, "B"), (400, "A")]),
     M("tithe", "continuous", "standby_damage", "Thu Thuế", "Tithe",
-      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
+      "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: đối thủ mất {v}% LP lúc vào trận của họ.",
       "During each of your Standby Phases, if this card is face-up: your opponent takes damage equal to {v}% of their starting LP.",
       [(3, "C"), (5, "B")]),
     M("library", "continuous", "end_phase_draw_if_empty", "Thư Viện", "Library",
-      "Mỗi End Phase của bạn, nếu lá này mặt ngửa và bạn không còn lá nào trên tay: rút 1 lá.",
+      "Mỗi Pha Kết Thúc của bạn, nếu lá này mặt ngửa và bạn không còn lá nào trên tay: rút 1 lá.",
       "During each of your End Phases, if this card is face-up and you have no cards in your hand: draw 1 card.",
       [(1, "A")]),
     # Field Spells
@@ -437,7 +437,7 @@ MODIFIERS_MORE = [
       "When the equipped monster inflicts battle damage to your opponent: gain {v} LP.",
       [(500, "C"), (1000, "B")]),
     M("twin_blades", "equip", "equip_extra_attack", "Song Kiếm", "Twin Blades",
-      "Quái được trang bị lá này có thể tấn công 2 lần mỗi Battle Phase.",
+      "Quái được trang bị lá này có thể tấn công 2 lần mỗi Pha Chiến Đấu.",
       "The equipped monster can make a second attack during each Battle Phase.", [(1, "S")]),
 ]
 
@@ -455,11 +455,11 @@ DEBUFFS_MORE = [
       "Khi lá này bị phá hủy trong chiến đấu: đối thủ rút 1 lá.",
       "When this card is destroyed by battle: your opponent draws 1 card.", [(1, "B")]),
     M("decay", "monster", "standby_self_atk_down", "Mục Rữa", "Decay",
-      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: nó mất {v} ATK.",
+      "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: nó mất {v} ATK.",
       "During each of your Standby Phases, if this card is face-up: it loses {v} ATK.",
       [(200, "C"), (300, "B")], ["atk_unknown"]),
     M("frozen", "monster", "cannot_change_position", "Đông Cứng", "Frozen",
-      "Không thể thay đổi thế trận của lá này.", "This card's battle position cannot be changed.", [(1, "C")]),
+      "Bạn không thể tự đổi thế trận của lá này, cũng không thể Triệu hồi Lật nó.", "You cannot change this card's battle position yourself, nor Flip Summon it.", [(1, "C")]),
     M("leak", "spelltrap", "after_resolve_opp_draw", "Rò Rỉ", "Leak",
       "Sau khi lá này giải quyết xong: đối thủ rút {v} lá.", "After this card resolves: your opponent draws {v} card(s).",
       [(1, "B")]),
@@ -471,7 +471,7 @@ DEBUFFS_MORE = [
       "Sau khi lá này giải quyết xong: đưa {v} lá trên cùng Deck của bạn vào Mộ.",
       "After this card resolves: send the top {v} card(s) of your Deck to the Graveyard.", [(1, "C"), (2, "B")]),
     M("unstable", "persistent", "standby_self_damage", "Bất Ổn", "Unstable",
-      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
+      "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
       "During each of your Standby Phases, if this card is face-up: you lose {v} LP.", [(200, "C"), (400, "B")]),
     M("windfall", "spelltrap", "on_destroyed_by_opp_opp_draw", "Món Quà", "Windfall",
       "Nếu lá này bị phá hủy bởi hiệu ứng của đối thủ: đối thủ rút 1 lá.",
@@ -525,7 +525,7 @@ MODIFIERS_EXTRA = [
       "Mỗi lần phá hủy quái trong chiến đấu: +{v} ATK.", "Each time it destroys a monster by battle: +{v} ATK.",
       [(300, "C"), (500, "B")], ["atk_unknown"]),
     M("growth", "monster", "standby_self_atk_up", "Trưởng Thành", "Growth",
-      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: +{v} ATK.",
+      "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: +{v} ATK.",
       "During each of your Standby Phases, if this card is face-up: +{v} ATK.", [(200, "B"), (300, "A")], ["atk_unknown"]),
     M("flame_charge", "monster", "on_attack_damage", "Hỏa Công", "Flame Charge",
       "Khi lá này tuyên bố tấn công: gây {v} sát thương cho đối thủ.",
@@ -553,13 +553,14 @@ MODIFIERS_EXTRA = [
       [(1, "S")]),
     # monsters: protection
     M("bodyguard", "monster", "cannot_be_attacked_if_not_alone", "Ẩn Nấp", "In the Shadows",
-      "Khi bạn có quái khác: đối thủ không thể tấn công lá này.",
-      "While you control another monster, your opponent cannot attack this card.", [(1, "B")]),
+      "Khi lá này mặt ngửa và bạn có quái khác: đối thủ không thể tấn công nó.",
+      "While this card is face-up and you control another monster, your opponent cannot attack it.", [(1, "B")]),
     M("veil", "monster", "cannot_be_targeted", "Ẩn Thân", "Veil",
-      "Đối thủ không thể chọn lá này làm mục tiêu của hiệu ứng.",
-      "Your opponent cannot target this card with card effects.", [(1, "A")]),
+      "Khi lá này mặt ngửa: đối thủ không thể chọn nó làm mục tiêu của hiệu ứng.",
+      "While this card is face-up, your opponent cannot target it with card effects.", [(1, "A")]),
     M("spell_ward", "monster", "immune_opp_spells", "Kháng Phép", "Spell Ward",
-      "Lá này không chịu ảnh hưởng bởi Phép của đối thủ.", "This card is unaffected by your opponent's Spell effects.",
+      "Khi mặt ngửa, lá này không chịu ảnh hưởng bởi Phép của đối thủ.",
+      "While face-up, this card is unaffected by your opponent's Spell effects.",
       [(1, "S")]),
     # monsters: leaving the field
     M("returner", "monster", "on_battle_destroyed_return", "Trở Về", "Returner",
@@ -600,7 +601,7 @@ MODIFIERS_EXTRA = [
       "Khi lá này được lật mặt ngửa: gây {v} sát thương cho đối thủ.",
       "When this card is flipped face-up: inflict {v} damage to your opponent.", [(800, "C"), (1500, "B")]),
     M("flip_bounce", "flip_monster", "on_flip_bounce", "Lật Cuốn Gió", "Flip Gale",
-      "Khi lá này được lật mặt ngửa: trả ngẫu nhiên 1 quái khác của đối thủ về tay.",
+      "Khi lá này được lật mặt ngửa: trả ngẫu nhiên 1 quái của đối thủ về tay.",
       "When this card is flipped face-up: return a random monster your opponent controls to the hand.", [(1, "B")]),
     M("flip_salvage", "flip_monster", "on_flip_salvage_spell", "Lật Ký Ức", "Flip Memory",
       "Khi lá này được lật mặt ngửa: thêm ngẫu nhiên 1 lá Phép từ Mộ của bạn lên tay.",
@@ -709,30 +710,30 @@ MODIFIERS_EXTRA = [
       CL2_EN + "add a random monster from your Graveyard to your hand.", [(1, "B")]),
     # cards that stay on the field
     M("watchtower", "continuous", "on_opp_summon_damage", "Tháp Canh", "Watchtower",
-      "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Thường hoặc lật mặt, họ mất {v} LP.",
+      "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Thường hoặc Triệu hồi Lật, gây {v} sát thương cho họ.",
       "While this card is face-up: each time your opponent Normal or Flip Summons, inflict {v} damage.",
       [(300, "C"), (600, "B")]),
     M("toll_gate", "continuous", "on_opp_spsummon_damage", "Trạm Thu Phí", "Toll Gate",
-      "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Đặc biệt, họ mất {v} LP.",
+      "Khi lá này mặt ngửa trên sân: mỗi lần đối thủ Triệu hồi Đặc biệt, gây {v} sát thương cho họ.",
       "While this card is face-up: each time your opponent Special Summons, inflict {v} damage.",
       [(500, "B"), (800, "A")]),
     M("thorn_field", "continuous", "on_opp_attack_damage", "Bãi Chông", "Thorn Field",
-      "Khi lá này mặt ngửa trên sân: mỗi lần quái đối thủ tuyên bố tấn công, họ mất {v} LP.",
+      "Khi lá này mặt ngửa trên sân: mỗi lần quái đối thủ tuyên bố tấn công, gây {v} sát thương cho họ.",
       "While this card is face-up: each time an opponent's monster declares an attack, inflict {v} damage.",
       [(300, "C"), (500, "B")]),
     M("war_drum", "continuous", "field_attacking_atk", "Trống Trận", "War Drums",
       "Khi lá này mặt ngửa trên sân: quái của bạn được +{v} ATK khi tấn công.",
       "While this card is face-up: your attacking monster gains {v} ATK.", [(400, "C"), (700, "B")]),
     M("grave_tax", "continuous", "on_opp_monster_to_grave_damage", "Thuế Mộ", "Grave Tax",
-      "Khi lá này mặt ngửa trên sân: mỗi quái của đối thủ vào Mộ, họ mất {v} LP.",
+      "Khi lá này mặt ngửa trên sân: mỗi quái của đối thủ vào Mộ, gây {v} sát thương cho họ.",
       "While this card is face-up: inflict {v} damage for each opponent's monster sent to the Graveyard.",
       [(200, "B"), (400, "A")]),
     M("mana_well", "persistent", "on_spell_activation_recover", "Giếng Phép", "Mana Well",
       "Khi lá này mặt ngửa trên sân: mỗi lần bạn kích hoạt lá Phép khác, hồi {v} LP.",
       "While this card is face-up: gain {v} LP each time you activate another Spell card.", [(300, "C"), (500, "B")]),
     M("veiled", "persistent", "cannot_be_targeted", "Ẩn Trận", "Hidden Ward",
-      "Đối thủ không thể chọn lá này làm mục tiêu của hiệu ứng.",
-      "Your opponent cannot target this card with card effects.", [(1, "B")]),
+      "Khi lá này mặt ngửa: đối thủ không thể chọn nó làm mục tiêu của hiệu ứng.",
+      "While this card is face-up, your opponent cannot target it with card effects.", [(1, "B")]),
     M("parting_gift", "persistent", "on_leave_field_draw", "Quà Chia Tay", "Parting Gift",
       "Khi lá này rời sân lúc đang mặt ngửa: rút 1 lá.", "When this face-up card leaves the field: draw 1 card.",
       [(1, "B")]),
@@ -744,8 +745,8 @@ MODIFIERS_EXTRA = [
       "While this card is face-up: gain {v} LP each time you Normal Summon.", [(300, "C"), (600, "B")]),
     # Equip Spells
     M("wind_wings", "equip", "equip_direct_reduced", "Cánh Gió", "Wind Wings",
-      "Quái được trang bị có thể tấn công trực tiếp; khi đó sát thương chiến đấu gây ra là {v}%.",
-      "The equipped monster can attack directly; when it does, the battle damage it inflicts is {v}%.",
+      "Quái được trang bị có thể tấn công trực tiếp dù đối thủ có quái; khi đó sát thương chiến đấu gây ra là {v}%.",
+      "The equipped monster can attack directly even while your opponent controls monsters; the battle damage it then inflicts is {v}%.",
       [(20, "C"), (35, "B"), (50, "A")]),
     M("charm", "equip", "equip_battle_indes", "Hộ Mệnh", "Charm",
       "Mỗi lượt 1 lần, quái được trang bị không bị phá hủy trong chiến đấu.",
@@ -806,7 +807,7 @@ DEBUFFS_EXTRA = [
       "Khi đây là quái duy nhất của bạn: −{v} ATK.", "While this is your only monster: −{v} ATK.",
       [(400, "C"), (700, "B")], ["atk_unknown"]),
     M("bleeder", "monster", "standby_self_damage", "Chảy Máu", "Bleeder",
-      "Mỗi Standby Phase của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
+      "Mỗi Pha Chuẩn Bị của bạn, nếu lá này mặt ngửa: bạn mất {v} LP.",
       "During each of your Standby Phases, if this card is face-up: you lose {v} LP.", [(200, "C"), (400, "B")]),
     M("hesitant", "monster", "atk_down_when_attacking", "Do Dự", "Hesitant",
       "Khi lá này tấn công: −{v} ATK trong Damage Step.", "When it attacks: −{v} ATK in the Damage Step.",
@@ -1016,7 +1017,7 @@ MODIFIERS_V122 = [
     M("blood_pact", "monster", "price_atk", "Huyết Thệ", "Blood Pact",
       "+{v} ATK. Đầu lượt của bạn, nếu lá này mặt ngửa: bạn mất 4% LP tối đa.",
       "{v} more ATK. At the start of your turn, while this card is face-up: you lose 4% of your max LP.",
-      [(800, "C"), (1300, "B"), (2000, "A")], ["atk_unknown"]),
+      [(800, "C"), (1300, "B"), (2000, "A")], ["atk_unknown"], player_only=True),
     M("glass_blade", "monster", "price_glass", "Lưỡi Kiếm Thủy Tinh", "Glass Blade",
       "+{v}% ATK gốc. Cuối lượt nó tấn công, lá này bị phá hủy.",
       "{v}% more of its original ATK. At the end of a turn it attacked, this card is destroyed.",
@@ -1024,7 +1025,7 @@ MODIFIERS_V122 = [
     M("soul_price", "spelltrap", "price_draw", "Bán Linh Hồn", "Sell Your Soul",
       "Sau khi lá này giải quyết xong: rút {v} lá và mất 8% LP tối đa cho mỗi lá.",
       "After this card resolves: draw {v} card(s) and lose 8% of your max LP for each.",
-      [(1, "B"), (2, "A"), (3, "S")], ["draws"]),
+      [(1, "B"), (2, "A"), (3, "S")], ["draws"], player_only=True),
     M("gambler", "monster", "coin_atk", "Đánh Cược", "Gambler",
       "Khi lá này tấn công: tung xu. Ngửa: +{v}% ATK gốc trong trận đánh đó. Sấp: mất một nửa ATK.",
       "When this card attacks: toss a coin. Heads: {v}% more of its original ATK for that battle. Tails: it loses half its ATK.",
@@ -1051,12 +1052,12 @@ MODIFIERS_V122 = [
       "After this card resolves: take 1 random card from your opponent's hand into yours.",
       [(1, "S")], ["draws", "searches"]),
     M("time_skip", "spelltrap", "skip_draw", "Nhảy Cóc", "Time Skip",
-      "Sau khi lá này giải quyết xong: đối thủ bỏ qua Draw Phase kế tiếp.",
+      "Sau khi lá này giải quyết xong: đối thủ bỏ qua Pha Rút Bài kế tiếp.",
       "After this card resolves: your opponent skips their next Draw Phase.",
       [(1, "A")]),
     M("twin_call", "monster", "summon_copy", "Phân Thân", "Twin Call",
-      "Khi lá này được triệu hồi Thường: Triệu hồi Đặc biệt 1 bản sao của nó với {v}% ATK gốc.",
-      "When this card is Normal Summoned: Special Summon a copy of it with {v}% of its original ATK.",
+      "Khi lá này được triệu hồi Thường: Triệu hồi Đặc biệt 1 bản sao không có modify của nó, với {v}% ATK in trên bài.",
+      "When this card is Normal Summoned: Special Summon a copy of it without modifiers, with {v}% of the printed ATK.",
       [(40, "B"), (70, "A"), (100, "S")], ["atk_unknown", "special_summon_only", "exodia"], player_only=True),
     M("effortless", "tribute_monster", "no_tribute", "Miễn Lễ", "Effortless",
       "Có thể triệu hồi Thường lá này mà không cần hiến tế; khi đó ATK gốc của nó còn {v}%.",
@@ -1101,6 +1102,35 @@ for _m in MODIFIERS:
         assert CL2_VI in _m["text_vi"] and CL2_EN in _m["text_en"], _m["id"]
         _m["text_vi"] = _m["text_vi"].replace(CL2_VI, "Nếu lá này được kích hoạt ở mắt xích 2 trở lên hoặc trong lượt đối thủ: sau khi giải quyết xong, ")
         _m["text_en"] = _m["text_en"].replace(CL2_EN, "If this card was activated as Chain Link 2 or higher, or during your opponent's turn: after it resolves, ")
+# Tags (build_card_tags) of cards on which a modifier would do nothing or only harm its owner.
+NOT_ON = {
+    # cannot be Normal Summoned
+    "impact": ["ritual"], "shatter": ["ritual", "only_set"], "twin_call": ["ritual", "only_set", "one_alone"],
+    # needs 3 Tributes whatever happens
+    "effortless": ["always_tributes"],
+    # the card can do that anyway
+    "pierce": ["own_pierce"], "keen_edge": ["own_pierce"], "double_attack": ["own_double_attack"], "twin_blades": ["own_double_attack"],
+    "ambush": ["own_direct_attack"], "flank": ["own_direct_attack"], "wind_wings": ["own_direct_attack"],
+    # damage -> LP gain -> damage ... without end, from one card with one modifier
+    "fx_leech": ["burns_on_heal"],
+    "fx_ashes": ["destroys_no_monster"], "fx_sweep": ["destroys_all"],
+    # cannot come back from the Graveyard, or never gets there
+    "phoenix": ["spirit", "no_revive"], "returner": ["leaves_the_duel", "battle_proof"],
+    # is never destroyed by battle anyway
+    "unyielding": ["battle_proof"], "stand_firm": ["battle_proof"], "revenge": ["battle_proof"], "rally_cry": ["battle_proof"], "turncoat": ["battle_proof"],
+}
+# Still useful to the owner of a monster that is summoned to the opponent's field (tag given_away: Lava Golem).
+FOR_OWNER = {"legacy", "offering", "exile_gift", "testament"}
+for _m in MODIFIERS:
+    _m["exclude"] += NOT_ON.get(_m["id"], [])
+    # the card must be activated for it
+    if _m["group"] in ("spelltrap", "quick") and ("giải quyết xong" in _m["text_vi"] or _m["id"] in ("ambush_trap", "steadfast", "unanswerable", "double_cast")):
+        _m["exclude"].append("no_activation")
+    # Equip Spells that are put on a monster of the opponent
+    if _m["group"] == "equip" and _m["kind"] == "buff":
+        _m["exclude"].append("equip_foe")
+    if _m["id"] in FOR_OWNER:
+        _m["for_owner"] = True
 _EASIER = {
     "library": ("bạn không còn lá nào trên tay", "tay bạn có không quá 2 lá", "you have no cards in your hand", "you have 2 or fewer cards in your hand"),
     "empty_hand": ("bạn không còn lá nào trên tay", "tay bạn có không quá 1 lá", "you have no cards in your hand", "you have 1 or no card in your hand"),
@@ -2209,7 +2239,8 @@ def fx_tags(c):
     d = c["desc_en"].lower().replace("\n", " ")
     d = re.sub(r"(when|if|each time|whenever|after) you draw[^.;]*", " ", d)
     d = d.replace("draw phase", " ")
-    return [k for k, rx in _FX_RX.items() if rx.search(d) and fx_scripted(c, k)]
+    return [k for k, rx in _FX_RX.items()
+            if c["name_en"] in FX_ALSO.get(k, ()) or (rx.search(d) and c["name_en"] not in NOT_FX.get(k, ()) and fx_scripted(c, k))]
 
 
 # The texts alone say too much ("inflict piercing battle damage to your opponent", "negate the effects of monsters
@@ -2233,6 +2264,57 @@ FX_CALLS = {
 _scripts = {}
 
 
+# What the two tests above still get wrong: the card does it to its own side, as a cost, or later through another effect
+# (which the amplifier does not see).
+NOT_FX = {
+    "fx_draw": ["Heavy Slump", "Super Rejuvenation", "The Agent of Wisdom - Mercury"],
+    "fx_opp_discard": ["Hino-Kagu-Tsuchi", "Rivalry of Warlords", "The Secret of the Bandit"],
+    "fx_grave_to_hand": ["Birdface", "King of the Swamp", "Painful Choice", "Return of the Doomed", "Sangan", "Thunder Dragon", "Witch of the Black Forest"],
+    "fx_damage": ["Ameba", "Cobra Jar", "Dora of Fate"],
+    "fx_destroy": ["Assault on GHQ", "Battle-Scarred", "Call of the Haunted", "Cross Counter", "Destruction Ring", "Gryphon's Feather Duster", "Jigen Bakudan",
+                   "Minefield Eruption", "Rare Metalmorph", "Soul Resurrection", "Swords of Revealing Light", "Thunder Crash"],
+    "fx_banish": ["Bazoo the Soul-Eater", "Card of Sanctity", "Different Dimension Capsule", "Freed the Brave Wanderer", "Fulfillment of the Contract",
+                  "Infernal Flame Emperor", "Interdimensional Matter Transporter", "King of the Skull Servants", "Lady Assailant of Flames", "Lekunga",
+                  "Re-Fusion", "Return from the Different Dimension", "Strike Ninja", "The Puppet Magic of Dark Ruler"],
+    "fx_bounce": ["A Wingbeat of Giant Dragon", "Beast Soul Swap", "Behemoth the King of All Animals", "Butterfly Dagger - Elma", "Dramatic Rescue",
+                  "Lightforce Sword", "Regenerating Mummy"],
+    "fx_revive": ["Malice Doll of Demise", "Twin-Headed Behemoth"],
+    "fx_sspecial": ["Last Will"],
+    "fx_position": ["Big Shield Gardna", "Dark Zebra", "Giant Orc", "Little-Winguard", "Second Goblin"],
+    "fx_negate": ["Rare Metalmorph"],
+}
+NOT_FX = {k: set(v) for k, v in NOT_FX.items()}
+# What the texts miss: older wording ("Increase your Life Points by 1000 points", "Target 1 monster ...; destroy it").
+FX_ALSO = {
+    "fx_recover": ["7", "Absorbing Kid from the Sky", "Altar for Tribute", "Blessings of the Nile", "Cure Mermaid", "Dancing Fairy", "Dian Keto the Cure Master",
+                   "Fushi No Tori", "Gift of The Mystical Elf", "Goblin Thief", "Goblin's Secret Remedy", "Granadora", "Griggle", "Gryphon's Feather Duster",
+                   "Hysteric Fairy", "Kiseitai", "Mysterious Puppeteer", "Nimble Momonga", "Numinous Healer", "Rain of Mercy", "Red Medicine",
+                   "Skull-Mark Ladybug", "Solemn Wishes", "Soul of the Pure", "Spirit of the Breeze", "Spring of Rebirth", "The Immortal of Thunder",
+                   "The Spell Absorbing Life", "Token Thanksgiving"],
+    "fx_draw": ["Card Destruction", "Fiber Jar", "Good Goblin Housekeeping", "Mirage of Nightmare", "Monster Recovery", "Morphing Jar", "Reload", "Yamata Dragon"],
+    "fx_damage": ["Dark Snake Syndrome", "Fire Sorcerer", "Magical Thorn", "Raimei"],
+    "fx_revive": ["Archfiend's Roar", "Autonomous Action Unit", "Book of Life", "Call of the Haunted", "De-Fusion", "Fulfillment of the Contract",
+                  "Gravekeeper's Chief", "Lord Poison", "Miracle Restoring", "Premature Burial", "Re-Fusion", "Rite of Spirit", "Soul Resurrection",
+                  "Spirit of the Pharaoh", "The Puppet Magic of Dark Ruler", "Vampire Genesis"],
+    "fx_destroy": ["Acid Rain", "Acid Trap Hole", "Barrel Dragon", "Bottomless Trap Hole", "Chaos End", "Deck Devastation Virus", "Eatgaboon", "Exile of the Wicked",
+                   "Hammer Shot", "House of Adhesive Tape", "Jowgen the Spiritualist", "Kaminote Blow", "Man-Eater Bug", "Nobleman-Eater Bug", "Raigeki Break",
+                   "Sasuke Samurai", "Special Hurricane", "Tribute to The Doomed"],
+    "fx_bounce": ["Dark Cat with White Tail", "Tornado Bird"],
+    "fx_banish": ["Black Luster Soldier - Envoy of the Beginning", "Disappear", "Nobleman of Crossout", "Nobleman of Extermination"],
+}
+FX_ALSO = {k: set(v) for k, v in FX_ALSO.items()}
+# "destroy" that never hits a monster of the opponent on the field (no Ashes), or leaves nothing for one more (no Clean Sweep)
+DESTROYS_NO_MONSTER = {
+    "A Wingbeat of Giant Dragon", "Arcane Archer of the Forest", "Armed Ninja", "Breaker the Magical Warrior", "Burning Beast", "Chain Destruction",
+    "Chiron the Mage", "Crimson Ninja", "Cursed Seal of the Forbidden Spell", "Cyber Raider", "Dark Magic Attack",
+    "Dark Scorpion - Cliff the Trap Remover", "De-Spell", "Dragon Piper", "Driving Snow", "Dust Tornado", "Freezing Beast", "Gigantes", "Greenkappa",
+    "Gryphon Wing", "Gust", "Harpie's Feather Duster", "Heavy Storm", "Malice Dispersion", "Mobius the Frost Monarch", "Moisture Creature",
+    "Mystical Space Typhoon", "Nobleman of Extermination", "Order to Smash", "Sacred Phoenix of Nephthys", "Spell Purification", "Stamping Destruction",
+    "Swarm of Locusts", "Weather Report", "XY-Dragon Cannon", "XZ-Tank Cannon",
+}
+DESTROYS_ALL = {"Elemental Burst", "Huge Revolution", "Levia-Dragon - Daedalus", "Mega Ton Magical Cannon", "Ojama Delta Hurricane!!"}
+
+
 def fx_scripted(c, tag):
     call = FX_CALLS.get(tag)
     if not call:
@@ -2251,6 +2333,44 @@ def fx_scripted(c, tag):
                                 or ("SetTargetPlayer(1-tp)" in s and "SetTargetPlayer(tp)" not in s and "Duel.Recover(tp" not in s)):
         return False
     return True
+
+
+# What a card can do without a modifier (always, not only under a condition that is hard to meet).
+OWN_PIERCE = {
+    "Airknight Parshath", "Ancient Gear Golem", "Dark Driceratops", "Enraged Battle Ox", "Gaia Soul the Combustible Collective",
+    "Gravekeeper's Spear Soldier", "Gyaku-Gire Panda", "Mad Sword Beast", "Mefist the Infernal General", "Spear Dragon",
+    "Big Bang Shot", "Cyclon Laser", "Fairy Meteor Crush",
+}
+OWN_DOUBLE_ATTACK = {"Hayabusa Knight", "Mataza the Zapper", "Twinheaded Beast", "Master Monk", "Twin Swords of Flashing Light - Tryce"}
+OWN_DIRECT_ATTACK = {
+    "Inaba White Rabbit", "Jinzo #7", "Leghul", "Mucus Yolk", "Mystic Lamp", "Nightmare Horse", "Ooguchi", "Queen's Double",
+    "Raging Flame Sprite", "Rainbow Flower", "Reaper on the Nightmare", "Servant of Catabolism", "Toon Masked Sorcerer",
+    "Opti-Camouflage Armor", "Shooting Star Bow - Ceal",
+}
+# The card's own effect sets its ATK / DEF: what the numbers of the card say does not count, just as with "?".
+SETS_ATK = {"Chaos Necromancer", "Goblin King", "Great Maju Garzett", "Relinquished", "Thousand-Eyes Restrict"}
+SETS_DEF = {"Goblin King", "Relinquished", "Thousand-Eyes Restrict"}
+EQUIP_FOE = {"Nitro Unit", "Ekibyo Drakmord", "Mask of the Accursed", "Paralyzing Potion", "Flint", "Germ Infection"}
+GIVEN_AWAY = {"Lava Golem"}
+BURNS_ON_HEAL = {"Fire Princess"}
+ALWAYS_TRIBUTES = {"Obelisk the Tormentor"}
+ONLY_SET = {"Mystic Swordsman LV4"}
+# A second one beside it is impossible or both are destroyed at once
+ONE_ALONE = {"Amazoness Tiger", "Gravekeeper's Chief", "Jowgen the Spiritualist", "Kotodama"}
+LEAVES_THE_DUEL = {"D.D. Assailant", "Dark Magician of Chaos"}
+NO_REVIVE = {
+    "Ancient Gear Beast", "Ancient Gear Golem", "Andro Sphinx", "Cockroach Knight", "Dark Magician of Chaos", "Dark Ruler Ha Des", "Guardian Baou",
+    "Guardian Ceal", "Guardian Elma", "Guardian Grarl", "Guardian Tryce", "Helpoemer", "Infernal Flame Emperor", "Outstanding Dog Marron",
+    "Sphinx Teleia", "The Creator", "The Winged Dragon of Ra", "Tyrant Dragon",
+}
+BATTLE_PROOF = {"B.E.S. Big Core", "Exodia Necross", "Reaper on the Nightmare", "Spirit Reaper"}
+# Spells/Traps that are never activated: their effect works from the Graveyard, or another card puts them on the field.
+NO_ACTIVATION = {
+    "Dark Coffin", "Kozaky's Self-Destruct Button", "Statue of the Wicked", "The Second Sarcophagus", "The Third Sarcophagus",
+    'Spirit Message "I"', 'Spirit Message "N"', 'Spirit Message "A"', 'Spirit Message "L"',
+}
+_named = OWN_PIERCE | OWN_DOUBLE_ATTACK | OWN_DIRECT_ATTACK | SETS_ATK | SETS_DEF | EQUIP_FOE | GIVEN_AWAY | NO_ACTIVATION | BURNS_ON_HEAL | DESTROYS_NO_MONSTER | DESTROYS_ALL | ALWAYS_TRIBUTES | ONLY_SET | ONE_ALONE | LEAVES_THE_DUEL | NO_REVIVE | BATTLE_PROOF | set().union(*NOT_FX.values(), *FX_ALSO.values())
+assert not _named - set(BY_NAME), f"unknown names in the tag lists: {sorted(_named - set(BY_NAME))}"
 
 
 def build_card_tags():
@@ -2282,20 +2402,27 @@ def build_card_tags():
                 tg.append("special_summon_only")
             if t & TYPE_FUSION:
                 tg.append("fusion")
+            if t & TYPE_RITUAL:
+                tg.append("ritual")
             if t & TYPE_SPIRIT:
                 tg.append("spirit")
             if c["level"] <= 1:
                 tg.append("level_1")
-            if c["atk"] < 0:
+            if c["atk"] < 0 or c["name_en"] in SETS_ATK:
                 tg.append("atk_unknown")
             if c["atk"] >= 1000:
                 tg.append("atk_1000_plus")
-            if c["def"] < 0:
+            if c["def"] < 0 or c["name_en"] in SETS_DEF:
                 tg.append("def_unknown")
         if t & (TYPE_MONSTER | TYPE_SPELL | TYPE_TRAP):
             tg += fx_tags(c)
         if c["name_en"] in exodia:
             tg.append("exodia")
+        tg += [tag for tag, names in (("own_pierce", OWN_PIERCE), ("own_double_attack", OWN_DOUBLE_ATTACK), ("own_direct_attack", OWN_DIRECT_ATTACK),
+                                      ("equip_foe", EQUIP_FOE), ("given_away", GIVEN_AWAY), ("no_activation", NO_ACTIVATION), ("burns_on_heal", BURNS_ON_HEAL),
+                                      ("destroys_no_monster", DESTROYS_NO_MONSTER), ("destroys_all", DESTROYS_ALL),
+                                      ("always_tributes", ALWAYS_TRIBUTES), ("only_set", ONLY_SET), ("one_alone", ONE_ALONE), ("leaves_the_duel", LEAVES_THE_DUEL),
+                                      ("no_revive", NO_REVIVE), ("battle_proof", BATTLE_PROOF)) if c["name_en"] in names]
         if tg:
             tags[str(c["id"])] = tg
     return tags

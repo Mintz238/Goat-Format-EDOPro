@@ -11,6 +11,7 @@ import {
   modTier,
   modsForCard,
   canAddMod,
+  canTakeMod,
   modOffers,
   rollDebuff,
   newModCandidates,
@@ -51,6 +52,36 @@ test('card-type groups: Continuous, Field, Quick-Play/Trap, Flip, Ritual, Fusion
   assert.ok(groups('Asura Priest').has('spirit_monster'));
   assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 187); // 134 + Golden Card, Robber, 9 defense/Spell-Trap mods, Thick Hide back (2026-12-13), + 20 effect amplifiers (2026-12-21), + 30 new and - 9 dull ones (v1.22)
   assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'debuff').length, 26);
+});
+
+test('no modifier that would do nothing on the card (or loop for ever)', () => {
+  const id = (n: string) => [...d.cards.values()].find((c) => c.name_en === n)!.id;
+  const fits = (m: string, n: string) => modFits(d, mod(m), id(n));
+  for (const m of ['insight', 'steadfast', 'unanswerable', 'double_cast', 'chain_salvage']) assert.ok(!fits(m, 'Dark Coffin'), `${m}: never activated`);
+  assert.ok(fits('stealth', 'Dark Coffin'));
+  for (const m of ['impact', 'shatter', 'twin_call']) assert.ok(!fits(m, 'Relinquished'), `${m}: a Ritual Monster is not Normal Summoned`);
+  assert.ok(!fits('pierce', 'Dark Driceratops'), 'pierces already');
+  assert.ok(!fits('double_attack', 'Mataza the Zapper'));
+  assert.ok(!fits('ambush', 'Jinzo #7') && !fits('flank', 'Jinzo #7') && !fits('wind_wings', 'Opti-Camouflage Armor'));
+  assert.ok(!fits('power', 'Chaos Necromancer'), 'its effect sets the ATK');
+  assert.ok(!fits('forge', 'Paralyzing Potion'), 'goes on a monster of the opponent');
+  assert.ok(!fits('heal_on_summon', 'Lava Golem') && fits('offering', 'Lava Golem'), 'given to the opponent');
+  assert.ok(!fits('fx_leech', 'Fire Princess') && fits('fx_burn', 'Fire Princess'), 'LP gain -> damage -> LP gain ...');
+  assert.ok(!fits('fx_ashes', 'Heavy Storm') && !fits('fx_sweep', 'Ojama Delta Hurricane!!') && !fits('fx_draw', 'Super Rejuvenation'));
+  assert.ok(!fits('phoenix', 'Tyrant Dragon') && !fits('phoenix', 'Tsukuyomi') && fits('phoenix', 'Vampire Lord'), 'cannot come back from the Graveyard');
+  assert.ok(!fits('effortless', 'Obelisk the Tormentor') && fits('effortless', 'Tyrant Dragon'), 'always needs 3 Tributes');
+  assert.ok(!fits('twin_call', 'Kotodama') && !fits('twin_call', 'Mystic Swordsman LV4') && fits('twin_call', 'Giant Rat'));
+  assert.ok(!fits('returner', 'D.D. Assailant') && !fits('returner', 'Spirit Reaper') && fits('phoenix', 'Spirit Reaper'));
+  // older wording of the same effect
+  for (const [m, n] of [['fx_heal', 'Dian Keto the Cure Master'], ['fx_revive_power', 'Premature Burial'], ['fx_sweep', 'Raigeki Break'], ['fx_draw', 'Morphing Jar'], ['fx_void', 'Nobleman of Crossout']])
+    assert.ok(fits(m, n), `${m} on ${n}`);
+  // Level 5 -> 4: no Tribute any more
+  const skull = { base: id('Zaborg the Thunder Monarch'), mods: [{ id: 'regal', lv: 0 }] };
+  assert.ok(!canTakeMod(d, skull, { id: 'lighten', lv: 0 }));
+  assert.ok(canTakeMod(d, { ...skull, mods: [] }, { id: 'lighten', lv: 0 }));
+  assert.ok(!canTakeMod(d, { ...skull, mods: [{ id: 'lighten', lv: 0 }] }, { id: 'regal', lv: 0 }));
+  assert.ok(canTakeMod(d, { ...skull, mods: [{ id: 'lighten', lv: 0 }] }, { id: 'power', lv: 0 }));
+  assert.ok(canTakeMod(d, { base: ID.summonedSkull, mods: [{ id: 'regal', lv: 0 }] }, { id: 'lighten', lv: 0 }), 'Level 6 -> 5 keeps its Tribute');
 });
 
 test('Spirit monsters cap Restoration at tier C', () => {

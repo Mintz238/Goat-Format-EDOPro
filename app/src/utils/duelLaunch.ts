@@ -266,9 +266,9 @@ async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang
     if (text.length > 0) txn.push({ sql: 'UPDATE main.texts SET "desc"=rtrim("desc")||? WHERE id=?', args: [text, code] });
     // str<i> = text of mods[i-1]: journey_mods.lua uses it as the description of the
     // modifier's own effects. The original script reads its strings from the original code.
-    for (let l = 0; l < lines.length && l < 16; l++)
+    for (let l = 0; l < lines.length && l < 15; l++)
       // without the rarity marker the card panel reads from the text
-      txn.push({ sql: `UPDATE main.texts SET str${l + 1}=? WHERE id=?`, args: [lines[l].replace(/^[-]/, ''), code] });
+      txn.push({ sql: `UPDATE main.texts SET str${l + 1}=? WHERE id=?`, args: [lines[l].replace(/^[\ue000-\ue007]/, ''), code] });
 
     // str16 tells the bot which modifiers the card has (engine/windbot GoatJourneyLogic.cs); no card uses it
     const tag = (mods ?? []).map((m: any) => `${m[0]}=${Number.isFinite(Number(m[1])) ? Math.trunc(Number(m[1])) : 1}`).join(' ');

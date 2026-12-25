@@ -53,6 +53,8 @@ export interface ModDef {
   player_only?: boolean;
   /** the card needs at least one of these tags (fx_* = what its own effect does) */
   require?: string[];
+  /** helps the owner of a monster even on the opponent's field (Lava Golem gets only these) */
+  for_owner?: boolean;
   /** never handed out during a duel (Legacy/Blessing sigils) */
   no_grant?: boolean;
   /** a second copy of it on the same card would do nothing: at most one per card (all others may repeat) */

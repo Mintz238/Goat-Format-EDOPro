@@ -45,6 +45,7 @@ import {
   cardView,
   cloneCard,
   groupDeck,
+  grownBy,
   hasDebuff,
   modFits,
   isPlain,
@@ -1635,7 +1636,7 @@ function applyGrowth(run: JourneyRun, data: JourneyData, grow: readonly (readonl
     if (![code, card, slot, atk, def].every(Number.isSafeInteger)) continue;
     if (slot === -1) {
       const e = run.env[code - RULE_BASE - 1];
-      if (e && envDef(data, e.id).grow) e.n = (e.n ?? 0) + atk;
+      if (e && envDef(data, e.id).grow) e.n = grownBy(e.n, atk);
       continue;
     }
     const key = `${code}|${card}`;
@@ -1647,21 +1648,21 @@ function applyGrowth(run: JourneyRun, data: JourneyData, grow: readonly (readonl
       used.add(i);
     }
     const c = run.deck[i];
-    if (slot === 0) c.grow = { atk: (c.grow?.atk ?? 0) + atk, def: (c.grow?.def ?? 0) + def };
-    else if (c.mods[slot - 1] && data.mods.get(c.mods[slot - 1].id)?.grow) c.mods[slot - 1].n = (c.mods[slot - 1].n ?? 0) + atk;
+    if (slot === 0) c.grow = { atk: grownBy(c.grow?.atk, atk), def: grownBy(c.grow?.def, def) };
+    else if (c.mods[slot - 1] && data.mods.get(c.mods[slot - 1].id)?.grow) c.mods[slot - 1].n = grownBy(c.mods[slot - 1].n, atk);
   }
 }
 
 /** What grows with every won duel. */
 function growOnWin(run: JourneyRun, data: JourneyData) {
   for (const c of run.deck) {
-    for (const m of c.mods) if (data.mods.get(m.id)?.on_win) m.n = (m.n ?? 0) + modValue(data, m);
+    for (const m of c.mods) if (data.mods.get(m.id)?.on_win) m.n = grownBy(m.n, modValue(data, m));
   }
   for (const e of run.env) {
     const d = envDef(data, e.id);
     if (!d.on_win) continue;
     const more = sigilValue(data, d, e.tier, 'player');
-    e.n = (e.n ?? 0) + more;
+    e.n = grownBy(e.n, more);
     if (e.id === EVERGREEN) raiseMaxLp(run, more);
   }
 }
