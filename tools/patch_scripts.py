@@ -35,8 +35,10 @@ fix([65458948, 53183600, 91842653], *TOON)
 # ---------------- cards that search, summon or count copies by name (any id)
 
 # Giant Germ, Nimble Momonga: "up to 2" was left to the limit of three copies per deck, which a Journey deck does not have
-# (five Germs came at once).
+# (five Germs came at once). And the summon ("you can also") hung on the damage or the LP: none at full LP in Journey.
 fix([95178994, 22567609], ("\t\tif ft<=0 then return end\n", "\t\tif ft<=0 then return end\n\t\tif ft>2 then ft=2 end\n"))
+fix(95178994, ("\tif Duel.Damage(1-tp,500,REASON_EFFECT)>0 then\n", "\tDuel.Damage(1-tp,500,REASON_EFFECT)\n\tif Duel.GetLP(1-tp)>0 then\n"))
+fix(22567609, ("\tif Duel.Recover(tp,1000,REASON_EFFECT)>0 then\n", "\tDuel.Recover(tp,1000,REASON_EFFECT)\n\tdo\n"))
 
 # ---------------- cards 0-270 of the pool (303660 ... 19153634)
 
