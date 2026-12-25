@@ -1,5 +1,5 @@
 // "Sổ tay" (journey/handbook.ts): the words on the left, one page of the notebook on the right. A shelf of the Book and a window of the run.
-import { numLang, plural } from '../utils/num';
+import { lpNum, numLang, plural } from '../utils/num';
 import { Ico } from './icons';
 import React, { useMemo, useState } from 'react';
 import type { JourneyData, JourneyRun } from '../journey/types';
@@ -18,7 +18,7 @@ function now(id: string, run: JourneyRun, data: JourneyData, lang: Lang): string
   const land = stage && regionDef(stage.region);
   switch (id) {
     case 'lp':
-      return L(`Bạn còn ${run.lp} trên ${run.maxLp} LP.`, `You have ${run.lp} of ${run.maxLp} LP.`);
+      return L(`Bạn còn ${lpNum(run.lp)} trên ${lpNum(run.maxLp)} LP.`, `You have ${lpNum(run.lp)} of ${lpNum(run.maxLp)} LP.`);
     case 'gold':
       return L(`Bạn có ${run.gold.toLocaleString(numLang.id)} vàng.`, `You have ${run.gold.toLocaleString(numLang.id)} gold.`);
     case 'star':
