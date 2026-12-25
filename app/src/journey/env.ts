@@ -3,10 +3,10 @@
 
 import type { EnvDef, EnvInst, FightKind, FloorRates, JourneyData, Lang } from './types.ts';
 import { lpNum } from '../utils/num.ts';
-import { duelMark } from './cards.ts';
+import { countedGold, duelMark, goldTotal } from './cards.ts';
 import type { Rng } from './rng.ts';
 import { realmTier } from './world.ts';
-import { leftWords, scaled, sharesOfLeft } from './abyss.ts';
+import { fixedNumber, leftWords, scaled, sharesOfLeft } from './abyss.ts';
 
 /** Codes of the rule cards of a duel: RULE_BASE + 1, + 2, ... */
 export const RULE_BASE = 1_950_000_000;
@@ -331,7 +331,7 @@ export function envText(data: JourneyData, env: { id: string; value: number; n?:
   let template = (lang === 'en' ? (forever ? def.text_en_forever : def.text_en) : forever ? def.text_vi_forever : def.text_vi)!;
   if (gold !== undefined && def.per_gold) {
     template = (lang === 'en' ? def.text_en_duel : def.text_vi_duel) ?? template;
-    template = template.replace(/\{g\}/g, lpNum(gold));
+    template = template.replace(/\{g\}/g, lpNum(countedGold(gold)));
     env = { ...env, value: goldTotal(env.value, gold) };
   }
   if (sharesOfLeft(data)) template = leftWords(template, lang);
@@ -341,6 +341,7 @@ export function envText(data: JourneyData, env: { id: string; value: number; n?:
   const text = template
     .replace(/\{v\}/g, shown)
     .replace(/\{n\}/g, lpNum(env.n ?? 0))
+    .replace(/\{a\}/g, lpNum(fixedNumber(data, def, owner) ?? 0))
     .replace(/\{c([12])\}/g, (_, i: string) => cardName(data, env.cards?.[Number(i) - 1], lang))
     .replace(/\{(me|foe|my|their)\}/gi, (_, key: string) => {
       const word = words[key.toLowerCase()];
@@ -363,7 +364,7 @@ export interface RuleCard {
   text: string;
   /** extra numbers for the rule's script (B50/B51: the modifiers they hand out, see run.ts runtimeModData; rage: its cards) */
   data?: number[];
-  /** what a growing sigil has collected before this duel */
+  /** what a growing sigil has collected before this duel, or the second number of a sigil (EnvDef.fixed) */
   n?: number;
   /** kind of its cut-in (EnvDef.fx) */
   fx?: string;
@@ -373,9 +374,6 @@ export interface RuleCard {
 }
 
 /** The rule cards of one side of a duel; codes start after `used` (the other side's cards). */
-/** Total of a per-100-gold value for `gold`. */
-export const goldTotal = (per100: number, gold: number) => Math.floor(Math.max(0, gold) / 100) * per100;
-
 const choiceTexts = ([a, b]: [string, string], v: number) => ({ choice1: a.replace('{v}', String(v)), choice2: b.replace('{v}', String(v)) });
 
 /** `gold`: the player's gold; per-gold buffs then send their total for it. */
@@ -394,7 +392,7 @@ export function ruleCards(data: JourneyData, list: readonly EnvInst[], owner: 'p
       text: duelMark(e.tier, def.kind === 'harm') + text,
       ...(def.fx ? { fx: def.fx } : {}),
       ...(def.choice_vi && def.choice_en ? choiceTexts(lang === 'en' ? def.choice_en : def.choice_vi, value) : {}),
-      ...(def.grow ? { n: e.n ?? 0 } : {}),
+      ...(def.grow ? { n: e.n ?? 0 } : def.fixed !== undefined ? { n: fixedNumber(data, def, owner) } : {}),
       ...(e.cards ? { data: [...e.cards] } : {}),
     };
   });

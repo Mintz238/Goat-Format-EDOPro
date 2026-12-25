@@ -9,6 +9,7 @@ import re
 import sys
 
 import pack_synergy as PS
+from mod_scale import SCALE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
@@ -760,8 +761,9 @@ MODIFIERS_EXTRA = [
       "When the equipped monster inflicts battle damage to your opponent: draw 1 card.", [(1, "S")]),
     # gold (2026-12-13): only the player has gold, so enemies never get these
     M("gold_atk", "monster", "atk_per_100_gold", "Lá Vàng", "Golden Card",
-      "+{v} ATK cho mỗi 100 vàng bạn có lúc vào trận.", "+{v} ATK for every 100 gold you hold when the duel starts.",
-      [(25, "C"), (50, "B"), (75, "A"), (100, "S")], ["atk_unknown"], player_only=True),
+      "+{v} ATK cho mỗi 100 vàng bạn có lúc vào trận (tính tối đa 1.000 vàng).",
+      "+{v} ATK for every 100 gold you hold when the duel starts (at most 1,000 gold counts).",
+      [(60, "C"), (110, "B"), (170, "A"), (250, "S")], ["atk_unknown"], player_only=True),
     M("robber", "monster", "gold_on_battle_destroy", "Kẻ Cướp", "Robber",
       "Khi lá này phá hủy quái của đối thủ trong chiến đấu: nhận {v} vàng sau trận.",
       "When this card destroys an opponent's monster by battle: gain {v} gold after the duel.",
@@ -952,23 +954,23 @@ MODIFIERS_V122 = [
     GROW("devour", "monster", "grow_on_kill", "Nuốt Chửng", "Devour",
          "Mỗi khi lá này phá hủy quái trong chiến đấu: +{v} ATK mãi mãi, giữ qua mọi trận.",
          "Each time this card destroys a monster by battle: {v} more ATK for good, kept in every later duel.",
-         [(60, "C"), (120, "B"), (220, "A"), (400, "S")], ["atk_unknown"]),
+         [(100, "C"), (200, "B"), (350, "A"), (600, "S")], ["atk_unknown"]),
     GROW("soul_eater", "monster", "grow_on_kill_percent", "Hấp Thụ", "Soul Eater",
          "Mỗi khi lá này phá hủy quái trong chiến đấu: hút {v}% ATK của quái đó mãi mãi.",
          "Each time this card destroys a monster by battle: it absorbs {v}% of that monster's ATK for good.",
-         [(6, "B"), (12, "A"), (20, "S")], ["atk_unknown"]),
+         [(8, "B"), (15, "A"), (24, "S")], ["atk_unknown"]),
     GROW("ascend", "monster", "grow_on_summon", "Thăng Tiến", "Ascend",
          "Mỗi khi lá này được triệu hồi thành công: +{v} ATK mãi mãi.",
          "Each time this card is Summoned: {v} more ATK for good.",
-         [(60, "C"), (120, "B"), (220, "A")], ["atk_unknown"]),
+         [(100, "C"), (200, "B"), (350, "A")], ["atk_unknown"]),
     GROW("blood_memory", "monster", "grow_on_destroyed", "Nhớ Thù", "Blood Memory",
          "Mỗi khi lá này bị phá hủy trên sân: +{v} ATK mãi mãi.",
          "Each time this card is destroyed on the field: {v} more ATK for good.",
-         [(120, "C"), (230, "B"), (400, "A")], ["atk_unknown"]),
+         [(160, "C"), (300, "B"), (520, "A")], ["atk_unknown"]),
     GROW("bloodlust", "monster", "grow_on_damage", "Say Máu", "Bloodlust",
-         "Mỗi khi lá này gây sát thương chiến đấu: nhận {v}% lượng đó thành ATK mãi mãi.",
-         "Each time this card inflicts battle damage: {v}% of it becomes ATK for good.",
-         [(4, "B"), (7, "A"), (12, "S")], ["atk_unknown"]),
+         "Mỗi khi lá này gây sát thương chiến đấu: nhận {v}% lượng đó thành ATK mãi mãi (mỗi lần tính tối đa {c} sát thương).",
+         "Each time this card inflicts battle damage: {v}% of it becomes ATK for good (at most {c} damage counts each time).",
+         [(8, "B"), (14, "A"), (22, "S")], ["atk_unknown"], cap=2500),
     GROW("veteran_path", "monster", "grow_on_win", "Lão Tướng", "Old Campaigner",
          "Mỗi trận bạn thắng: +{v} ATK và DEF mãi mãi, dù lá này có ra sân hay không.",
          "Every duel you win: {v} more ATK and DEF for good, whether this card was played or not.",
@@ -976,11 +978,11 @@ MODIFIERS_V122 = [
     GROW("endure", "monster", "grow_on_end_phase", "Kiên Trì", "Endurance",
          "Cuối lượt của bạn, nếu lá này mặt ngửa trên sân: +{v} ATK và DEF mãi mãi.",
          "At the end of your turn, if this card is face-up: {v} more ATK and DEF for good.",
-         [(30, "C"), (60, "B"), (110, "A")], ["atk_unknown", "def_unknown"], "both"),
+         [(50, "C"), (100, "B"), (180, "A")], ["atk_unknown", "def_unknown"], "both"),
     GROW("attuned", "monster", "grow_on_spell", "Ngộ Đạo", "Attuned",
          "Khi lá này mặt ngửa: mỗi lá Phép bạn kích hoạt cho nó +{v} ATK mãi mãi.",
          "While this card is face-up: each Spell you activate gives it {v} more ATK for good.",
-         [(30, "C"), (60, "B"), (110, "A")], ["atk_unknown"]),
+         [(50, "C"), (100, "B"), (180, "A")], ["atk_unknown"]),
     GROW("flip_growth", "flip_monster", "grow_on_flip", "Lật Trưởng Thành", "Growing Flip",
          "Mỗi khi lá này được lật mặt ngửa: +{v} ATK và DEF mãi mãi.",
          "Each time this card is flipped face-up: {v} more ATK and DEF for good.",
@@ -1000,7 +1002,7 @@ MODIFIERS_V122 = [
     M("master_smith", "spelltrap", "grow_other_monster", "Truyền Công", "Master Smith",
       "Sau khi lá này giải quyết xong: 1 quái mặt ngửa ngẫu nhiên của bạn được +{v} ATK mãi mãi, giữ qua mọi trận.",
       "After this card resolves: 1 random face-up monster you control gains {v} ATK for good, kept in every later duel.",
-      [(60, "C"), (120, "B"), (220, "A")], [], player_only=True, no_grant=True),
+      [(100, "C"), (190, "B"), (330, "A")], [], player_only=True, no_grant=True),
     M("heirloom", "monster", "grow_heir", "Truyền Thừa", "Heirloom",
       "Khi lá này bị phá hủy trên sân: 1 quái ngẫu nhiên trên tay hoặc trong Deck của bạn nhận {v}% ATK của nó mãi mãi.",
       "When this card is destroyed on the field: 1 random monster in your hand or Deck gains {v}% of its ATK for good.",
@@ -1008,11 +1010,11 @@ MODIFIERS_V122 = [
     GROW("quenched", "equip", "grow_equip", "Tôi Trong Máu", "Quenched in Blood",
          "Quái được trang bị được thêm ATK bằng lượng đã tích. Mỗi khi nó phá hủy quái trong chiến đấu: tích thêm {v} mãi mãi.",
          "The equipped monster gains ATK equal to what this card has collected. Each time it destroys a monster by battle: {v} more for good.",
-         [(100, "C"), (200, "B"), (350, "A")], [], "value"),
+         [(150, "C"), (300, "B"), (500, "A")], [], "value"),
     GROW("foundation", "persistent", "grow_aura", "Nền Móng", "Foundation",
          "Mọi quái của bạn được thêm ATK bằng lượng đã tích. Đầu lượt của bạn, nếu lá này mặt ngửa: tích thêm {v} mãi mãi.",
          "All your monsters gain ATK equal to what this card has collected. At the start of your turn, while it is face-up: {v} more for good.",
-         [(20, "B"), (40, "A"), (70, "S")], ["equip"], "value"),
+         [(30, "B"), (60, "A"), (100, "S")], ["equip"], "value"),
     # ---- strong, for a price
     M("blood_pact", "monster", "price_atk", "Huyết Thệ", "Blood Pact",
       "+{v} ATK. Đầu lượt của bạn, nếu lá này mặt ngửa: bạn mất 4% LP tối đa.",
@@ -2429,6 +2431,9 @@ def build_card_tags():
 
 
 def main():
+    for m in MODIFIERS:
+        if m["id"] in SCALE:
+            m["scale"] = SCALE[m["id"]]
     if not os.path.isdir(SCRIPTS):
         sys.exit(f"card scripts not found in {SCRIPTS}: the fx_* tags need them")
     specs = json.load(open(os.path.join(DATA, "bot_deck_specs.json"), encoding="utf-8"))

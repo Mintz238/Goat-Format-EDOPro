@@ -256,9 +256,9 @@ async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang
         // level's low byte; higher bytes hold Pendulum scales
         txn.push({ sql: 'UPDATE main.datas SET level=(level & ~255) | max(1, (level & 255)-?) WHERE id=?', args: [value, code] });
       if (m > 0) lua += ',';
-      // third number: what a growing modifier has collected in this run
-      const grown = mod.length > 2 ? Number(mod[2]) : NaN;
-      lua += `{${JSON.stringify(id)},${value}${Number.isFinite(grown) ? `,${Math.trunc(grown)}` : ''}}`;
+      // then what a growing modifier has collected in this run, and the most that counts at once
+      const more = mod.slice(2, 4).map(Number).filter(Number.isFinite).map((x: number) => `,${Math.trunc(x)}`).join('');
+      lua += `{${JSON.stringify(id)},${value}${more}}`;
     });
 
     const lines = (optArray(v, 'lines') ?? []).map((l: any) => String(l));

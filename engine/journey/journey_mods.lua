@@ -710,21 +710,34 @@ end
 J.AFTER.summons_call=function(e,tp,v)
 	random_to_hand(tp,LOCATION_DECK,1,low_monster)
 end
---EFFECT_EXTRA_SUMMON_COUNT works once per turn, however many cards give it, and asks which Normal Summon is meant:
---the limit itself goes up instead, by one for every card.
-local extra={[0]={turn=-1,n=0},[1]={turn=-1,n=0}}
+--More Normal Summons in a turn. EFFECT_EXTRA_SUMMON_COUNT works once per turn, however many cards give it, and asks which Normal
+--Summon is meant: the limit itself goes up instead, by all that the modifiers and sigils of player p give (fn(): how many now).
+local more={}
+function J.MoreSummons(c,p,fn)
+	if more[p] then table.insert(more[p],fn) return end
+	more[p]={fn}
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD)
+	e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e:SetCode(EFFECT_SET_SUMMON_COUNT_LIMIT)
+	e:SetTargetRange(1,0)
+	e:SetValue(function()
+		local n=1
+		for _,f in ipairs(more[p]) do n=n+f() end
+		return n
+	end)
+	Duel.RegisterEffect(e,p)
+end
+local extra={}
 J.AFTER.vanguard=function(e,tp,v)
 	local x=extra[tp]
-	if x.turn==Duel.GetTurnCount() then x.n=x.n+1 return end
-	x.turn,x.n=Duel.GetTurnCount(),1
-	local e1=Effect.CreateEffect(e:GetHandler())
-	e1:SetType(EFFECT_TYPE_FIELD)
-	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
-	e1:SetCode(EFFECT_SET_SUMMON_COUNT_LIMIT)
-	e1:SetTargetRange(1,0)
-	e1:SetValue(function() return 1+x.n end)
-	e1:SetReset(RESET_PHASE+PHASE_END)
-	Duel.RegisterEffect(e1,tp)
+	if not x then
+		x={turn=-1,n=0}
+		extra[tp]=x
+		J.MoreSummons(e:GetHandler(),tp,function() return x.turn==Duel.GetTurnCount() and x.n or 0 end)
+	end
+	if x.turn~=Duel.GetTurnCount() then x.turn,x.n=Duel.GetTurnCount(),0 end
+	x.n=x.n+1
 end
 J.AFTER.necro=function(e,tp,v)
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
@@ -1297,8 +1310,8 @@ local function tell_growth(c,slot,atk,def)
 		Debug.Message(string.format("JOURNEY_GROW %d %d %d %d %d",c:GetOriginalCode(),c:GetCardID(),slot,atk,def))
 	end
 end
-function J.Slot(c,i,start)
-	local slot={n=math.min(start or 0,MOST),gain=0}
+function J.Slot(c,i,start,cap)
+	local slot={n=math.min(start or 0,MOST),gain=0,cap=cap or MOST} --cap: the most that counts at once
 	function slot.add(x)
 		x=math.min(math.floor(x),MOST-slot.n)
 		if x<=0 then return end
@@ -1406,7 +1419,7 @@ J.CARD.blood_memory=function(c,v,acts,desc,slot)
 end
 J.CARD.bloodlust=function(c,v,acts,desc,slot)
 	grown_atk(c,slot)
-	at_once(c,{EVENT_BATTLE_DAMAGE},function(e,tp,eg,ep,ev) slot.add(ev*v/100) end,
+	at_once(c,{EVENT_BATTLE_DAMAGE},function(e,tp,eg,ep,ev) slot.add(math.min(ev,slot.cap)*v/100) end,
 		function(e,tp,eg,ep,ev) return ep~=e:GetHandlerPlayer() and ev*v>=100 end)
 end
 J.CARD.endure=function(c,v,acts,desc,slot)
@@ -1980,7 +1993,7 @@ function J.Apply(c,base,mods)
 		local id,v=m[1],m[2]
 		--str16 is no text of a modifier (duelLaunch.ts: the bot's list)
 		local desc=(code>=1900000000 and i<=15) and aux.Stringid(code,i-1) or nil
-		local slot=J.Slot(c,i,m[3])
+		local slot=J.Slot(c,i,m[3],m[4])
 		if id=="echo" then
 			echo={desc}
 		elseif id=="double_cast" then

@@ -63,6 +63,11 @@ export interface ModDef {
   grow?: 'atk' | 'both' | 'value';
   /** grows by its value after every won duel (the others report their growth from the duel) */
   on_win?: boolean;
+  /** endless chapters: what its fixed number is, so it follows the enemies (abyss.ts modScaled): ATK/DEF, LP the other side loses,
+   * LP of its owner, what weakens its owner's card, or `cap` alone. Written by tools/mod_scale.py */
+  scale?: 'atk' | 'hit' | 'heal' | 'harm' | 'cap';
+  /** the most that counts at once ({c} in the text) */
+  cap?: number;
 }
 
 export interface ModifiersFile {
@@ -163,6 +168,9 @@ export interface EnvDef {
   /** endless chapters: what its number is, so it grows with the depth: ATK/DEF, LP the other side loses, LP its owner gains, or
    * the highest ATK of a monster it may hit (abyss.ts scaled) */
   scale?: 'atk' | 'hit' | 'heal' | 'limit';
+  /** a second number that is the same at every tier ({a} in the text; the script gets it as n). It grows as `fixed_scale` (default ATK) */
+  fixed?: number;
+  fixed_scale?: 'atk' | 'hit' | 'heal';
   /** the value counts per 100 gold held when the duel starts; the duel gets the total and text_*_duel ({v} total, {g} gold) */
   per_gold?: boolean;
   text_vi_duel?: string;

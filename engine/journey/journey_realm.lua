@@ -110,8 +110,8 @@ RULES.L03=function(c,p,v)
 end
 --L04 Sky: one more Normal Summon each turn; the second monster summoned that way in a turn gains v ATK.
 RULES.L04=function(c,p,v)
-	local e=aura(c,p,EFFECT_EXTRA_SUMMON_COUNT,nil,true,true,nil,nil,LOCATION_HAND+LOCATION_MZONE)
-	e:SetDescription(aux.Stringid(c:GetOriginalCode(),0))
+	Duel.LoadScript("journey_mods.lua")
+	for who=0,1 do Journey.MoreSummons(c,who,function() return 1 end) end
 	local turn,n=-1,0
 	on(c,p,EVENT_SUMMON_SUCCESS,function(e,tp,eg)
 		if Duel.GetTurnCount()~=turn then turn,n=Duel.GetTurnCount(),0 end
@@ -137,7 +137,7 @@ RULES.L06=function(c,p,v)
 	end
 end
 --L07 Toon World: a die at the start of every turn.
-RULES.L07=function(c,p,v)
+RULES.L07=function(c,p,v,_,more)
 	every_turn(c,p,function(who)
 		show()
 		local d=Duel.TossDice(who,1)
@@ -157,7 +157,7 @@ RULES.L07=function(c,p,v)
 					tc:RegisterEffect(e)
 				end
 			end
-		elseif d==4 then aura(c,p,EFFECT_UPDATE_ATTACK,500,who==p,who~=p,nil,nil,nil,PHASE_END)
+		elseif d==4 then aura(c,p,EFFECT_UPDATE_ATTACK,more or 500,who==p,who~=p,nil,nil,nil,PHASE_END)
 		elseif d==5 then
 			local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and tc:IsAttackPos() end,p,LOCATION_MZONE,LOCATION_MZONE,nil)
 			if #g>0 then Duel.ChangePosition(g:GetMaxGroup(Card.GetAttack):GetFirst(),POS_FACEUP_DEFENSE) end
@@ -417,8 +417,8 @@ RULES.X10=function(c,p,v)
 		else call_from(p,holder,LOCATION_DECK,function(tc) return tc:IsLevelBelow(4) end) end
 	end)
 end
---X11 Marik, the Phoenix: v times in the duel, a monster of his destroyed by battle rises at his next turn, 500 stronger.
-RULES.X11=function(c,p,v)
+--X11 Marik, the Phoenix: v times in the duel, a monster of his destroyed by battle rises at his next turn, `more` ATK stronger.
+RULES.X11=function(c,p,v,_,more)
 	local left,ash=v,nil
 	on(c,p,EVENT_BATTLE_DESTROYED,function(e,tp,eg)
 		ash=fallen(eg,p):Filter(function(tc) return tc:GetOwner()==p and tc:IsLocation(LOCATION_GRAVE) end,nil):GetFirst() or ash
@@ -429,7 +429,7 @@ RULES.X11=function(c,p,v)
 		if not tc or left<=0 or not tc:IsLocation(LOCATION_GRAVE) then return end
 		if enter(tc,p) then
 			left=left-1
-			atk_on(c,tc,500)
+			atk_on(c,tc,more or 500)
 		end
 	end)
 end
@@ -488,10 +488,10 @@ RULES.X16=function(c,p,v)
 	end)
 end
 --X17 Manjoume, the Ojamas: every other turn of his one of them sits down on the foe's field (v at a time); when it
---is destroyed the foe loses 300.
+--is destroyed the foe loses `cost` LP.
 local OJAMAS={29843092,29843093,29843094}
 local function is_ojama(tc) return tc:IsOriginalCode(table.unpack(OJAMAS)) end
-RULES.X17=function(c,p,v)
+RULES.X17=function(c,p,v,_,cost)
 	local n=0
 	every_nth(c,p,p,2,function()
 		if #faceup(1-p,is_ojama)>=v or Duel.GetLocationCount(1-p,LOCATION_MZONE)<=1 then return end
@@ -508,7 +508,7 @@ RULES.X17=function(c,p,v)
 			tc:RegisterEffect(e)
 		end
 	end)
-	on(c,p,EVENT_DESTROYED,function(e,tp,eg) damage(1-p,300*fallen(eg,1-p):FilterCount(is_ojama,nil)) end,
+	on(c,p,EVENT_DESTROYED,function(e,tp,eg) damage(1-p,(cost or 300)*fallen(eg,1-p):FilterCount(is_ojama,nil)) end,
 		function(e,tp,eg) return fallen(eg,1-p):IsExists(is_ojama,1,nil) end)
 end
 --X18 Misawa, the Formula: the Attribute of the foe's monster that last destroyed one of his loses v ATK.
@@ -608,10 +608,10 @@ RULES.P01=function(c,p,v)
 	end)
 end
 --P02 Jonouchi: a coin at each turn: v ATK for the turn, or a third of it.
-RULES.P02=function(c,p,v)
+RULES.P02=function(c,p,v,_,tails)
 	each_turn(c,p,PHASE_STANDBY,p,function()
 		show()
-		local x=Duel.TossCoin(p,1)==COIN_HEADS and v or v//3
+		local x=Duel.TossCoin(p,1)==COIN_HEADS and v or tails or v//3
 		aura(c,p,EFFECT_UPDATE_ATTACK,x,true,false,nil,nil,nil,PHASE_END)
 	end)
 end

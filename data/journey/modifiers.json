@@ -55,7 +55,8 @@
    "exclude": [
     "atk_unknown"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "armor",
@@ -82,7 +83,8 @@
    "exclude": [
     "def_unknown"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "lighten",
@@ -254,7 +256,8 @@
     "special_summon_only",
     "ritual"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "ambush",
@@ -356,7 +359,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "harass",
@@ -504,7 +508,8 @@
    "exclude": [
     "equip_foe"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "double_attack",
@@ -545,7 +550,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "shatter",
@@ -604,7 +610,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "revenge",
@@ -783,7 +790,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "kinship",
@@ -804,7 +812,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "command",
@@ -829,7 +838,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "drain",
@@ -850,7 +860,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "veteran",
@@ -878,7 +889,8 @@
     "atk_unknown",
     "def_unknown"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "stoic",
@@ -917,7 +929,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "flip_draw",
@@ -1035,7 +1048,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "fusion_insight",
@@ -1092,7 +1106,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "morale",
@@ -1115,7 +1130,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "trapbreaker",
@@ -1258,7 +1274,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "chain_break",
@@ -1317,7 +1334,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "sentinel",
@@ -1338,7 +1356,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "tithe",
@@ -1397,7 +1416,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "keen_edge",
@@ -1466,7 +1486,8 @@
    "exclude": [
     "atk_unknown"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "grave_power",
@@ -1493,7 +1514,8 @@
    "exclude": [
     "atk_unknown"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "frost",
@@ -1518,7 +1540,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "pickpocket",
@@ -1711,7 +1734,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "last_prayer",
@@ -1810,7 +1834,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "descent",
@@ -1871,7 +1896,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "flip_bounce",
@@ -1984,7 +2010,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "ritual_ruin",
@@ -2022,7 +2049,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "host_heal",
@@ -2069,7 +2097,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "hand_burn",
@@ -2096,7 +2125,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "blade_gift",
@@ -2123,7 +2153,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "hex",
@@ -2150,7 +2181,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "dread",
@@ -2173,7 +2205,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "recollect",
@@ -2277,7 +2310,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "fortune",
@@ -2324,7 +2358,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "disrupt",
@@ -2450,7 +2485,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "toll_gate",
@@ -2471,7 +2507,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "thorn_field",
@@ -2492,7 +2529,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "war_drum",
@@ -2513,7 +2551,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "grave_tax",
@@ -2534,7 +2573,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "mana_well",
@@ -2612,7 +2652,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "fertile_land",
@@ -2709,23 +2750,23 @@
    "impl": "atk_per_100_gold",
    "name_vi": "Lá Vàng",
    "name_en": "Golden Card",
-   "text_vi": "+{v} ATK cho mỗi 100 vàng bạn có lúc vào trận.",
-   "text_en": "+{v} ATK for every 100 gold you hold when the duel starts.",
+   "text_vi": "+{v} ATK cho mỗi 100 vàng bạn có lúc vào trận (tính tối đa 1.000 vàng).",
+   "text_en": "+{v} ATK for every 100 gold you hold when the duel starts (at most 1,000 gold counts).",
    "levels": [
     {
-     "v": 25,
+     "v": 60,
      "tier": "C"
     },
     {
-     "v": 50,
+     "v": 110,
      "tier": "B"
     },
     {
-     "v": 75,
+     "v": 170,
      "tier": "A"
     },
     {
-     "v": 100,
+     "v": 250,
      "tier": "S"
     }
    ],
@@ -2733,7 +2774,8 @@
     "atk_unknown"
    ],
    "player_only": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "robber",
@@ -2784,7 +2826,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "shield_bash",
@@ -2915,7 +2958,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "stealth",
@@ -2976,7 +3020,8 @@
    "exclude": [
     "atk_unknown"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "harm"
   },
   {
    "id": "frail",
@@ -2999,7 +3044,8 @@
    "exclude": [
     "def_unknown"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "harm"
   },
   {
    "id": "heavy",
@@ -3077,7 +3123,8 @@
     }
    ],
    "exclude": [],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "heal"
   },
   {
    "id": "backlash",
@@ -3100,7 +3147,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "heal"
   },
   {
    "id": "mercy",
@@ -3123,7 +3171,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "heal"
   },
   {
    "id": "fumble",
@@ -3199,7 +3248,8 @@
     }
    ],
    "exclude": [],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "heal"
   },
   {
    "id": "turncoat",
@@ -3241,7 +3291,8 @@
    "exclude": [
     "atk_unknown"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "harm"
   },
   {
    "id": "frozen",
@@ -3301,7 +3352,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "harm"
   },
   {
    "id": "unstable",
@@ -3322,7 +3374,8 @@
     }
    ],
    "exclude": [],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "heal"
   },
   {
    "id": "lonely",
@@ -3345,7 +3398,8 @@
    "exclude": [
     "atk_unknown"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "harm"
   },
   {
    "id": "bleeder",
@@ -3366,7 +3420,8 @@
     }
    ],
    "exclude": [],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "heal"
   },
   {
    "id": "hesitant",
@@ -3389,7 +3444,8 @@
    "exclude": [
     "atk_unknown"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "harm"
   },
   {
    "id": "herald",
@@ -3410,7 +3466,8 @@
     }
    ],
    "exclude": [],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "heal"
   },
   {
    "id": "glass",
@@ -3468,7 +3525,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "harm"
   },
   {
    "id": "rust",
@@ -3489,7 +3547,8 @@
     }
    ],
    "exclude": [],
-   "kind": "debuff"
+   "kind": "debuff",
+   "scale": "harm"
   },
   {
    "id": "fx_draw",
@@ -3843,7 +3902,8 @@
     "fx_revive"
    ],
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "fx_double_summon",
@@ -3996,7 +4056,8 @@
     "fx_negate"
    ],
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "devour",
@@ -4008,19 +4069,19 @@
    "text_en": "Each time this card destroys a monster by battle: {v} more ATK for good, kept in every later duel. (so far: +{n} ATK)",
    "levels": [
     {
-     "v": 60,
+     "v": 100,
      "tier": "C"
     },
     {
-     "v": 120,
+     "v": 200,
      "tier": "B"
     },
     {
-     "v": 220,
+     "v": 350,
      "tier": "A"
     },
     {
-     "v": 400,
+     "v": 600,
      "tier": "S"
     }
    ],
@@ -4030,7 +4091,8 @@
    "grow": "atk",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "soul_eater",
@@ -4042,15 +4104,15 @@
    "text_en": "Each time this card destroys a monster by battle: it absorbs {v}% of that monster's ATK for good. (so far: +{n} ATK)",
    "levels": [
     {
-     "v": 6,
+     "v": 8,
      "tier": "B"
     },
     {
-     "v": 12,
+     "v": 15,
      "tier": "A"
     },
     {
-     "v": 20,
+     "v": 24,
      "tier": "S"
     }
    ],
@@ -4072,15 +4134,15 @@
    "text_en": "Each time this card is Summoned: {v} more ATK for good. (so far: +{n} ATK)",
    "levels": [
     {
-     "v": 60,
+     "v": 100,
      "tier": "C"
     },
     {
-     "v": 120,
+     "v": 200,
      "tier": "B"
     },
     {
-     "v": 220,
+     "v": 350,
      "tier": "A"
     }
    ],
@@ -4090,7 +4152,8 @@
    "grow": "atk",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "blood_memory",
@@ -4102,15 +4165,15 @@
    "text_en": "Each time this card is destroyed on the field: {v} more ATK for good. (so far: +{n} ATK)",
    "levels": [
     {
-     "v": 120,
+     "v": 160,
      "tier": "C"
     },
     {
-     "v": 230,
+     "v": 300,
      "tier": "B"
     },
     {
-     "v": 400,
+     "v": 520,
      "tier": "A"
     }
    ],
@@ -4120,7 +4183,8 @@
    "grow": "atk",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "bloodlust",
@@ -4128,19 +4192,19 @@
    "impl": "grow_on_damage",
    "name_vi": "Say Máu",
    "name_en": "Bloodlust",
-   "text_vi": "Mỗi khi lá này gây sát thương chiến đấu: nhận {v}% lượng đó thành ATK mãi mãi. (đã tích: +{n} ATK)",
-   "text_en": "Each time this card inflicts battle damage: {v}% of it becomes ATK for good. (so far: +{n} ATK)",
+   "text_vi": "Mỗi khi lá này gây sát thương chiến đấu: nhận {v}% lượng đó thành ATK mãi mãi (mỗi lần tính tối đa {c} sát thương). (đã tích: +{n} ATK)",
+   "text_en": "Each time this card inflicts battle damage: {v}% of it becomes ATK for good (at most {c} damage counts each time). (so far: +{n} ATK)",
    "levels": [
     {
-     "v": 4,
+     "v": 8,
      "tier": "B"
     },
     {
-     "v": 7,
+     "v": 14,
      "tier": "A"
     },
     {
-     "v": 12,
+     "v": 22,
      "tier": "S"
     }
    ],
@@ -4150,7 +4214,9 @@
    "grow": "atk",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "cap": 2500,
+   "kind": "buff",
+   "scale": "cap"
   },
   {
    "id": "veteran_path",
@@ -4182,7 +4248,8 @@
    "player_only": true,
    "no_grant": true,
    "on_win": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "endure",
@@ -4194,15 +4261,15 @@
    "text_en": "At the end of your turn, if this card is face-up: {v} more ATK and DEF for good. (so far: +{n} ATK/DEF)",
    "levels": [
     {
-     "v": 30,
+     "v": 50,
      "tier": "C"
     },
     {
-     "v": 60,
+     "v": 100,
      "tier": "B"
     },
     {
-     "v": 110,
+     "v": 180,
      "tier": "A"
     }
    ],
@@ -4213,7 +4280,8 @@
    "grow": "both",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "attuned",
@@ -4225,15 +4293,15 @@
    "text_en": "While this card is face-up: each Spell you activate gives it {v} more ATK for good. (so far: +{n} ATK)",
    "levels": [
     {
-     "v": 30,
+     "v": 50,
      "tier": "C"
     },
     {
-     "v": 60,
+     "v": 100,
      "tier": "B"
     },
     {
-     "v": 110,
+     "v": 180,
      "tier": "A"
     }
    ],
@@ -4243,7 +4311,8 @@
    "grow": "atk",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "flip_growth",
@@ -4274,7 +4343,8 @@
    "grow": "both",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "tribute_pride",
@@ -4304,7 +4374,8 @@
    "grow": "atk",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "ember",
@@ -4334,7 +4405,8 @@
    "grow": "value",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "spring",
@@ -4364,7 +4436,8 @@
    "grow": "value",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "heal"
   },
   {
    "id": "master_smith",
@@ -4376,15 +4449,15 @@
    "text_en": "After this card resolves: 1 random face-up monster you control gains {v} ATK for good, kept in every later duel.",
    "levels": [
     {
-     "v": 60,
+     "v": 100,
      "tier": "C"
     },
     {
-     "v": 120,
+     "v": 190,
      "tier": "B"
     },
     {
-     "v": 220,
+     "v": 330,
      "tier": "A"
     }
    ],
@@ -4393,7 +4466,8 @@
    ],
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "heirloom",
@@ -4434,15 +4508,15 @@
    "text_en": "The equipped monster gains ATK equal to what this card has collected. Each time it destroys a monster by battle: {v} more for good. (so far: {n})",
    "levels": [
     {
-     "v": 100,
+     "v": 150,
      "tier": "C"
     },
     {
-     "v": 200,
+     "v": 300,
      "tier": "B"
     },
     {
-     "v": 350,
+     "v": 500,
      "tier": "A"
     }
    ],
@@ -4452,7 +4526,8 @@
    "grow": "value",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "foundation",
@@ -4464,15 +4539,15 @@
    "text_en": "All your monsters gain ATK equal to what this card has collected. At the start of your turn, while it is face-up: {v} more for good. (so far: {n})",
    "levels": [
     {
-     "v": 20,
+     "v": 30,
      "tier": "B"
     },
     {
-     "v": 40,
+     "v": 60,
      "tier": "A"
     },
     {
-     "v": 70,
+     "v": 100,
      "tier": "S"
     }
    ],
@@ -4482,7 +4557,8 @@
    "grow": "value",
    "player_only": true,
    "no_grant": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "blood_pact",
@@ -4510,7 +4586,8 @@
     "atk_unknown"
    ],
    "player_only": true,
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "glass_blade",
@@ -4668,7 +4745,8 @@
    "exclude": [
     "no_activation"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "hit"
   },
   {
    "id": "soul_link",
@@ -4699,7 +4777,8 @@
    "exclude": [
     "atk_unknown"
    ],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "atk"
   },
   {
    "id": "snatch",
@@ -4836,7 +4915,8 @@
     "no_revive"
    ],
    "kind": "buff",
-   "once": true
+   "once": true,
+   "scale": "atk"
   },
   {
    "id": "chain_lightning",

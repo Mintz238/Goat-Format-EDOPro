@@ -95,12 +95,12 @@ test('60 different cards with 10 modifiers each, both languages: numbers, texts 
       const lines = card.mods.map((m) => duelModLine(d, card.base, m, lang, run.gold));
       assert.ok(String(row.desc).endsWith('\n' + lines.join('\n')), 'one line for each modifier');
       lines.forEach((l, i) => assert.equal(row[`str${i + 1}`], l.slice(1), 'the texts of effects have no gem mark'));
-      assert.ok(!/[\ue000-\ue0ff]|\{[vn]\}|undefined|NaN/.test(lines.map((l) => l.slice(1)).join('')));
+      assert.ok(!/[\ue000-\ue0ff]|\{[vnc]\}|undefined|NaN/.test(lines.map((l) => l.slice(1)).join('')));
       assert.match(row.str16, /^@mods (\w+=\d+ ?)+$/);
       const script = files.get([...files.keys()].find((k) => k.endsWith(`c${code}.lua`))!)!;
       const list = script.match(/Journey\.Variant\(s,(\d+),\{(.*)\},(\d+)\)/)!;
       assert.equal(Number(list[1]), card.base);
-      assert.equal(list[2], card.mods.map((m) => `{"${m.id}",${R.buildDuelPayload(run, d, { slot: 1, language: lang, playerName: 'A' }).variants.find((v) => v.code === code)!.mods.find((x) => x[0] === m.id)![1]}${d.mods.get(m.id)!.grow ? `,${m.n}` : ''}}`).join(','));
+      assert.equal(list[2], card.mods.map((m) => `{"${m.id}",${R.buildDuelPayload(run, d, { slot: 1, language: lang, playerName: 'A' }).variants.find((v) => v.code === code)!.mods.find((x) => x[0] === m.id)![1]}${d.mods.get(m.id)!.grow ? `,${m.n}` : ''}${d.mods.get(m.id)!.cap ? `,${d.mods.get(m.id)!.cap}` : ''}}`).join(','));
     }
     assert.ok(payload.variants.length >= 60);
     db.close();

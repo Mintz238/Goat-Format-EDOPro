@@ -1,7 +1,7 @@
 // Card and modifier rules: which mods fit a card, tiers, adding mods, displayed stats and modifier lines.
 
 import { lpNum } from '../utils/num.ts';
-import { leftWords, sharesOfLeft } from './abyss.ts';
+import { leftWords, modCap, modScaled, sharesOfLeft } from './abyss.ts';
 import type { JCard, JourneyData, Lang, ModDef, ModInst, ModKind, ModOffer, RunCard, Tier } from './types.ts';
 import { TIERS } from './types.ts';
 import type { Rng } from './rng.ts';
@@ -290,23 +290,29 @@ export interface CardView {
 }
 
 export function modValue(data: JourneyData, inst: ModInst): number {
-  return data.mods.get(inst.id)!.levels[inst.lv].v;
+  const mod = data.mods.get(inst.id)!;
+  return modScaled(data, mod, mod.levels[inst.lv].v);
 }
 
+/** Gold above this counts for nothing in a duel: in the endless chapters a purse grows without end. */
+export const GOLD_COUNTS = 1000;
+export const countedGold = (gold: number) => Math.min(GOLD_COUNTS, Math.max(0, gold));
+/** Total of a per-100-gold value for `gold`. */
+export const goldTotal = (per100: number, gold: number) => Math.floor(countedGold(gold) / 100) * per100;
 /** Mods whose value counts per 100 gold held when the duel starts. */
 export const isGoldMod = (data: JourneyData, inst: ModInst) => data.mods.get(inst.id)?.impl === 'atk_per_100_gold';
 
 /** Value a duel gets for the mod: per-gold mods get their total for `gold`. */
 export function duelModValue(data: JourneyData, inst: ModInst, gold: number): number {
   const v = modValue(data, inst);
-  return isGoldMod(data, inst) ? Math.floor(Math.max(0, gold) / 100) * v : v;
+  return isGoldMod(data, inst) ? goldTotal(v, gold) : v;
 }
 
 export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string {
   const mod = data.mods.get(inst.id)!;
-  const v = mod.levels[inst.lv].v;
+  const v = modValue(data, inst);
   const text = lang === 'en' ? mod.text_en : mod.text_vi;
-  return (sharesOfLeft(data) ? leftWords(text, lang) : text).split('{v}').join(typeof v === 'number' ? lpNum(v) : String(v)).split('{n}').join(lpNum(inst.n ?? 0))
+  return (sharesOfLeft(data) ? leftWords(text, lang) : text).split('{v}').join(typeof v === 'number' ? lpNum(v) : String(v)).split('{n}').join(lpNum(inst.n ?? 0)).split('{c}').join(lpNum(modCap(data, mod) ?? 0))
     // "draw 1 card(s)" → "draw 1 card"
     .replace(/\b(\d[\d,]*)((?: [\w/-]+){0,3}?) (\w+)\(s\)/g, (_, k: string, mid: string, what: string) => `${k}${mid} ${what}${k === '1' ? '' : 's'}`);
 }

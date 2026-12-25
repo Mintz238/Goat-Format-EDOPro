@@ -49,6 +49,8 @@ import {
   hasDebuff,
   modFits,
   isPlain,
+  countedGold,
+  goldTotal,
   isDebuff,
   isExtraDeck,
   cardTier,
@@ -73,7 +75,7 @@ import { ALLY_PCT, armNemesis, canBeNemesis, cleanCards, prizeCard } from './nem
 import type { LandFoes } from './enemies.ts';
 import { chapterDef, chapterFloors, depthOf, lawAt, MUTATIONS, POWER_OF, regionDef, REGIONS, stageAt, stageFloors } from './world.ts';
 import { knobsOf, runData } from './tune.ts';
-import { sharesOfLeft } from './abyss.ts';
+import { modCap, sharesOfLeft } from './abyss.ts';
 import { soulDef } from './heroes.ts';
 import { botDifficulty, journeyDifficulty, type BotModeSetting } from '../utils/botMode.ts';
 import { RELICS, relicDef } from './relics.ts';
@@ -92,7 +94,6 @@ import {
   envDef,
   fieldIds,
   giftPoolIds,
-  goldTotal,
   nextTier,
   harmIds,
   handBonus,
@@ -117,8 +118,9 @@ const LEGACY = 'B50'; // a card to the GY: its copies get a mod (script, from da
 const BLESSING = 'B51'; // the first draw of each turn gets a mod (script, from data rolled here)
 const SMITH = 'B52'; // one more "add a mod" offer, one tier higher
 // gold (B53 Golden Might is all script: the duel gets its total for the gold held)
-const INTEREST = 'B54'; // a won duel: + % of the gold held
-const BOUNTY = 'B55'; // a won duel: gold = % of the damage dealt
+const INTEREST = 'B54'; // a won duel: + % of the gold held (as far as it counts)
+const BOUNTY = 'B55'; // a won duel: gold = % of the damage dealt, up to BOUNTY_COUNTS of it
+const BOUNTY_COUNTS = 5000;
 const RANSOM = 'B56'; // the first lost duel: all gold for 1 LP, once per run
 const GOLD_ARMOR = 'B57'; // duel start: LP per 100 gold held
 const EVERGREEN = 'B143'; // a won duel: more max LP, for good
@@ -1598,18 +1600,23 @@ export interface DuelPayloadOptions {
   botMode?: BotModeSetting;
 }
 
+type DuelMod = [string, number] | [string, number, number] | [string, number, number, number];
 export interface JourneyVariant {
   code: number;
   base: number;
-  /** id, value, and what a growing modifier has collected */
-  mods: ([string, number] | [string, number, number])[];
+  /** id, value, what a growing modifier has collected, the most that counts at once (ModDef.cap) */
+  mods: DuelMod[];
   lines: string[];
   /** changes to the original ATK/DEF/Level that Java writes into run.cdb (all stat mods together) */
   stats: { atk: number; def: number; level: number };
 }
 
-const duelMod = (data: JourneyData, m: ModInst, gold: number): [string, number] | [string, number, number] =>
-  data.mods.get(m.id)?.grow ? [m.id, duelModValue(data, m, gold), m.n ?? 0] : [m.id, duelModValue(data, m, gold)];
+const duelMod = (data: JourneyData, m: ModInst, gold: number): DuelMod => {
+  const def = data.mods.get(m.id)!;
+  const v = duelModValue(data, m, gold);
+  const cap = modCap(data, def);
+  return cap !== undefined ? [m.id, v, m.n ?? 0, cap] : def.grow ? [m.id, v, m.n ?? 0] : [m.id, v];
+};
 
 /** Codes the duel gives to the cards of the player's deck (the first variants of the payload, in deck order). */
 export function deckCodes(deck: readonly RunCard[]): number[] {
@@ -1995,8 +2002,8 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
   withRng(run, (rng) => {
     const [lo, hi] = data.economy.gold[kind];
     const fight = rng.int(lo, hi);
-    const interest = Math.floor((run.gold * envValue(data, run, INTEREST)) / 100);
-    const bounty = Math.floor((Math.max(0, result.damage_dealt ?? 0) * envValue(data, run, BOUNTY)) / 100);
+    const interest = Math.floor((countedGold(run.gold) * envValue(data, run, INTEREST)) / 100);
+    const bounty = Math.floor((Math.min(BOUNTY_COUNTS, Math.max(0, result.damage_dealt ?? 0)) * envValue(data, run, BOUNTY)) / 100);
     const loot = Math.max(0, Math.floor(result.gold_earned ?? 0));
     let base = fight;
     if (hasRelic(run, 'candle')) base = Math.round(base * (1 + 0.25 * run.env.filter((e) => kindOf(data, e) === 'harm').length));
