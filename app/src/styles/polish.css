@@ -364,6 +364,9 @@
 [data-ui='battle'] .ux-dp small { font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
 [data-ui='battle'] .ux-end header p { margin-top: 9px; }
 [data-ui='battle'] [data-canvas='xtall'] .ux-end header p { margin-top: 14px; }
+/* the dot under the title THẤT BẠI needs its own room */
+[data-ui='battle'] .ux-end[data-r='loss'] header p { margin-top: 15px; }
+[data-ui='battle'] [data-canvas='xtall'] .ux-end[data-r='loss'] header p { margin-top: 20px; }
 [data-ui='battle'] .ux-main > :first-child { margin-top: 0; }
 [data-ui='battle'] [data-canvas='xtall'] .ux-main > :first-child { margin-top: 26px; }
 [data-ui='battle'] [data-canvas='low'] .ux-lines { padding: 6px 16px; font-size: 14.5px; }
