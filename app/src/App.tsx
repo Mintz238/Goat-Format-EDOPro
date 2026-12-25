@@ -348,7 +348,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!activeProfile || !mailCtx || duelBusy) return;
     const today = dayKey();
-    if (activeProfile.mail?.day === today) return;
+    if (activeProfile.mail && morning(activeProfile.mail, mailCtx, today, mailSeed) === activeProfile.mail) return;
     updateActiveProfile((p) => ({ ...p, mail: morning(p.mail ?? { ...emptyMail(), packs: p.stats?.packsOpened ?? 0 }, mailCtx, today, mailSeed) }));
   }, [activeProfile?.slot, activeProfile?.mail?.day, screen, duelBusy, Boolean(mailCtx)]);
   const tellMail = (news: News, packs?: number) => {

@@ -162,7 +162,9 @@ export const Mailbox: React.FC<{
         {tab === 'box' && (
           <div className="ml-box">
             {mail.box.map((l, i) => {
-              const { writer, def } = letterOf(l.id)!;
+              const from = letterOf(l.id);
+              if (!from) return null;
+              const { writer, def } = from;
               const goal = goalOf(def.ask);
               const ready = isReady(l);
               return (
