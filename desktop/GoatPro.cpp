@@ -1904,15 +1904,28 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 			if(IsIconic(hwnd))
 				ShowWindow(hwnd, SW_RESTORE);
 			HWND duel = g_duelWnd;
-			if(duel && !IsHungAppWindow(duel)) {
+			DWORD_PTR answer;  // IsHungAppWindow alone knows it only 5 seconds after the first message
+			if(duel && !IsHungAppWindow(duel) && SendMessageTimeoutW(duel, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 2500, &answer)) {
 				PostMessageW(duel, DUEL_ASK_TO_LEAVE, 0, 0);
 				return 0;
 			}
 			if(!duel && GetTickCount64() - g_duelStartedAt < 20000)
 				return 0;  // still loading
-			if(MessageBoxW(hwnd, L"Trận đấu không phản hồi. Đóng game?\n\nThe duel does not answer. Close the game?",
-						   L"Classic Goat Pro", MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING) != IDYES)
-				return 0;  // the duel's process ends with this one
+			// Asked by a thread of its own: this one shares its input queue with the hung child window, so a dialog here,
+			// or destroying the window, can wait for it for ever.
+			static std::atomic<bool> asking{ false };
+			if(!asking.exchange(true))
+				std::thread([] {
+					if(MessageBoxW(nullptr, L"Trận đấu không phản hồi. Đóng game?\n\nThe duel does not answer. Close the game?", L"Classic Goat Pro",
+								   MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST) == IDYES) {
+						TerminateJobObject(g_job, 1);
+						for(int i = 0; i < 60 && g_duelRunning; ++i)
+							Sleep(50);
+						PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
+					}
+					asking = false;
+				}).detach();
+			return 0;
 		}
 		SavePlacement();
 		DestroyWindow(hwnd);

@@ -5,6 +5,7 @@
 // Read from skin/<Skin>/duel.json; the classic skin has none and keeps the original drawing code (Active() == false).
 // Rectangles in the file are in the engine's 1024x640 design space, like the ones passed to Game::Resize.
 
+#include <vector>
 #include <array>
 #include <string>
 #include <irrlicht.h>
@@ -83,11 +84,14 @@ irr::core::recti DrawButton(Frame id, const irr::core::recti& rect, const void* 
 
 // text helpers of the HUD
 std::wstring Ellipsis(irr::gui::CGUITTFont* font, const std::wstring& text, int width);
+std::vector<std::wstring> Wrap(irr::gui::CGUITTFont* font, const std::wstring& text, int width);
 // one line, centred, in the first font it fits in
 /// draw2DImage with the picture smoothed: for card art that is drawn at another size than its own.
 void DrawSmooth(irr::video::ITexture* tex, const irr::core::recti& dest, const irr::core::recti& src, const irr::core::recti* clip = nullptr);
 void DrawFit(std::initializer_list<irr::gui::CGUITTFont*> fonts, const std::wstring& text, const irr::core::recti& rect, irr::video::SColor color,
 			 irr::video::SColor shadow = 0, bool center = true);
+// the label of a button: one line, or as many as the button has room for when it is too long for the text font
+void DrawLabel(irr::gui::CGUITTFont* large, irr::gui::CGUITTFont* font, irr::gui::CGUITTFont* fine, const std::wstring& text, const irr::core::recti& rect, irr::video::SColor color);
 
 // fonts named by the file; empty when it names none
 struct Fonts {

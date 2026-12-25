@@ -642,16 +642,23 @@ void ClientField::ShowSelectOption(uint64_t select_hint, bool should_lock) {
 	if(CampaignMode::IsActive()) {
 		// as wide as the longest answer needs: every answer is a button, none hides behind arrows
 		const int width = std::min(580, std::max(330, mainGame->window_size.Width > 0 ? static_cast<int>(longest / (static_cast<float>(mainGame->Scale(1000)) / 1000.0f)) + 40 : 330));
-		const int shown = static_cast<int>(std::min<size_t>(count, 5)), box = width + (count > 5 ? 45 : 20), height = 36 + 48 * shown + 4, middle = IsCoinCall() ? 394 : 270;
-		quickmode = longest <= mainGame->Scale(width) * 2; // a longer one gets the smaller font, then two lines of the old window
+		const int shown = static_cast<int>(std::min<size_t>(count, 5));
+		// the text of a modifier takes several lines (DuelTheme::DrawLabel)
+		size_t lines = 1;
+		auto* font = mainGame->textFont;
+		for(auto option : select_options)
+			lines = std::max(lines, DuelTheme::Wrap(font, std::wstring{ gDataManager->GetDesc(option, mainGame->dInfo.compat_mode) }, mainGame->Scale(width - 10)).size());
+		lines = std::min<size_t>(lines, shown > 3 ? 3 : 5);
+		const int button = lines == 1 ? 42 : 12 + static_cast<int>(std::ceil(lines * font->getDimensionustring(L"Ag").Height / mainGame->dpi_scale)), step = button + 6;
+		const int box = width + (count > 5 ? 45 : 20), height = 36 + step * shown + 4, middle = IsCoinCall() ? 394 : 270;
 		if(quickmode) {
 			for(size_t i = 0; i < 5; ++i) {
 				if(i < count)
 					mainGame->btnOption[i]->setText(gDataManager->GetDesc(select_options[i], mainGame->dInfo.compat_mode).data());
 				mainGame->btnOption[i]->setVisible(i < count);
-				mainGame->btnOption[i]->setRelativePosition(mainGame->Scale<irr::s32>(10, 36 + 48 * static_cast<irr::s32>(i), 10 + width, 36 + 48 * static_cast<irr::s32>(i) + 42));
+				mainGame->btnOption[i]->setRelativePosition(mainGame->Scale<irr::s32>(10, 36 + step * static_cast<irr::s32>(i), 10 + width, 36 + step * static_cast<irr::s32>(i) + button));
 			}
-			mainGame->scrOption->setRelativePosition(mainGame->Scale<irr::s32>(width + 18, 36, width + 38, 36 + 48 * 5 - 6));
+			mainGame->scrOption->setRelativePosition(mainGame->Scale<irr::s32>(width + 18, 36, width + 38, 36 + step * 5 - 6));
 			mainGame->scrOption->setVisible(count > 5);
 			mainGame->scrOption->setMax(static_cast<irr::s32>(count > 5 ? count - 5 : 0));
 			mainGame->scrOption->setMin(0);

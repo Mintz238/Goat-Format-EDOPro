@@ -87,7 +87,7 @@ static bool HumanWentSecond(const std::vector<std::wstring>& names) {
 	if(!CampaignMode::IsReplayOnly() || names.size() != 2)
 		return false;
 	try {
-		std::ifstream file(Utils::ToUTF8IfNeeded(CampaignMode::Config().replay_path) + ".meta.json");
+		std::ifstream file((CampaignMode::Config().replay_path + EPRO_TEXT(".meta.json")).data());
 		nlohmann::json meta;
 		file >> meta;
 		const auto foe = BufferIO::DecodeUTF8(meta.value("opponent", "")).substr(0, 19); // as long as a name in a replay

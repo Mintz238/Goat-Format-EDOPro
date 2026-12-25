@@ -2,6 +2,7 @@
 #include "goat_debug.h"
 #include <fstream>
 #include <ctime>
+#include <limits>
 #include <chrono>
 #include <unordered_map>
 #include <map>
@@ -98,10 +99,11 @@ bool CampaignMode::InitFromCli(const args_t& args) {
 	if(!args[LAUNCH_PARAM::CAMPAIGN_LAUNCH].enabled || args[LAUNCH_PARAM::CAMPAIGN_LAUNCH].argument.empty())
 		return false;
 
-	auto json_path = Utils::ToUTF8IfNeeded(args[LAUNCH_PARAM::CAMPAIGN_LAUNCH].argument);
-	std::ifstream ifs(json_path);
+	// a path_string (not UTF-8): on Windows the folders above may hold letters outside the code page
+	const epro::path_string json_path(args[LAUNCH_PARAM::CAMPAIGN_LAUNCH].argument);
+	std::ifstream ifs(json_path.data());
 	if(!ifs.is_open()) {
-		ErrorLog("Failed to open campaign launch config: {}", json_path);
+		ErrorLog("Failed to open campaign launch config: {}", Utils::ToUTF8IfNeeded(json_path));
 		return false;
 	}
 
@@ -379,11 +381,11 @@ void CampaignMode::RecordDamage(int local_player, int amount) {
 	if(amount <= 0)
 		return;
 	if(local_player == 1) {
-		g_tel.damage_dealt += amount;
+		g_tel.damage_dealt = static_cast<int>(std::min<int64_t>(int64_t{ g_tel.damage_dealt } + amount, std::numeric_limits<int>::max()));
 		if(amount > g_tel.max_single_hit)
 			g_tel.max_single_hit = amount;
 	} else if(local_player == 0) {
-		g_tel.damage_taken += amount;
+		g_tel.damage_taken = static_cast<int>(std::min<int64_t>(int64_t{ g_tel.damage_taken } + amount, std::numeric_limits<int>::max()));
 	}
 }
 
@@ -467,8 +469,7 @@ void CampaignMode::WriteResult(const std::string& reason) {
 		{"auto_place", static_cast<bool>(gGameConfig->auto_place)}
 	};
 
-	auto out_path = Utils::ToUTF8IfNeeded(g_cfg.result_out);
-	std::ofstream ofs(out_path);
+	std::ofstream ofs(g_cfg.result_out.data());
 	if(ofs.is_open()) {
 		ofs << out.dump(2);
 	}

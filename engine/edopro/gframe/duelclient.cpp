@@ -2303,7 +2303,10 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 							   epro::sprintf(gDataManager->GetSysString(221), gDataManager->GetName(code), gDataManager->FormatLocation(info.location, info.sequence)),
 							   gDataManager->GetSysString(223));
 		} else {
-			text = epro::sprintf(gDataManager->GetDesc(desc, mainGame->dInfo.compat_mode), gDataManager->GetName(code));
+			// Goat Pro: the text of a card or modifier is no format string: "100% ATK" ended the game here
+			text = gDataManager->GetDesc(desc, mainGame->dInfo.compat_mode);
+			if(const auto name = text.find(L"%ls"); name != std::wstring::npos)
+				text.replace(name, 3, gDataManager->GetName(code));
 		}
 		std::lock_guard<epro::mutex> lock(mainGame->gMutex);
 		ClientCard* pcard = mainGame->dField.GetCard(info.controler, info.location, info.sequence);
@@ -5128,7 +5131,7 @@ void DuelClient::ReplayPrompt(bool local_stream) {
 				{"bot_lp", tel.final_bot_lp},
 				{"timestamp", static_cast<int64_t>(now) * 1000LL}
 			};
-			std::ofstream mfs(CampaignMode::Telemetry().saved_replay_path + ".meta.json");
+			std::ofstream mfs((full_rpath + EPRO_TEXT(".meta.json")).data());
 			if(mfs.is_open())
 				mfs << meta.dump(2);
 		} catch(...) {}
