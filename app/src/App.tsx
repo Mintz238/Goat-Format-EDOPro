@@ -90,6 +90,8 @@ import {
   applyDuelResult as applyJourneyDuelResult,
   buildDuelPayload as buildJourneyDuelPayload,
   cancelDuelStart as cancelJourneyDuelStart,
+  isCutOff,
+  resolveAbandonedDuel as resolveAbandonedJourneyDuel,
   commitRun as commitJourneyRun,
   currentStage,
   emptyJourneyProfile,
@@ -125,6 +127,12 @@ export const App: React.FC = () => {
     land?: LaunchLand;
   } | null>(null);
   const [loadingMsg, setLoadingMsg] = useState<string | null>(null);
+  // "opening the replay" has come true once the replay covers the page: it must not flash up again afterwards
+  useEffect(() => {
+    const covered = () => document.visibilityState === 'hidden' && setLoadingMsg(null);
+    document.addEventListener('visibilitychange', covered);
+    return () => document.removeEventListener('visibilitychange', covered);
+  }, []);
   const [postDuel, setPostDuel] = useState<PostDuelSummaryData | null>(null);
   const [versionInfo, setVersionInfo] = useState<InstalledVersionInfo>(() => getFallbackInstalledInfo());
   const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
@@ -375,8 +383,8 @@ export const App: React.FC = () => {
   }, [activeProfile?.stats?.packsOpened, activeProfile?.mail?.packs]);
 
   /**
-   * Opening a profile: a Journey duel that never reported back was abandoned (spec: run lost),
-   * unless it did finish and left its result while the lobby was not running.
+   * Opening a profile: a Journey duel that never reported back was cut off (fought again once per run, then the run
+   * is lost), unless it did finish and left its result while the lobby was not running.
    * A run saved by an older version of the mode cannot be continued and is dropped.
    */
   const openProfile = async (prof0: ProfileData) => {
@@ -428,7 +436,7 @@ export const App: React.FC = () => {
       });
       const duelId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
       const started = markJourneyDuelStarted(run, duelId);
-      // saved before the duel opens: if the app dies mid-duel, the run is lost (spec)
+      // saved before the duel opens: if the app dies mid-duel, the next start knows (openProfile)
       let prof = await saveProfileNow({ ...activeProfile, journey: commitJourneyRun(activeProfile.journey, started) });
       const character = staticData.campaign.characters.find((c) => c.id === enemyId);
       setDuelBusy(true);
@@ -443,7 +451,9 @@ export const App: React.FC = () => {
       });
       const after = isLaunchFailure(result)
         ? cancelJourneyDuelStart(started)
-        : applyJourneyDuelResult(started, data, result);
+        : isCutOff(result)
+          ? resolveAbandonedJourneyDuel(started)
+          : applyJourneyDuelResult(started, data, result);
       prof = await saveProfileNow({
         ...prof,
         journey: commitJourneyRun(prof.journey, after),
@@ -454,7 +464,7 @@ export const App: React.FC = () => {
           autoPlace: result.auto_place ?? prof.settings.autoPlace,
         },
       });
-      if (!isLaunchFailure(result)) {
+      if (!isLaunchFailure(result) && after.screen.type !== 'duel') {
         audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
         tellDuel('journey', result, { foe: enemyId, land: currentStage(run)?.region, boss: run.screen.enemy.kind === 'boss' });
       }

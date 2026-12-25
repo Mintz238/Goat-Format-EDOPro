@@ -193,7 +193,8 @@ Patch ocgcore cũ (`7f1f5f2`, `46bf2ee`) chỉ chứa Journey và dùng lại đ
 - Trạng thái run là một trường mới `journey` trong `ProfileData`, lưu bằng `goatAPI.saveProfile` như hiện nay.
   Tự lưu sau mỗi bước.
 - Trước khi gọi `launchDuel`, ghi `journey.pendingDuel = true`. Nếu mở lại app mà cờ này vẫn còn,
-  tính là thua trận, tức là mất cả run (đúng spec: thoát giữa trận = thua).
+  trận bị ngắt giữa chừng: lần đầu trong run được đấu lại trận đó từ đầu (`rescuedAt`), từ lần thứ hai là thua,
+  tức là mất cả run (v2.7.0). Tự thoát trận thì engine có ghi kết quả (`window_closed`), nên vẫn thua ngay.
 - Toàn bộ logic thuần (bản đồ, phần thưởng, kinh tế, LP địch theo tầng) đặt trong `app/src/journey/`,
   không phụ thuộc React, để viết test được.
 - Dữ liệu tĩnh: `data/journey/*.json`. Commit cũ `a432eaf` chỉ thêm file mới, nên cherry-pick nguyên được ở bước 1.

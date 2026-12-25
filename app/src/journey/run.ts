@@ -1877,19 +1877,31 @@ export function cancelDuelStart(src: JourneyRun): JourneyRun {
   return run;
 }
 
-/**
- * launchDuel reports a launch failure as { winner: "surrender" } with no reason; a duel that was
- * opened and then closed has reason "closed" and counts as a loss.
- */
+/** launchDuel reports a launch failure as { winner: "surrender" } with no reason. */
 export function isLaunchFailure(result: { winner: string; reason?: string }): boolean {
   return result.winner === 'surrender' && !result.reason;
 }
 
-/** On app start: a duel that never reported back was abandoned, which loses the run. */
+/**
+ * The duel ended without a word: launchDuel says "closed" (duelLaunch.ts). Leaving it on purpose reports
+ * "window_closed" or a real result, so here the engine was killed: resolveAbandonedDuel.
+ */
+export function isCutOff(result: { winner: string; reason?: string }): boolean {
+  return result.winner === 'surrender' && result.reason === 'closed';
+}
+
+/**
+ * On app start: a duel that never reported back. The first time in a run it is fought again from the start (the phone
+ * or the computer may have closed the game); after that it was abandoned, which loses the run.
+ */
 export function resolveAbandonedDuel(src: JourneyRun, now = new Date().toISOString()): JourneyRun {
   if (!src.pendingDuel || src.screen.type === 'over') return src;
   const run = clone(src);
   run.pendingDuel = false;
+  if (run.screen.type === 'duel' && !run.rescuedAt) {
+    run.rescuedAt = run.screen.nodeId;
+    return run;
+  }
   // a star pays for a duel that was left as it pays for a lost one
   if (run.screen.type === 'duel' && loseStar(run, run.screen)) return run;
   run.stats.ended = 'abandoned';
@@ -1899,7 +1911,7 @@ export function resolveAbandonedDuel(src: JourneyRun, now = new Date().toISOStri
 
 /**
  * On app start with a duel still pending: `result` is what the duel wrote while the lobby
- * was not running (the system may kill it to free memory). No result = abandoned.
+ * was not running (the system may kill it to free memory). No result = resolveAbandonedDuel.
  */
 export function resolvePendingDuel(
   src: JourneyRun,

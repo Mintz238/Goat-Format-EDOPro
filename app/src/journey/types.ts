@@ -971,10 +971,12 @@ export interface JourneyRun {
   usedEnemies: string[];
   usedEvents: string[];
   screen: RunScreen;
-  /** Set and saved just before launchDuel. Still set when the app starts = the duel was abandoned = run lost. */
+  /** Set and saved just before launchDuel. Still set when the app starts = the duel was cut off (resolveAbandonedDuel). */
   pendingDuel: boolean;
   /** Names that duel to the app, so a result written while the lobby was killed can be matched. */
   pendingDuelId?: string;
+  /** Node of the cut-off duel that was given back: once per run, the next one is lost. */
+  rescuedAt?: string;
   stats: RunStats;
   /** Ransom (B56) was used: it is gone and never offered again */
   ransomUsed?: boolean;

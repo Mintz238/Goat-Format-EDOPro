@@ -106,8 +106,13 @@ test('losing a duel or leaving the app mid-duel loses the run', () => {
   assert.deepEqual(lost.screen, { type: 'over', won: false });
   const surrender = R.applyDuelResult(toFirstDuel(6), d, { winner: 'surrender', player_lp: 5000 }, NOW);
   assert.deepEqual(surrender.screen, { type: 'over', won: false });
-  const pending = R.markDuelStarted(toFirstDuel(6));
-  const resolved = R.resolveAbandonedDuel(pending, NOW);
+  // the first duel that is cut off is given back as it was, the second one is lost
+  const before = toFirstDuel(6);
+  const back = R.resolveAbandonedDuel(R.markDuelStarted(before), NOW);
+  assert.deepEqual(back.screen, before.screen);
+  assert.deepEqual([back.pendingDuel, back.lp, back.gold, back.endedAt], [false, before.lp, before.gold, before.endedAt]);
+  assert.ok(back.rescuedAt);
+  const resolved = R.resolveAbandonedDuel(R.markDuelStarted(back), NOW);
   assert.deepEqual(resolved.screen, { type: 'over', won: false });
   assert.equal(resolved.endedAt, NOW);
   const notPending = toFirstDuel(6);
@@ -535,7 +540,7 @@ test('a finished run is kept in the history with who ended it, and feeds the pro
   prof = R.commitRun(prof, null, NOW);
   assert.equal(prof.records.history![0].end, 'gaveup');
   const third = start(15);
-  const pending = R.markDuelStarted(R.enterNode(third, d, third.map[0][0].id), 'x');
+  const pending = { ...R.markDuelStarted(R.enterNode(third, d, third.map[0][0].id), 'x'), rescuedAt: '0-0' };
   prof = R.commitRun(prof, R.resolveAbandonedDuel(pending, NOW), NOW);
   assert.equal(prof.records.history![0].end, 'abandoned');
   assert.deepEqual(prof.records.ends, { duel: 1, gaveup: 1, abandoned: 1 });
@@ -721,8 +726,13 @@ test('a duel that finished while the lobby was killed keeps its result', () => {
   assert.equal(won.pendingDuel, false);
   assert.equal(won.lp, 3000);
   for (const result of [null, { winner: 'surrender' as const, player_lp: 0 }]) {
-    assert.deepEqual(R.resolvePendingDuel(pending, d, result, NOW).screen, { type: 'over', won: false });
+    const again = R.resolvePendingDuel(pending, d, result, NOW);
+    assert.equal(again.screen.type, 'duel');
+    assert.deepEqual(R.resolvePendingDuel(R.markDuelStarted(again, 'duel-2'), d, result, NOW).screen, { type: 'over', won: false });
   }
+  assert.ok(R.isCutOff({ winner: 'surrender', reason: 'closed' }) && !R.isCutOff({ winner: 'surrender', reason: 'window_closed' }) && !R.isCutOff({ winner: 'surrender' }));
+  // a duel that was left on purpose reports that, and is lost at once
+  assert.deepEqual(R.resolvePendingDuel(pending, d, { winner: 'surrender', player_lp: 0, reason: 'window_closed' }, NOW).screen, { type: 'over', won: false });
   const notPending = toFirstDuel(4);
   assert.equal(R.resolvePendingDuel(notPending, d, win(5000), NOW), notPending);
 });

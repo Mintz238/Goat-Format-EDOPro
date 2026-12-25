@@ -76,6 +76,7 @@ const TX = {
     moddedCards: 'Bài có modify của đối thủ',
     enterDuel: '⚔ Vào trận',
     duelWarn: 'Thoát giữa trận = thua trận và mất cả hành trình.',
+    duelRescued: 'Trận bị ngắt giữa chừng nên được đấu lại, mỗi hành trình 1 lần.',
     rewardTitle: 'Chọn 1 lá cường hóa',
     takeCard: 'Lấy lá này',
     copies: (n: number) => `+${n} bản`,
@@ -277,6 +278,7 @@ const TX = {
     moddedCards: "Opponent's modified cards (red = debuff)",
     enterDuel: '⚔ Duel',
     duelWarn: 'Leaving mid-duel loses the duel and the whole journey.',
+    duelRescued: 'The duel was cut off, so it starts over (once per journey).',
     rewardTitle: 'Choose 1 enhanced card',
     takeCard: 'Take this card',
     copies: (n: number) => `+${n} ${n === 1 ? 'copy' : 'copies'}`,
@@ -2614,7 +2616,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     );
     const hello = s.enemy.nemesis ? tauntOf(run, data, s.enemy, lang) : lands ? tr(helloOf(s.enemy.enemyId, run.rules!.soul), lang) : '';
     const grudge = <Grudge enemy={s.enemy} data={data} lang={lang} tile={(c) => <RunCardTile data={data} card={c} size={44} count={1} onClick={() => setFocus(c)} />} />;
-    const duelWarn = lands && run.lives ? (lang === 'vi' ? 'Thoát giữa trận = thua trận, mất 1 lần đấu lại.' : 'Leaving mid-duel = a lost duel, one star gone.') : t.duelWarn;
+    const duelWarn = run.rescuedAt === s.nodeId ? t.duelRescued : lands && run.lives ? (lang === 'vi' ? 'Thoát giữa trận = thua trận, mất 1 lần đấu lại.' : 'Leaving mid-duel = a lost duel, one star gone.') : t.duelWarn;
     const pacts = lands ? <Contracts run={run} lang={lang} act={act} /> : null;
     const law = s.enemy.law ? <LandLaw data={data} law={s.enemy.law} lang={lang} /> : null;
     const foeLp = R.duelEnemyLp(s);
