@@ -551,3 +551,5 @@
 /* ---------------------------------------------------------------- the player's name on top: whole, or not at all when the tabs need the room */
 [data-ui='battle'] .u-who { display: flex; flex-wrap: wrap; max-width: 220px; height: 1.4em; line-height: 1.4em; text-overflow: clip; }
 [data-ui='battle'] .u-who::before { content: ''; width: 1px; height: 1.4em; }
+/* ---------------------------------------------------------------- the dot of an unread handbook page, beside its word */
+[data-ui='battle'] [data-journey='hand'].fresh::after { top: 9px; right: -4px; width: 8px; height: 8px; box-shadow: none; }
