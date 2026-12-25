@@ -56,10 +56,17 @@ local function acting(c,p,fn,...)
 	E.cur=prev
 end
 
+--The duel is over the moment LP reach 0. The core only looks a little later, so a sigil that acts in between must neither bring
+--that player back nor take the winner along (LP gained in the same phase, damage thrown back).
+local function dead(p) return Duel.GetLP(p)<=0 and not Duel.IsPlayerAffectedByEffect(p,EFFECT_CANNOT_LOSE_LP) end
+local function over() return dead(0) or dead(1) end
+--LP, ATK and damage are 32 bit numbers in the core: more would turn into LP gained.
+local MOST=2000000000
 --`anon`: the damage is credited to nobody (rules that hit both sides), otherwise to the owner of the acting sigil
 --unless it hurts its own owner. E.burner: see burn_source.
 local function damage(p,v,anon)
-	if v<=0 then return end
+	if v<=0 or over() then return end
+	v=math.min(v,MOST)
 	show()
 	local prev,cur=E.burner,E.cur
 	E.burner=(not anon and cur and cur.p~=p) and cur.p or -1
@@ -67,7 +74,7 @@ local function damage(p,v,anon)
 	E.burner=prev
 end
 local function heal(p,v)
-	if v>0 then show() Duel.Recover(p,v,REASON_EFFECT) end
+	if v>0 and Duel.GetLP(p)>0 and not over() then show() Duel.Recover(p,math.min(v,MOST),REASON_EFFECT) end
 end
 local function heal_share(p,pct) heal(p,math.floor(JOURNEY_MAX_LP[p]*pct/100)) end
 --A price in % of max LP: never the last LP, and no damage (nothing answers to it).
@@ -175,8 +182,11 @@ local function on_damage(c,p,mine,theirs,fn)
 	--changed something; the sigil is shown when damage is then really dealt (EVENT_DAMAGE)
 	local noted=nil
 	e:SetValue(function(e,re,val,r,rp,rc)
-		local nv=fn(val,r,re,rp)
-		if nv~=val and nv>0 then noted={turn=Duel.GetTurnCount(),phase=Duel.GetCurrentPhase()} end
+		local nv=math.min(fn(val,r,re,rp),MOST)
+		if nv~=val then
+			--damage that is gone raises no event: shown at once
+			if nv>0 then noted={turn=Duel.GetTurnCount(),phase=Duel.GetCurrentPhase()} else acting(c,p,show) end
+		end
 		return nv
 	end)
 	Duel.RegisterEffect(e,p)
@@ -521,16 +531,22 @@ local function on_spell(c,p,who,fn)
 	end)
 end
 --The first `limit` times each turn a card of p that passes target would be destroyed for
---`reason`, it is not.
+--`reason`, it is not. For each card the core asks the targets of all such effects, then their values, and spends every one that
+--says yes: `spared` lets only the first of them answer, so that two sigils hold twice and not both at once.
+local spared=false
 local function protect(c,p,loc,limit,target,reason)
 	local e=Effect.CreateEffect(c)
 	e:SetType(EFFECT_TYPE_FIELD)
 	e:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
 	e:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
 	e:SetTargetRange(loc,0)
-	e:SetTarget(target)
+	e:SetTarget(function(...) spared=false return target(...) end)
 	e:SetCountLimit(limit)
-	e:SetValue(function(e,re,r,rp) return (r&reason)~=0 end)
+	e:SetValue(function(e,re,r,rp)
+		if spared or (r&reason)==0 then return false end
+		spared=true
+		return true
+	end)
 	Duel.RegisterEffect(e,p)
 	return e
 end
@@ -852,10 +868,11 @@ local function burn_source(rp)
 end
 E.burn_source=burn_source
 
---A random face-up monster of the opponent of p with at most `maxatk` ATK (nil if none). `use` (per_turn) is
---spent only when there is one; with no use left nothing is pointed at.
+--A random face-up monster of the opponent of p with at most `maxatk` ATK (nil if none; 9999: whatever its ATK, as the text of
+--that tier says). `use` (per_turn) is spent only when there is one; with no use left nothing is pointed at.
+local ANY_ATK=9999
 local function foe_monster(p,maxatk,use)
-	local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and tc:GetAttack()<=maxatk end,p,0,LOCATION_MZONE,nil)
+	local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and (maxatk==ANY_ATK or tc:GetAttack()<=maxatk) end,p,0,LOCATION_MZONE,nil)
 	if #g==0 or not use() then return nil end
 	local tc=g:RandomSelect(p,1):GetFirst()
 	Duel.HintSelection(Group.FromCards(tc))
@@ -978,9 +995,9 @@ RULES.B89=function(c,p,v)
 		end
 	end,function(e,tp,eg) return summoned(eg,p,tribute_summoned) end)
 end
---B90: each monster of the owner that is Tributed for a Summon heals them v.
+--B90: each monster of the owner that is Tributed (for a Summon, a cost, a Ritual) heals them v.
 RULES.B90=function(c,p,v)
-	local function mine(tc) return tc:GetPreviousControler()==p and (tc:GetReason()&REASON_SUMMON)~=0 end
+	local function mine(tc) return tc:GetPreviousControler()==p end
 	on(c,p,EVENT_RELEASE,function(e,tp,eg) heal_share(p,v*eg:FilterCount(mine,nil)) end,
 		function(e,tp,eg) return eg:IsExists(mine,1,nil) end)
 end
@@ -1676,11 +1693,11 @@ RULES.B65=function(c,p,v)
 end
 --B66: once a turn, an Insect/Plant/Reptile Normal Summoned calls another one (Level v or lower) from the Deck.
 RULES.B66=function(c,p,v)
-	local use=per_turn(1)
+	local q=quota(1)
 	local holder=Effect.CreateEffect(c)
 	on(c,p,EVENT_SUMMON_SUCCESS,function()
-		if use() then call_from(p,holder,LOCATION_DECK,function(tc) return tc:IsRace(SWARM) and tc:IsLevelBelow(v) end) end
-	end,function(e,tp,eg) return summoned(eg,p,is_race(SWARM)) end)
+		if call_from(p,holder,LOCATION_DECK,function(tc) return tc:IsRace(SWARM) and tc:IsLevelBelow(v) end) then q.take(1) end
+	end,function(e,tp,eg) return q.left()>0 and summoned(eg,p,is_race(SWARM)) end)
 end
 --B67: each time the owner gains LP: Fairies gain v ATK for good.
 RULES.B67=function(c,p,v)
