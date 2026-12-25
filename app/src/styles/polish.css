@@ -172,7 +172,10 @@
 [data-ui='battle'] [data-canvas='xtall'] .u-shell .us-buy button { min-height: 66px; }
 [data-ui='battle'] [data-canvas='xtall'] .us-buy b { font-size: 25px; }
 [data-ui='battle'] [data-canvas='xtall'] .us-buy small { font-size: 14px; }
-[data-ui='battle'] [data-canvas$='tall']:not([data-canvas='xtall']) .us-info h1 { max-width: 54%; font-size: 36px; }
+[data-ui='battle'] [data-canvas$='tall']:not([data-canvas='xtall']) .us-info h1 { max-width: 49%; font-size: 36px; }
+/* the fan of cards lies beside the text of the pack: a tap on a card must reach it */
+.us-info { pointer-events: none; }
+.us-info button { pointer-events: auto; }
 [data-ui='battle'] .dr-tables p { min-height: 2.7em; }
 /* the switch of the replay room is the one of the settings */
 [data-ui='battle'] .ur2-auto i { width: 58px; height: 28px; border-radius: 0; background: #0b1330; transform: skewX(-14deg); }
@@ -547,12 +550,17 @@
 [data-ui='battle'] .jl-page .dark button { width: 46px; }
 [data-ui='battle'] :is(.lp-x, .u-modal .btn-danger), [data-ui='battle'] .db-bar .db-pic { min-width: 46px; }
 [data-ui='battle'] .uc-ranks button { height: 36px; }
+/* a long name of a duelist: two smaller lines instead of three dots */
+[data-ui='battle'] .up-name[data-long] b { font-size: 19px; line-height: 0.98; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 [data-ui='battle'] .up-side .up-name { min-height: 38px; margin-top: -5px; margin-bottom: -5px; }
 [data-ui='battle'] .ur-shop .ur-foot .u-btn { min-height: 36px; }
 [data-ui='battle'] .jl-story .skip { min-height: 38px; }
 [data-ui='battle'] .uj-map:not([data-n='3'], [data-n='4'], [data-n='5']) .uj-road .act .u-btn { width: 48px; }
 /* ---------------------------------------------------------------- the player's name on top: whole, or not at all when the tabs need the room */
 [data-ui='battle'] .u-who { display: flex; flex-wrap: wrap; max-width: 220px; height: 1.4em; line-height: 1.4em; text-overflow: clip; }
+[data-ui='battle'] .u-who { flex-shrink: 60; }
+[data-ui='battle'] .u-rank { display: flex; flex-wrap: wrap; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; height: 1.4em; line-height: 1.4em; }
+[data-ui='battle'] .u-rank::before,
 [data-ui='battle'] .u-who::before { content: ''; width: 1px; height: 1.4em; }
 /* ---------------------------------------------------------------- the dot of an unread handbook page, beside its word */
 [data-ui='battle'] [data-journey='hand'].fresh::after { top: 9px; right: -4px; width: 8px; height: 8px; box-shadow: none; }

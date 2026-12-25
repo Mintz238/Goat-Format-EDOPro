@@ -208,7 +208,7 @@
 [data-ui='battle'] .us-pack { flex-basis: 34%; }
 [data-ui='battle'] .us-pack img { rotate: -9deg; height: 280px; max-height: 104%; }
 [data-ui='battle'] .us-info { justify-content: center; padding: 8px 20px 8px 10px; }
-[data-ui='battle'] .us-info h1 { font-size: 38px; line-height: 0.95; text-transform: uppercase; max-width: 62%; }
+[data-ui='battle'] .us-info h1 { font-size: 38px; line-height: 0.95; text-transform: uppercase; max-width: 51%; }
 [data-ui='battle'] .us-have { max-width: 60%; }
 [data-ui='battle'] .us-have i { border-radius: 0; height: 10px; transform: skewX(-24deg); }
 [data-ui='battle'] .u-shell .us-buy button { clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); border: 0; }

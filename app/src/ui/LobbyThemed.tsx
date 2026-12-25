@@ -393,7 +393,7 @@ export const ProfileSide: React.FC<{
           {p.rank}
         </span>
         {draft === null ? (
-          <button className="up-name" title={p.lang === 'vi' ? 'Đổi tên' : 'Rename'} onClick={() => (click(), setDraft(p.name))}>
+          <button className="up-name" data-long={p.name.length > 10 || undefined} title={p.lang === 'vi' ? 'Đổi tên' : 'Rename'} onClick={() => (click(), setDraft(p.name))}>
             <b>{p.name}</b>
             <Icon name="brush" size={14} />
           </button>

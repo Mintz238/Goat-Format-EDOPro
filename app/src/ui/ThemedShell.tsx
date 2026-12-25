@@ -108,7 +108,9 @@ export const ThemedShell: React.FC<{
         <div className="u-gap" />
         <span className="u-who">{profile.name}</span>
         <span className="u-rank">
-          {t.rank} <b>{profile.rank}</b>/{MAX_RANK}
+          <span>
+            {t.rank} <b>{profile.rank}</b>/{MAX_RANK}
+          </span>
         </span>
         <span className="u-dp">
           <b>{profile.dp.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}</b> DP
