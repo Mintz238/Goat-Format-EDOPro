@@ -1519,7 +1519,7 @@ void Game::DrawGUI() {
 		driver->draw2DRectangleOutline(journeyEnvTrack, DuelTheme::Get(DuelTheme::LINE, 0.4f));
 		driver->draw2DRectangle(journeyEnvDrag == 2 ? line.getInterpolated(irr::video::SColor(0xffffffff), 0.6f) : line, journeyEnvThumb);
 	};
-	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && dInfo.isInDuel && wInfos && wInfos->isVisible() && wInfos->getActiveTab() == 0 && cardInfoBg) {
+	if((CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && (dInfo.isInDuel || is_siding) && wInfos && wInfos->isVisible() && wInfos->getActiveTab() == 0 && cardInfoBg) {
 		const auto cardRect = cardInfoBg->getAbsolutePosition();
 		const bool isVi = CampaignMode::GetLanguage() == "vi";
 		const auto& ruleCfg = CampaignMode::Config();
@@ -2175,7 +2175,7 @@ void Game::DrawGUI() {
 		}
 	}
 	const bool cmdVisible = CampaignMode::IsActive() && dInfo.isInDuel && wCmdMenu && wCmdMenu->isVisible() && showingcard != 0;
-	if(CampaignMode::IsActive() && !dInfo.isInDuel && guiFont) {
+	if(CampaignMode::IsActive() && !dInfo.isInDuel && !is_siding && guiFont) {
 		const bool isVi = CampaignMode::GetLanguage() == "vi";
 		const auto scrSz = driver->getScreenSize();
 		const int w = static_cast<int>(scrSz.Width);

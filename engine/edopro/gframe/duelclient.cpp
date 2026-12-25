@@ -737,10 +737,11 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 		mainGame->wFilter->setVisible(false);
 		mainGame->wSort->setVisible(false);
 		mainGame->stTip->setVisible(false);
-		mainGame->btnSideOK->setVisible(true);
-		mainGame->btnSideShuffle->setVisible(true);
-		mainGame->btnSideSort->setVisible(true);
-		mainGame->btnSideReload->setVisible(true);
+		const bool own = CampaignMode::IsActive(); // Goat Pro has its own screen for it (duel_qol.cpp)
+		mainGame->btnSideOK->setVisible(!own);
+		mainGame->btnSideShuffle->setVisible(!own);
+		mainGame->btnSideSort->setVisible(!own);
+		mainGame->btnSideReload->setVisible(!own);
 		if(mainGame->wQuery->isVisible())
 			mainGame->HideElement(mainGame->wQuery);
 		if(mainGame->wOptions->isVisible())
@@ -773,6 +774,10 @@ void DuelClient::HandleSTOCPacketLanAsync(const std::vector<uint8_t>& data) {
 		gdeckManager->pre_deck = gdeckManager->sent_deck;
 		mainGame->deckBuilder.SetCurrentDeck(gdeckManager->sent_deck);
 		mainGame->device->setEventReceiver(&mainGame->deckBuilder);
+		if(own) {
+			mainGame->ClearCardInfo(0);
+			DuelQol::Open(DuelQol::SIDING);
+		}
 		mainGame->dInfo.isFirst = (mainGame->dInfo.player_type < mainGame->dInfo.team1) || (mainGame->dInfo.player_type >=7);
 		mainGame->dInfo.isTeam1 = mainGame->dInfo.isFirst;
 		mainGame->SetMessageWindow();

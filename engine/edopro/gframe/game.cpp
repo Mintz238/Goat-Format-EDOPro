@@ -2346,8 +2346,12 @@ bool Game::MainLoop() {
 			else
 				discord.UpdatePresence(DiscordWrapper::DECK);
 			gSoundManager->PlayBGM(SoundManager::BGM::DECK, gGameConfig->loopMusic);
-			DrawBackImage(imageManager.tBackGround_deck ? imageManager.tBackGround_deck : imageManager.tBackGround, resized);
-			DrawDeckBd();
+			if(is_siding && CampaignMode::IsActive()) // the rest is drawn by DuelQol::DrawSheet
+				DrawBackImage(imageManager.tBackGround_duel_topdown ? imageManager.tBackGround_duel_topdown : imageManager.tBackGround, resized);
+			else {
+				DrawBackImage(imageManager.tBackGround_deck ? imageManager.tBackGround_deck : imageManager.tBackGround, resized);
+				DrawDeckBd();
+			}
 		} else {
 			if(dInfo.isInLobby)
 				discord.UpdatePresence(DiscordWrapper::IN_LOBBY);

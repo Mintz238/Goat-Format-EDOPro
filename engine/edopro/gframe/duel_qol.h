@@ -16,7 +16,7 @@ class ClientCard;
 
 namespace DuelQol {
 
-enum Sheet { NONE, PAUSE, SETTINGS, RECAP, REMIND };
+enum Sheet { NONE, PAUSE, SETTINGS, RECAP, REMIND, SIDING }; // SIDING: cards are swapped between the duels of a match
 
 void Init();                                // reads ./saves/duel_prefs.json; after DuelTheme::Load
 void Open(Sheet sheet);

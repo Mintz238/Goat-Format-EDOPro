@@ -62,7 +62,7 @@ function formatDuration(sec: number | undefined): string {
 function getDuelTitle(result: DuelResult, lang: Language): { label: string; color: string } {
   const isWin = result.winner === 'player';
   if (isWin) {
-    if (result.player_lp >= 8000) {
+    if (result.player_lp >= 8000 && !result.bot_wins) {
       return {
         label: lang === 'vi' ? '★ Không mất một điểm LP' : '★ Not a scratch',
         color: '#ffe67a',
@@ -172,6 +172,9 @@ export const PostDuelModal: React.FC<Props> = ({
     },
   ];
 
+  // a best of three shows its score: 2–1
+  const score = (result.player_wins || 0) + (result.bot_wins || 0) > 1 ? ` ${result.player_wins}–${result.bot_wins}` : '';
+
   if (themed) {
     const name = lang === 'vi' ? character.name_vi : character.name_en;
     const news: React.ComponentProps<typeof ResultThemed>['news'] = [];
@@ -201,7 +204,7 @@ export const PostDuelModal: React.FC<Props> = ({
         <ResultThemed
           lang={lang}
           result={result.winner === 'player' ? 'win' : result.winner === 'bot' ? 'loss' : result.winner === 'draw' ? 'draw' : 'closed'}
-          title={result.winner === 'player' ? (lang === 'vi' ? 'Chiến thắng' : 'Victory') : result.winner === 'bot' ? (lang === 'vi' ? 'Thất bại' : 'Defeat') : result.winner === 'draw' ? (lang === 'vi' ? 'Hoà' : 'Draw') : lang === 'vi' ? 'Trận đã dừng' : 'Duel ended'}
+          title={result.winner === 'player' ? (lang === 'vi' ? 'Chiến thắng' : 'Victory') + score : result.winner === 'bot' ? (lang === 'vi' ? 'Thất bại' : 'Defeat') + score : result.winner === 'draw' ? (lang === 'vi' ? 'Hoà' : 'Draw') : lang === 'vi' ? 'Trận đã dừng' : 'Duel ended'}
           grade={titleBadge.label.replace(/^[^\p{L}]+/u, '')}
           foe={{ id: character.id, name: mysteryDeckUsed ? `${name} (${lang === 'vi' ? mysteryDeckUsed.name_vi : mysteryDeckUsed.name_en})` : name }}
           art={computeSignatureCard(profile, idx)?.card.id ?? STARTER_ART(profile.starterId)}

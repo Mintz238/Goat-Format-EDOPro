@@ -63,6 +63,7 @@ public:
 		SEARCH_MODIFIER modifier;
 	};
 	bool OnEvent(const irr::SEvent& event) override;
+	void SendSide(); // between the duels of a match: the deck is ready
 	void Initialize(bool refresh = true);
 	void Terminate(bool showmenu = true);
 	const Deck& GetCurrentDeck() const {

@@ -55,9 +55,11 @@ struct Prefs {
 // ---------------------------------------------------------------- touch
 
 enum Id { NOTHING, OUTSIDE, SHEET_BOX, CLOSE, HUD_SPEED, HUD_RECAP, HUD_BANNER, RESUME, TO_RECAP, TO_SETTINGS, GIVE_UP, GIVE_UP_YES, GIVE_UP_NO,
-	SPEED, FX, TOGGLE, SOUND, MUSIC, DEFAULTS, TURN, ENTRY, LEAVE_ANYWAY, TO_BATTLE, STAY, NEVER_AGAIN, ID_COUNT };
+	SPEED, FX, TOGGLE, SOUND, MUSIC, DEFAULTS, TURN, ENTRY, LEAVE_ANYWAY, TO_BATTLE, STAY, NEVER_AGAIN,
+	SWAP_MAIN, SWAP_EXTRA, SWAP_SIDE, SWAP_MOVE, SWAP_RESET, SWAP_DONE, ID_COUNT };
 constexpr const char* ID_NAMES[ID_COUNT]{ "", "outside", "", "close", "hud_speed", "hud_recap", "banner", "resume", "recap", "settings", "surrender", "surrender_yes", "surrender_no",
-	"speed", "effects", "toggle", "sound", "music", "defaults", "turn", "entry", "leave_anyway", "to_battle", "stay", "never_again" };
+	"speed", "effects", "toggle", "sound", "music", "defaults", "turn", "entry", "leave_anyway", "to_battle", "stay", "never_again",
+	"swap_main", "swap_extra", "swap_side", "swap_move", "swap_reset", "swap_done" };
 constexpr int ARGS = 64;
 char s_keys[ID_COUNT * ARGS]; // only their addresses: the names of the buttons for DuelFx::Press
 
@@ -84,6 +86,13 @@ int s_holdButton = 0;
 bool s_holdBattle = false;  // the reminder can send the player into the Battle Phase
 std::vector<uint32_t> s_holdCards;
 std::wstring s_holdText;
+
+// the screen between the duels of a match
+int s_pickZone = 0;         // SWAP_MAIN, SWAP_EXTRA, SWAP_SIDE; 0: no card is chosen
+int s_pickAt = 0;
+uint32_t s_pickedAt = 0;    // when the chosen card came to its place
+uint32_t s_hoverCode = 0;   // a mouse shows a card without choosing it
+bool s_swapSent = false;
 
 // ---------------------------------------------------------------- the last turns
 
@@ -120,6 +129,9 @@ const wchar_t* L(const wchar_t* vi, const wchar_t* en) {
 }
 bool InDuel() {
 	return mainGame && (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) && mainGame->dInfo.isInDuel;
+}
+bool Siding() {
+	return mainGame && CampaignMode::IsActive() && mainGame->is_siding && !mainGame->dInfo.isInDuel;
 }
 uint32_t Now() {
 	return mainGame->device->getTimer()->getRealTime();
@@ -264,13 +276,24 @@ void Button(int id, int arg, const recti& r, T::Frame frame, const std::wstring&
 	AddHit(id, arg, r, U(2));
 }
 void CardPicture(uint32_t code, const recti& r, const recti* clip = nullptr) {
-	auto* tex = code ? mainGame->imageManager.GetTextureCard(code, imgType::THUMB) : nullptr;
+	auto& images = mainGame->imageManager;
+	auto* tex = code ? images.GetTextureCard(code, imgType::THUMB) : nullptr;
+	if(tex && r.getWidth() * 4 > static_cast<int>(tex->getOriginalSize().Width) * 5) // a thumbnail this large is only blocks
+		tex = images.GetTextureCard(code, imgType::ART);
 	if(!tex)
-		tex = mainGame->imageManager.tCover[0];
+		tex = images.tCover[0];
 	if(!tex)
 		return;
 	const auto size = tex->getOriginalSize();
-	mainGame->driver->draw2DImage(tex, r, recti(0, 0, size.Width, size.Height), clip, nullptr, true);
+	auto* driver = mainGame->driver;
+	auto& look = driver->getMaterial2D();
+	const auto plain = look;
+	look.TextureLayer[0].BilinearFilter = true;
+	driver->enableMaterial2D(true);
+	driver->draw2DImage(tex, r, recti(0, 0, size.Width, size.Height), clip, nullptr, true);
+	look = plain;
+	const auto type = driver->getDriverType(); // OpenGL ES keeps its own 2D material (utils_gui.cpp)
+	driver->enableMaterial2D(type == irr::video::EDT_OGLES1 || type == irr::video::EDT_OGLES2);
 }
 std::wstring CardName(uint32_t code) {
 	return code ? std::wstring(gDataManager->GetName(code)) : std::wstring(L(L"Lá úp", L"Face-down card"));
@@ -438,8 +461,67 @@ void AnswerPhase(int button) {
 	DuelClient::SendResponse();
 }
 
+Deck::Vector& ZoneOf(Deck& deck, int zone) {
+	return zone == SWAP_MAIN ? deck.main : zone == SWAP_EXTRA ? deck.extra : deck.side;
+}
+bool InExtraDeck(const CardDataC* card) {
+	return (card->type & (TYPE_FUSION | TYPE_SYNCHRO | TYPE_XYZ)) != 0;
+}
+uint32_t CodeAt(int zone, int at) {
+	auto deck = mainGame->deckBuilder.GetCurrentDeck();
+	const auto& cards = ZoneOf(deck, zone);
+	return at >= 0 && at < static_cast<int>(cards.size()) ? cards[at]->code : 0;
+}
+bool SwapReady() { // the same number of cards as in the first duel
+	const auto &now = mainGame->deckBuilder.GetCurrentDeck(), &before = gdeckManager->pre_deck;
+	return now.main.size() == before.main.size() && now.extra.size() == before.extra.size();
+}
+void Pick(int zone, int at) {
+	s_pickZone = zone;
+	s_pickAt = at;
+	s_pickedAt = 0;
+	if(const auto code = CodeAt(zone, at))
+		mainGame->ShowCardInfo(code);
+}
+// to the other side; it stays chosen there, so the same tap takes it back
+void MovePick() {
+	auto deck = mainGame->deckBuilder.GetCurrentDeck();
+	auto& from = ZoneOf(deck, s_pickZone);
+	if(!s_pickZone || s_pickAt >= static_cast<int>(from.size()))
+		return;
+	const auto* card = from[s_pickAt];
+	const int zone = s_pickZone != SWAP_SIDE ? SWAP_SIDE : InExtraDeck(card) ? SWAP_EXTRA : SWAP_MAIN;
+	from.erase(from.begin() + s_pickAt);
+	auto& to = ZoneOf(deck, zone);
+	to.push_back(card);
+	const int at = static_cast<int>(to.size()) - 1;
+	mainGame->deckBuilder.SetCurrentDeck(std::move(deck));
+	gSoundManager->PlaySoundEffect(SoundManager::SFX::SET);
+	Pick(zone, at);
+	s_pickedAt = Now();
+}
+
 void Click(int id, int arg) {
 	switch(id) {
+	case SWAP_MAIN:
+	case SWAP_EXTRA:
+	case SWAP_SIDE:
+		if(s_pickZone == id && s_pickAt == arg)
+			MovePick();
+		else
+			Pick(id, arg);
+		break;
+	case SWAP_MOVE: MovePick(); break;
+	case SWAP_RESET:
+		mainGame->deckBuilder.SetCurrentDeck(gdeckManager->pre_deck);
+		s_pickZone = 0;
+		mainGame->ClearCardInfo(0);
+		break;
+	case SWAP_DONE:
+		s_swapSent = true;
+		s_pickZone = 0;
+		mainGame->deckBuilder.SendSide();
+		break;
 	case OUTSIDE:
 	case CLOSE:
 	case RESUME:
@@ -574,6 +656,9 @@ void Open(Sheet sheet) {
 	s_openedAt = Now();
 	s_down = {};
 	s_scroll = 0;
+	s_pickZone = 0;
+	s_hoverCode = 0;
+	s_swapSent = false;
 	if(sheet == RECAP) { // the opponent's last turn; the running one is only a start
 		std::lock_guard<std::mutex> lock(s_logMutex);
 		s_turnTab = 0;
@@ -590,7 +675,58 @@ bool AskAlways() {
 	return s_prefs.on[ASK] && InDuel();
 }
 
+// between two duels: the card panel at the left keeps its own touches, the rest belongs to the screen
+bool OnSwapEvent(const irr::SEvent& e) {
+	if(e.EventType == irr::EET_KEY_INPUT_EVENT)
+		return e.KeyInput.Key == irr::KEY_ESCAPE || e.KeyInput.Key == irr::KEY_CANCEL;
+	if(e.EventType != irr::EET_MOUSE_INPUT_EVENT)
+		return false;
+	const vector2di at(e.MouseInput.X, e.MouseInput.Y);
+	const auto here = Find(at);
+	const auto isCard = [](int id) { return id == SWAP_MAIN || id == SWAP_EXTRA || id == SWAP_SIDE; };
+	switch(e.MouseInput.Event) {
+	case irr::EMIE_LMOUSE_PRESSED_DOWN:
+		s_down = here;
+		s_downAt = at;
+		s_dragged = false;
+		break;
+	case irr::EMIE_MOUSE_MOVED: {
+		if(s_down.id != NOTHING) {
+			s_dragged = s_dragged || std::abs(at.X - s_downAt.X) + std::abs(at.Y - s_downAt.Y) > U(10);
+			return true;
+		}
+#if !EDOPRO_ANDROID && !EDOPRO_IOS
+		const auto code = isCard(here.id) ? CodeAt(here.id, here.arg) : 0;
+		if(code != s_hoverCode && (code || here.id != NOTHING)) {
+			s_hoverCode = code;
+			if(const auto shown = code ? code : CodeAt(s_pickZone, s_pickAt); shown && (code || s_pickZone))
+				mainGame->ShowCardInfo(shown);
+		}
+#endif
+		break;
+	}
+	case irr::EMIE_LMOUSE_LEFT_UP: {
+		const auto down = std::exchange(s_down, Hit{});
+		if(down.id == NOTHING)
+			break;
+		if(!std::exchange(s_dragged, false) && here.id == down.id && here.arg == down.arg)
+			Click(here.id, here.arg);
+		return true;
+	}
+	case irr::EMIE_RMOUSE_LEFT_UP: // a mouse moves a card with one click
+		if(isCard(here.id)) {
+			Pick(here.id, here.arg);
+			MovePick();
+		}
+		break;
+	default: break;
+	}
+	return here.id != NOTHING;
+}
+
 bool OnEvent(const irr::SEvent& e) {
+	if(s_sheet == SIDING && Siding())
+		return !mainGame->wMessage->isVisible() && OnSwapEvent(e);
 	if(!InDuel())
 		return false;
 	if(e.EventType == irr::EET_KEY_INPUT_EVENT) {
@@ -1120,7 +1256,8 @@ void DrawHud() {
 	const bool in = InDuel();
 	if(in != s_inDuel) {
 		s_inDuel = in;
-		s_sheet = NONE;
+		if(s_sheet != SIDING) // it opens as the duel ends
+			s_sheet = NONE;
 		s_down = {};
 		s_attacker = nullptr;
 		if(in)
@@ -1511,12 +1648,136 @@ void DrawRemind() {
 		Button(STAY, 0, { x1 - w, y, x1, y + h }, T::BTN_PRIMARY, L(L"Quay lại", L"Go back"));
 }
 
+// The screen between the duels of a match: Main (and Fusion) Deck beside the Side Deck. The first touch shows a card at
+// the left, the second one moves it to the other side.
+void SwapGrid(int zone, const Deck::Vector& cards, size_t before, const recti& r, const wchar_t* title, bool counted) {
+	Frame(T::INSET, r);
+	const int pad = U(8), bar = U(30);
+	const recti head(r.UpperLeftCorner.X + pad, r.UpperLeftCorner.Y + U(2), r.LowerRightCorner.X - pad, r.UpperLeftCorner.Y + bar);
+	const auto count = counted ? epro::format(L"{}/{}", cards.size(), before) : epro::to_wstring(cards.size());
+	const int cw = Width(mainGame->textFont, count) + U(4);
+	Text({ mainGame->textFont }, count, head, T::Get(!counted ? T::BODY : cards.size() == before ? T::MINE : T::FOE), RIGHT);
+	Text({ mainGame->textFont, Small() }, title, { head.UpperLeftCorner.X, head.UpperLeftCorner.Y, head.LowerRightCorner.X - cw, head.LowerRightCorner.Y }, T::Get(T::TITLE_TEXT));
+	const recti box(r.UpperLeftCorner.X + pad, r.UpperLeftCorner.Y + bar, r.LowerRightCorner.X - pad, r.LowerRightCorner.Y - pad);
+	const int gap = U(4), all = static_cast<int>(cards.size());
+	int cols, w, h, stepY;
+	const auto arrange = [&](int n) {
+		cols = 1;
+		w = 0;
+		for(int c = 1; c <= n; c++) { // the columns that leave the largest cards
+			const int rows = (n + c - 1) / c;
+			const int fit = std::min((box.getWidth() + gap) / c - gap, ((box.getHeight() + gap) / rows - gap) * 100 / 146);
+			if(fit > w) {
+				w = fit;
+				cols = c;
+			}
+		}
+		w = std::min(w, U(92));
+		h = w * 146 / 100;
+		const int rows = (std::max(all, 1) + cols - 1) / cols;
+		stepY = rows > 1 ? std::min(h + gap, (box.getHeight() - h) / (rows - 1)) : h + gap;
+	};
+	arrange(std::max(1, static_cast<int>(before)));
+	if(stepY < h * 7 / 8) // a card or two more keep the places of the others, the rows only move closer
+		arrange(all);
+	const int stepX = cols > 1 ? std::min((box.getWidth() - w) / (cols - 1), w + U(10)) : 0;
+	const int x0 = box.UpperLeftCorner.X + (box.getWidth() - stepX * (cols - 1) - w) / 2;
+	recti chosen;
+	for(int i = 0; i < all; i++) {
+		const int x = x0 + i % cols * stepX, y = box.UpperLeftCorner.Y + i / cols * stepY;
+		const recti place(x, y, x + w, y + h);
+		CardPicture(cards[i]->code, place);
+		if(s_swapSent)
+			continue;
+		if(s_pickZone == zone && s_pickAt == i)
+			chosen = place;
+		else if(IsDown(zone, i))
+			mainGame->driver->draw2DRectangle(SColor(0x40ffffff), place);
+		AddHit(zone, i, place, gap / 2);
+	}
+	if(chosen.getWidth() > 0) {
+		CardPicture(cards[s_pickAt]->code, chosen); // whole, over its neighbours
+		const float t = std::min(1.0f, (Now() - s_pickedAt) / 260.0f); // it lands: the frame closes in
+		const int grow = static_cast<int>((1.0f - DuelFx::OutCubic(t)) * U(16)), thick = std::max(2, U(4));
+		for(int k = 0; k <= thick; k++)
+			mainGame->driver->draw2DRectangleOutline(Shrink(chosen, -(grow + k)), k == thick ? SColor(0xff000000) : SColor(0xffffd21a));
+	}
+}
+void DrawSiding() {
+	SetUnit(1000, 620);
+	recti r = Design({ 306, 5, 1019, 635 });
+	r += vector2di(0, static_cast<int>((1.0f - DuelFx::OutCubic(std::min(1.0f, (Now() - s_openedAt) / 180.0f))) * U(30)));
+	AddHit(SHEET_BOX, 0, r);
+	Frame(T::PANEL, r);
+	const auto &score = CampaignMode::Telemetry();
+	const int duel = score.player_game_wins + score.bot_game_wins + 1;
+	const recti bar(r.UpperLeftCorner.X, r.UpperLeftCorner.Y, r.LowerRightCorner.X, r.UpperLeftCorner.Y + U(44));
+	Frame(T::HEADER, bar);
+	const auto standing = epro::format(L(L"Bạn {} – {} Địch", L"You {} – {} Foe"), score.player_game_wins, score.bot_game_wins);
+	const int side = Width(mainGame->textFont, standing) + U(16), pad = U(14);
+	Text({ mainGame->textFont }, standing, { bar.LowerRightCorner.X - side - pad, bar.UpperLeftCorner.Y, bar.LowerRightCorner.X - pad - U(4), bar.LowerRightCorner.Y }, T::Get(T::HEADER_TEXT), RIGHT);
+	Text({ Big(), mainGame->textFont, Small() }, epro::format(L(L"ĐỔI BÀI TRƯỚC VÁN {}", L"SWAP CARDS BEFORE DUEL {}"), duel),
+		{ bar.UpperLeftCorner.X + pad + U(4), bar.UpperLeftCorner.Y, bar.LowerRightCorner.X - side - pad, bar.LowerRightCorner.Y }, T::Get(T::HEADER_TEXT));
+	const int x0 = r.UpperLeftCorner.X + pad, x1 = r.LowerRightCorner.X - pad;
+	int y = bar.LowerRightCorner.Y + U(4);
+	Text({ mainGame->textFont, Small() }, L(L"Chạm một lá để xem, chạm lần nữa để chuyển giữa Main và Side.", L"Tap a card to see it, tap it again to move it between Main and Side."),
+		{ x0, y, x1, y + U(26) }, T::Get(T::MUTED));
+	y += U(30);
+	const int bh = U(48), low = r.LowerRightCorner.Y - U(12) - bh;
+	const auto &deck = mainGame->deckBuilder.GetCurrentDeck(), &before = gdeckManager->pre_deck;
+	const bool fusions = !before.extra.empty() || !deck.extra.empty() || std::any_of(before.side.begin(), before.side.end(), InExtraDeck);
+	const int gap = U(8), room = x1 - x0 - gap, bottom = low - U(10);
+	const int mid = x0 + room * 73 / 100;
+	const int split = fusions ? bottom - (bottom - y) * 27 / 100 : bottom;
+	SwapGrid(SWAP_MAIN, deck.main, before.main.size(), { x0, y, mid, fusions ? split - gap : bottom }, L"MAIN DECK", true);
+	if(fusions)
+		SwapGrid(SWAP_EXTRA, deck.extra, before.extra.size(), { x0, split, mid, bottom }, L"FUSION DECK", true);
+	SwapGrid(SWAP_SIDE, deck.side, before.side.size(), { mid + gap, y, x1, bottom }, L"SIDE DECK", false);
+	const recti row(x0, low, x1, low + bh);
+	if(s_swapSent) {
+		Text({ Big(), mainGame->textFont }, L(L"Chờ đối thủ đổi bài…", L"Waiting for the opponent…"), row, T::Get(T::BODY), CENTER);
+		return;
+	}
+	const int third = (row.getWidth() - 2 * gap) / 3;
+	const recti reset(x0, low, x0 + third, low + bh), move(x0 + third + gap, low, x1 - third - gap, low + bh), done(x1 - third, low, x1, low + bh);
+	bool changed = deck.main.size() != before.main.size() || deck.extra.size() != before.extra.size() || deck.side.size() != before.side.size();
+	for(auto list : { &Deck::main, &Deck::extra, &Deck::side })
+		changed = changed || deck.*list != before.*list;
+	const auto off = [](const recti& at, const std::wstring& label) {
+		Frame(T::BTN_OFF, at);
+		Text({ mainGame->textFont, Small() }, label, Shrink(at, U(6)), T::Get(T::PHASE_OFF_TEXT), CENTER);
+	};
+	const std::wstring undo = L(L"Trả lại như cũ", L"Undo all");
+	if(changed)
+		Button(SWAP_RESET, 0, reset, T::BTN, undo, false);
+	else
+		off(reset, undo);
+	if(s_pickZone)
+		Button(SWAP_MOVE, 0, move, T::BTN, s_pickZone != SWAP_SIDE ? L(L"Cất vào Side", L"Move to Side") : InExtraDeck(deck.side[std::min<size_t>(s_pickAt, deck.side.size() - 1)]) ? L(L"Đưa vào Fusion", L"Move to Fusion") : L(L"Đưa vào Main", L"Move to Main"), false);
+	else
+		off(move, L(L"Chưa chọn lá nào", L"No card chosen"));
+	if(SwapReady())
+		Button(SWAP_DONE, 0, done, T::BTN_PRIMARY, changed ? L(L"Vào ván", L"Start duel") : L(L"Giữ nguyên, vào ván", L"Keep it, start duel"));
+	else {
+		const int over = static_cast<int>(deck.main.size() + deck.extra.size()) - static_cast<int>(before.main.size() + before.extra.size());
+		off(done, over > 0 ? epro::format(L(L"Thừa {} lá", L"{} too many"), over) : over < 0 ? epro::format(L(L"Thiếu {} lá", L"{} missing"), -over) : std::wstring(L(L"Sai số lá", L"Wrong count")));
+	}
+}
+
 } // namespace
 
 void DrawSheet() {
 	if(s_sheet == NONE)
 		return;
-	if(!InDuel()) {
+	if(s_sheet == SIDING && Siding()) {
+		s_hits.clear();
+		if(mainGame->wMessage->isVisible()) // the server refused the deck
+			s_swapSent = false;
+		else
+			DrawSiding();
+		return;
+	}
+	if(!InDuel() || s_sheet == SIDING) {
 		s_sheet = NONE;
 		return;
 	}
