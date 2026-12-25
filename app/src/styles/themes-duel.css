@@ -37,6 +37,9 @@
 [data-ui='battle'] .uv p { color: #fff; font-size: 17px; }
 [data-ui='battle'] .uv-vs { background: #ffd60a; color: #0b1330; font-size: 74px; width: 128px; clip-path: polygon(24px 0, 100% 0, calc(100% - 24px) 100%, 0 100%); }
 [data-ui='battle'] .uv footer { position: absolute; left: 26px; right: 26px; bottom: 12px; padding: 0; }
+.uv-over { grid-template: 1fr / 1fr; }
+.uv-over footer { grid-column: 1; align-self: end; animation: none; }
+[data-ui='battle'] .uv-over { background: #0b1330; }
 [data-ui='map'] .uv section { background: #fbf0d0; padding: 11px 13px 8px; box-shadow: 0 8px 20px rgba(70, 38, 8, 0.5); }
 [data-ui='map'] .uv-me { rotate: -1.6deg; }
 [data-ui='map'] .uv-foe { rotate: 1.6deg; }

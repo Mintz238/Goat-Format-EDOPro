@@ -31,34 +31,54 @@ export const VersusThemed: React.FC<{
   match: boolean;
   /** Free Duel under a law: what binds both sides, known from here on */
   land?: LaunchLand | null;
-}> = ({ lang, me, foe, match, land }) => (
-  <div className="uv">
-    <section className="uv-me">
-      <Art id={me.art} />
-      <div>
-        <h2>{me.name}</h2>
-        <p>{me.deck}</p>
+}> = ({ lang, me, foe, match, land }) => {
+  // the duel's own window has covered the page once: whoever sees it again has finished, so no "VS" any more
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const look = () => document.visibilityState === 'hidden' && setOver(true);
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, []);
+  if (over)
+    return (
+      <div className="uv uv-over">
+        <footer>
+          <span>{lang === 'vi' ? 'Đang tổng kết trận đấu' : 'Adding up the duel'}</span>
+          <i>
+            <u />
+          </i>
+        </footer>
       </div>
-    </section>
-    <section className="uv-foe">
-      <Portrait id={foe.id} />
-      <div>
-        <h2>{foe.name}</h2>
-        <p>
-          {lang === 'vi' ? 'Hạng' : 'Rank'} {foe.rank}, {foe.title}
-        </p>
-      </div>
-    </section>
-    <b className="uv-vs">VS</b>
-    {land && <LandCard land={land} />}
-    <footer>
-      <span>{match ? (lang === 'vi' ? 'Thắng 2 trong 3 trận' : 'Best of 3') : lang === 'vi' ? 'Đang vào trận' : 'Entering the duel'}</span>
-      <i>
-        <u />
-      </i>
-    </footer>
-  </div>
-);
+    );
+  return (
+    <div className="uv">
+      <section className="uv-me">
+        <Art id={me.art} />
+        <div>
+          <h2>{me.name}</h2>
+          <p>{me.deck}</p>
+        </div>
+      </section>
+      <section className="uv-foe">
+        <Portrait id={foe.id} />
+        <div>
+          <h2>{foe.name}</h2>
+          <p>
+            {lang === 'vi' ? 'Hạng' : 'Rank'} {foe.rank}, {foe.title}
+          </p>
+        </div>
+      </section>
+      <b className="uv-vs">VS</b>
+      {land && <LandCard land={land} />}
+      <footer>
+        <span>{match ? (lang === 'vi' ? 'Thắng 2 trong 3 trận' : 'Best of 3') : lang === 'vi' ? 'Đang vào trận' : 'Entering the duel'}</span>
+        <i>
+          <u />
+        </i>
+      </footer>
+    </div>
+  );
+};
 
 /** Counts up to `to` with a slowing end. */
 export const CountUp: React.FC<{ to: number; ms?: number; delay?: number; lang: Language }> = ({ to, ms = 900, delay = 350, lang }) => {
