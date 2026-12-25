@@ -1,11 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+	<!-- the lobby's darkest navy: every window of the game opens on it -->
+	<color name="goat_navy">#070D24</color>
+
 	<style name="AppTheme" parent="@style/Theme.AppCompat.Light.NoActionBar">
 		<item name="android:windowAnimationStyle">@null</item>
-		<item name="android:windowBackground">@drawable/bg</item>
+		<item name="android:windowBackground">@color/goat_navy</item>
 		<item name="android:windowFullscreen">true</item>
 		<item name="android:windowContentOverlay">@null</item>
+	</style>
+
+	<style name="LobbyTheme" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+		<item name="android:windowBackground">@color/goat_navy</item>
+	</style>
+
+	<!-- no preview window: the lobby's "VS" page stays until the duel has a picture of its own -->
+	<style name="DuelTheme" parent="@style/AppTheme">
+		<item name="android:windowDisablePreview">true</item>
 	</style>
 
 	<style name="Theme.Dialog" parent="@style/Theme.AppCompat.Light.Dialog">

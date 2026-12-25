@@ -46,6 +46,8 @@ public class EpNativeActivity extends NativeActivity {
 	public static native void backKey();
 
 	private boolean use_windbot;
+	private boolean english;
+	private AlertDialog slowStart;
 	private volatile boolean windbotRequested = false;
 	private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
@@ -69,6 +71,7 @@ public class EpNativeActivity extends NativeActivity {
 		super.onCreate(savedInstanceState);
 		final var ex = Objects.requireNonNull(getIntent().getExtras());
 		use_windbot = ex.getBoolean("USE_WINDBOT", true);
+		english = "en".equals(ex.getString("LANG", "vi"));
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
 			final String scoped_storage_dir = ex.getString("SCOPED_STORAGE_DIR", "");
 			storage = new StorageOperations(this, scoped_storage_dir);
@@ -88,18 +91,23 @@ public class EpNativeActivity extends NativeActivity {
 			mainHandler.postDelayed(() -> {
 				if (!isFinishing() && !windbotRequested) {
 					File launchJson = new File(getFilesDir(), "GoatPro/saves/duel_launch.json");
-					String msg = "Engine did not invoke launchWindbot within 8s.\n"
-							+ "Model=" + Build.MODEL + " SDK=" + Build.VERSION.SDK_INT + "\n"
-							+ "duel_launch.json exists=" + launchJson.exists();
-					new AlertDialog.Builder(EpNativeActivity.this)
-							.setTitle("Duel Startup Timeout")
-							.setMessage(msg)
-							.setPositiveButton("Quay lại Sảnh", (d, w) -> finish())
-							.setNegativeButton("Đóng", null)
+					Log.w("EDOPro", "Engine did not invoke launchWindbot within 8s. Model=" + Build.MODEL
+							+ " SDK=" + Build.VERSION.SDK_INT + " duel_launch.json exists=" + launchJson.exists());
+					// closes by itself when the opponent does come (a slow phone)
+					slowStart = new AlertDialog.Builder(EpNativeActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+							.setTitle(says("Trận đấu mở chậm", "The duel is slow to start"))
+							.setMessage(says("Máy vẫn đang chuẩn bị sân đấu. Bạn có thể chờ thêm một lát, hoặc về sảnh rồi thử lại.",
+									"The field is still being prepared. You can wait a little longer, or go back to the lobby and try again."))
+							.setPositiveButton(says("Về sảnh", "To the lobby"), (d, w) -> finish())
+							.setNegativeButton(says("Chờ thêm", "Keep waiting"), null)
 							.show();
 				}
 			}, 8000);
 		}
+	}
+
+	String says(String vi, String en) {
+		return english ? en : vi;
 	}
 
 	@Override
@@ -141,6 +149,10 @@ public class EpNativeActivity extends NativeActivity {
 			switch (Objects.requireNonNull(intent.getAction())) {
 				case "RUN_WINDBOT": {
 					windbotRequested = true;
+					if (slowStart != null) {
+						slowStart.dismiss();
+						slowStart = null;
+					}
 					final var args = intent.getStringExtra("args");
 					Log.i("EDOProWindBotIgnite", "Launching Goat WindBot with " + args + " as parameters.");
 					GoatWindBotRunner.runAndroid(EpNativeActivity.this, args);

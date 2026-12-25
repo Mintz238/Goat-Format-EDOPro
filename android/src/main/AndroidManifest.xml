@@ -38,7 +38,7 @@
 			android:exported="true"
 			android:launchMode="singleTop"
 			android:screenOrientation="sensorLandscape"
-			android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+			android:theme="@style/LobbyTheme">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
 				<category android:name="android.intent.category.LAUNCHER" />
@@ -180,7 +180,7 @@
 			android:launchMode="standard"
 			android:process=":duel"
 			android:screenOrientation="sensorLandscape"
-			android:theme="@style/AppTheme">
+			android:theme="@style/DuelTheme">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
 			</intent-filter>

@@ -1070,6 +1070,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                         "--campaign-launch", launchJson.getAbsolutePath()
                 });
                 intent.putExtra("USE_WINDBOT", true);
+                intent.putExtra("LANG", launchCfg.optString("language", "vi"));
                 intent.putExtra("SCOPED_STORAGE_DIR", "");
                 runOnUiThread(() -> startActivityForResult(intent, REQ_DUEL));
             } catch (Exception e) {

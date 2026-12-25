@@ -130,11 +130,11 @@ std::shared_ptr<irr::IrrlichtDevice> GUIUtils::CreateDevice(GameConfig* configs)
 	const auto driver = device->getVideoDriver();
 	if(!driver)
 		throw std::runtime_error("Failed to create video driver!");
-#if EDOPRO_WINDOWS
-	// The window shows before the cards and pictures are loaded, and its class paints it white until the first
-	// frame: give it the lobby's dark background right away (both buffers).
+#if EDOPRO_WINDOWS || EDOPRO_ANDROID
+	// The window shows before the cards and pictures are loaded, and is white (Windows) or black (Android) until the
+	// first frame: give it the lobby's navy right away (both buffers).
 	for(int i = 0; i < 2; ++i) {
-		driver->beginScene(true, true, irr::video::SColor(255, 0x0B, 0x09, 0x08));
+		driver->beginScene(true, true, irr::video::SColor(255, 0x07, 0x0D, 0x24));
 		driver->endScene();
 	}
 #endif

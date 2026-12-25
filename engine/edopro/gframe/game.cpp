@@ -114,6 +114,34 @@ Game::~Game() {
 		delete skinSystem;
 }
 
+void Game::BootFrame(float part) {
+	if(!driver || !(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()))
+		return;
+	static irr::video::ITexture* arena = nullptr;
+	if(!arena) {
+		const auto base = EPRO_TEXT("./skin/") + gGameConfig->skin + EPRO_TEXT("/textures/bg_menu.");
+		arena = driver->getTexture((base + EPRO_TEXT("jpg")).data());
+		if(!arena)
+			arena = driver->getTexture((base + EPRO_TEXT("png")).data());
+		if(!arena)
+			return;
+		arena->grab();
+	}
+	const auto size = driver->getScreenSize();
+	const int w = static_cast<int>(size.Width), h = static_cast<int>(size.Height);
+	driver->beginScene(true, true, irr::video::SColor(255, 0x07, 0x0D, 0x24));
+	driver->draw2DImage(arena, irr::core::recti(0, 0, w, h), irr::core::recti({ 0, 0 }, arena->getOriginalSize()));
+	if(titleFont && guiFont)
+		DrawLoadingBox(part);
+	else { // no letters yet: only the bar of that box
+		const int boxW = std::min(w - Scale(40), Scale(420));
+		const irr::core::recti track((w - boxW) / 2 + Scale(24), h - Scale(64), (w + boxW) / 2 - Scale(24), h - Scale(54));
+		driver->draw2DRectangle(irr::video::SColor(0xff070d24), track);
+		driver->draw2DRectangle(irr::video::SColor(0xffffd60a), irr::core::recti(track.UpperLeftCorner.X + 2, track.UpperLeftCorner.Y + 2,
+			track.UpperLeftCorner.X + 2 + static_cast<int>((track.getWidth() - 4) * std::clamp(part, 0.0f, 1.0f)), track.LowerRightCorner.Y - 2));
+	}
+	driver->endScene();
+}
 void Game::Initialize() {
 	if(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) {
 		// the skin follows the lobby's interface; the saved setting may be the one of the last duel
@@ -188,8 +216,10 @@ void Game::Initialize() {
 		}
 	}
 #endif
+	BootFrame(0.05f);
 	imageManager.SetDevice(device.get());
 	imageManager.Initial();
+	BootFrame(0.50f);
 	RefreshAiDecks();
 	if(!discord.Initialize())
 		gGameConfig->discordIntegration = false;
@@ -202,6 +232,7 @@ void Game::Initialize() {
 		return static_cast<uint8_t>(std::clamp(Scale(base), 8, 220));
 	};
 	DuelTheme::Load(device.get(), EPRO_TEXT("./skin/") + gGameConfig->skin + EPRO_TEXT("/"));
+	BootFrame(0.60f);
 	const auto& themeFonts = DuelTheme::FontFiles();
 	auto themeFont = [&](const epro::path_string& file, const GameConfig::TextFont& fallback, int size) {
 		return GameConfig::TextFont{ !file.empty() && Utils::FileExists(file) ? file : fallback.font, clampFontSize(size) };
@@ -257,6 +288,7 @@ void Game::Initialize() {
 		titleFont->grab();
 	}
 	DuelQol::Init();
+	BootFrame(0.65f);
 	if(!ApplySkin(gGameConfig->skin, false, true)) {
 		gGameConfig->skin = NoSkinLabel();
 		ApplySkin(gGameConfig->skin, false, true);
@@ -1216,6 +1248,7 @@ void Game::Initialize() {
 	Utils::CreateResourceFolders();
 
 	LoadGithubRepositories();
+	BootFrame(0.90f);
 	LoadCore();
 	RefreshUICoreVersion();
 	ApplySkin(EPRO_TEXT(""), true);

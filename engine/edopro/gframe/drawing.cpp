@@ -2176,53 +2176,8 @@ void Game::DrawGUI() {
 		}
 	}
 	const bool cmdVisible = CampaignMode::IsActive() && dInfo.isInDuel && wCmdMenu && wCmdMenu->isVisible() && showingcard != 0;
-	if(CampaignMode::IsActive() && !dInfo.isInDuel && !is_siding && guiFont) {
-		const bool isVi = CampaignMode::GetLanguage() == "vi";
-		const auto scrSz = driver->getScreenSize();
-		const int w = static_cast<int>(scrSz.Width);
-		const int h = static_cast<int>(scrSz.Height);
-		const int boxW = std::min(w - Scale(40), Scale(420));
-		const int boxH = Scale(78);
-		const int bx = (w - boxW) / 2;
-		const int by = h - boxH - Scale(34);
-		const irr::core::recti loadBox(bx, by, bx + boxW, by + boxH);
-		if(themed)
-			DuelTheme::Draw(DuelTheme::PANEL, loadBox);
-		else {
-			driver->draw2DRectangle(loadBox, irr::video::SColor(0xe61c150e), irr::video::SColor(0xe61c150e), irr::video::SColor(0xf20e0a07), irr::video::SColor(0xf20e0a07));
-			driver->draw2DRectangleOutline(loadBox, irr::video::SColor(0xffe0b858));
-			driver->draw2DRectangleOutline(irr::core::recti(bx + 1, by + 1, bx + boxW - 1, by + boxH - 1), irr::video::SColor(0x66ffe89a));
-		}
-		const irr::core::recti titleRc(bx + Scale(12), by + Scale(10), bx + boxW - Scale(12), by + Scale(38));
-		titleFont->drawustring(isVi ? L"ĐANG TRIỆU HỒI ĐẤU TRƯỜNG..." : L"SUMMONING DUEL ARENA...", titleRc, themed ? DuelTheme::Get(DuelTheme::BODY) : irr::video::SColor(0xffffe47a), true, true, &titleRc);
-
-		// Animated sliding gold progress bar
-		const int barPad = Scale(24);
-		const int barH = Scale(10);
-		const int barY = by + Scale(48);
-		const irr::core::recti trackRc(bx + barPad, barY, bx + boxW - barPad, barY + barH);
-		if(themed)
-			DuelTheme::Draw(DuelTheme::TRACK, trackRc);
-		else {
-			driver->draw2DRectangle(irr::video::SColor(0xff0b0806), trackRc);
-			driver->draw2DRectangleOutline(trackRc, irr::video::SColor(0xff9c7830));
-		}
-		const int trackW = trackRc.getWidth() - 4;
-		const int segW = std::max(Scale(44), trackW / 3);
-		const float t = static_cast<float>(device->getTimer()->getTime() % 1400) / 1400.0f;
-		const int segX = trackRc.UpperLeftCorner.X + 2 + static_cast<int>((trackW + segW) * t) - segW;
-		const irr::core::recti fillRc(
-			std::max(trackRc.UpperLeftCorner.X + 2, segX),
-			trackRc.UpperLeftCorner.Y + 2,
-			std::min(trackRc.LowerRightCorner.X - 2, segX + segW),
-			trackRc.LowerRightCorner.Y - 2
-		);
-		if(themed)
-			driver->draw2DRectangle(DuelTheme::Get(DuelTheme::LINE), fillRc);
-		else if(fillRc.LowerRightCorner.X > fillRc.UpperLeftCorner.X) {
-			driver->draw2DRectangle(fillRc, irr::video::SColor(0xffffe680), irr::video::SColor(0xfff0b838), irr::video::SColor(0xffb87e1c), irr::video::SColor(0xff9c6812));
-		}
-	}
+	if(CampaignMode::IsActive() && !dInfo.isInDuel && !is_siding && guiFont)
+		DrawLoadingBox(-1.0f);
 	if(inCustomDuel && (anyModalVisible || cmdVisible)) {
 		driver->draw2DRectangle(DuelTheme::Get(DuelTheme::SCRIM), Resize(302, 0, 1024, 640));
 	}
@@ -2680,6 +2635,56 @@ void Game::DrawSpec() {
 			textFont->drawustring(chatMsg[i], msgloc, 0xff000000, false, false);
 			textFont->drawustring(chatMsg[i], shadowloc, chatColor[chatType[i]], false, false);
 		}
+	}
+}
+/// "Summoning duel arena": \a part is how much is loaded (0-1), or negative for a share that slides through.
+void Game::DrawLoadingBox(float part) {
+	const bool themed = DuelTheme::Active();
+	const bool isVi = CampaignMode::GetLanguage() == "vi";
+	const auto scrSz = driver->getScreenSize();
+	const int w = static_cast<int>(scrSz.Width);
+	const int h = static_cast<int>(scrSz.Height);
+	const int boxW = std::min(w - Scale(40), Scale(420));
+	const int boxH = Scale(78);
+	const int bx = (w - boxW) / 2;
+	const int by = h - boxH - Scale(34);
+	const irr::core::recti loadBox(bx, by, bx + boxW, by + boxH);
+	if(themed)
+		DuelTheme::Draw(DuelTheme::PANEL, loadBox);
+	else {
+		driver->draw2DRectangle(loadBox, irr::video::SColor(0xe61c150e), irr::video::SColor(0xe61c150e), irr::video::SColor(0xf20e0a07), irr::video::SColor(0xf20e0a07));
+		driver->draw2DRectangleOutline(loadBox, irr::video::SColor(0xffe0b858));
+		driver->draw2DRectangleOutline(irr::core::recti(bx + 1, by + 1, bx + boxW - 1, by + boxH - 1), irr::video::SColor(0x66ffe89a));
+	}
+	const irr::core::recti titleRc(bx + Scale(12), by + Scale(10), bx + boxW - Scale(12), by + Scale(38));
+	titleFont->drawustring(isVi ? L"ĐANG TRIỆU HỒI ĐẤU TRƯỜNG..." : L"SUMMONING DUEL ARENA...", titleRc, themed ? DuelTheme::Get(DuelTheme::BODY) : irr::video::SColor(0xffffe47a), true, true, &titleRc);
+
+	// a share that slides through, or how much is loaded
+	const int barPad = Scale(24);
+	const int barH = Scale(10);
+	const int barY = by + Scale(48);
+	const irr::core::recti trackRc(bx + barPad, barY, bx + boxW - barPad, barY + barH);
+	if(themed)
+		DuelTheme::Draw(DuelTheme::TRACK, trackRc);
+	else {
+		driver->draw2DRectangle(irr::video::SColor(0xff0b0806), trackRc);
+		driver->draw2DRectangleOutline(trackRc, irr::video::SColor(0xff9c7830));
+	}
+	const int trackW = trackRc.getWidth() - 4;
+	const bool slides = part < 0.0f;
+	const int segW = slides ? std::max(Scale(44), trackW / 3) : static_cast<int>(trackW * std::min(part, 1.0f));
+	const float t = static_cast<float>(device->getTimer()->getTime() % 1400) / 1400.0f;
+	const int segX = trackRc.UpperLeftCorner.X + 2 + (slides ? static_cast<int>((trackW + segW) * t) - segW : 0);
+	const irr::core::recti fillRc(
+		std::max(trackRc.UpperLeftCorner.X + 2, segX),
+		trackRc.UpperLeftCorner.Y + 2,
+		std::min(trackRc.LowerRightCorner.X - 2, segX + segW),
+		trackRc.LowerRightCorner.Y - 2
+	);
+	if(themed)
+		driver->draw2DRectangle(DuelTheme::Get(DuelTheme::SIDE_LINE), fillRc);
+	else if(fillRc.LowerRightCorner.X > fillRc.UpperLeftCorner.X) {
+		driver->draw2DRectangle(fillRc, irr::video::SColor(0xffffe680), irr::video::SColor(0xfff0b838), irr::video::SColor(0xffb87e1c), irr::video::SColor(0xff9c6812));
 	}
 }
 void Game::DrawBackImage(irr::video::ITexture* texture, bool resized) {

@@ -128,6 +128,7 @@ bool ImageManager::Initial() {
 	ASSERT_TEXTURE_LOADED(tLPFrame, "lpf");
 	ASSIGN_DEFAULT(tLPFrame);
 
+	mainGame->BootFrame(0.15f);
 	tMask = loadTextureFixedSize(EPRO_TEXT("mask"sv), 254, 254);
 	ASSERT_TEXTURE_LOADED(tMask, "mask");
 	ASSIGN_DEFAULT(tMask);
@@ -165,6 +166,7 @@ bool ImageManager::Initial() {
 	tBackGround_duel_topdown = loadTextureAnySize(EPRO_TEXT("bg_duel_topdown"sv));
 	ASSIGN_DEFAULT(tBackGround_duel_topdown);
 
+	mainGame->BootFrame(0.30f);
 	tField[0][0] = loadTextureAnySize(EPRO_TEXT("field2"sv));
 	ASSERT_TEXTURE_LOADED(tField[0][0], "field2");
 	ASSIGN_DEFAULT(tField[0][0]);
@@ -197,6 +199,7 @@ bool ImageManager::Initial() {
 	ASSERT_TEXTURE_LOADED(tFieldTransparent[0][3], "field-transparent4");
 	ASSIGN_DEFAULT(tFieldTransparent[0][3]);
 
+	mainGame->BootFrame(0.40f);
 	tField[1][0] = loadTextureAnySize(EPRO_TEXT("fieldSP2"sv));
 	ASSERT_TEXTURE_LOADED(tField[1][0], "fieldSP2");
 	ASSIGN_DEFAULT(tField[1][0]);

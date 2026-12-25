@@ -530,6 +530,9 @@ class Game final : public info_panel_elements, public main_menu_panel_elements, 
 public:
 	~Game();
 	void Initialize();
+	/// While the pictures and fonts load: the arena and a bar that fills up, instead of an empty window.
+	void BootFrame(float part);
+	void DrawLoadingBox(float part);
 	void LoadCore();
 #ifdef YGOPRO_BUILD_DLL
 	void LoadCoreFromRepos();
