@@ -97,6 +97,14 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Opened from the installer's "Open" button, the game does not count as started by its icon:
+        // Home + icon then put a second lobby on top of the running duel. Drop it, the game is below.
+        Intent why = getIntent();
+        if (!isTaskRoot() && why != null && Intent.ACTION_MAIN.equals(why.getAction())
+                && why.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish();
+            return;
+        }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         makeFullScreen();
 

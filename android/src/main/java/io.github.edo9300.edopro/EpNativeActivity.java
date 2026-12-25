@@ -7,13 +7,16 @@ import android.app.NativeActivity;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.ServiceConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.util.Log;
@@ -65,6 +68,17 @@ public class EpNativeActivity extends NativeActivity {
 		System.loadLibrary("EDOProClient");
 	}
 
+	/** Keeps the lobby alive while the duel runs, see LobbyKeeper. */
+	private final ServiceConnection lobby = new ServiceConnection() {
+		@Override
+		public void onServiceConnected(ComponentName name, IBinder service) {
+		}
+
+		@Override
+		public void onServiceDisconnected(ComponentName name) {
+		}
+	};
+
 	@Override
 	@SuppressWarnings("deprecation")
 	public void onCreate(Bundle savedInstanceState) {
@@ -87,6 +101,7 @@ public class EpNativeActivity extends NativeActivity {
 		filter.addAction("SHARE_FILE");
 		LocalBroadcastManager.getInstance(this).registerReceiver(myReceiver, filter);
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+		bindService(new Intent(this, LobbyKeeper.class), lobby, BIND_AUTO_CREATE | BIND_IMPORTANT);
 		if (use_windbot) {
 			mainHandler.postDelayed(() -> {
 				if (!isFinishing() && !windbotRequested) {
@@ -455,6 +470,7 @@ public class EpNativeActivity extends NativeActivity {
 	public void onDestroy() {
 		mainHandler.removeCallbacksAndMessages(null);
 		GoatWindBotRunner.stopAll();
+		unbindService(lobby);
 		super.onDestroy();
 		LocalBroadcastManager.getInstance(this).unregisterReceiver(myReceiver);
 		System.exit(0);

@@ -196,6 +196,10 @@
 			android:screenOrientation="sensorLandscape"
 			android:theme="@style/AppTheme" />
 
+		<service
+			android:name=".LobbyKeeper"
+			android:exported="false" />
+
 		<provider
 			android:name=".GenericFileProvider"
 			android:authorities="${applicationId}.provider"
