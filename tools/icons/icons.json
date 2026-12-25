@@ -255,6 +255,7 @@
     "lock": "phosphor/lock-key-fill",
     "star": "phosphor/star-fill",
     "sigil": "own/gem",
+    "break": "own/break",
     "flag": "phosphor/flag-fill",
     "next": "phosphor/caret-right-bold",
     "back": "phosphor/caret-left-bold",

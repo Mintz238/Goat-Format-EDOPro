@@ -91,7 +91,7 @@ export const HANDBOOK: HandEntry[] = [
   },
   {
     id: 'sigil', group: 'duel', icon: '✦', name: T('Ấn ký', 'Sigils'),
-    text: T('Hiệu ứng luôn chạy trong mọi trận tới hết chuyến đi. Ngọc càng nhiều cạnh càng khỏe. Kẻ địch cũng có ấn ký.', 'Effects that work in every duel until the journey ends. The more sides its gem has, the stronger it is. Enemies have sigils too.'),
+    text: T('Hiệu ứng luôn chạy trong mọi trận tới hết chuyến đi. Ngọc càng nhiều cạnh càng khỏe. Cái nào không cần thì mở danh sách ấn ký và phá để lấy vàng.', 'Effects that work in every duel until the journey ends. The more sides its gem has, the stronger it is. One you do not need can be broken for gold in your sigil list.'),
     aside: T('Chúng không rửa trôi được. Ta thử rồi, bằng giấm.', 'They do not wash off. I tried. With vinegar.'),
   },
   {

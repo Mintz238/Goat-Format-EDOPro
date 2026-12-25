@@ -21,6 +21,7 @@ import { CardTies, DeckCheckup, DeckStrip, FitBar, formulaName, PackAbout, packF
 import { formulasDone, formulasWith, whyFits } from '../journey/synergy';
 import { Gem, Gems, lookAs, lookName, lookOf, ModChips, modName, ModRow, ModRows, TierBand, type ModLine } from '../ui/TierMark';
 import { ask } from '../ui/Ask';
+import { SigilShelf } from '../ui/SigilShelf';
 import { effectIcon, eventScene, Gold, Options, PackDraft, RollBtn, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
@@ -999,19 +1000,21 @@ const DeckGrid: React.FC<{
 };
 
 /** `fill`: the dialog takes the full height and its body does not scroll (for a Split inside). */
-const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React.ReactNode; width?: number; fill?: boolean }> = ({
+/** `top`: the buttons sit in the title row, so a long list gets the height (`fill` does so too and always takes all of it). */
+const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React.ReactNode; width?: number; fill?: boolean; top?: boolean }> = ({
   title,
   children,
   footer,
   width = 760,
   fill,
+  top = fill,
 }) => (
   <div className="modal-backdrop" style={{ zIndex: 60 }}>
     <div
       className={`stone-panel gold-frame u-modal ${fill ? 'fill' : ''}`}
       style={{
         width: `min(96%, ${width}px)`,
-        ...(fill ? { height: '94%' } : { maxHeight: '92%' }),
+        ...(fill ? { height: '94%' } : { maxHeight: top ? '94%' : '92%' }),
         display: 'flex',
         flexDirection: 'column',
         gap: 6,
@@ -1023,10 +1026,10 @@ const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React
         <div className="gold-title" style={{ fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {title}
         </div>
-        {fill && footer && <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>{footer}</div>}
+        {top && footer && <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>{footer}</div>}
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: fill ? 'hidden' : 'auto', display: fill ? 'flex' : 'block' }}>{children}</div>
-      {!fill && footer && <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>{footer}</div>}
+      {!top && footer && <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>{footer}</div>}
     </div>
   </div>
 );
@@ -1549,6 +1552,19 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const stage = R.currentStage(run);
   const landHere = stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, back: <LandBackdrop run={run} /> } : undefined;
   const lands = !!run.rules;
+  // where gold is spent: a door to the sigils that can be broken for more of it
+  const breakDoor = run.env.some((_, i) => !R.breakBlocked(run, data, i)) && (
+    <button
+      className="u-btn"
+      data-journey="shop-break"
+      onClick={() => {
+        audio.playSfx('click');
+        setShowEnv(true);
+      }}
+    >
+      <Icon name="break" size={16} /> {lang === 'vi' ? 'Phá ấn ký lấy vàng' : 'Break sigils for gold'}
+    </button>
+  );
   const ui = { run, data, lang, themed, act };
   // the handbook: a dot in the first journeys while the present screen has an entry the player never read
   const handNow = handFor(run);
@@ -2892,13 +2908,27 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               />
             </div>
           </div>
-          <div className="ur-foot">{leave()}</div>
+          <div className="ur-foot">
+            {breakDoor}
+            {leave()}
+          </div>
         </div>
       </section>
     );
   } else if (s.type === 'fusion_shop' && themed) {
     body = (
-      <Room kind="fusion" wide art={SCENES.fusion_shop} title={t.fusionTitle} foot={leave()}>
+      <Room
+        kind="fusion"
+        wide
+        art={SCENES.fusion_shop}
+        title={t.fusionTitle}
+        foot={
+          <>
+            {breakDoor}
+            {leave()}
+          </>
+        }
+      >
         <div className="ur-row">
           {s.bundles.map((b, i) => (
             <article key={i} className={`ur-bundle ${b.sold ? 'sold' : ''}`}>
@@ -3591,6 +3621,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
 
       {showEnv && (
         <Modal
+          top
           title={t.yourEnv}
           footer={
             <button className="btn-gold" data-journey="env-close" onClick={() => setShowEnv(false)}>
@@ -3598,7 +3629,18 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </button>
           }
         >
-          <EnvList data={data} list={run.env} owner="player" lang={lang} title="" empty={t.noEnv} />
+          <SigilShelf
+            run={run}
+            data={data}
+            lang={lang}
+            empty={t.noEnv}
+            card={(e, foot) => (
+              <EnvCard data={data} env={instView(data, e)} owner="player" lang={lang}>
+                {foot}
+              </EnvCard>
+            )}
+            onBreak={(i, id) => act(() => R.breakSigil(run, data, i, id), 'rare_pull')}
+          />
         </Modal>
       )}
 

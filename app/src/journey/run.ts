@@ -2741,6 +2741,34 @@ export function shopBuyEnv(src: JourneyRun, data?: JourneyData): JourneyRun {
   return run;
 }
 
+// ---- breaking a sigil for gold
+
+/** Part of the shop price a broken sigil pays, in steps of 5: Common 60, Rare 90, Epic 130, Legendary 180. */
+const BREAK_PCT = 40;
+/** Gold for breaking a sigil of the player. */
+export const breakGold = (data: JourneyData, e: EnvInst): number => Math.round((data.env.shop.price[e.tier] * BREAK_PCT) / 500) * 5;
+
+/** Why a sigil cannot be broken, or null. A curse stays until something lifts it; before a duel the terms are set. */
+export function breakBlocked(run: JourneyRun, data: JourneyData, index: number): 'curse' | 'duel' | 'none' | null {
+  const e = run.env[index];
+  if (!e || run.screen.type === 'over') return 'none';
+  if (kindOf(data, e) === 'harm') return 'curse';
+  return run.screen.type === 'duel' ? 'duel' : null;
+}
+
+/** The player breaks sigil `index` (`id`: which one was on the screen) and gets its gold. */
+export function breakSigil(src: JourneyRun, data: JourneyData, index: number, id: string): JourneyRun {
+  if (src.env[index]?.id !== id) fail('the sigils have changed');
+  const why = breakBlocked(src, data, index);
+  if (why) fail(`this sigil cannot be broken: ${why}`);
+  const run = clone(src);
+  const [gone] = run.env.splice(index, 1);
+  const gold = breakGold(data, gone);
+  run.gold += gold;
+  run.stats.goldEarned += gold;
+  return run;
+}
+
 export function buyBundle(src: JourneyRun, data: JourneyData, index: number): JourneyRun {
   const run = clone(src);
   const s = expect(run, 'fusion_shop');

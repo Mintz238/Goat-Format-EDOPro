@@ -97,6 +97,32 @@
 [data-ui='battle'] .ur-pick .btns .u-cta { flex: 1 1 0; min-width: 0; }
 [data-ui='battle'] .ur-pick .btns .tm-roll { flex: 0 0 auto; padding: 0 11px; gap: 5px; }
 
+/* your sigils: each can be broken for gold (ui/SigilShelf.tsx) */
+.ss { position: relative; }
+.ss-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 14px; padding: 2px 2px 8px; margin-bottom: 2px; background: linear-gradient(180deg, var(--ss-back, var(--u-panel-bg, #17110c)) 82%, transparent); }
+[data-ui='battle'] .ss-top { --ss-back: #101a4a; }
+.ss-top p { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.3; }
+.ss-gold { position: relative; flex: none; font: 800 21px/1 'Saira Condensed', var(--u-title, sans-serif); color: var(--u-accent, #ffd60a); }
+.ss-gold em { position: absolute; right: 100%; top: 0; margin-right: 9px; font-style: normal; color: #7ee08a; white-space: nowrap; opacity: 0; animation: ss-won 1.7s ease-out; }
+@keyframes ss-won { 0% { opacity: 0; transform: translate(14px, 0) scale(0.7); } 14% { opacity: 1; transform: scale(1.18); } 24%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(22px, 0); } }
+.ss-none { margin: 0; font-size: 13px; color: var(--u-muted); }
+.ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.ss-grid > div { display: grid; min-width: 0; }
+.ss-grid .ur-sigil { height: 100%; }
+[data-ui='battle'] .ss-grid .ur-sigil { padding-bottom: 0; }
+.ss-break, .ss-ask, .ss-stuck { margin-top: auto; align-self: stretch; }
+.ss-break, .ss-ask button { min-height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; cursor: pointer; font: 700 15px/1 'Saira Condensed', var(--u-title, sans-serif); color: #eef1ff; background: rgba(255, 255, 255, 0.07); }
+.ss-break { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.ss-break .ur-gold { color: var(--u-accent, #ffd60a); }
+.ss-ask { display: flex; }
+.ss-ask button { flex: 1 1 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.ss-ask .yes { flex: 1.35 1 0; color: #fff; background: #c22a35; }
+.ss-stuck { padding: 0 11px 9px; font-size: 12px; color: var(--u-muted); }
+@media (hover: hover) { .ss-break:hover, .ss-ask button:hover { background: rgba(255, 255, 255, 0.16); } .ss-ask .yes:hover { background: #dd3a45; } }
+.ss-break:focus-visible, .ss-ask button:focus-visible { outline: 2px solid var(--u-accent, #ffd60a); outline-offset: -2px; }
+.ss-grid .asking .ur-sigil > p, .ss-grid .asking .ur-sigil > .nm { opacity: 0.55; }
+.ss-burst { position: absolute; z-index: 2; pointer-events: none; }
+
 /* lists of sigils beside other things (before a duel): one line of head each */
 [data-ui='battle'] .uj-duel .ur-sigil, [data-ui='battle'] .jl-campenv .ur-sigil { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; padding: 5px 10px 7px 15px; }
 [data-ui='battle'] .uj-duel .ur-sigil::before, [data-ui='battle'] .jl-campenv .ur-sigil::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--cb); }
