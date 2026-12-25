@@ -118,7 +118,7 @@
 .ur-packs .see > div { width: auto !important; height: 100%; max-height: 190px; }
 .ur-packs .eye { position: absolute; right: 0; top: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--u-btn); color: var(--u-btn-ink); border: var(--u-btn-border); }
 .ur-packs .cnt { position: absolute; left: 2px; top: 2px; padding: 0 8px; border-radius: 10px; font-weight: 800; font-size: 13px; line-height: 20px; background: #1d6b3a; color: #fff; }
-.ur-packs .name { font-family: var(--u-title); font-weight: var(--u-title-weight); font-size: 18px; line-height: 1.05; }
+.ur-packs .name { text-wrap: balance; font-family: var(--u-title); font-weight: var(--u-title-weight); font-size: 18px; line-height: 1.05; }
 .ur-packs small { font-size: 12px; line-height: 1.28; color: var(--u-muted); }
 .ur-packs small strong { color: var(--u-gold); }
 .ur-packs .chips { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 40px; justify-content: center; }

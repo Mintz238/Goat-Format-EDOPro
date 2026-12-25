@@ -148,6 +148,7 @@ const TX = {
     draftHint: 'Mới chơi thì chọn pack có chữ “Dễ chơi”. Từ lần mở thứ hai, game chỉ ra pack nào hợp với bài bạn đang có.',
     packEasy: 'Dễ chơi',
     packBest: 'Nên chọn',
+    packBegun: (n: number) => `Đang góp ${n}`,
     formulaNew: 'Công thức mới',
     packViewHint: (n: number) => `Mở pack này sẽ nhận ${n} lá ngẫu nhiên khác nhau trong danh sách dưới đây. Chạm vào lá để xem.`,
     packCardsCount: (n: number) => `${n} lá`,
@@ -348,6 +349,7 @@ const TX = {
     draftHint: 'New here? Take a pack marked “Easy”. From the second pack on, the game shows which ones fit your cards.',
     packEasy: 'Easy',
     packBest: 'Best fit',
+    packBegun: (n: number) => `${n} begun`,
     formulaNew: 'New formula',
     packViewHint: (n: number) => `Opening this pack gives ${n} different random cards from the list below. Tap a card to read it.`,
     packCardsCount: (n: number) => `${n} cards`,
@@ -726,27 +728,32 @@ const TraitChip: React.FC<{ data: JourneyData; trait: PackTrait; count: number; 
   );
 };
 
-/** Top bar of the starting draft: how the deck plays and what it lacks, then the combos, formulas and families so far.
- * `brief` (an opened pack is shown below): only what has been reached. */
+/** Top bar of the starting draft, one line: how the deck plays and what it lacks, then the combos, formulas and families
+ * that are reached. What is only begun stands on the packs that would go on with it; the whole list opens with one tap.
+ * `brief` (an opened pack is shown below): without that button. */
 const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boolean; lang: Language; t: (typeof TX)['vi'] }> = ({ data, run, brief, lang, t }) => {
+  const [all, setAll] = useState(false);
   const steps = data.economy.start_packs.combo.steps;
   const traits = R.traitCounts(run, data);
-  const rows = [...R.packCounts(run)]
+  const allRows = [...R.packCounts(run)]
     .map(([id, n]) => ({ pack: data.packs.find((p) => p.id === id)!, n }))
-    .filter((r) => r.pack && (!brief || r.n >= steps[0].at))
+    .filter((r) => r.pack)
     .sort((a, b) => b.n - a.n);
-  const families = data.traits
+  const allFamilies = data.traits
     .map((x) => ({ x, n: traits.get(x.id) ?? 0 }))
-    .filter((r) => (brief ? R.traitStep(data, r.n) >= 0 : r.n > 0))
+    .filter((r) => r.n > 0)
     .sort((a, b) => b.n - a.n);
+  const rows = allRows.filter((r) => all || r.n >= steps[0].at);
+  const families = allFamilies.filter((r) => all || R.traitStep(data, r.n) >= 0);
+  const begun = brief ? 0 : allRows.filter((r) => r.n < steps[0].at).length + allFamilies.filter((r) => R.traitStep(data, r.n) < 0).length;
   const started = traits.size > 0;
   // under an opened pack a new formula has its own banner
   const formulas = brief ? [] : formulasDone(data, R.packCounts(run).keys());
   const frame: React.CSSProperties = { flexShrink: 0, padding: '5px 9px', borderRadius: 7, background: 'rgba(14, 10, 8, 0.92)' };
   return (
-    <div data-journey="pack-progress" style={{ ...frame, border: '1px solid rgba(199, 152, 56, 0.35)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <div data-journey="pack-progress" style={{ ...frame, border: '1px solid rgba(199, 152, 56, 0.35)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '4px 14px' }}>
       {started && <DeckStrip data={data} deck={run.deck} lang={lang} />}
-      {rows.length + formulas.length + families.length > 0 && (
+      {rows.length + formulas.length + families.length + begun > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, justifyContent: 'center' }}>
           {formulas.map((f) => (
             <span key={f.id} className="dt-why" data-tone="gold" data-journey="formula">
@@ -773,6 +780,11 @@ const PackProgress: React.FC<{ data: JourneyData; run: JourneyRun; brief?: boole
           {families.map(({ x, n }) => (
             <TraitChip key={x.id} data={data} trait={x} count={n} lang={lang} />
           ))}
+          {begun > 0 && (
+            <button className="dt-more" data-journey="pack-progress-all" aria-expanded={all} onClick={() => (audio.playSfx('click'), setAll(!all))}>
+              {t.packBegun(begun)}
+            </button>
+          )}
         </div>
       )}
       {/* one line for a newcomer until the first pack is open; the rules of combos and families are in the pack itself */}

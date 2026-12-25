@@ -556,3 +556,4 @@
 [data-ui='battle'] .u-who::before { content: ''; width: 1px; height: 1.4em; }
 /* ---------------------------------------------------------------- the dot of an unread handbook page, beside its word */
 [data-ui='battle'] [data-journey='hand'].fresh::after { top: 9px; right: -4px; width: 8px; height: 8px; box-shadow: none; }
+[data-ui='battle'] .dt-more { border-radius: 2px; font: 700 13.5px/1.2 'Saira Condensed', sans-serif; color: #c9d4ff; border-color: #6f82d8; }
