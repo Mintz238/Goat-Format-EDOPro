@@ -1605,6 +1605,7 @@ void Game::DrawGUI() {
 			DuelTheme::Draw(DuelTheme::LOGO, { cx - logo, cy - Scale(40) - logo * 2, cx + logo, cy - Scale(40) });
 			DuelTheme::DrawFit({ titleFont, guiFont }, L"Classic Goat Pro", { cardRect.UpperLeftCorner.X + Scale(12), cy - Scale(28), cardRect.LowerRightCorner.X - Scale(12), cy }, DuelTheme::Get(DuelTheme::BODY));
 			DuelTheme::DrawFit({ textFont, adFont }, isVi ? L"Chạm một lá bài để xem chi tiết" : L"Tap a card to see its details", { cardRect.UpperLeftCorner.X + Scale(10), cy + Scale(4), cardRect.LowerRightCorner.X - Scale(10), cy + Scale(34) }, DuelTheme::Get(DuelTheme::MUTED));
+			DuelQol::DrawPrimer({ cardRect.UpperLeftCorner.X, cy + Scale(60), cardRect.LowerRightCorner.X, cardRect.LowerRightCorner.Y });
 		} else if(showingcard == 0) {
 			// Idle Stone Tablet when no card is selected (replaces plain black void)
 			driver->draw2DRectangle(cardRect, irr::video::SColor(0xec1d1711), irr::video::SColor(0xec1d1711), irr::video::SColor(0xf40c0907), irr::video::SColor(0xf40c0907));

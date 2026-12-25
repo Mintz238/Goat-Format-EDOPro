@@ -249,7 +249,7 @@ export function computeEloRpDelta(params: {
   const nextRp = Math.max(0, prevRp + rpDelta);
   const nextRank = getRankFromRp(nextRp, ranks);
   return {
-    rpDelta,
+    rpDelta: nextRp - prevRp, // what really changes: nobody falls below zero
     prevRp,
     nextRp,
     prevRank,

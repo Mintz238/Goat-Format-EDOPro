@@ -32,6 +32,7 @@ bool HoldPhase(int button);
 void AttackWith(ClientCard* card);          // this monster's attack was chosen, the target comes next
 
 // drawing, main thread; all of it is skipped outside a Goat Pro duel
+void DrawPrimer(const irr::core::recti& r); // what the marks without words mean
 void DrawUsable(const ClientCard* card);    // under the card, with the card's world transform set
 void DrawHand(int player); // the light under a whole hand, before its cards: it must not lie on the neighbours
 void DrawPiles();                           // the same light on deck, Graveyard, banished and Extra Deck

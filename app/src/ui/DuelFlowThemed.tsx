@@ -166,8 +166,7 @@ export const ResultThemed: React.FC<{
             <div className="ux-rp">
               <span>{p.rp.name}</span>
               <b className={p.rp.delta < 0 ? 'bad' : ''}>
-                {p.rp.delta >= 0 ? '+' : ''}
-                {p.rp.delta} RP
+                {p.rp.delta === 0 ? L('Không mất RP', 'No RP lost') : `${p.rp.delta > 0 ? '+' : ''}${p.rp.delta} RP`}
               </b>
               <i>
                 <u style={{ width: `${p.rp.pct}%` }} />

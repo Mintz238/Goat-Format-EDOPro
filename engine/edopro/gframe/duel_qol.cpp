@@ -1243,6 +1243,53 @@ void DrawForecast() {
 
 // ---------------------------------------------------------------- HUD
 
+namespace {
+
+constexpr const wchar_t* SPEED_LABELS[SPEED_COUNT]{ L"x1", L"x1.5", L"x2", L"x5" };
+void ListGlyph(irr::core::position2di c, irr::video::SColor ink) {
+	const int s = U(9), t = std::max(1, U(2.5f));
+	for(int i = -1; i <= 1; i++) {
+		const int y = c.Y + i * U(7);
+		mainGame->driver->draw2DRectangle(ink, recti(c.X - s, y - t / 2, c.X - s + t, y - t / 2 + t));
+		mainGame->driver->draw2DRectangle(ink, recti(c.X - s + 2 * t, y - t / 2, c.X + s, y - t / 2 + t));
+	}
+}
+
+} // namespace
+
+// what the marks without words mean, in the card panel while no card has been looked at
+void DrawPrimer(const recti& r) {
+	if(!InDuel() || !T::Active())
+		return;
+	SetUnit(1024, 560);
+	const struct { const wchar_t* name; const wchar_t* text; } rows[3]{
+		{ L(L"Viền vàng", L"Gold edge"), L(L"Lá dùng được ngay", L"You can use it now") },
+		{ L(L"Diễn biến", L"Recap"), L(L"Đối thủ vừa làm gì", L"What just happened") },
+		{ L(L"Tốc độ", L"Speed"), L(L"Hoạt ảnh nhanh, chậm", L"How fast it all moves") },
+	};
+	const int high = U(50), box = U(37), x = r.UpperLeftCorner.X + U(16), right = r.LowerRightCorner.X - U(10);
+	int y = r.LowerRightCorner.Y - U(14) - 3 * high;
+	mainGame->driver->draw2DRectangle(T::Get(T::LINE, 0.5f), recti(x, y - U(10), right - U(6), y - U(10) + std::max(1, U(1))));
+	for(int i = 0; i < 3; ++i, y += high) {
+		const recti icon(x, y + (high - box) / 2, x + box, y + (high + box) / 2);
+		if(i == 0) {
+			const int w = box * 11 / 16, cx = icon.getCenter().X;
+			recti card(cx - w / 2, icon.UpperLeftCorner.Y, cx - w / 2 + w, icon.LowerRightCorner.Y);
+			for(int k = U(5); k > 0; k--) // the same light as under a card
+				mainGame->driver->draw2DRectangle(irr::video::SColor(static_cast<irr::u32>(210 / (k + 1)), 255, 214, 10), recti(card.UpperLeftCorner.X - k, card.UpperLeftCorner.Y - k, card.LowerRightCorner.X + k, card.LowerRightCorner.Y + k));
+			CardPicture(0, card);
+		} else {
+			T::Draw(T::PAUSE, icon);
+			if(i == 1)
+				ListGlyph(icon.getCenter(), T::Get(T::PAUSE_TEXT));
+			else
+				Text({ mainGame->textFont, Small() }, SPEED_LABELS[s_prefs.speed], Shrink(icon, U(3)), T::Get(T::PAUSE_TEXT), CENTER);
+		}
+		const int left = icon.LowerRightCorner.X + U(12), mid = y + high / 2;
+		Text({ mainGame->textFont, Small() }, rows[i].name, { left, mid - U(18), right, mid }, T::Get(T::BODY));
+		Text({ Small() }, rows[i].text, { left, mid, right, mid + U(17) }, T::Get(T::MUTED));
+	}
+}
 void DrawHud() {
 	s_hits.clear();
 	const bool in = InDuel();
@@ -1258,26 +1305,18 @@ void DrawHud() {
 	if(!in || !mainGame->dInfo.isStarted)
 		return;
 	SetUnit(1024, 560);
-	auto* driver = mainGame->driver;
 	const bool themed = T::Active();
 	const auto& hud = T::Layout();
 	const auto speed = Design(themed ? hud.speed : recti(985, 56, 1022, 94)), recap = Design(themed ? hud.recap : recti(308, 56, 345, 94));
 	const auto ink = T::Get(T::PAUSE_TEXT);
 	{
 		const auto r = Plate(HUD_SPEED, 0, speed, T::PAUSE);
-		static constexpr const wchar_t* labels[SPEED_COUNT]{ L"x1", L"x1.5", L"x2", L"x5" };
-		Text({ mainGame->textFont, Small() }, labels[s_prefs.speed], Shrink(r, U(3)), ink, CENTER);
+		Text({ mainGame->textFont, Small() }, SPEED_LABELS[s_prefs.speed], Shrink(r, U(3)), ink, CENTER);
 		AddHit(HUD_SPEED, 0, speed, U(4));
 	}
 	{
 		const auto r = Plate(HUD_RECAP, 0, recap, T::PAUSE);
-		const auto c = r.getCenter();
-		const int s = U(9), t = std::max(1, U(2.5f));
-		for(int i = -1; i <= 1; i++) { // a list
-			const int y = c.Y + i * U(7);
-			driver->draw2DRectangle(ink, recti(c.X - s, y - t / 2, c.X - s + t, y - t / 2 + t));
-			driver->draw2DRectangle(ink, recti(c.X - s + 2 * t, y - t / 2, c.X + s, y - t / 2 + t));
-		}
+		ListGlyph(r.getCenter(), ink);
 		AddHit(HUD_RECAP, 0, recap, U(4));
 	}
 	const uint32_t shown = s_bannerAt;
@@ -1305,11 +1344,11 @@ void DrawHud() {
 		CardPicture(cards[i], { x, r.UpperLeftCorner.Y + pad, x + cw, r.UpperLeftCorner.Y + pad + ch });
 	x += U(8);
 	const int mid = r.getCenter().Y, right = r.LowerRightCorner.X - U(10);
-	Text({ mainGame->textFont, Small() }, L(L"Đối thủ vừa làm gì?", L"What did they do?"), { x, r.UpperLeftCorner.Y + U(5), right, mid + U(1) }, T::Get(T::BODY));
+	Text({ mainGame->textFont, Small() }, L(L"Đối thủ vừa làm gì?", L"What did they do?"), { x, r.UpperLeftCorner.Y + U(3), right, mid - U(1) }, T::Get(T::BODY));
 	const int lost = turn.from[0] - turn.to[0];
 	const auto line = lost > 0 ? epro::format(L(L"Bạn mất {} LP · chạm để xem", L"You lost {} LP · tap to see"), lost)
 		: epro::format(L(L"{} hành động · chạm để xem", L"{} actions · tap to see"), turn.log.size());
-	Text({ Small() }, line, { x, mid - U(1), right, r.LowerRightCorner.Y - U(5) }, T::Get(lost > 0 ? T::DAMAGE : T::MUTED));
+	Text({ Small() }, line, { x, mid, right, r.LowerRightCorner.Y - U(4) }, T::Get(lost > 0 ? T::DAMAGE : T::MUTED));
 	AddHit(HUD_BANNER, 0, r);
 }
 
