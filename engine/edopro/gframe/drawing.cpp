@@ -1319,7 +1319,7 @@ void Game::DrawReplayBar() {
 		DuelTheme::Frame frame;
 		DuelTheme::Color color;
 	} items[5]{
-		{ btnReplaySwap, isVi ? L"Đổi bên" : L"Swap", DuelTheme::BTN, DuelTheme::BTN_TEXT },
+		{ btnReplaySwap, isVi ? L"Lật sân" : L"Flip", DuelTheme::BTN, DuelTheme::BTN_TEXT },
 		{ btnReplayUndo, isVi ? L"Lùi" : L"Back", DuelTheme::BTN, DuelTheme::BTN_TEXT },
 		{ paused ? btnReplayStart : btnReplayPause, paused ? ReplayMode::AtEnd() ? (isVi ? L"Xem lại" : L"Again") : (isVi ? L"Phát" : L"Play") : (isVi ? L"Dừng" : L"Pause"), DuelTheme::BTN_PRIMARY, DuelTheme::PRIMARY_TEXT },
 		{ btnReplayStep, isVi ? L"Tiến" : L"Step", DuelTheme::BTN, DuelTheme::BTN_TEXT },
@@ -2032,12 +2032,11 @@ void Game::DrawGUI() {
 			const irr::core::recti effBox(innerL, curY, innerR, modH > 0 ? effBottom - modH - Scale(5) : effBottom);
 			area(DuelTheme::INSET, effBox, effectBg);
 			if(stText->getParent()) {
-				auto textRect = stText->getRelativePosition();
-				const int textBottom = effBox.LowerRightCorner.Y - Scale(2) - stText->getParent()->getAbsolutePosition().UpperLeftCorner.Y;
-				if(textRect.LowerRightCorner.Y != textBottom) {
-					textRect.LowerRightCorner.Y = textBottom;
+				// the text fills its box, with the same margin on every side
+				const irr::core::recti textRect = irr::core::recti(effBox.UpperLeftCorner.X + Scale(8), effBox.UpperLeftCorner.Y + Scale(5),
+					effBox.LowerRightCorner.X - Scale(4), effBox.LowerRightCorner.Y - Scale(2)) - stText->getParent()->getAbsolutePosition().UpperLeftCorner;
+				if(stText->getRelativePosition() != textRect)
 					stText->setRelativePosition(textRect);
-				}
 			}
 			stText->draw();
 

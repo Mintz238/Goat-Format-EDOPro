@@ -548,3 +548,6 @@
 [data-ui='battle'] .ur-shop .ur-foot .u-btn { min-height: 36px; }
 [data-ui='battle'] .jl-story .skip { min-height: 38px; }
 [data-ui='battle'] .uj-map:not([data-n='3'], [data-n='4'], [data-n='5']) .uj-road .act .u-btn { width: 48px; }
+/* ---------------------------------------------------------------- the player's name on top: whole, or not at all when the tabs need the room */
+[data-ui='battle'] .u-who { display: flex; flex-wrap: wrap; max-width: 220px; height: 1.4em; line-height: 1.4em; text-overflow: clip; }
+[data-ui='battle'] .u-who::before { content: ''; width: 1px; height: 1.4em; }

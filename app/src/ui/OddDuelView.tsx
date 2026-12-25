@@ -139,7 +139,7 @@ export const OddDuelView: React.FC<{
             ? L('Đủ bộ. Trò nào cũng chơi lại được, lúc nào cũng được.', 'Complete. Every game can be played again, any time.')
             : L(`Thắng trò của ngày để lấy tem. Trò đã có tem thì chơi lại lúc nào cũng được. Đủ 12 tem: ${num(ODD_PAY.album, lang)} DP.`, `Win the game of the day for its stamp. Games with a stamp can be played again any time. All 12: ${num(ODD_PAY.album, lang)} DP.`)}
         </p>
-        <p>{state.day === today ? L('Thưởng hôm nay đã nhận. Mai có trò khác.', 'Today\'s reward is yours. Another game tomorrow.') : L(`Trận thắng đầu tiên hôm nay: ${ODD_PAY.first} DP.`, `First win today: ${ODD_PAY.first} DP.`)}</p>
+        <p>{state.day === today ? L('Thưởng hôm nay đã nhận. Mai có trò khác.', 'Today\'s reward is yours. Another game tomorrow.') : L(`Thắng trò hôm nay (${todays.name.vi}): ${ODD_PAY.first} DP. Trò chơi lại: ${ODD_PAY.again} DP.`, `Winning today's game (${todays.name.en}): ${ODD_PAY.first} DP. Games played again: ${ODD_PAY.again} DP.`)}</p>
       </aside>
     </div>
   );
