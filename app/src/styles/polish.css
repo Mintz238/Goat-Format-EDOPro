@@ -389,7 +389,7 @@
 [data-ui='battle'] .uj-hud button:active { background: rgba(255, 255, 255, 0.16); }
 
 /* leaving is a way out, not a choice */
-[data-ui='battle'] .ur-opt.leave { min-height: 48px; background: rgba(27, 42, 102, 0.55); border-left-color: #7f93dd; }
+[data-ui='battle'] .ur-opt.leave { min-height: 48px; background: #141f4c; border-left-color: #7f93dd; }
 [data-ui='battle'] .ur-opt.leave i { color: #b9c6f5; height: 32px; }
 [data-ui='battle'] .ur-opt.leave b { color: #dbe3ff; }
 
