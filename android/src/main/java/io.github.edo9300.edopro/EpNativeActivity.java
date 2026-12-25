@@ -101,6 +101,7 @@ public class EpNativeActivity extends NativeActivity {
 		filter.addAction("SHARE_FILE");
 		LocalBroadcastManager.getInstance(this).registerReceiver(myReceiver, filter);
 		getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+		setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
 		bindService(new Intent(this, LobbyKeeper.class), lobby, BIND_AUTO_CREATE | BIND_IMPORTANT);
 		if (use_windbot) {
 			mainHandler.postDelayed(() -> {

@@ -106,6 +106,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             return;
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         makeFullScreen();
 
         goatDir = new File(getFilesDir(), "GoatPro");
