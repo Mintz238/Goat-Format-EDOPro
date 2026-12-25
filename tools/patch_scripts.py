@@ -34,6 +34,10 @@ fix([65458948, 53183600, 91842653], *TOON)
 
 # ---------------- cards that search, summon or count copies by name (any id)
 
+# Giant Germ, Nimble Momonga: "up to 2" was left to the limit of three copies per deck, which a Journey deck does not have
+# (five Germs came at once).
+fix([95178994, 22567609], ("\t\tif ft<=0 then return end\n", "\t\tif ft<=0 then return end\n\t\tif ft>2 then ft=2 end\n"))
+
 # ---------------- cards 0-270 of the pool (303660 ... 19153634)
 
 # ---------------- cards 271-541
