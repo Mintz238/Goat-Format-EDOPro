@@ -640,6 +640,12 @@ void Init() {
 		s_big = font(20);
 	}
 }
+void FitFonts(float factor) {
+	for(auto* font : { s_small, s_big }) {
+		if(font)
+			font->setScale(factor);
+	}
+}
 void Open(Sheet sheet) {
 	mainGame->wCmdMenu->setVisible(false);
 	s_sheet = sheet;
@@ -662,6 +668,13 @@ void Open(Sheet sheet) {
 			}
 		}
 	}
+}
+bool AskToLeave() {
+	if(!CampaignMode::IsActive() || !InDuel() || !mainGame->btnPause->isVisible())
+		return false;
+	Open(PAUSE);
+	s_surrender = true;
+	return true;
 }
 bool AskAlways() {
 	return s_prefs.on[ASK] && InDuel();

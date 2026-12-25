@@ -302,12 +302,17 @@ public:
 
 	void clearGlyphPages();
 
+	//! Goat Pro: the same font (every widget keeps its pointer) drawn at another size.
+	//! \param factor Relative to the size the font was created with.
+	void setScale(float factor);
+
 protected:
 	bool use_monochrome;
 	bool use_transparency;
 	bool use_hinting;
 	bool use_auto_hinting;
 	u32 size;
+	u32 created_size{ 0 };
 	u32 batch_load_size;
 	core::dimension2du max_page_texture_size;
 
@@ -319,6 +324,7 @@ private:
 	explicit CGUITTFont(IGUIEnvironment *env);
 	bool load(const io::path& filename, const u32 size, const bool antialias, const bool transparency);
 	void reset_images();
+	void measure(); // the first glyphs and the line height of this size
 	void update_glyph_pages() const;
 	void update_load_flags() {
 		// Set up our loading flags.

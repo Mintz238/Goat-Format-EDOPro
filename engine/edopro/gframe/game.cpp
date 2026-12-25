@@ -1,3 +1,4 @@
+#include <array>
 #include <algorithm>
 #include <sstream>
 #include <nlohmann/json.hpp>
@@ -70,9 +71,12 @@ constexpr float CARD_IMG_WRAPPER_ASPECT_RATIO = ((float)CARD_IMG_WRAPPER_WIDTH) 
 uint16_t PRO_VERSION = 0x1354;
 
 namespace {
+// elements whose place is a share of their parent's size: Game::FitToWindow leaves them alone
+static std::vector<irr::gui::IGUIElement*> s_followsParent;
 template<typename T>
 inline T AlignElementWithParent(T elem) {
 	elem->setAlignment(irr::gui::EGUIA_SCALE, irr::gui::EGUIA_SCALE, irr::gui::EGUIA_SCALE, irr::gui::EGUIA_SCALE);
+	s_followsParent.push_back(elem);
 	return elem;
 }
 }
@@ -114,6 +118,79 @@ Game::~Game() {
 		delete skinSystem;
 }
 
+// The lobby and the duel share one window (Windows): it may be a small one when the duel starts and a whole screen a
+// moment later. dpi_scale follows it, with the formula of SyncDisplayScaleConfig in desktop/GoatPro.cpp, and with it the
+// letters and all the widgets; those with a place of their own on the screen are laid out by OnResize() afterwards.
+bool Game::FitToWindow(float tolerance) {
+#if EDOPRO_WINDOWS
+	if(!(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()) || window_size.Width < 2 || window_size.Height < 2)
+		return false;
+	const auto longSide = static_cast<float>(std::max(window_size.Width, window_size.Height));
+	const auto shortSide = static_cast<float>(std::min(window_size.Width, window_size.Height));
+	const auto wanted = std::clamp(std::min(shortSide / 640.0f * 1.22f, longSide / 1024.0f * 1.04f), 0.90f, 3.20f);
+	const auto factor = wanted / dpi_scale;
+	if(std::fabs(factor - 1.0f) <= tolerance)
+		return false;
+	static const float start = dpi_scale;
+	static constexpr irr::gui::EGUI_DEFAULT_SIZE skinSizes[]{ irr::gui::EGDS_SCROLLBAR_SIZE, irr::gui::EGDS_MENU_HEIGHT, irr::gui::EGDS_WINDOW_BUTTON_WIDTH,
+		irr::gui::EGDS_CHECK_BOX_WIDTH, irr::gui::EGDS_BUTTON_WIDTH, irr::gui::EGDS_BUTTON_HEIGHT, irr::gui::EGDS_TITLEBARTEXT_DISTANCE_X,
+		irr::gui::EGDS_TITLEBARTEXT_DISTANCE_Y, irr::gui::EGDS_TEXT_DISTANCE_X, irr::gui::EGDS_TEXT_DISTANCE_Y, irr::gui::EGDS_MESSAGE_BOX_GAP_SPACE };
+	std::lock_guard<epro::mutex> lock(gMutex);
+	auto* skin = env->getSkin();
+	static const auto atStart = [skin] {
+		std::array<irr::s32, sizeofarr(skinSizes)> sizes{};
+		for(size_t i = 0; i < sizes.size(); ++i)
+			sizes[i] = skin->getSize(skinSizes[i]);
+		return sizes;
+	}();
+	dpi_scale = gGameConfig->dpi_scale = wanted;
+	window_scale.X = (window_size.Width / 1024.0) / dpi_scale;
+	window_scale.Y = (window_size.Height / 640.0) / dpi_scale;
+	for(size_t i = 0; i < atStart.size(); ++i)
+		skin->setSize(skinSizes[i], static_cast<irr::s32>(std::lround(atStart[i] * wanted / start)));
+	for(auto* font : { guiFont, textFont, numFont, adFont, adSmallFont, lpcFont, finishFont, lpFont, titleFont }) {
+		if(font)
+			font->setScale(wanted / start);
+	}
+	DuelQol::FitFonts(wanted / start);
+	const auto grow = [factor](auto& point) {
+		point.X = static_cast<irr::s32>(std::lround(point.X * factor));
+		point.Y = static_cast<irr::s32>(std::lround(point.Y * factor));
+	};
+	// every place is noted before the first one changes, because children may move along with their parent
+	std::vector<std::pair<irr::gui::IGUIElement*, irr::core::recti>> places;
+	const auto note = [&places](const auto& self, irr::gui::IGUIElement* parent) -> void {
+		for(auto* child : parent->getChildren()) {
+			const bool follows = std::find(s_followsParent.begin(), s_followsParent.end(), child) != s_followsParent.end();
+			if(follows && !parent->getParent()) // and so does all it holds: the screen itself has its size already
+				continue;
+			if(!follows)
+				places.emplace_back(child, child->getRelativePosition());
+			self(self, child);
+		}
+	};
+	note(note, env->getRootGUIElement());
+	for(auto& [element, place] : places) {
+		grow(place.UpperLeftCorner);
+		grow(place.LowerRightCorner);
+		element->setRelativePosition(place);
+	}
+	for(auto& window : fadingList) {
+		grow(window.fadingSize.UpperLeftCorner);
+		grow(window.fadingSize.LowerRightCorner);
+		grow(window.fadingUL);
+		grow(window.fadingLR);
+		grow(window.fadingDest);
+	}
+	for(auto* button : { btnPSAU, btnPSAD, btnPSDU, btnPSDD })
+		button->setImageSize({ Scale<irr::s32>(CARD_IMG_WIDTH * 0.5f), Scale<irr::s32>(CARD_IMG_HEIGHT * 0.5f) });
+	lstANCard->setItemHeight(Scale(34));
+	return true;
+#else
+	(void)tolerance;
+	return false;
+#endif
+}
 void Game::BootFrame(float part) {
 	if(!driver || !(CampaignMode::IsActive() || CampaignMode::IsReplayOnly()))
 		return;
@@ -127,6 +204,8 @@ void Game::BootFrame(float part) {
 			return;
 		arena->grab();
 	}
+	if(CampaignMode::IsReplayOnly()) // before a duel the lobby shows who fights whom until the field is there
+		GUIUtils::ShowInHostWindow(device.get());
 	const auto size = driver->getScreenSize();
 	const int w = static_cast<int>(size.Width), h = static_cast<int>(size.Height);
 	driver->beginScene(true, true, irr::video::SColor(255, 0x07, 0x0D, 0x24));
@@ -2238,6 +2317,7 @@ bool Game::MainLoop() {
 	bool was_connected = false;
 	bool update_prompted = false;
 	bool update_checked = false;
+	uint32_t fit_due = 0;
 #if (IRRLICHT_VERSION_MAJOR==1 && IRRLICHT_VERSION_MINOR==9)
 	if(auto driver_type = driver->getDriverType(); driver_type == irr::video::EDT_OGLES1 || driver_type == irr::video::EDT_OGLES2) {
 		auto SetClamp = [](irr::video::SMaterialLayer layer[irr::video::MATERIAL_MAX_TEXTURES]) {
@@ -2256,7 +2336,7 @@ bool Game::MainLoop() {
 		SetClamp(matManager.mCard.TextureLayer);
 	}
 #endif
-	if (gGameConfig->fullscreen) {
+	if (gGameConfig->fullscreen && !GUIUtils::InHostWindow()) {
 		// Synchronize actual fullscreen state with config struct
 		bool currentlyFullscreen = false;
 		GUIUtils::ToggleFullscreen(device.get(), currentlyFullscreen);
@@ -2264,6 +2344,21 @@ bool Game::MainLoop() {
 	while(!restart && device->run()) {
 		DispatchQueue();
 		GoatDebug::Tick();
+		if(GUIUtils::TakeHostFullscreen(gGameConfig->fullscreen))
+			gSettings.chkFullscreen->setChecked(gGameConfig->fullscreen);
+		switch(GUIUtils::TakeHostWish()) {
+		case GUIUtils::HostWish::ASK_TO_LEAVE:
+			if(CampaignMode::IsReplayOnly())
+				campaignExitRequested = true;
+			else if(!DuelQol::AskToLeave())
+				GUIUtils::HostAsksItself();
+			break;
+		case GUIUtils::HostWish::CLOSE:
+			campaignExitRequested = true;
+			break;
+		default:
+			break;
+		}
 		if(suspend) {
 			epro::this_thread::sleep_for(std::chrono::milliseconds(1));
 			continue;
@@ -2315,7 +2410,15 @@ bool Game::MainLoop() {
 			cardimagetextureloading = false;
 			UpdateAspectRatio();
 			should_refresh_hands = true;
+			// a window pulled by its edge changes with every frame: the size of the letters and widgets waits until it rests
+			fit_due = FitToWindow(0.15f) ? 0 : now + 150;
 			OnResize();
+		} else if(fit_due && now >= fit_due) {
+			fit_due = 0;
+			if(FitToWindow(0.03f)) {
+				should_refresh_hands = true;
+				OnResize();
+			}
 		}
 		frame_counter += (float)delta_time * 60.0f/1000.0f;
 		float remainder;
@@ -2454,10 +2557,12 @@ bool Game::MainLoop() {
 		GoatDebug::Capture(driver);
 		driver->endScene();
 		gMutex.unlock();
+		GUIUtils::ShowInHostWindow(device.get()); // from the second picture on
 		if(closeDuelWindow)
 			CloseDuelWindow();
 		if(campaignExitRequested) {
 			campaignExitRequested = false;
+			GUIUtils::LeaveHostWindow();
 			device->closeDevice();
 			break;
 		}

@@ -305,6 +305,7 @@ bool CGUITTFont::load(const io::path& font_filename, const u32 font_size, const 
 	io::IFileSystem* filesystem = Environment->getFileSystem();
 	irr::ILogger* logger = (Device != 0 ? Device->getLogger() : 0);
 	size = font_size;
+	created_size = font_size;
 	filename = font_filename;
 
 	// Update the font loading flags when the font is first loaded.
@@ -367,6 +368,11 @@ bool CGUITTFont::load(const io::path& font_filename, const u32 font_size, const 
 		Glyphs[i].parent = this;
 	}
 
+	measure();
+	return true;
+}
+
+void CGUITTFont::measure() {
 	// Cache the first 127 ascii characters.
 	u32 old_size = batch_load_size;
 	batch_load_size = 127;
@@ -390,8 +396,19 @@ bool CGUITTFont::load(const io::path& font_filename, const u32 font_size, const 
 	s32 test3 = getHeightFromCharacter(uchar32_t(0x55B5)) + 1;
 
 	supposed_line_height = core::max_(test1, core::max_(test2, test3));
+}
 
-	return true;
+void CGUITTFont::setScale(float factor) {
+	const u32 wanted = core::clamp(static_cast<u32>(created_size * factor + 0.5f), 8u, 220u);
+	if(wanted != size) {
+		reset_images();
+		size = wanted;
+		FT_Set_Pixel_Sizes(tt_face, size, 0);
+		font_metrics = tt_face->size->metrics;
+		measure();
+	}
+	if(fallback)
+		fallback->setScale(factor);
 }
 
 CGUITTFont::~CGUITTFont() {

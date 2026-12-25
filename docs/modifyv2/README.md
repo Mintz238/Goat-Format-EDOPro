@@ -1,12 +1,16 @@
 # Nhánh modifyv2: trau chuốt giao diện
 
 Nhánh này tách ra từ v2.6.0. Không thêm tính năng hay chủ đề mới, không đổi cân bằng, file lưu dùng chung được với bản cũ.
-Chưa gộp vào `main` và chưa phát hành.
+Đã gộp vào `main` và phát hành trong v2.7.0.
 
 ## Lỗi nặng đã sửa
 
 | Lỗi trước đây | Bây giờ |
 |---|---|
+| PC: vào trận thì cửa sổ sảnh tắt đi, một cửa sổ khác mở ra | Chỉ một cửa sổ: trận hiện ngay trong sảnh, xong trận thì sảnh trở lại |
+| PC: đổi cỡ cửa sổ giữa trận thì chữ và khung giữ cỡ cũ, có bảng bị tràn | Chữ, nút, khung và mọi hộp hỏi co giãn theo cửa sổ |
+| PC: bấm X giữa trận là thoát và thua luôn | Game hỏi lại trước khi đầu hàng |
+| Đang đấu Hành Trình mà game bị tắt (hết pin, máy treo, hệ điều hành dọn bộ nhớ) thì mất cả hành trình | Được đấu lại trận đó từ đầu, 1 lần mỗi hành trình; tự thoát trận vẫn tính thua |
 | Android: điện thoại chuyển sang nền tối giữa trận thì trận bị tắt, mất luôn Hành Trình | Trận chạy tiếp |
 | Android: mở game từ nút "Mở" sau khi cài, bấm Home rồi chạm biểu tượng thì có hai sảnh chồng lên trận | Quay lại đúng trận đang đấu |
 | Android: máy ít RAM có thể tắt sảnh giữa trận, thắng mà không có DP và RP | Sảnh được giữ lại suốt trận |

@@ -61,7 +61,139 @@ static HWND GetWindowHandle(irr::video::IVideoDriver* driver) {
 	}
 	return nullptr;
 }
+
+// ---- inside the lobby's window. desktop/GoatPro.cpp has the same numbers.
+static constexpr UINT HOST_DUEL_SHOWN = WM_APP + 10;  // wParam: the duel's window
+static constexpr UINT HOST_FULLSCREEN = WM_APP + 11;  // the other way round, please
+static constexpr UINT HOST_DUEL_LEAVES = WM_APP + 12;
+static constexpr UINT HOST_ASK_ITSELF = WM_APP + 13;
+static constexpr UINT DUEL_ASK_TO_LEAVE = WM_APP + 20;
+static constexpr UINT DUEL_CLOSE = WM_APP + 21;
+static constexpr UINT DUEL_FULLSCREEN = WM_APP + 22; // wParam: what the window is now
+static HWND s_host = nullptr;                        // only while the duel's window is its child
+static WNDPROC s_deviceProc = nullptr;
+static bool s_shown = false;
+static GUIUtils::HostWish s_wish = GUIUtils::HostWish::NONE;
+static int s_hostFullscreen = -1;
+
+static HWND FindHost() {
+	wchar_t text[32]{};
+	const auto len = GetEnvironmentVariableW(L"GOAT_HOST_WND", text, 32);
+	if(len == 0 || len >= 32)
+		return nullptr;
+	const auto host = reinterpret_cast<HWND>(static_cast<uintptr_t>(_wcstoui64(text, nullptr, 10)));
+	return IsWindow(host) ? host : nullptr;
+}
+
+static LRESULT CALLBACK HostedProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+	switch(msg) {
+	case WM_LBUTTONDOWN:
+	case WM_RBUTTONDOWN:
+	case WM_MBUTTONDOWN:
+		if(GetFocus() != hWnd) // a click does not give a child window the keyboard by itself
+			SetFocus(hWnd);
+		break;
+	case WM_SYSKEYDOWN:
+	case WM_SYSCHAR:
+		if(wParam == VK_RETURN && (lParam & (1 << 29))) { // Alt+Enter, like in the lobby
+			if(msg == WM_SYSKEYDOWN && !(lParam & (1 << 30)))
+				PostMessageW(s_host, HOST_FULLSCREEN, 0, 0);
+			return 0;
+		}
+		break;
+	case DUEL_ASK_TO_LEAVE:
+		s_wish = GUIUtils::HostWish::ASK_TO_LEAVE;
+		return 0;
+	case DUEL_CLOSE:
+		s_wish = GUIUtils::HostWish::CLOSE;
+		return 0;
+	case DUEL_FULLSCREEN:
+		s_hostFullscreen = wParam != 0;
+		return 0;
+	default:
+		break;
+	}
+	return CallWindowProc(s_deviceProc, hWnd, msg, wParam, lParam);
+}
+
+// The device asks for the foreground as soon as its window exists: a hidden window must not take it from the lobby.
+static LRESULT CALLBACK StayBehind(int code, WPARAM wParam, LPARAM lParam) {
+	return code == HCBT_ACTIVATE ? 1 : CallNextHookEx(nullptr, code, wParam, lParam);
+}
+
+// The lobby has started this process with a hidden first window: it becomes a part of the lobby's before anyone sees it.
+static bool EnterHost(HWND hWnd, HWND host) {
+	const auto style = GetWindowLongPtr(hWnd, GWL_STYLE);
+	ShowWindow(hWnd, SW_HIDE);
+	SetWindowLongPtr(hWnd, GWL_STYLE, WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS);
+	RECT rc{};
+	if(!SetParent(hWnd, host) || GetAncestor(hWnd, GA_PARENT) != host || !GetClientRect(host, &rc)) {
+		ErrorLog("The duel cannot be shown inside the lobby's window (error {})", GetLastError());
+		SetParent(hWnd, nullptr);
+		SetWindowLongPtr(hWnd, GWL_STYLE, style);
+		ShowWindow(hWnd, SW_SHOWNORMAL);
+		SetForegroundWindow(hWnd);
+		return false;
+	}
+	if(GetForegroundWindow() == hWnd)
+		SetForegroundWindow(host);
+	s_host = host;
+	s_deviceProc = reinterpret_cast<WNDPROC>(SetWindowLongPtr(hWnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(HostedProc)));
+	SetWindowPos(hWnd, HWND_TOP, 0, 0, rc.right, rc.bottom, SWP_FRAMECHANGED | SWP_NOACTIVATE);
+	return true;
+}
 #endif
+
+bool GUIUtils::InHostWindow() {
+#if EDOPRO_WINDOWS
+	return s_host != nullptr;
+#else
+	return false;
+#endif
+}
+void GUIUtils::ShowInHostWindow([[maybe_unused]] irr::IrrlichtDevice* device) {
+#if EDOPRO_WINDOWS
+	if(!s_host || std::exchange(s_shown, true))
+		return;
+	const auto hWnd = GetWindowHandle(device->getVideoDriver());
+	RECT rc{};
+	GetClientRect(s_host, &rc);
+	SetWindowPos(hWnd, HWND_TOP, 0, 0, rc.right, rc.bottom, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+	PostMessageW(s_host, HOST_DUEL_SHOWN, reinterpret_cast<WPARAM>(hWnd), 0);
+#endif
+}
+void GUIUtils::LeaveHostWindow() {
+#if EDOPRO_WINDOWS
+	if(!s_host)
+		return;
+	DWORD_PTR done = 0;
+	SendMessageTimeoutW(s_host, HOST_DUEL_LEAVES, 0, 0, SMTO_ABORTIFHUNG, 1000, &done);
+	Sleep(120); // the page draws itself under the last picture of the duel
+#endif
+}
+GUIUtils::HostWish GUIUtils::TakeHostWish() {
+#if EDOPRO_WINDOWS
+	return std::exchange(s_wish, HostWish::NONE);
+#else
+	return HostWish::NONE;
+#endif
+}
+void GUIUtils::HostAsksItself() {
+#if EDOPRO_WINDOWS
+	if(s_host)
+		PostMessageW(s_host, HOST_ASK_ITSELF, 0, 0);
+#endif
+}
+bool GUIUtils::TakeHostFullscreen([[maybe_unused]] bool& fullscreen) {
+#if EDOPRO_WINDOWS
+	if(s_hostFullscreen < 0)
+		return false;
+	fullscreen = std::exchange(s_hostFullscreen, -1) == 1;
+	return true;
+#else
+	return false;
+#endif
+}
 
 static inline irr::video::E_DRIVER_TYPE getDefaultDriver([[maybe_unused]] irr::E_DEVICE_TYPE device_type) {
 #if EDOPRO_ANDROID
@@ -113,6 +245,11 @@ std::shared_ptr<irr::IrrlichtDevice> GUIUtils::CreateDevice(GameConfig* configs)
 #endif
 #if !EDOPRO_ANDROID
 	params.WindowSize = { (irr::u32)(1024 * configs->dpi_scale), (irr::u32)(640 * configs->dpi_scale) };
+#if EDOPRO_WINDOWS
+	const auto host = FindHost();
+	if(RECT rc; host && GetClientRect(host, &rc) && rc.right > 1 && rc.bottom > 1)
+		params.WindowSize = { (irr::u32)rc.right, (irr::u32)rc.bottom };
+#endif
 #else
 	params.PrivateData = porting::app_global;
 	params.Bits = 24;
@@ -124,7 +261,14 @@ std::shared_ptr<irr::IrrlichtDevice> GUIUtils::CreateDevice(GameConfig* configs)
 		params.DriverType = getDefaultDriver(params.DeviceType);
 	else
 		params.DriverType = configs->driver_type;
+#if EDOPRO_WINDOWS
+	const auto hook = host ? SetWindowsHookEx(WH_CBT, StayBehind, nullptr, GetCurrentThreadId()) : nullptr;
+#endif
 	irr::IrrlichtDevice* device = irr::createDeviceEx(params);
+#if EDOPRO_WINDOWS
+	if(hook)
+		UnhookWindowsHookEx(hook);
+#endif
 	if(!device)
 		throw std::runtime_error("Failed to create Irrlicht Engine device!");
 	const auto driver = device->getVideoDriver();
@@ -184,7 +328,9 @@ std::shared_ptr<irr::IrrlichtDevice> GUIUtils::CreateDevice(GameConfig* configs)
 #endif
 #endif
 #if EDOPRO_WINDOWS
-	if(gGameConfig->windowStruct.size()) {
+	if(host && EnterHost(GetWindowHandle(driver), host)) {
+		device->run(); // takes over the size
+	} else if(gGameConfig->windowStruct.size()) {
 		auto winstruct = base64_decode(gGameConfig->windowStruct);
 		if(winstruct.size() == sizeof(WINDOWPLACEMENT)) {
 			WINDOWPLACEMENT wp;
@@ -230,6 +376,13 @@ bool GUIUtils::TakeScreenshot(irr::IrrlichtDevice* device) {
 }
 #if (IRRLICHT_VERSION_MAJOR==1 && IRRLICHT_VERSION_MINOR==9)
 void GUIUtils::ToggleFullscreen(irr::IrrlichtDevice* device, [[maybe_unused]] bool& fullscreen) {
+#if EDOPRO_WINDOWS
+	if(s_host) { // the lobby's window does it and tells the result (TakeHostFullscreen)
+		fullscreen = !fullscreen;
+		PostMessageW(s_host, HOST_FULLSCREEN, 0, 0);
+		return;
+	}
+#endif
 #if EDOPRO_MACOS
 	porting::toggleFullScreen();
 #elif EDOPRO_WINDOWS || EDOPRO_LINUX || EDOPRO_HAIKU
@@ -360,7 +513,13 @@ void GUIUtils::ToggleFullscreen(irr::IrrlichtDevice* device, [[maybe_unused]] bo
 
 void GUIUtils::ShowErrorWindow(epro::stringview context, epro::stringview message) {
 #if EDOPRO_WINDOWS
-	MessageBox(nullptr, Utils::ToPathString(message).data(), Utils::ToPathString(context).data(), MB_OK | MB_ICONERROR);
+	const auto host = FindHost();
+	if(host) { // this process was started with a hidden first window; the message must not be the one
+		const auto dummy = CreateWindowW(L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
+		ShowWindow(dummy, SW_SHOWNORMAL);
+		DestroyWindow(dummy);
+	}
+	MessageBox(host, Utils::ToPathString(message).data(), Utils::ToPathString(context).data(), MB_OK | MB_ICONERROR);
 #elif EDOPRO_MACOS
 	CFStringRef header_ref = CFStringCreateWithCString(nullptr, context.data(), context.size());
 	CFStringRef message_ref = CFStringCreateWithCString(nullptr, message.data(), message.size());

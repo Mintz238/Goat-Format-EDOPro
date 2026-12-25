@@ -67,6 +67,14 @@ using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
 
 static constexpr UINT WM_APP_RUN = WM_APP + 1;
+// the duel engine inside this window, both ways: gframe/utils_gui.cpp has the same numbers
+static constexpr UINT HOST_DUEL_SHOWN = WM_APP + 10;  // wParam: the duel's window
+static constexpr UINT HOST_FULLSCREEN = WM_APP + 11;  // the other way round
+static constexpr UINT HOST_DUEL_LEAVES = WM_APP + 12;
+static constexpr UINT HOST_ASK_ITSELF = WM_APP + 13;  // the duel cannot ask before it is left
+static constexpr UINT DUEL_ASK_TO_LEAVE = WM_APP + 20;
+static constexpr UINT DUEL_CLOSE = WM_APP + 21;
+static constexpr UINT DUEL_FULLSCREEN = WM_APP + 22;  // wParam: what this window is now
 static constexpr wchar_t kWindowClass[] = L"ClassicGoatProLobby";
 static constexpr wchar_t kLobbyHost[] = L"lobby.goat";
 static const std::string kReleasesPage = std::string("https://github.com/") + GOAT_REPO + "/releases";
@@ -85,6 +93,7 @@ static HANDLE g_job = nullptr;
 static std::atomic<bool> g_updateCancelled{ false };
 static std::atomic<bool> g_updateRunning{ false };
 static std::atomic<bool> g_duelRunning{ false };
+static std::atomic<HWND> g_duelWnd{ nullptr };  // the duel's window, a child of g_hwnd
 
 // ---------------------------------------------------------------- strings, files
 
@@ -470,9 +479,13 @@ static void SyncDisplayScaleConfig() {
 
 // ---------------------------------------------------------------- processes
 
-static bool StartProcess(const fs::path& exe, const std::string& args, const fs::path& cwd, PROCESS_INFORMATION& pi, DWORD flags = 0) {
+static bool StartProcess(const fs::path& exe, const std::string& args, const fs::path& cwd, PROCESS_INFORMATION& pi, DWORD flags = 0, bool hidden = false) {
 	std::wstring cmd = W(QuoteArg(U8(exe.wstring())) + (args.empty() ? "" : " " + args));
 	STARTUPINFOW si{ sizeof(si) };
+	if(hidden) {
+		si.dwFlags = STARTF_USESHOWWINDOW;
+		si.wShowWindow = SW_HIDE;
+	}
 	if(!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, flags | CREATE_SUSPENDED, nullptr,
 					   cwd.empty() ? nullptr : cwd.c_str(), &si, &pi))
 		return false;
@@ -533,13 +546,15 @@ struct EnumData {
 	bool found;
 };
 
-static bool ProcessHasVisibleWindow(DWORD pid) {
+/** The engine's own window (not one of its error messages) stands on the desktop. */
+static bool HasOwnDuelWindow(DWORD pid) {
 	EnumData d{ pid, false };
 	EnumWindows([](HWND h, LPARAM lp) -> BOOL {
 		auto* d = reinterpret_cast<EnumData*>(lp);
 		DWORD wpid = 0;
 		GetWindowThreadProcessId(h, &wpid);
-		if(wpid == d->pid && IsWindowVisible(h)) {
+		wchar_t name[16]{};
+		if(wpid == d->pid && IsWindowVisible(h) && GetClassNameW(h, name, 16) && wcscmp(name, L"edopro") == 0) {
 			d->found = true;
 			return FALSE;
 		}
@@ -548,35 +563,64 @@ static bool ProcessHasVisibleWindow(DWORD pid) {
 	return d.found;
 }
 
+/** The page rests (no drawing, no music) while the duel covers it, like the activity on android. */
+static void ShowPage(bool on) {
+	if(g_controller)
+		g_controller->put_IsVisible(on);
+}
+
 /**
- * Runs the duel engine like EpNativeActivity does on android: the lobby goes away while the duel
- * window is open and comes back when it closes.
+ * Runs the duel engine like EpNativeActivity does on android. Its window becomes a child of this one and covers the
+ * page (GOAT_HOST_WND, gframe/utils_gui.cpp), so the player has one window all the time. Should that fail, the duel
+ * has a window of its own and the lobby hides until it closes.
  */
 static bool RunDuelEngine(const std::string& args) {
 	fs::path exe = g_resDir / L"GoatDuel.exe";
 	fs::path bot = g_resDir / L"windbot" / L"WindBotAndroid.exe";
 	SetEnvironmentVariableW(L"GOAT_WINDBOT_EXE", bot.c_str());
+	SetEnvironmentVariableW(L"GOAT_HOST_WND", std::to_wstring(reinterpret_cast<uintptr_t>(g_hwnd)).c_str());
+	RunOnUi([] { LockSetForegroundWindow(LSFW_LOCK); });  // the engine asks for the front while its window is still hidden
 	PROCESS_INFORMATION pi{};
-	if(!StartProcess(exe, args, g_goatDir, pi)) {
+	if(!StartProcess(exe, args, g_goatDir, pi, 0, true)) {
 		std::string err = "Cannot start " + U8(exe.wstring()) + " (error " + std::to_string(GetLastError()) + ")";
-		RunOnUi([err] { MessageBoxW(g_hwnd, W(err).c_str(), L"Classic Goat Pro", MB_ICONERROR); });
+		RunOnUi([err] {
+			LockSetForegroundWindow(LSFW_UNLOCK);
+			MessageBoxW(g_hwnd, W(err).c_str(), L"Classic Goat Pro", MB_ICONERROR);
+		});
 		return false;
 	}
-	// keep the lobby until the duel window shows, then hide it
-	for(int i = 0; i < 300; ++i) {
+	for(int i = 0; i < 300 && !g_duelWnd; ++i) {
 		if(WaitForSingleObject(pi.hProcess, 50) == WAIT_OBJECT_0)
 			break;
-		if(ProcessHasVisibleWindow(pi.dwProcessId)) {
-			RunOnUi([] { ShowWindow(g_hwnd, SW_HIDE); });
+		if(HasOwnDuelWindow(pi.dwProcessId)) {
+			RunOnUi([] {
+				LockSetForegroundWindow(LSFW_UNLOCK);
+				ShowWindow(g_hwnd, SW_HIDE);
+			});
 			break;
 		}
 	}
 	WaitForSingleObject(pi.hProcess, INFINITE);
+	DWORD code = 0;
+	GetExitCodeProcess(pi.hProcess, &code);
 	CloseHandle(pi.hProcess);
+	if(code) {  // it did not end by itself: a trace for the lobby's log export
+		SYSTEMTIME st;
+		GetLocalTime(&st);
+		char line[96];
+		snprintf(line, sizeof(line), "[%04d-%02d-%02d %02d:%02d:%02d] The duel engine ended with code 0x%08lx\n", st.wYear, st.wMonth, st.wDay,
+				 st.wHour, st.wMinute, st.wSecond, code);
+		std::ofstream(g_goatDir / L"error.log", std::ios::app | std::ios::binary) << line;
+	}
 	RunOnUi([] {
-		ShowWindow(g_hwnd, SW_SHOW);
-		SetForegroundWindow(g_hwnd);
-		if(g_controller)
+		g_duelWnd = nullptr;
+		LockSetForegroundWindow(LSFW_UNLOCK);
+		ShowPage(true);
+		if(!IsWindowVisible(g_hwnd)) {
+			ShowWindow(g_hwnd, SW_SHOW);
+			SetForegroundWindow(g_hwnd);
+		}
+		if(g_controller && GetForegroundWindow() == g_hwnd)
 			g_controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
 	});
 	return true;
@@ -1591,6 +1635,8 @@ static void SetFullscreen(bool on) {
 		SetWindowPos(g_hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
 	}
 	g_fullscreen = on;
+	if(HWND duel = g_duelWnd)
+		PostMessageW(duel, DUEL_FULLSCREEN, on, 0);
 }
 
 static void SavePlacement() {
@@ -1609,7 +1655,16 @@ static void ResizeWebView() {
 		return;
 	RECT rc;
 	GetClientRect(g_hwnd, &rc);
-	g_controller->put_Bounds(rc);
+	if(rc.right > 0 && rc.bottom > 0)  // not when minimized
+		g_controller->put_Bounds(rc);
+}
+
+/** The duel always fills the window; it does the work in its own time. */
+static void ResizeDuel() {
+	RECT rc;
+	HWND duel = g_duelWnd;
+	if(duel && GetClientRect(g_hwnd, &rc) && rc.right > 0 && rc.bottom > 0)
+		SetWindowPos(duel, HWND_TOP, 0, 0, rc.right, rc.bottom, SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE);
 }
 
 static void CreateWebView() {
@@ -1705,6 +1760,8 @@ static void CreateWebView() {
 							}
 							return S_OK;
 						}).Get(), &tok);
+					if(GetForegroundWindow() == g_hwnd)
+						g_controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
 					ShowLoading(L"Initializing Classic Goat Pro...");
 					PrepareAssetsThenLoad();
 					return S_OK;
@@ -1721,6 +1778,42 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 	switch(msg) {
 	case WM_SIZE:
 		ResizeWebView();
+		ResizeDuel();
+		return 0;
+	case WM_SETFOCUS:  // the keyboard belongs to what is on top
+		if(HWND duel = g_duelWnd)
+			SetFocus(duel);
+		else if(g_controller)
+			g_controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+		return 0;
+	case WM_SETCURSOR:
+		if(g_duelWnd && reinterpret_cast<HWND>(wp) == g_duelWnd)
+			return FALSE;  // the duel has its own
+		break;
+	case WM_SYSCOMMAND:
+		if((wp & 0xFFF0) == SC_KEYMENU && lp == 0 && g_duelWnd)
+			return 0;  // Alt alone would send the next key to the window's menu
+		break;
+	case HOST_DUEL_SHOWN:
+		g_duelWnd = reinterpret_cast<HWND>(wp);
+		LockSetForegroundWindow(LSFW_UNLOCK);
+		ResizeDuel();
+		PostMessageW(g_duelWnd, DUEL_FULLSCREEN, g_fullscreen, 0);
+		if(GetForegroundWindow() == hwnd)
+			SetFocus(g_duelWnd);
+		ShowPage(false);
+		return 0;
+	case HOST_FULLSCREEN:
+		SetFullscreen(!g_fullscreen);
+		return 0;
+	case HOST_DUEL_LEAVES:
+		g_duelWnd = nullptr;
+		ShowPage(true);
+		return 0;
+	case HOST_ASK_ITSELF:
+		if(MessageBoxW(hwnd, L"Thoát trận đấu? Trận chưa kết thúc sẽ bị tính là thua.\n\nLeave the duel? A duel that is not over counts as a loss.",
+					   L"Classic Goat Pro", MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) == IDYES && g_duelWnd)
+			PostMessageW(g_duelWnd, DUEL_CLOSE, 0, 0);
 		return 0;
 	case WM_GETMINMAXINFO: {
 		auto* mmi = reinterpret_cast<MINMAXINFO*>(lp);
@@ -1739,8 +1832,13 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 		return 0;
 	}
 	case WM_CLOSE:
-		if(g_duelRunning)
-			return 0;  // the duel window is open: close that one first
+		if(g_duelRunning) {  // the duel is left first, and it asks before that
+			if(IsIconic(hwnd))
+				ShowWindow(hwnd, SW_RESTORE);
+			if(HWND duel = g_duelWnd)
+				PostMessageW(duel, DUEL_ASK_TO_LEAVE, 0, 0);
+			return 0;
+		}
 		SavePlacement();
 		DestroyWindow(hwnd);
 		return 0;

@@ -532,6 +532,7 @@ public:
 	void Initialize();
 	/// While the pictures and fonts load: the arena and a bar that fills up, instead of an empty window.
 	void BootFrame(float part);
+	bool FitToWindow(float tolerance); // letters and widgets follow the window; true: they have changed
 	void DrawLoadingBox(float part);
 	void LoadCore();
 #ifdef YGOPRO_BUILD_DLL

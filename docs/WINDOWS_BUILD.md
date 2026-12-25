@@ -59,3 +59,15 @@ Engine crash sẽ để lại `GoatPro/crashdumps/*.mdmp`; địa chỉ lỗi tr
 - Chuột/bàn phím thay cho cảm ứng: các nút chỉ dành cho cảm ứng của EDOPro gốc (`EDOPRO_ANDROID`) không có trên Windows.
 - Không có con quay hồi chuyển; F11 hoặc Alt+Enter để toàn màn hình.
 - Một số chữ trong màn hình cập nhật vẫn ghi "APK".
+
+## Một cửa sổ (từ v2.7.0)
+
+`GoatDuel.exe` là tiến trình riêng nhưng cửa sổ của nó nằm trong cửa sổ sảnh:
+
+1. `RunDuelEngine` (`desktop/GoatPro.cpp`) đưa HWND của sảnh qua biến môi trường `GOAT_HOST_WND` và khởi động engine với cửa sổ đầu tiên bị ẩn.
+2. `GUIUtils::CreateDevice` (`gframe/utils_gui.cpp`) đổi cửa sổ Irrlicht thành cửa sổ con của sảnh (`EnterHost`), rồi hiện nó từ khung hình thứ hai (`ShowInHostWindow`). Trước đó sảnh vẫn hiện màn VS.
+3. Hai bên nói chuyện bằng tin nhắn `HOST_*` và `DUEL_*` (`WM_APP + 10…22`, số giống nhau ở hai file): đã hiện, đổi toàn màn hình, hỏi trước khi rời trận, sắp đóng.
+4. Trong trận, trang sảnh được cho nghỉ (`put_IsVisible(FALSE)`), nên `visibilitychange` chạy như trên Android.
+5. Đổi cỡ cửa sổ giữa trận: `Game::FitToWindow` (`gframe/game.cpp`) tính lại `dpi_scale` theo công thức của `SyncDisplayScaleConfig`, rồi co giãn chữ, khung và mọi widget. Khi kéo mép cửa sổ thì chờ 150 ms sau lần đổi cuối.
+
+Không nhúng được thì trận mở cửa sổ riêng và sảnh ẩn đi như trước. Engine tắt bất thường thì mã thoát được ghi vào `error.log`.

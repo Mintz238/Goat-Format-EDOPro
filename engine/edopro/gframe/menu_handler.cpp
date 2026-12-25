@@ -1082,7 +1082,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 			break;
 		}
 		case irr::KEY_ESCAPE: {
-			if(!mainGame->HasFocus(irr::gui::EGUIET_EDIT_BOX))
+			if(!mainGame->HasFocus(irr::gui::EGUIET_EDIT_BOX) && !GUIUtils::InHostWindow())
 				mainGame->device->minimizeWindow();
 			break;
 		}

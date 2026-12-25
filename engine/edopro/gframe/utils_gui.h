@@ -28,6 +28,14 @@ void ToggleFullscreen(irr::IrrlichtDevice* device, bool& fullscreen);
 void ShowErrorWindow(epro::stringview context, epro::stringview message);
 void ToggleSwapInterval(irr::video::IVideoDriver* driver, int interval);
 std::string SerializeWindowPosition(irr::IrrlichtDevice* device);
+// Goat Pro on Windows: the duel lies inside the lobby's window (desktop/GoatPro.cpp). Nothing happens elsewhere.
+bool InHostWindow();
+void ShowInHostWindow(irr::IrrlichtDevice* device); // the lobby's page rests from then on
+void LeaveHostWindow();                             // the page has to be back before the duel's picture goes
+enum class HostWish { NONE, ASK_TO_LEAVE, CLOSE };
+HostWish TakeHostWish();                            // the X of the window
+void HostAsksItself();                              // the duel has no way to ask at this moment
+bool TakeHostFullscreen(bool& fullscreen);          // the window has changed: true once
 void TriggerEvent(irr::IrrlichtDevice* device, irr::gui::IGUIElement* target, /*irr::gui::EGUI_EVENT_TYPE*/ int type);
 void ClickButton(irr::IrrlichtDevice* device, irr::gui::IGUIElement* btn);
 void SetCheckbox(irr::IrrlichtDevice* device, irr::gui::IGUICheckBox* chk, bool state);

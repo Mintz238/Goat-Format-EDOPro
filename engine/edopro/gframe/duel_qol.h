@@ -18,8 +18,10 @@ namespace DuelQol {
 
 enum Sheet { NONE, PAUSE, SETTINGS, RECAP, REMIND, SIDING }; // SIDING: cards are swapped between the duels of a match
 
+void FitFonts(float factor);                // the window has another size than at the start
 void Init();                                // reads ./saves/duel_prefs.json; after DuelTheme::Load
 void Open(Sheet sheet);
+bool AskToLeave();                          // the X of the window: "surrender now?"; false: no duel to ask about
 bool OnEvent(const irr::SEvent& event);     // before the widgets; true: they must not get it
 bool AskAlways();                           // the player wants every chance to respond
 
