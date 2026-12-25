@@ -873,6 +873,7 @@ void GenericDuel::Sending(CoreUtils::Packet& packet, int& return_value, bool& re
 		}
 		case 10:
 		case 204: /* HINT_JOURNEY */
+		case 205: /* HINT_BREAK */
 		case 201:
 		case 202:
 		case 203: {
@@ -1294,6 +1295,7 @@ int GenericDuel::Analyze(CoreUtils::Packet packet) {
 void GenericDuel::GetResponse(DuelPlayer* dp, void* pdata, uint32_t len) {
 	last_replay.Write<uint8_t>(len, false);
 	last_replay.WriteData(pdata, len);
+	pduel->DuelAnswerByHand(dp == host_player); // everybody else is a bot; rule BREAK leaves alone what a person chooses
 	pduel->DuelSetResponse(pdata, len);
 	GetAtPos(dp->type).player->state = 0xff;
 	/*if(host_info.time_limit) {

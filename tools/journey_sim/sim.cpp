@@ -16,6 +16,7 @@
 //   extra <player> <code> ...        cards of the Extra Deck
 //   rule <player> <code>             environment rule card (outside the field)
 //   lua <file>                       loaded before the cards (their scripts may use it)
+//   answer <yes 0/1> <by hand 0/1>   "drive": how optional effects are answered, and whether a person does it (rule BREAK)
 //   mode drive | random <max prompts> | bot <max turns> <max prompts> | puzzle <play-outs> [player]
 //
 // "drive": a test script puts its next action in the description of the driver card's effect (see
@@ -70,6 +71,7 @@ std::map<std::string, std::string> virtual_scripts; // generated per duel
 std::mt19937 rng;
 int errors = 0;
 bool capturing = false;
+bool say_yes = false, by_hand = false; // "answer" line
 bool trace = false; // "trace 1" in the scenario: the bot tells what it does
 std::string captured;
 
@@ -362,6 +364,7 @@ int run_duel(const std::vector<std::string>& lines) {
 	std::vector<std::string> lua_files;
 	OCG_Player players[2] = { { 8000, 0, 1, 0 }, { 8000, 0, 1, 0 } };
 	uint32_t seed = 1, max_prompts = 600, max_turns = 25;
+	say_yes = by_hand = false;
 	bool random = false, bot = false, puzzle = false;
 	errors = 0;
 	puzzle_line.clear();
@@ -421,6 +424,8 @@ int run_duel(const std::vector<std::string>& lines) {
 			while(in >> step)
 				puzzle_script.push_back(step);
 			scripted = true;
+		} else if(key == "answer") {
+			in >> say_yes >> by_hand;
 		} else if(key == "seed") {
 			in >> seed;
 		} else if(key == "lp") {
@@ -522,6 +527,7 @@ int run_duel(const std::vector<std::string>& lines) {
 		}
 		OCG_DuelNewCard(duel, &card);
 	}
+	OCG_DuelAnswerByHand(duel, by_hand ? 1 : 0);
 	OCG_StartDuel(duel);
 
 	const char* reason = "prompt-limit";
@@ -564,6 +570,10 @@ int run_duel(const std::vector<std::string>& lines) {
 				uint64_t desc = 0;
 				std::memcpy(&desc, &data[at + 3], 8);
 				std::printf("HINT204 %d %llu\n", static_cast<int>(data[at + 2]), static_cast<unsigned long long>(desc));
+			} else if(type == MSG_HINT && size >= 11 && data[at + 1] == HINT_BREAK) { // rule BREAK cut a loop
+				uint64_t desc = 0;
+				std::memcpy(&desc, &data[at + 3], 8);
+				std::printf("BREAK %d %u %u\n", static_cast<int>(data[at + 2]), static_cast<uint32_t>(desc), static_cast<uint32_t>(desc >> 32));
 			} else if(type == MSG_HINT && size >= 11 && data[at + 1] == HINT_SELECTMSG) {
 				std::memcpy(&bt.hint, &data[at + 3], 8);
 			} else if((type >= MSG_SELECT_BATTLECMD && type <= MSG_SELECT_UNSELECT_CARD) ||  type == MSG_ANNOUNCE_RACE || type == MSG_ANNOUNCE_ATTRIB || type == MSG_ANNOUNCE_CARD || type == MSG_ANNOUNCE_NUMBER)
@@ -1002,7 +1012,7 @@ int run_duel(const std::vector<std::string>& lines) {
 			else if(random)
 				choice = forced ? static_cast<int32_t>(pick(n)) : (n && pick(2) ? static_cast<int32_t>(pick(n)) : -1);
 			else
-				choice = forced ? 0 : -1;
+				choice = forced || (say_yes && n && entries[0].code != DRIVER) ? 0 : -1;
 			if(puzzle && random && scripted) {
 				choice = forced ? 0 : -1;
 				for(uint32_t i = 0; i < n; ++i)
@@ -1023,7 +1033,7 @@ int run_duel(const std::vector<std::string>& lines) {
 			if(bot)
 				respond_int(duel, direct || rng() % 100 < 85 ? 1 : 0);
 			else {
-				int32_t answer = random ? static_cast<int32_t>(pick(2)) : (direct ? 1 : 0);
+				int32_t answer = random ? static_cast<int32_t>(pick(2)) : (direct || say_yes ? 1 : 0);
 				if(puzzle && random && scripted)
 					answer = next_step("yes") || (!next_step("no") && direct) ? 1 : 0;
 				if(puzzle && random)

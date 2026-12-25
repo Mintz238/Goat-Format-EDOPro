@@ -129,6 +129,11 @@ export const HANDBOOK: HandEntry[] = [
     text: T('Có những cặp pack ghép thành một bộ bài thật, gọi là công thức. Lá nối sẽ gắn hai pack lại. Mở Bộ bài để xem bạn đang thiếu gì, rồi lấy những lá ghi “Đang thiếu” hoặc “Hợp … lá”.', 'Some pairs of packs make a real deck: a formula. The link card ties the two together. Open your Deck to see what it lacks, then take cards marked “Missing” or “Fits … cards”.'),
     aside: T('Một kế hoạch tầm thường vẫn hơn sáu kế hoạch thiên tài. Ta đã đếm.', 'One plain plan beats six brilliant ones. I have counted.'),
   },
+  {
+    id: 'break', group: 'duel', icon: '💥', name: T('BREAK', 'BREAK'),
+    text: T('Khi các hiệu ứng tự gọi nhau thành vòng, vòng đó chỉ chạy 10 lượt rồi vỡ, trận đấu đi tiếp. Bạn tự tay chọn thì không tính, dùng bao nhiêu lần cũng được.', 'When effects keep setting each other off in a ring, the ring runs 10 times, then breaks and the duel goes on. What you choose by hand never counts, however often.'),
+    aside: T('Có trang này tự lật suốt ba năm. Ta phải lấy cái chặn giấy.', 'One page kept turning itself for three years. I had to fetch a paperweight.'),
+  },
   // ---- between journeys
   {
     id: 'relic', group: 'home', icon: '🏺', name: T('Cổ vật', 'Relics'),

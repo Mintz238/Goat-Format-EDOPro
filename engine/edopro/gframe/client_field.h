@@ -20,7 +20,7 @@ class ClientCard;
 
 struct ChainInfo {
 	irr::core::vector3df chain_pos;
-	ClientCard* chain_card;
+	ClientCard* chain_card; // Goat Pro: null once that card is gone for good (ClientField::Forget)
 	uint32_t code;
 	uint64_t desc;
 	uint8_t controler;
@@ -97,6 +97,9 @@ public:
 
 	ClientField();
 	void Clear();
+	// Goat Pro: call before deleting a card (a token, a copy): nothing keeps pointing at it
+	void Forget(ClientCard* pcard);
+	void DeleteLimbo();
 	void Initial(uint8_t player, uint32_t deckc, uint32_t extrac);
 	std::vector<ClientCard*>* GetList(uint8_t location, uint8_t controler);
 	ClientCard* GetCard(uint8_t controler, uint8_t location, size_t sequence, size_t sub_seq = 0);
