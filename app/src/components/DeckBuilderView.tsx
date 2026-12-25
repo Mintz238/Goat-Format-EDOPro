@@ -107,7 +107,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
   const deck = profile.decks.find((d) => d.id === editingDeckId) || profile.decks[0];
 
   const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'all' | 'monster' | 'spell' | 'trap'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'monster' | 'spell' | 'trap' | 'fusion'>('all');
   const [tierFilter, setTierFilter] = useState<'all' | Rarity>('all');
   const [banFilter, setBanFilter] = useState<'all' | '0' | '1' | '2'>('all');
   const [sortBy, setSortBy] = useState<TrunkSortKey>('rarity');
@@ -152,6 +152,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
       const rarity = getArtRarity(card, artId);
       if (tierFilter !== 'all' && rarity !== tierFilter) continue;
       if (typeFilter === 'monster' && !isMonsterCard(card)) continue;
+      if (typeFilter === 'fusion' && !isFusionCard(card)) continue;
       if (typeFilter === 'spell' && !isSpellCard(card)) continue;
       if (typeFilter === 'trap' && !isTrapCard(card)) continue;
       const lim = getCardLimit(card, allowForbidden);
@@ -692,8 +693,26 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
           {/* Active Zone Full-Height Grid */}
           <div className="scroll-pane" data-drop-zone={activeDeckTab} style={{ flex: 1, minHeight: 0, paddingRight: 2 }}>
             {activeDeckTab === 'main' && renderDeckZoneGrid('main', groupedMain)}
-            {activeDeckTab === 'extra' && renderDeckZoneGrid('extra', groupedExtra)}
-            {activeDeckTab === 'side' && renderDeckZoneGrid('side', groupedSide)}
+            {activeDeckTab === 'extra' && groupedExtra.length > 0 && renderDeckZoneGrid('extra', groupedExtra)}
+            {activeDeckTab === 'extra' && groupedExtra.length === 0 && (
+              <div className="db-empty">
+                <Icon name="swirl" size={34} />
+                <p>{lang === 'vi' ? 'Chưa có quái Dung Hợp. Chúng nằm riêng ở đây, không tính vào 40 lá, và ra sân nhờ Polymerization hoặc Metamorphosis.' : 'No Fusion Monster yet. They wait here, outside the 40 cards, for Polymerization or Metamorphosis.'}</p>
+                {typeFilter !== 'fusion' && (
+                  <button className="u-btn" onClick={() => (audio.playSfx('click'), setSearch(''), setTierFilter('all'), setBanFilter('all'), setEffectMask(0), setTypeFilter('fusion'))}>
+                    {lang === 'vi' ? 'Xem quái Dung Hợp đang có' : 'Show the Fusions I own'}
+                  </button>
+                )}
+              </div>
+            )}
+            {activeDeckTab === 'side' && groupedSide.length > 0 && renderDeckZoneGrid('side', groupedSide)}
+            {activeDeckTab === 'side' && groupedSide.length === 0 && (
+              <div className="db-empty">
+                <Icon name="swap" size={34} />
+                <p>{lang === 'vi' ? 'Side là tối đa 15 lá dự bị, để đổi vào bộ bài giữa các ván của trận 3 ván.' : 'The Side Deck holds up to 15 spare cards. Swap them in between the duels of a best of 3.'}</p>
+                <p className="how">{lang === 'vi' ? 'Chọn một lá trong kho rồi bấm + Side.' : 'Pick a card of your trunk, then press + Side.'}</p>
+              </div>
+            )}
           </div>
 
           {!themed && deck.main.length > 5 && (
@@ -761,6 +780,7 @@ export const DeckBuilderView: React.FC<Props> = ({ profile, idx, cards, onUpdate
               <option value="monster">{t.monsters}</option>
               <option value="spell">{t.spells}</option>
               <option value="trap">{t.traps}</option>
+              <option value="fusion">{lang === 'vi' ? 'Quái Dung Hợp' : 'Fusion'}</option>
             </select>
             <select className="input-stone" style={{ fontSize: 10, padding: '3px 2px', minWidth: 0 }} value={tierFilter} onChange={(e) => setTierFilter(e.target.value as 'all')}>
               <option value="all">{lang === 'vi' ? 'Bậc' : 'Tier'}</option>

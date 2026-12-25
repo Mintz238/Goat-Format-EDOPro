@@ -23,6 +23,9 @@ interface Props {
   totalArtworks: number;
 }
 
+/** The other artworks of a card, each with its own tier. */
+const altsOf = (card: CardEntry) => (card.alt_ids || []).map((artId) => ({ card, artId, rarity: getArtRarity(card, artId) }));
+
 export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalArtworks }) => {
   const lang = profile.settings.language;
   const t = UI_TEXT[lang];
@@ -40,20 +43,25 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
     [cards, totalUnique, totalArtworks, profile.inventory]
   );
 
-  const { filteredCards, unowned } = useMemo(() => {
+  const { filteredCards, arts, unowned } = useMemo(() => {
     const match = cardMatcher(search);
     const fits = cards.filter((c) => {
       if (tab === 'alt' && (!c.alt_ids || c.alt_ids.length === 0)) return false;
-      const tier = tab === 'alt' ? 'SSS' : normalizeRarity(c.rarity);
-      if (tierFilter !== 'ALL' && tier !== tierFilter) return false;
+      const tier = normalizeRarity(c.rarity);
+      if (tab !== 'alt' && tierFilter !== 'ALL' && tier !== tierFilter) return false;
       if (effectMask !== 0 && (((c.category || 0) & effectMask) !== effectMask)) return false;
       return !match || match(c) > 0;
     });
-    const mine = showMissing ? fits : fits.filter((c) => getOwnedCountForCard(c, profile.inventory) > 0);
+    const mine = showMissing || tab === 'alt' ? fits : fits.filter((c) => getOwnedCountForCard(c, profile.inventory) > 0);
+    const sorted = match ? mine.map((c) => ({ c, s: match(c) })).sort((a, b) => b.s - a.s).map((x) => x.c) : mine;
+    // the other artworks have a tier and an owner of their own
+    const fitArts = tab === 'alt' ? sorted.flatMap((c) => altsOf(c)).filter((x) => tierFilter === 'ALL' || x.rarity === tierFilter) : [];
+    const arts = showMissing ? fitArts : fitArts.filter((x) => getOwnedCountForArtId(x.artId, profile.inventory) > 0);
     return {
-      filteredCards: match ? mine.map((c) => ({ c, s: match(c) })).sort((a, b) => b.s - a.s).map((x) => x.c) : mine,
-      /** cards that fit but are hidden because the player has none */
-      unowned: fits.length - mine.length,
+      filteredCards: sorted,
+      arts,
+      /** what fits but is hidden because the player has none */
+      unowned: tab === 'alt' ? fitArts.length - arts.length : fits.length - mine.length,
     };
   }, [cards, tab, tierFilter, search, showMissing, effectMask, profile.inventory]);
   const [shown, setShown] = useState(PART);
@@ -71,10 +79,14 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
   const tierCounts = useMemo(
     () =>
       RARITY_DESC.map((id) => {
+        if (tab === 'alt') {
+          const list = cards.flatMap(altsOf).filter((x) => x.rarity === id);
+          return { id, total: list.length, owned: list.filter((x) => getOwnedCountForArtId(x.artId, profile.inventory) > 0).length };
+        }
         const list = cards.filter((c) => normalizeRarity(c.rarity) === id);
         return { id, total: list.length, owned: list.filter((c) => getOwnedCountForCard(c, profile.inventory) > 0).length };
       }).filter((x) => x.total > 0),
-    [cards, profile.inventory]
+    [cards, tab, profile.inventory]
   );
 
   const tiles =
@@ -100,12 +112,8 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
                     />
                   );
                 })
-              : filteredCards.flatMap((c, cIdx) =>
-                  (c.alt_ids || [])
-                    .filter((altId) => showMissing || getOwnedCountForArtId(altId, profile.inventory) > 0)
-                    .map((altId, aIdx) => {
+              : arts.map(({ card: c, artId: altId, rarity: altRarity }, aIdx) => {
                       const ownedAlt = getOwnedCountForArtId(altId, profile.inventory);
-                      const altRarity = getArtRarity(c, altId);
                       return (
                         <CardTile
                           key={altId}
@@ -115,7 +123,7 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
                           allowForbidden={profile.settings.allowForbidden}
                           language={lang}
                           count={ownedAlt}
-                          jitterIndex={cIdx * 7 + aIdx}
+                          jitterIndex={aIdx}
                           dimmed={ownedAlt === 0}
                           selected={selected?.artId === altId}
                           onClick={() => {
@@ -124,8 +132,7 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
                           }}
                         />
                       );
-                    })
-                );
+                    });
 
   const clear = () => {
     setSearch('');
@@ -139,7 +146,7 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
       unowned === 0 ? (
         <NothingFound text={vi ? 'Không có lá bài nào khớp.' : 'No card matches.'} go={vi ? 'Bỏ hết bộ lọc' : 'Clear the filters'} onGo={clear} />
       ) : (
-        <NothingFound text={vi ? `Bạn chưa có lá nào khớp. Còn ${unowned} lá chưa mở.` : `You own no card that matches. ${unowned} still to find.`} go={vi ? 'Xem lá chưa có' : 'Show the missing ones'} onGo={() => setShowMissing(true)} />
+        <NothingFound text={tab === 'alt' ? (vi ? `Bạn chưa có tranh thay thế nào khớp. Còn ${unowned} tranh chưa mở.` : `You own no other artwork that matches. ${unowned} still to find.`) : vi ? `Bạn chưa có lá nào khớp. Còn ${unowned} lá chưa mở.` : `You own no card that matches. ${unowned} still to find.`} go={vi ? 'Xem lá chưa có' : 'Show the missing ones'} onGo={() => setShowMissing(true)} />
       )
     ) : (
       <>
@@ -162,7 +169,10 @@ export const AlbumView: React.FC<Props> = ({ profile, cards, totalUnique, totalA
           tier={tierFilter}
           onTier={setTierFilter}
           onAlt={tab === 'alt'}
-          setAlt={(v) => setTab(v ? 'alt' : 'all')}
+          setAlt={(v) => {
+            setTab(v ? 'alt' : 'all');
+            setTierFilter('ALL');
+          }}
           missing={showMissing}
           setMissing={setShowMissing}
           missingLabel={t.showMissing}

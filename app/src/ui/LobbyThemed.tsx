@@ -320,7 +320,7 @@ export const AlbumThemed: React.FC<{
             {p.lang === 'vi' ? 'Tất cả' : 'All'}
           </button>
           <button className={p.onAlt ? 'on' : ''} aria-pressed={p.onAlt} onClick={() => (click(), p.setAlt(true))}>
-            Alt {p.alt}
+            {p.lang === 'vi' ? 'Tranh khác' : 'Alt art'} {p.alt}
           </button>
         </div>
       </div>
