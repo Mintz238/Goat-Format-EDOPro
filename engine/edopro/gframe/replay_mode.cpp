@@ -1,6 +1,10 @@
 #include <IrrlichtDevice.h>
 #include <IGUIWindow.h>
+#include <IGUIButton.h>
 #include <IGUIStaticText.h>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include "bufferio.h"
 #include "replay_mode.h"
 #include "campaign_mode.h"
 #include "duelclient.h"
@@ -21,6 +25,8 @@ bool ReplayMode::is_paused = false;
 bool ReplayMode::is_swapping = false;
 bool ReplayMode::is_restarting = false;
 bool ReplayMode::exit_pending = false;
+bool ReplayMode::at_end = false;
+bool ReplayMode::again = false;
 int ReplayMode::skip_turn = 0;
 int ReplayMode::current_step = 0;
 int ReplayMode::skip_step = 0;
@@ -72,7 +78,22 @@ void ReplayMode::Pause(bool is_pause, bool is_step) {
 	else {
 		if(!is_step)
 			is_pausing = false;
+		again = at_end;
 		mainGame->actionSignal.Set();
+	}
+}
+// Goat Pro: the lobby's replays know the opponent (<file>.meta.json). The packets show the duel from the side that went first.
+static bool HumanWentSecond(const std::vector<std::wstring>& names) {
+	if(!CampaignMode::IsReplayOnly() || names.size() != 2)
+		return false;
+	try {
+		std::ifstream file(Utils::ToUTF8IfNeeded(CampaignMode::Config().replay_path) + ".meta.json");
+		nlohmann::json meta;
+		file >> meta;
+		const auto foe = BufferIO::DecodeUTF8(meta.value("opponent", "")).substr(0, 19); // as long as a name in a replay
+		return !foe.empty() && names[0].substr(0, 19) == foe && names[1].substr(0, 19) != foe;
+	} catch(...) {
+		return false;
 	}
 }
 int ReplayMode::ReplayThread() {
@@ -96,6 +117,7 @@ int ReplayMode::ReplayThread() {
 	const auto first_oppo_player = names.begin() + mainGame->dInfo.team1;
 	mainGame->dInfo.selfnames.assign(names.begin(), first_oppo_player);
 	mainGame->dInfo.opponames.assign(first_oppo_player, names.end());
+	mainGame->dInfo.isReplaySwapped = HumanWentSecond(names); // turned after MSG_START: the player's cards belong below
 	mainGame->dInfo.duel_params = cur_replay.params.duel_flags;
 	mainGame->dInfo.duel_field = mainGame->GetMasterRule(mainGame->dInfo.duel_params);
 	matManager.SetActiveVertices(mainGame->dInfo.HasFieldFlag(DUEL_3_COLUMNS_FIELD),
@@ -120,6 +142,38 @@ int ReplayMode::ReplayThread() {
 		mainGame->gMutex.lock();
 	for(auto it = current_stream.begin(); is_continuing && !exit_pending && it != current_stream.end();) {
 		is_continuing = ReplayAnalyze((*it));
+		if(CampaignMode::IsReplayOnly() && !is_restarting && !exit_pending && !is_closing && !mainGame->dInfo.isCatchingUp && (!is_continuing || it + 1 == current_stream.end())) {
+			// the last position stays, "back" and "again" go on from it
+			std::unique_lock<epro::mutex> lock(mainGame->gMutex);
+			const auto buttons = [](bool paused, bool step) {
+				mainGame->btnReplayStart->setVisible(paused);
+				mainGame->btnReplayPause->setVisible(!paused);
+				mainGame->btnReplayUndo->setVisible(paused);
+				mainGame->btnReplayStep->setVisible(step);
+			};
+			at_end = is_paused = true;
+			again = false;
+			buttons(true, false);
+			mainGame->waitFrame = -1; // "waiting" would write over it
+			mainGame->stHintMsg->setText(gDataManager->GetSysString(1501).data());
+			mainGame->stHintMsg->setVisible(true);
+			while(!exit_pending && !is_closing && !is_restarting && !again)
+				mainGame->actionSignal.Wait(lock);
+			at_end = is_paused = false;
+			mainGame->stHintMsg->setVisible(false);
+			if(exit_pending || is_closing)
+				break;
+			is_continuing = true;
+			if(!is_restarting) {
+				mainGame->dField.Clear();
+				mainGame->dInfo.turn = 0;
+				current_step = 0;
+				buttons(false, false);
+				it = current_stream.begin();
+				continue;
+			}
+			buttons(true, true);
+		}
 		if(is_restarting) {
 			mainGame->gMutex.lock();
 			it = current_stream.begin();
@@ -304,7 +358,21 @@ bool ReplayMode::ReplayAnalyze(const CoreUtils::Packet& p) {
 		case OLD_REPLAY_MODE:
 			return true;
 		}
-		DuelClient::ClientAnalyze(p);
+		if(mainGame->dInfo.curMsg == MSG_START && CampaignMode::IsReplayOnly()) { // also when "back" starts over: the same side stays below
+			const bool swapped = mainGame->dInfo.isReplaySwapped;
+			mainGame->dInfo.isTeam1 = true;
+			mainGame->dInfo.isReplaySwapped = false;
+			DuelClient::ClientAnalyze(p);
+			if(swapped) {
+				if(mainGame->dInfo.isCatchingUp) // this thread holds the lock
+					mainGame->dField.ReplaySwap();
+				else {
+					std::lock_guard<epro::mutex> lock(mainGame->gMutex);
+					mainGame->dField.ReplaySwap();
+				}
+			}
+		} else
+			DuelClient::ClientAnalyze(p);
 		if(pauseable) {
 			current_step++;
 			if(skip_step) {

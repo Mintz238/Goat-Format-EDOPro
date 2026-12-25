@@ -7,6 +7,7 @@
 #include "duel_theme.h"
 #include "duel_qol.h"
 #include "game.h"
+#include "replay_mode.h"
 #include "materials.h"
 #include "client_card.h"
 #include "deck_manager.h"
@@ -1320,7 +1321,7 @@ void Game::DrawReplayBar() {
 	} items[5]{
 		{ btnReplaySwap, isVi ? L"Đổi bên" : L"Swap", DuelTheme::BTN, DuelTheme::BTN_TEXT },
 		{ btnReplayUndo, isVi ? L"Lùi" : L"Back", DuelTheme::BTN, DuelTheme::BTN_TEXT },
-		{ paused ? btnReplayStart : btnReplayPause, paused ? (isVi ? L"Phát" : L"Play") : (isVi ? L"Dừng" : L"Pause"), DuelTheme::BTN_PRIMARY, DuelTheme::PRIMARY_TEXT },
+		{ paused ? btnReplayStart : btnReplayPause, paused ? ReplayMode::AtEnd() ? (isVi ? L"Xem lại" : L"Again") : (isVi ? L"Phát" : L"Play") : (isVi ? L"Dừng" : L"Pause"), DuelTheme::BTN_PRIMARY, DuelTheme::PRIMARY_TEXT },
 		{ btnReplayStep, isVi ? L"Tiến" : L"Step", DuelTheme::BTN, DuelTheme::BTN_TEXT },
 		{ btnReplayExit, isVi ? L"Thoát" : L"Exit", DuelTheme::BTN_DANGER, DuelTheme::DANGER_TEXT },
 	};

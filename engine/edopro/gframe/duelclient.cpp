@@ -1608,7 +1608,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 		mainGame->dField.ReplaySwap();
 		is_swapping = false;
 	}
-	if(DuelScene::TossShown() && curMsg != MSG_TOSS_COIN && curMsg != MSG_TOSS_DICE) { // the field is free before the next thing happens on it
+	if(!mainGame->dInfo.isCatchingUp && DuelScene::TossShown() && curMsg != MSG_TOSS_COIN && curMsg != MSG_TOSS_DICE) { // the field is free before the next thing happens on it
 		std::unique_lock<epro::mutex> lock(mainGame->gMutex);
 		for(int i = 0; i < 60 && DuelScene::TossCloses(); ++i)
 			mainGame->WaitFrameSignal(1, lock);
@@ -1972,7 +1972,7 @@ int DuelClient::ClientAnalyze(const uint8_t* msg, uint32_t len) {
 	case MSG_START: {
 		CampaignMode::RecordDuelStart();
 		{
-			std::lock_guard<epro::mutex> fxlock(mainGame->gMutex);
+			const auto fxlock = LockIf(); // a replay that steps back holds the lock already
 			DuelFx::Clear();
 			DuelScene::Reset();
 		}

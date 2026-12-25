@@ -24,6 +24,8 @@ private:
 	static bool is_restarting;
 	static bool undo;
 	static bool exit_pending;
+	static bool at_end;     // Goat Pro: everything was shown, the last position stays on the screen
+	static bool again;      // from there: once more from the start
 	static int skip_turn;
 	static int current_step;
 	static int skip_step;
@@ -32,6 +34,7 @@ private:
 public:
 	static Replay cur_replay;
 	static Replay* cur_yrp;
+	static bool AtEnd() { return at_end; }
 	
 public:
 	static bool StartReplay(int skipturn, bool is_yrp);
