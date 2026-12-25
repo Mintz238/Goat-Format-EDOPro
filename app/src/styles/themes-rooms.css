@@ -109,6 +109,8 @@
 .ur-bar { display: flex; align-items: center; gap: 12px; min-height: 34px; }
 .ur-bar h1 { font-size: 23px; white-space: nowrap; }
 .ur-bar .hint { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.25; color: var(--u-muted); }
+.ur-opened .ur-bar h1 { flex: 1; min-width: 0; }
+.ur-opened .ur-bar .hint { flex: none; white-space: nowrap; }
 .ur-bar .hint.good { color: var(--u-accent2); font-weight: 700; }
 .ur-bar .u-btn { min-height: 34px; }
 .ur-draft [data-journey='pack-progress'] { background: var(--u-well) !important; border-color: var(--u-line) !important; }

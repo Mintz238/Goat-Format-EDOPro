@@ -98,6 +98,7 @@ const TX = {
     bundleFusion: 'Gói Fusion',
     bundleRitual: 'Gói Nghi thức',
     eventContinue: 'Tiếp tục',
+    eventCalm: 'Không có gì xảy ra.',
     blocked: {
       lp: 'Không đủ LP',
       gold: 'Không đủ vàng',
@@ -300,6 +301,7 @@ const TX = {
     bundleFusion: 'Fusion bundle',
     bundleRitual: 'Ritual bundle',
     eventContinue: 'Continue',
+    eventCalm: 'Nothing happens.',
     blocked: {
       lp: 'Not enough LP',
       gold: 'Not enough gold',
@@ -1645,7 +1647,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   // gold of the duel just won, by source, while its reward screen is open
   const lg = run.lastGold;
   const goldLine =
-    lg && s.type !== 'map' && s.type !== 'over'
+    lg && lg.fight + lg.interest + lg.bounty + lg.loot > 0 && s.type !== 'map' && s.type !== 'over'
       ? t.goldNote(
           lg.fight + lg.interest + lg.bounty + lg.loot,
           lg.interest + lg.bounty + lg.loot > 0
@@ -3164,14 +3166,16 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 });
               }
     };
+    const signed = (n: number) => `${n > 0 ? '+' : '−'}${lpNum(Math.abs(n))}`;
+    const calm = out && !(out.coin || out.chance || out.maxLpDelta || out.lpDelta || out.goldDelta || out.envAdded?.length || out.envRemoved?.length || out.envUpgraded?.length || out.cardsAdded.length || out.cardsRemoved.length || out.modded.length);
     const outcome = out && (
               <div className="stone-panel" style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 300 }}>
+                {calm && <div style={{ color: '#d8c2a8' }}>{t.eventCalm}</div>}
                 {out.coin && <div style={{ fontWeight: 800, color: out.coin === 'win' ? '#9effb5' : '#ff9a9a' }}>{out.coin === 'win' ? t.coinWin : t.coinLose}</div>}
                 {out.chance && <div style={{ fontWeight: 800, color: out.chance === 'win' ? '#9effb5' : '#ff9a9a' }}>{out.chance === 'win' ? t.chanceWin : t.chanceLose}</div>}
                 {!!out.maxLpDelta && (
                   <div style={{ color: out.maxLpDelta > 0 ? '#9effb5' : '#ff9a9a' }}>
-                    {t.maxLp} {out.maxLpDelta > 0 ? '+' : ''}
-                    {out.maxLpDelta}
+                    {t.maxLp} {signed(out.maxLpDelta)}
                   </div>
                 )}
                 {(
@@ -3195,14 +3199,12 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 )}
                 {out.lpDelta !== 0 && (
                   <div style={{ color: out.lpDelta > 0 ? '#9effb5' : '#ff9a9a' }}>
-                    LP {out.lpDelta > 0 ? '+' : ''}
-                    {out.lpDelta}
+                    LP {signed(out.lpDelta)}
                   </div>
                 )}
                 {out.goldDelta !== 0 && (
                   <div style={{ color: out.goldDelta > 0 ? '#ffe47a' : '#ff9a9a' }}>
-                    {t.gold} {out.goldDelta > 0 ? '+' : ''}
-                    {out.goldDelta}
+                    {t.gold} {signed(out.goldDelta)}
                   </div>
                 )}
                 {(

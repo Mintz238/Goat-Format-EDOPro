@@ -674,9 +674,9 @@ const Got: React.FC<{ r: Omit<CampResult, 'bond' | 'choice'>; data: JourneyData;
     <>
       <div className="got">
         {r.lucky !== undefined && <em className={r.lucky ? '' : 'bad'}>{r.lucky ? L('May quá!', 'Lucky!') : L('Hụt rồi', 'No luck')}</em>}
-        {r.gold !== 0 && <em className={r.gold < 0 ? 'bad' : ''}>{r.gold > 0 ? '+' : '−'}{Math.abs(r.gold)} {L('vàng', 'gold')}</em>}
-        {r.maxLp !== 0 && <em className={r.maxLp < 0 ? 'bad' : ''}>{L('LP tối đa', 'Max LP')} {r.maxLp > 0 ? '+' : '−'}{Math.abs(r.maxLp)}</em>}
-        {r.lp !== 0 && <em className={r.lp < 0 ? 'bad' : ''}>LP {r.lp > 0 ? '+' : '−'}{Math.abs(r.lp)}</em>}
+        {r.gold !== 0 && <em className={r.gold < 0 ? 'bad' : ''}>{r.gold > 0 ? '+' : '−'}{lpNum(Math.abs(r.gold))} {L('vàng', 'gold')}</em>}
+        {r.maxLp !== 0 && <em className={r.maxLp < 0 ? 'bad' : ''}>{L('LP tối đa', 'Max LP')} {r.maxLp > 0 ? '+' : '−'}{lpNum(Math.abs(r.maxLp))}</em>}
+        {r.lp !== 0 && <em className={r.lp < 0 ? 'bad' : ''}>LP {r.lp > 0 ? '+' : '−'}{lpNum(Math.abs(r.lp))}</em>}
         {r.shards > 0 && <em>+{r.shards} 💠</em>}
         {children}
       </div>

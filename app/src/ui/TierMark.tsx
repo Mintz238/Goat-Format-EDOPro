@@ -25,11 +25,16 @@ const LOOK_OF: Record<string, Tier> = Object.fromEntries((['B', 'A', 'S'] as con
 /** A sentence with its tier words in the colours of the tiers. */
 export const TierText: React.FC<{ text: string }> = ({ text }) => (
   <>
-    {text.split(/(Cực hiếm|Huyền thoại|Hiếm|Epic|Legendary|Rare)(?= |[,.]|$)/).map((x, i) =>
+    {text.split(/(Cực hiếm|Huyền thoại|Hiếm|Epic|Legendary|Rare)(?= |[,.]|$)/).map((x, i, all) =>
       i % 2 ? (
-        <mark key={i} className="tm-word" data-tier={LOOK_OF[x]}>
-          {x}
-        </mark>
+        <span key={i} style={{ whiteSpace: 'nowrap' }}>
+          <mark className="tm-word" data-tier={LOOK_OF[x]}>
+            {x}
+          </mark>
+          {/^[,.]/.exec(all[i + 1] ?? '')?.[0]}
+        </span>
+      ) : i ? (
+        x.replace(/^[,.]/, '')
       ) : (
         x
       ),
