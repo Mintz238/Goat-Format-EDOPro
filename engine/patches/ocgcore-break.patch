@@ -1,3 +1,17 @@
+--- a/duel.cpp
++++ b/duel.cpp
+@@ -98,6 +98,11 @@
+ void duel::delete_effect(effect* peffect) {
+ 	lua->unregister_effect(peffect);
+ 	effects.erase(peffect);
++	if(game_field) { // the loop watch (processor.cpp): a new effect may get the same address
++		game_field->core.loop_last.erase(peffect);
++		game_field->core.loop_again.erase(peffect);
++		game_field->core.loop_cut.erase(peffect);
++	}
+ 	delete peffect;
+ }
+ void duel::generate_buffer() {
 --- a/effect.cpp
 +++ b/effect.cpp
 @@ -146,6 +146,8 @@
