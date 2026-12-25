@@ -628,13 +628,13 @@ const CardCaption: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCar
 };
 
 /** Short form for small tiles: name and tier of each mod. */
-const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language }> = ({ data, idx, card, lang }) => (
+const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language; room?: number }> = ({ data, idx, card, lang, room }) => (
   <div className="tm-names" style={{ width: '100%', minWidth: 0, textAlign: 'center' }}>
     {/* two lines for every name, so that the tiles of a row stay level */}
     <div className="nm" style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15, minHeight: '2.3em', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
       {cardName(idx, card.base, lang)}
     </div>
-    <ModChips data={data} card={card} lang={lang} />
+    <ModChips data={data} card={card} lang={lang} room={room} />
   </div>
 );
 
@@ -691,25 +691,21 @@ const EnvChanges: React.FC<{ screen: { envAdded?: EnvInst[]; envRemoved?: EnvIns
     ] as [string, EnvInst[] | undefined][]
   ).filter(([, list]) => list?.length);
   if (!rows.length) return null;
-  if (lead)
-    return (
-      <div data-journey="env-changes" className="jl-gifts">
+  return (
+    <div data-journey="env-changes" className="jl-gifts">
+      {lead && (
         <b>
           <Gem look="S" /> {lead}
         </b>
-        {rows.map(([, list]) => list!.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />))}
-      </div>
-    );
-  return (
-    <div data-journey="env-changes" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-      {rows.map(([label, list]) =>
-        list!.map((e, i) => (
-          <div key={label + i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontSize: 12, color: '#d8c2a8' }}>{label}:</span>
-            <EnvCard data={data} env={instView(data, e)} owner="player" lang={lang} />
-          </div>
-        )),
       )}
+      {rows.map(([label, list]) => (
+        <React.Fragment key={label}>
+          {!lead && <b>{label}</b>}
+          {list!.map((e, i) => (
+            <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />
+          ))}
+        </React.Fragment>
+      ))}
     </div>
   );
 };
@@ -2821,7 +2817,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     const lpSale = R.lpOffer(run, data);
     const minModPrice = Math.min(...s.modOffers.map((o) => R.modOfferPrice(data, o)));
     body = (
-      <section className="ur-shop">
+      <section className="ur-shop" data-sigil={s.envOffer ? 1 : undefined}>
         <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t} deck={run.deck}>
           {cur && (
             <button className="u-cta" data-journey="shop-buy" disabled={cur.sold || !canPay(cur.price)} onClick={() => act(() => R.shopBuyCard(run, data, s.cards.indexOf(cur)))}>
@@ -2850,7 +2846,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 }}
               >
                 <RunCardTile data={data} card={o.card} size={70} />
-                <ModNames data={data} idx={idx} card={o.card} lang={lang} />
+                <ModNames data={data} idx={idx} card={o.card} lang={lang} room={1} />
                 {!o.sold && <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />}
                 <em>{o.sold ? t.sold : <Gold n={o.price} />}</em>
               </button>

@@ -56,7 +56,7 @@ export const Handbook: React.FC<{ lang: Lang; first?: string; run?: JourneyRun |
   const live = run && data ? now(open, run, data, lang) : null;
   const no = HANDBOOK.indexOf(e) + 1;
   return (
-    <div className="jl-hand">
+    <div className="jl-words">
       <div className="words">
         {HAND_GROUPS.map((g) => (
           <section key={g.id}>

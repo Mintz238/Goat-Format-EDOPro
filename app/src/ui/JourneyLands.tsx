@@ -548,7 +548,9 @@ export const ShadowGame: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
       <div className={`jl-slots ${spin ? 'spin' : ''} ${!spin && g.last ? (g.ok ? 'win' : g.last.every((x) => x === 4) ? 'hurt' : 'miss') : ''}`} data-n={spin}>
         {faces.map((f, i) => (
           <div key={i} className="reel" style={{ '--i': i } as React.CSSProperties}>
-            <span>{SLOT_FACES[f]}</span>
+            <span>
+              <Ico e={SLOT_FACES[f]} />
+            </span>
           </div>
         ))}
       </div>

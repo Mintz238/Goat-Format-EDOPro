@@ -13,9 +13,14 @@ const ORDER: Look[] = ['S', 'A', 'B', 'C', 'XS', 'XA', 'XB', 'XC'];
  * The same rule as in a duel (DrawGems, duel_scene.cpp).
  */
 export function foldLooks(looks: Look[]): { show: Look[]; more: number; bad: boolean } {
-  const all = [...looks].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-  if (all.length <= 3) return { show: all, more: 0, bad: false };
-  const second = Math.max(1, all.findIndex((x, i) => i > 0 && harmful(x)));
+  const { show, more, bad } = foldAt(looks);
+  return { show: show.map((i) => looks[i]), more, bad };
+}
+/** The same for a place with room for `room` signs, one of them the count: which of `looks` to show. */
+export function foldAt(looks: Look[], room = 3): { show: number[]; more: number; bad: boolean } {
+  const all = looks.map((_, i) => i).sort((a, b) => ORDER.indexOf(looks[a]) - ORDER.indexOf(looks[b]));
+  if (all.length <= Math.max(1, room)) return { show: all, more: 0, bad: false };
+  const second = room < 3 ? 0 : Math.max(1, all.findIndex((x, i) => i > 0 && harmful(looks[x])));
   const rest = all.filter((_, i) => i !== 0 && i !== second);
-  return { show: [all[0], all[second]], more: rest.length, bad: rest.some(harmful) };
+  return { show: second ? [all[0], all[second]] : [all[0]], more: rest.length, bad: rest.some((i) => harmful(looks[i])) };
 }
