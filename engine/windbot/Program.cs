@@ -14,6 +14,8 @@ namespace WindBot
     {
         public static string AssetPath;
         public static int BotDifficulty = 4;
+        // GOAT_BOT_HURRY=1 (tools/windbot_arena.py): answer at once, so that many test duels fit into a minute
+        private static readonly bool Hurry = Environment.GetEnvironmentVariable("GOAT_BOT_HURRY") == "1";
 
         internal static Random Rand;
 
@@ -256,7 +258,8 @@ namespace WindBot
         {
 #endif
                 client.Tick();
-                Thread.Sleep(30);
+                if (Hurry) client.Connection.WaitForPacket(30);
+                else Thread.Sleep(30);
 #if !DEBUG
         }
         catch (Exception ex)
