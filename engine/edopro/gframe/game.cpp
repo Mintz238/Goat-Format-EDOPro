@@ -630,6 +630,7 @@ void Game::Initialize() {
 		ebANCard->setDrawBackground(false);
 		ebANCard->setDrawBorder(false);
 		lstANCard->setDrawBackground(false);
+		lstANCard->setName("bare");
 	}
 	lstANCard->setItemHeight(Scale(34));
 	btnANCardOK = env->addButton(Scale(160, 292, 360, 330), wANCard, BUTTON_ANCARD_OK, gDataManager->GetSysString(1211).data());

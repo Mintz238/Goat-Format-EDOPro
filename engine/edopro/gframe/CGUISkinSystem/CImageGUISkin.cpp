@@ -167,6 +167,8 @@ void CImageGUISkin::draw3DSunkenPane(IGUIElement* element,
 									 video::SColor bgcolor, bool flat, bool fillBackGround,
 									 const core::rect<s32>& rect,
 									 const core::rect<s32>* clip) {
+	if(core::stringc(element->getName()) == "bare") // its box is already painted by the dialog around it
+		return;
 	if(element->getType() == EGUIET_MENU) {
 		if(!Config.MenuPressed.Texture) {
 			FallbackSkin->draw3DSunkenPane(element, bgcolor, flat, fillBackGround, rect, clip);

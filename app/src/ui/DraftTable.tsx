@@ -1,6 +1,6 @@
 // "Bàn draft" (draft/cup.ts): choose a table, take two cards of every pack, build a deck, fight the knockout cup.
 import { plural } from '../utils/num';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardEntry, CharacterDef, Rarity } from '../types';
 import type { CatalogIndex } from '../utils/deckRules';
 import { audio } from '../utils/audio';
@@ -13,6 +13,7 @@ import {
 import { reportOf, sayRevenge, sayTalk } from '../draft/talk';
 import { Icon, Portrait } from './icons';
 import { Btn, say, useRoom, type Lang } from './JourneyLands';
+import { Art } from './JourneyRooms';
 
 const LEVEL_NAMES = [
   { vi: 'Bàn trà', en: 'Tea table', text_vi: 'Người quen ngồi chơi, hay rút nhầm. Hợp để tập.', text_en: 'Friends at play who often pick badly. Good for practice.' },
@@ -32,6 +33,8 @@ interface Props {
   themed: boolean;
   busy: boolean;
   me: string;
+  /** the card on the player's profile */
+  art: number;
   dp: number;
   /** copies of a card in the collection */
   owned: (id: number) => number;
@@ -47,9 +50,11 @@ export const DraftTable: React.FC<Props> = (p) => {
   const { cup } = p;
   const kit = { ...p, look, setLook };
   return (
-    <div ref={room} className="jl dr" data-draft={cup?.phase ?? 'lobby'}>
-      {!cup ? <Lobby {...p} /> : cup.phase === 'draft' ? <Drafting {...kit} cup={cup} /> : cup.phase === 'deck' ? <Building {...kit} cup={cup} /> : <Bracket {...kit} cup={cup} />}
-    </div>
+    <MyArt.Provider value={p.art}>
+      <div ref={room} className="jl dr" data-draft={cup?.phase ?? 'lobby'}>
+        {!cup ? <Lobby {...p} /> : cup.phase === 'draft' ? <Drafting {...kit} cup={cup} /> : cup.phase === 'deck' ? <Building {...kit} cup={cup} /> : <Bracket {...kit} cup={cup} />}
+      </div>
+    </MyArt.Provider>
   );
 };
 type Kit = Props & { cup: DraftCup; look: number | null; setLook: (id: number | null) => void };
@@ -66,7 +71,12 @@ const who = (p: Props, id: string) => {
 const CALLED: Record<string, string> = { espa_roba: 'Roba', bonz: 'Kotsuzuka', arkana: 'Pandora', odion: 'Rishid', duke: 'Otogi', solomon: 'Sugoroku', panik: 'PaniK' };
 const short = (id: string) => CALLED[id] ?? id.split('_')[0].replace(/^./, (c) => c.toUpperCase());
 const Pic: React.FC<{ id: number }> = ({ id }) => <img src={`goat://pics/${id}.jpg`} alt="" draggable={false} onError={missingPic} />;
-const SeatFace: React.FC<{ id: string }> = ({ id }) => (id ? <Portrait id={id} /> : <span className="u-face you"><Icon name="user" size={20} /></span>);
+/** the player's own picture: the art of their signature card, as on the profile */
+const MyArt = createContext(0);
+const SeatFace: React.FC<{ id: string }> = ({ id }) => {
+  const mine = useContext(MyArt);
+  return id ? <Portrait id={id} /> : <span className="u-face you"><Art id={mine} /></span>;
+};
 
 /** The card under the finger, large, with its text. */
 const Look: React.FC<{ card?: CardEntry; lang: Lang; empty: string }> = ({ card, lang, empty }) => {
@@ -143,7 +153,7 @@ const Table: React.FC<Kit & { hush: boolean }> = (p) => {
         </React.Fragment>
       ))}
       {talk && !p.hush && (
-        <p key={`${cup.round}-${cup.pick}`} className="bubble" style={{ '--at': order.indexOf(talk.who) } as React.CSSProperties}>
+        <p key={`${cup.round}-${cup.pick}`} className="bubble" data-side={order.indexOf(talk.who) > 3 ? 'right' : undefined} style={{ '--at': order.indexOf(talk.who) } as React.CSSProperties}>
           <b>{who(p, cup.seats[talk.who].id)}</b> {sayTalk(talk, cup.seats[talk.who].id, (id) => nameOf(idx, id), lang, cup.seed + cup.round * 8 + cup.pick)}
         </p>
       )}
@@ -200,7 +210,24 @@ const Drafting: React.FC<Kit> = (p) => {
       p.onCup(next);
     }, 330);
   };
-  const rows = pack.length > 8 ? 2 : 1;
+  // as many rows as make the cards biggest in the room there is; a last row that is not full stands in the middle
+  const grid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    const lay = () => {
+      const n = el.children.length, width = (rows: number) => { const cols = Math.ceil(n / rows); return Math.min((el.clientWidth - 8 * (cols - 1)) / cols, ((el.clientHeight - 8 * (rows - 1)) / rows) * (421 / 614)); };
+      const rows = [1, 2, 3].reduce((a, b) => (width(b) > width(a) + 1 ? b : a)), cols = Math.ceil(n / rows), first = (rows - 1) * cols;
+      el.style.setProperty('--rows', String(rows));
+      el.style.setProperty('--cols', String(cols));
+      el.style.setProperty('--high', `${Math.min(210, width(rows)) * (614 / 421)}px`);
+      [...el.children].forEach((x, i) => ((x as HTMLElement).style.gridColumnStart = i === first ? String(1 + cols - (n - first)) : ''));
+    };
+    lay();
+    const seen = new ResizeObserver(lay);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [key, mineOpen]);
   const shown = look !== null && (pack.includes(look) || (mineOpen && pool.includes(look))) ? look : mine.length ? pack[mine[mine.length - 1]] : null;
   return (
     <>
@@ -211,7 +238,7 @@ const Drafting: React.FC<Kit> = (p) => {
           {mineOpen ? (
             <PoolGrid {...p} ids={sortPack(cube, pool)} />
           ) : (
-            <div key={key} className="dr-pack" data-gone={gone || undefined} style={{ '--rows': rows, '--cols': Math.ceil(pack.length / rows), '--d': direction(cup.round) } as React.CSSProperties}>
+            <div key={key} ref={grid} className="dr-pack" data-gone={gone || undefined} style={{ '--d': direction(cup.round) } as React.CSSProperties}>
               {pack.map((id, i) => (
                 <button key={i} className={mine.includes(i) ? 'on' : ''} style={{ '--i': i } as React.CSSProperties} data-journey={`draft-${i}`} aria-pressed={mine.includes(i)} aria-label={nameOf(idx, id)} onClick={() => toggle(i)}>
                   <Pic id={id} />

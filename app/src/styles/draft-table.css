@@ -29,31 +29,32 @@
 .dr-table .seat { flex: 0 0 74px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .dr-table .u-face { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--line); overflow: hidden; transition: transform 0.2s; }
 .dr-table .u-face img, .dr .chip .u-face img, .dr .foe .u-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
-.dr .you { display: grid; place-items: center; color: var(--onink); background: var(--onbg) !important; }
-.dr .you svg { width: 62%; height: 62%; }
+.dr .you :is(.ur-pic, svg) { display: block; width: 100%; height: 100%; }
 .dr-table small { max-width: 100%; font-size: 12px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-table .to .u-face { border-color: var(--pick); }
 .dr-table .to small, .dr-table .me small { font-weight: 700; }
 .dr-table .says .u-face { transform: scale(1.18); border-color: var(--gold); }
-.dr-table .bubble { position: absolute; z-index: 5; top: calc(100% - 2px); left: clamp(6px, calc((var(--at) + 0.5) * 12.5% - 60px), calc(100% - 372px)); max-width: 366px; padding: 7px 12px; font-size: 13.5px; line-height: 1.3; color: #1d1712; background: #fff8e4; border: 2px solid #3a2c1a; border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); pointer-events: none; animation: drSay 4.6s both; }
+.dr-table .bubble { position: absolute; z-index: 5; top: calc(100% - 2px); left: max(6px, calc((var(--at) + 0.5) * 12.5% - 75px)); max-width: 366px; padding: 7px 12px; font-size: 13.5px; line-height: 1.3; color: #1d1712; background: #fff8e4; border: 2px solid #3a2c1a; border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); pointer-events: none; animation: drSay 4.6s both; }
 .dr-table .bubble::before { content: ''; position: absolute; top: -9px; left: 54px; width: 14px; height: 14px; background: inherit; border: inherit; border-right: 0; border-bottom: 0; transform: rotate(45deg); }
+.dr-table .bubble[data-side] { left: auto; right: calc((7.5 - var(--at)) * 12.5% - 51px); }
+.dr-table .bubble[data-side]::before { left: auto; right: 54px; }
 @keyframes drSay { 0% { opacity: 0; transform: translateY(-8px) scale(0.9); } 7%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
 
 /* ---- the card in hand, and the desk */
 .dr-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; }
 .dr .look { min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--panel); border: var(--edge); border-radius: var(--rad); animation: ux-fade 0.15s; }
-.dr .look > img { align-self: center; flex: 0 1 auto; min-height: 90px; max-height: 52%; aspect-ratio: 421 / 614; border-radius: 4px; }
+.dr .look > img { align-self: center; flex: 0 1 auto; min-height: 90px; max-height: min(52%, 250px); aspect-ratio: 421 / 614; border-radius: 4px; }
 .dr .look b { font-size: 14px; line-height: 1.15; }
 .dr .look small { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.2; color: var(--muted); }
 .dr .look small img { width: 16px; height: 16px; }
 .dr .look small strong { margin-left: auto; color: var(--ink); }
 .dr .look p { flex: 1 1 64px; min-height: 48px; overflow-y: auto; font-size: 12.5px; line-height: 1.32; }
 .dr .look.none { align-items: center; justify-content: center; text-align: center; color: var(--muted); }
-.dr .look.none p { flex: 0 0 auto; min-height: 0; font-size: 13.5px; }
+.dr .look.none p { flex: 0 0 auto; min-height: 0; overflow: visible; font-size: 13.5px; }
 .dr-desk { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.dr-pack { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); gap: 8px; }
-.dr-pack button { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; animation: drIn 0.34s calc(var(--i) * 16ms) both cubic-bezier(0.2, 0.9, 0.3, 1.05); }
-.dr-pack img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; aspect-ratio: 421 / 614; border-radius: 4px; box-shadow: 0 2px 7px rgba(0, 0, 0, 0.5); transition: transform 0.14s, box-shadow 0.14s; }
+.dr-pack { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(calc(2 * var(--cols)), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, var(--high, 1fr))); align-content: center; gap: 8px; }
+.dr-pack button { grid-column: auto / span 2; position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; cursor: pointer; animation: drIn 0.34s calc(var(--i) * 16ms) both cubic-bezier(0.2, 0.9, 0.3, 1.05); }
+.dr-pack img { position: absolute; inset: 0; margin: auto; max-width: min(100%, 210px); max-height: 100%; aspect-ratio: 421 / 614; border-radius: 4px; box-shadow: 0 2px 7px rgba(0, 0, 0, 0.5); transition: transform 0.14s, box-shadow 0.14s; }
 @media (hover: hover) { .dr-pack button:hover img { transform: translateY(-3px); } }
 .dr-pack .on img { transform: translateY(-5px) scale(1.04); box-shadow: 0 0 0 3px var(--pick), 0 8px 16px rgba(0, 0, 0, 0.55); }
 .dr-pack[data-gone] button { animation: none; transition: transform 0.32s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.32s; transform: translateX(calc(var(--d) * 260px)); opacity: 0; }
@@ -111,8 +112,9 @@
 .dr .small { flex-shrink: 0; display: flex; justify-content: space-between; gap: 8px; }
 .dr .small button { padding: 5px 4px; font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline; cursor: pointer; }
 .dr .small .bad { color: var(--u-alert, #ff8a80); font-weight: 700; }
-.dr .foe.end { align-items: center; justify-content: center; text-align: center; font-size: 14px; }
-.dr .foe.end .u-face { flex-basis: 96px; width: 96px; height: 96px; border-radius: 50%; }
+.dr .foe.end { align-items: center; justify-content: center; text-align: center; text-wrap: balance; font-size: 14px; }
+.dr .foe.end .u-face { flex-basis: 128px; width: 128px; height: 128px; margin-bottom: 14px; border-radius: 50%; }
+[data-canvas='low'] .dr .foe.end .u-face { flex-basis: 104px; width: 104px; height: 104px; }
 .dr .foe.end h2 { font-size: 25px; color: var(--u-heading, var(--ink)); }
 .dr .foe.end strong { font: 800 27px/1.1 var(--titlef); color: var(--gold); }
 .dr .foe.end[data-won] .u-face { border-color: var(--gold); box-shadow: 0 0 0 6px color-mix(in srgb, var(--gold) 28%, transparent); animation: drWin 1.3s ease-in-out infinite alternate; }
@@ -127,6 +129,8 @@
 .dr[data-h='short'] .foe .u-face { flex-basis: 54px; width: 54px; height: 54px; }
 .dr[data-h='short'] .foe { padding: 9px 11px; gap: 6px; }
 .dr[data-w='slim'] .dr-main { grid-template-columns: 170px minmax(0, 1fr); }
+.dr[data-w='slim'] .dr-main .look > img { max-height: min(52%, 220px); }
+.dr[data-w='slim'] .look small { gap: 3px; letter-spacing: -0.25px; white-space: nowrap; }
 .dr[data-w='slim'] .dr-cup { grid-template-columns: minmax(0, 1fr) 256px; }
 .dr[data-w='slim'] .mix small { display: none; }
 .dr[data-w='slim'] .dr-table .seat { flex-basis: 64px; }

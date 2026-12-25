@@ -436,7 +436,7 @@ void ClientField::ShowSelectCard(bool buttonok, bool chain) {
 				curstring->setText(L"");
 			curstring->setBackgroundColor(skin::DUELFIELD_CARD_SELF_WINDOW_BACKGROUND_VAL);
 		}
-		curstring->setVisible(true);
+		curstring->setVisible(sort_list.empty() || sort_list[i]); // a card without its place in the order has no label yet
 		curstring->setRelativePosition(mainGame->CardListBox(static_cast<irr::s32>(startpos + i * 125), 30, static_cast<irr::s32>(startpos + 120 + i * 125), 50));
 	}
 	if(selectable_cards.size() <= 5) {

@@ -1236,6 +1236,7 @@ export const App: React.FC = () => {
             themed={LOBBY_UI !== 'classic'}
             busy={duelBusy}
             me={activeProfile.name}
+            art={computeSignatureCard(activeProfile, idx)?.card.id ?? STARTER_ART(activeProfile.starterId)}
             dp={activeProfile.dp}
             owned={(id) => getOwnedCountForArtId(id, activeProfile.inventory)}
             onSit={handleSit}

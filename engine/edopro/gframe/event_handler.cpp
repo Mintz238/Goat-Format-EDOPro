@@ -798,14 +798,15 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						for(uint32_t i = 0; i < 5; ++i) {
 							if(offset + i >= select_max)
 								break;
-							if(sort_list[offset + i]) {
+							mainGame->stCardPos[i]->setVisible(sort_list[offset + i] != 0);
+							if(sort_list[offset + i])
 								mainGame->stCardPos[i]->setText(epro::to_wstring(sort_list[offset + i]).data());
-							} else mainGame->stCardPos[i]->setText(L"");
 						}
 					} else {
 						select_min++;
 						sort_list[sel_seq] = select_min;
 						mainGame->stCardPos[id - BUTTON_CARD_0]->setText(epro::to_wstring(select_min).data());
+						mainGame->stCardPos[id - BUTTON_CARD_0]->setVisible(true);
 						if(select_min == select_max) {
 							uint8_t respbuf[64];
 							for(uint32_t i = 0; i < select_max; ++i)
@@ -954,6 +955,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					if(sort_list.size()) {
 						if(sort_list[pos + i] > 0)
 							text = epro::to_wstring(sort_list[pos + i]);
+						curstring->setVisible(sort_list[pos + i] > 0);
 					} else {
 						if(conti_selecting)
 							text = std::wstring{ DataManager::unknown_string };
