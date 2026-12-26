@@ -63,7 +63,7 @@ Số ghi ở đây là số lúc đầu. Ở tháp vô tận, modify và ấn k�
 
 ## Ấn ký mới
 
-Mức theo thứ tự Thường, Hiếm, Sử thi, Huyền thoại. “Chỉ bạn” = địch không bao giờ có.
+Mức theo thứ tự Thường, Hiếm, Cực hiếm, Huyền thoại. “Chỉ bạn” = địch không bao giờ có.
 
 | id | Tên | Tác dụng | Mức | |
 |---|---|---|---|---|

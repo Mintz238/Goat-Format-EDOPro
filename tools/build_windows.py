@@ -111,8 +111,13 @@ def build_data():
 
 def build_engine():
     build_dir = os.path.join(EDOPRO, "build")
+    # premake writes the font as C++ every time: the same text keeps its old time, or the Android libraries would look out of date
+    font = os.path.join(EDOPRO, "gframe", "CGUITTFont", "bundled_font.cpp")
+    old = (open(font, "rb").read(), os.stat(font)) if os.path.exists(font) else None
     run([os.path.join(ROOT, "tools", "bin", "premake5.exe"), "vs2022", "--sound=sfml,miniaudio",
          "--vcpkg-root=" + os.path.relpath(VCPKG, EDOPRO), "--bundled-font=segoeui.ttf", "--no-irrlicht-vendored-deps"], cwd=EDOPRO)
+    if old and open(font, "rb").read() == old[0]:
+        os.utime(font, ns=(old[1].st_atime_ns, old[1].st_mtime_ns))
     res = write_rc("GoatDuel", "Classic Goat Pro duel", os.path.join(EDOPRO, "gframe", "ygopro.exe.manifest"), os.path.join(WIN_BUILD, "engine_res"))
     msvc = msvc_dir()
     props = f"""<Project>
