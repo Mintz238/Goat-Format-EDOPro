@@ -125,6 +125,7 @@ class Catalog:
         self.mods = load("modifiers.json")["modifiers"]
         self.envs = load("environments.json")["defs"]
         self.tags = load("card_tags.json")
+        self.main = [int(c) for c in self.tags.get("cards", self.tags) if int(c) in js.ROWS and not js.ROWS[int(c)][3] & 0x4040]  # neither Fusions nor Tokens
         for m in self.mods:
             m.setdefault("scale", SCALE.get(m["id"]))
         templates = load("templates.json")
@@ -357,10 +358,13 @@ def make_duel(test, k, args):
         if args.duels and name in GROWS:
             grown = grown_after(mod, lv, args)
     if test.kind in ("env", "reffervor"):
-        kept = {"B142": test.env["values"][test.tier] * 2.5, "B144": test.value * 4, "B145": 12}.get(test.env["id"], 0) * args.duels
+        kept = {"B142": test.env["values"][test.tier] * 2.5, "B144": test.value * 4, "B145": 12, "B170": test.env["values"][test.tier] * 0.3}.get(test.env["id"], 0) * args.duels
         if "fixed" in test.env:
             kept = deep(test.env["fixed"], test.env.get("fixed_scale", "atk"), args.depth)
-        rules[treated].append((test.env["id"], f"{test.value} nil {int(kept)}" if kept else test.value))
+        data = "nil"
+        if test.env["id"] == "B173":  # the cards of the chest (run.ts picks them)
+            data = "{" + ",".join(str(rng.choice(CATALOG.main)) for _ in range(40)) + "}"
+        rules[treated].append((test.env["id"], f"{test.value} {data} {int(kept)}" if kept or data != "nil" else test.value))
         if test.env["id"] == "B12":
             hands[treated] += min(6, test.value)
         if test.env["id"] == "H04":

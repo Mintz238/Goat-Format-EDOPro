@@ -45,9 +45,9 @@ given([BEWD], at)
 # ---------------------------------------------------------------- ATK
 S("B159", "colours", lambda v, a: e("three", atk("P", OX), 1700 + 3 * v) + e("theirs", atk("F", OX), 1700) + special("P", BEWD) + e("LIGHT twice", atk("P", OX), 1700 + 3 * v), [F("P", OX), F("P", ELF), F("P", SOULS), F("P", SOLDIER, SET), F("F", OX), F("F", HYOSUBE)])
 S("B161", "empty hand", lambda v, a: EMPTY + e("hand empty", atk("P", OX), 1700 + pct(1700, v)) + run("T.hand($F,%d)" % OX) + e("their hand does not matter", atk("P", OX), 1700 + pct(1700, v)) + run("T.hand($P,%d)" % OX) + e("a card", atk("P", OX), 1700) + e("theirs", atk("F", ELF), 800), [F("P", OX), F("F", ELF)])
-S("B165", "third attack", lambda v, a: EMPTY + a.battle.replace(BATTLE, EMPTY + BATTLE) + e("+v", atk("P", MOKEY), 300 + v) + e("a card", n("P", "HAND"), 1) + PASS + e("until the end of the turn", atk("P", MOKEY), 300), [F("P", MOKEY)] * 3)
-S("B165", "two are not enough", lambda v, a: a.battle.replace(BATTLE, EMPTY + BATTLE) + e("nothing", atk("P", MOKEY), 300) + e("no card", n("P", "HAND"), 0) + ROUND.replace(PASS, PASS, 1) + BATTLE + e("counted per turn", atk("P", MOKEY), 300), [F("P", MOKEY)] * 2)
-S("B165", "the third hits harder", lambda v, a: a.battle + e("damage", lp("F"), 8000 - 900 - v), [F("P", MOKEY)] * 3)
+S("B165", "second attack", lambda v, a: EMPTY + a.battle.replace(BATTLE, EMPTY + BATTLE) + e("+v", atk("P", MOKEY), 300 + v) + e("a card", n("P", "HAND"), 1) + PASS + e("until the end of the turn", atk("P", MOKEY), 300), [F("P", MOKEY)] * 2)
+S("B165", "one is not enough", lambda v, a: a.battle.replace(BATTLE, EMPTY + BATTLE) + e("nothing", atk("P", MOKEY), 300) + e("no card", n("P", "HAND"), 0) + ROUND.replace(PASS, PASS, 1) + BATTLE + e("counted per turn", atk("P", MOKEY), 300), [F("P", MOKEY)])
+S("B165", "it hits harder from then on", lambda v, a: a.battle + e("damage", lp("F"), 8000 - 900 - 2 * v), [F("P", MOKEY)] * 3)
 HANDS = [("nothing", [OX, SKULL], 0), ("a pair", [OX, ELF], 1), ("a straight", [SERVANT, SOULS, GRAVEMAN], 2), ("three", [OX, ELF, GEMINI], 3), ("four", [OX, ELF, GEMINI, SHARK], 5), ("three and a pair", [OX, ELF, GEMINI, GRAVEMAN, MEISEI], 3), ("a straight with a pair", [SERVANT, SOULS, GRAVEMAN, MEISEI], 2)]
 for name, cards, k in HANDS:
     S("B169", name, (lambda k, code, base_atk: lambda v, a: e("Main Phase", atk("P", code), base_atk) + a.battle + e("battle", atk("P", code), base_atk + k * v) + PASS + e("over", atk("P", code), base_atk))(k, cards[0], {OX: 1700, SERVANT: 300}[cards[0]]), [F("P", x) for x in cards], tiers=(0, 3) if k else (3,), lp=(8000, 60000))
@@ -69,6 +69,7 @@ for name, mine, theirs, hit in [("fire-water", SOLDIER, HYOSUBE, 1), ("water-fir
     S("B181", name, (lambda mine, theirs, hit: lambda v, a: run("Z=0 local x=Effect.GlobalEffect() x:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS) x:SetCode(EVENT_BATTLED) x:SetOperation(function() Z=Duel.GetAttacker():GetAttack() end) Duel.RegisterEffect(x,0) A=T.atk($P,%d)" % mine)
       + a.battle + e("in the battle", "Z-A", hit * v) + e("over", "(T.mon($P,%d) and T.atk($P,%d) or A)-A" % (mine, mine), 0))(mine, theirs, hit), [F("P", mine), F("F", theirs, DEFENSE)])
 S("B181", "as the target", lambda v, a: a.hit + e("stands", n("P", "MZONE"), 1) + e("they take the rest", lp("F"), 8000 - max(0, 800 + v - 900)), [F("P", ELF), F("F", SOULS)], tiers=(1, 3))
+S("B181", "a card for the kill, once a turn", lambda v, a: EMPTY + a.battle.replace(BATTLE, EMPTY + BATTLE) + e("a card", n("P", "HAND"), 1) + e("both beaten", n("F", "GRAVE", SOULS), 2), [F("P", ELF)] * 2 + [F("F", SOULS)] * 2)
 S("B181", "direct attack", lambda v, a: a.battle + e("1700", lp("F"), 6300), [F("P", SOLDIER)])
 # ---------------------------------------------------------------- cards
 S("B163", "weakest", lambda v, a: own_turn(1, a) + e("mine", n("P", "MZONE", MOKEY), 1) + e("the strong one", n("F", "MZONE", BEWD), 1) + PASS + e("back", n("F", "MZONE", MOKEY), 1) + PASS + e("again", n("P", "MZONE", MOKEY), 1 if v > 1 else 0), [F("F", MOKEY), F("F", BEWD), F("F", SERVANT, SET)])
@@ -92,14 +93,14 @@ S("B179", "Polymerization", lambda v, a: a.main + EMPTY + run("T.hand($P,%d) T.h
 S("B179", "other Special Summons", lambda v, a: EMPTY + special("P", FLAME_SWORDSMAN) + e("nothing", n("P", "HAND"), 0), [G("P", OX)])
 # ---------------------------------------------------------------- LP
 S("B172", "rewinds", lambda v, a: own_turn(1, a) + "".join(burn("P", 6500) + e("back %d" % i, lp("P"), 8000 if i <= v else 1500) for i in range(1, v + 2)))
-S("B172", "to the last turn", lambda v, a: own_turn(1, a) + burn("P", 3000) + e("not below 25%", lp("P"), 5000) + ROUND + burn("P", 3500) + e("5000", lp("P"), 5000))
+S("B172", "to the last turn", lambda v, a: own_turn(1, a) + burn("P", 3000) + e("not below 40%", lp("P"), 5000) + ROUND + burn("P", 3500) + e("5000", lp("P"), 5000))
 S("B172", "nothing better to go back to", lambda v, a: own_turn(2, a) + burn("P", 100) + e("stays", lp("P"), 1400), lp=(1500, 8000))
 S("B172", "death is death", lambda v, a: own_turn(1, a) + burn("P", 7999) + e("alive", lp("P"), 8000))
 S("B172", "Oath of No Retreat", lambda v, a: own_turn(1, a) + burn("P", 7000) + e("no way back", lp("P"), 1000), more=[("B148", 800)])
 S("B176", "blood", lambda v, a: run("Duel.PayLPCost($P,1000)") + e("ATK", atk("P", OX), 1700 + pct(1000, v)) + run("Duel.PayLPCost($F,1000)") + e("theirs", atk("P", OX), 1700 + pct(1000, v)) + PASS + e("stays", atk("P", OX), 1700 + pct(1000, v)), [F("P", OX)])
 S("B176", "their burn does not count", lambda v, a: a.foe + use(HINOTAMA) + e("nothing", atk("P", OX), 1700), [F("P", OX), H("F", HINOTAMA)])
 S("B176", "Premature Burial", lambda v, a: a.main + use(PREMATURE) + e("800", atk("P", OX), 1700 + pct(800, v)), [G("P", OX), H("P", PREMATURE)])
-S("B180", "full", lambda v, a: own_turn(1, a) + PASS + burn("P", 1000) + e("less", lp("P"), 8000 - pct(1000, 100 - v)) + PASS + burn("P", 1000) + e("own turn", lp("P"), 7000 - pct(1000, 100 - v)) + PASS + burn("P", 1000) + e("no longer full", lp("P"), 6000 - pct(1000, 100 - v)))
+S("B180", "60% or more", lambda v, a: own_turn(1, a) + PASS + burn("P", 1000) + e("less", lp("P"), 8000 - pct(1000, 100 - v)) + PASS + burn("P", 4000) + e("own turn", lp("P"), 4000 - pct(1000, 100 - v)) + PASS + burn("P", 1000) + e("less than 60%", lp("P"), 3000 - pct(1000, 100 - v)))
 S("B180", "battle", lambda v, a: own_turn(1, a) + PASS + BATTLE + e("less", lp("P"), 8000 - pct(1700, 100 - v)), [F("F", OX)])
 # ---------------------------------------------------------------- luck
 COINS = "Z=0 for i=1,60 do local a,b=Duel.TossCoin($P,2) Z=Z+a+b end"

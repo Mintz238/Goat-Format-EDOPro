@@ -120,13 +120,13 @@ RULES.B164=function(c,p,v)
 	each_turn(c,p,END_TURN,1-p,mend)
 end
 
---B165 All-Out Attack: the owner's 3rd attack in a turn: draws 1 card, +v ATK until the end of the turn.
+--B165 All-Out Attack: the owner's 2nd attack in a turn: draws 1 card, +v ATK until the end of the turn.
 RULES.B165=function(c,p,v)
 	local turn,n=-1,0
 	on(c,p,EVENT_ATTACK_ANNOUNCE,function()
 		if turn~=Duel.GetTurnCount() then turn,n=Duel.GetTurnCount(),0 end
 		n=n+1
-		if n~=3 then return end
+		if n~=2 then return end
 		show()
 		aura(c,p,EFFECT_UPDATE_ATTACK,v,true,false,nil,nil,nil,PHASE_END)
 		draw(p,1)
@@ -210,11 +210,11 @@ RULES.B171=function(c,p,v)
 	end)
 end
 
---B172 Rewind the Clock: below 25% of max LP, back to the LP of the start of the owner's last turn. It is no LP gain, but the
+--B172 Rewind the Clock: below 40% of max LP, back to the LP of the start of the owner's last turn. It is no LP gain, but the
 --Oath of No Retreat (B148) holds here too.
 RULES.B172=function(c,p,v)
 	local used,saved=0,JOURNEY_START_LP[p]
-	local function low(lp) return lp*4<JOURNEY_MAX_LP[p] end
+	local function low(lp) return lp*5<JOURNEY_MAX_LP[p]*2 end
 	each_turn(c,p,START_TURN,p,function() saved=Duel.GetLP(p) end)
 	on(c,p,EVENT_ADJUST,function()
 		used=used+1
@@ -293,7 +293,7 @@ RULES.B179=function(c,p,v)
 	end,function(e,tp,eg) return used<v and summoned(eg,p,fused) end)
 end
 
---B180 Overflowing Cup: a turn that ends with full LP: until the owner's next turn all damage to them is v% less.
+--B180 Overflowing Cup: a turn that ends with 60% of the max LP or more: until the owner's next turn all damage to them is v% less.
 RULES.B180=function(c,p,v)
 	local full=false
 	on_damage(c,p,true,false,function(val)
@@ -301,13 +301,14 @@ RULES.B180=function(c,p,v)
 		return val
 	end)
 	each_turn(c,p,END_TURN,p,function()
-		full=Duel.GetLP(p)>=JOURNEY_MAX_LP[p]
+		full=Duel.GetLP(p)*5>=JOURNEY_MAX_LP[p]*3
 		if full then show() end
 	end)
 	each_turn(c,p,START_TURN,p,function() full=false end)
 end
 
---B181 Elemental Clash: a monster of the owner that battles its opposite Attribute gains v ATK for the battle.
+--B181 Elemental Clash: a monster of the owner that battles its opposite Attribute gains v ATK for the battle; once a turn a win
+--draws a card.
 local OPPOSITE={
 	[ATTRIBUTE_FIRE]=ATTRIBUTE_WATER,[ATTRIBUTE_WATER]=ATTRIBUTE_FIRE,
 	[ATTRIBUTE_WIND]=ATTRIBUTE_EARTH,[ATTRIBUTE_EARTH]=ATTRIBUTE_WIND,
@@ -320,12 +321,20 @@ local function opposite(a,b)
 	return false
 end
 RULES.B181=function(c,p,v)
+	local fighter,q=nil,quota(1)
 	before_damage(c,p,function(a,d)
+		fighter=nil
 		local mine,theirs=a,d
 		if a:IsControler(1-p) then mine,theirs=d,a end
 		if mine:IsControler(p) and mine:IsFaceup() and theirs:IsFaceup() and opposite(mine,theirs) then
+			fighter=mine
 			atk_on(c,mine,v,PHASE_DAMAGE)
 		end
+	end)
+	on_kill(c,p,function(tc) return tc==fighter end,function()
+		if q.take(1)==0 then return end
+		show()
+		draw(p,1)
 	end)
 end
 
