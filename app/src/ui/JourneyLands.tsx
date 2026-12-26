@@ -613,8 +613,8 @@ export const SecondChance: React.FC<{ run: JourneyRun; data: JourneyData; lang: 
       title={L('Chưa hết đâu', 'Not over yet')}
       text={
         s.by === 'star'
-          ? L('Một ngôi sao vỡ, nhận lấy trận thua thay bạn. Đứng dậy với nửa LP và đấu lại.', 'A star breaks and takes the loss for you. Get up with half your LP and duel again.')
-          : L('Lông phượng hoàng cháy thành tro ấm. Đứng dậy với nửa LP và đấu lại.', 'The phoenix feather burns to warm ash. Get up with half your LP and duel again.')
+          ? L('Một ngôi sao vỡ, nhận lấy trận thua thay bạn. Đứng dậy với ít nhất nửa LP tối đa và đấu lại.', 'A star breaks and takes the loss for you. Get up with at least half your maximum LP and duel again.')
+          : L('Lông phượng hoàng cháy thành tro ấm. Đứng dậy với ít nhất nửa LP tối đa và đấu lại.', 'The phoenix feather burns to warm ash. Get up with at least half your maximum LP and duel again.')
       }
       foot={
         <Btn themed={themed} main big dj="chance-go" onClick={() => act(() => R.secondChance(run))}>
