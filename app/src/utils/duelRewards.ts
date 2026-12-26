@@ -1,8 +1,15 @@
-import { plural } from './num';
-import { CharacterDef, ColorTier, DuelResult } from '../types';
+import { plural } from './num.ts';
+import type { CharacterDef, ColorTier, DuelResult } from '../types';
 import type { DpBreakdownLine } from '../components/PostDuelModal';
-import { COLOR_TIERS } from './rankSystem';
-import { LAND_BONUS, POWER_BONUS } from '../journey/landDuel';
+import { COLOR_TIERS } from './rankSystem.ts';
+import { LAND_BONUS, POWER_BONUS } from '../journey/landDuel.ts';
+
+/**
+ * A best of three that is left with one game won is given up: nobody has won it yet. The duel reports whoever is
+ * ahead as the winner, so closing its window after the first won game paid as much as the whole match.
+ */
+export const settledResult = (r: DuelResult, matchMode: boolean): DuelResult =>
+  matchMode && r.winner === 'player' && r.reason === 'window_closed' && !(r.player_wins >= 2) ? { ...r, winner: 'surrender' } : r;
 
 export interface DuelDpInput {
   result: DuelResult;

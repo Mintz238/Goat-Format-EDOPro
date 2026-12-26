@@ -152,9 +152,23 @@ fix(34124316, ("""\tlocal fg=Duel.GetMatchingGroup(Card.IsFacedown,tp,LOCATION_M
 	end
 """))
 # Dimensionhole: the closed zone was opened only after the monster was back, so with the other four zones full it went to the GY.
+# The effect that closes the zone is gone when the monster is no longer banished (another card took it): nothing returns then.
 fix(22959079, ("\t\tDuel.RegisterEffect(e2,tp)\n", "\t\tDuel.RegisterEffect(e2,tp)\n\t\te1:SetLabelObject(e2)\n"),
     ("\tDuel.ReturnToField(e:GetLabelObject())\n",
-     "\tlocal tc=e:GetLabelObject():GetLabelObject()\n\te:GetLabelObject():Reset()\n\tDuel.AdjustInstantly()\n\tDuel.ReturnToField(tc)\n"))
+     "\tif e:GetLabelObject():IsDeleted() then return end\n\tlocal tc=e:GetLabelObject():GetLabelObject()\n\te:GetLabelObject():Reset()\n\tDuel.AdjustInstantly()\n\tDuel.ReturnToField(tc)\n"))
+# Double Spell: with three or more Double Spells in the opponent's GY each one asked all the others whether it could be used, without
+# end: the duel froze as soon as the hand was looked at. While one is being asked, no other one counts.
+fix(24096228, ("function s.filter1(c,e,tp,eg,ep,ev,re,r,rp)\n\tlocal te=c:CheckActivateEffect(false,false,false)\n", """function s.usable(c)
+	if not c:IsCode(id) then return c:CheckActivateEffect(false,false,false) end
+	if s.asking then return nil end
+	s.asking=true
+	local te=c:CheckActivateEffect(false,false,false)
+	s.asking=false
+	return te
+end
+function s.filter1(c,e,tp,eg,ep,ev,re,r,rp)
+	local te=s.usable(c)
+"""), ("function s.filter2(c,e,tp,eg,ep,ev,re,r,rp)\n\tlocal te=c:CheckActivateEffect(false,false,false)\n", "function s.filter2(c,e,tp,eg,ep,ev,re,r,rp)\n\tlocal te=s.usable(c)\n"))
 # Falling Down: could be used without a free zone for the monster, which then went to the GY together with the card.
 fix(32919136, ("aux.AddEquipProcedure(c,1,Card.IsControlerCanBeChanged,", "aux.AddEquipProcedure(c,1,function(tc) return tc:IsControlerCanBeChanged() end,"))
 # Gamble: with more than 5 cards in hand when it resolves, "draw until you have 5" was a negative number: the whole Deck.

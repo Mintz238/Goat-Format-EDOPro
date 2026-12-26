@@ -765,7 +765,7 @@ test('sanitizeRun drops removed mods and clamps levels, and keeps a clean run as
       nodeId: 'x',
       offers: [
         { index: 0, key: 'k', mod: { id: 'no_such_mod', lv: 0 }, result: run.deck[0], tier: 'C' },
-        { index: 1, key: 'k', mod: { id: known.id, lv: 0 }, result: run.deck[1], tier: 'C' },
+        { index: 1, key: variantKey(run.deck[1]), mod: { id: known.id, lv: 0 }, result: run.deck[1], tier: 'C' },
       ],
     },
   };

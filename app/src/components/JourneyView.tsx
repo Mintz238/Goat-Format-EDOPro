@@ -1078,12 +1078,12 @@ const OfferModal: React.FC<{
   lang: Language;
   t: Text;
   offers: ModOffer[];
-  gold: number;
-  price?: (o: ModOffer) => number;
+  /** in a shop: what the offer costs, or null when it cannot be paid */
+  price?: (o: ModOffer) => React.ReactNode | null;
   onTake: (i: number) => void;
   onInspect: (c: RunCard) => void;
   onClose: () => void;
-}> = ({ data, idx, lang, t, offers, gold, price, onTake, onInspect, onClose }) => (
+}> = ({ data, idx, lang, t, offers, price, onTake, onInspect, onClose }) => (
   <Modal
     title={t.chooseOffer}
     fill
@@ -1096,7 +1096,7 @@ const OfferModal: React.FC<{
     {offers.length === 0 && <div style={{ color: '#ff9a9a', fontSize: 13 }}>{t.noOffers}</div>}
     <div className="tm-offers" data-n={offers.length}>
       {offers.map((o, i) => {
-        const cost = price ? price(o) : 0;
+        const cost = price?.(o);
         const old = { ...o.result, mods: o.result.mods.slice(0, -1) };
         return (
           <article key={i} data-journey={`offer-${i}`} data-tier={o.tier}>
@@ -1120,9 +1120,9 @@ const OfferModal: React.FC<{
               </div>
             </header>
             <ModRow data={data} base={o.result.base} m={o.mod} lang={lang} isNew />
-            <button className="u-cta" data-journey="offer-take" disabled={gold < cost} onClick={() => onTake(i)}>
+            <button className="u-cta" data-journey="offer-take" disabled={cost === null} onClick={() => onTake(i)}>
               {t.choose}
-              {price && <Gold n={cost} />}
+              {cost ?? (price && <Gold n={R.modOfferPrice(data, o)} />)}
             </button>
           </article>
         );
@@ -1547,6 +1547,17 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const floor = R.currentFloor(run);
   const heal = data.economy.shop.heal;
   const canPay = (price: number) => R.lpPrice(run, data, price) !== null;
+  /** what a purchase takes: gold, and LP for the gold that is missing (Blood Pact, Marik) */
+  const cost = (price: number) => {
+    const lp = R.lpPrice(run, data, price);
+    return lp ? (
+      <span className="ur-cost">
+        {run.gold > 0 && <Gold n={run.gold} />} {lpNum(lp)} LP
+      </span>
+    ) : (
+      <Gold n={price} />
+    );
+  };
   const stage = R.currentStage(run);
   const landHere = stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, back: <LandBackdrop run={run} /> } : undefined;
   const lands = !!run.rules;
@@ -1592,6 +1603,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   );
   // rest sites of the lands: two more things to do, and what was done already
   const did = lang === 'vi' ? 'Đã làm rồi' : 'Already done';
+  // with full LP nothing may be left that is worth doing: nobody has to burn a card to go on
+  const restLeave = s.type === 'rest' && (!!s.done?.length || run.lp >= run.maxLp);
   const restMore: Option[] =
     s.type === 'rest' && lands
       ? [
@@ -2788,9 +2801,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     );
   } else if (s.type === 'rest' && themed) {
     body = (
-      <Room kind="rest" art={SCENES.rest} foot={s.done?.length ? leave() : undefined} title={t.restTitle} text={lang === 'vi' ? 'Lửa ấm, đêm dài. Bạn chỉ kịp làm một việc trước khi trời sáng.' : 'A warm fire, a long night. There is time for one thing before dawn.'}>
+      <Room kind="rest" art={SCENES.rest} foot={restLeave ? leave() : undefined} title={t.restTitle} text={lang === 'vi' ? `Lửa ấm, đêm dài. Bạn chỉ kịp làm ${knobsOf(data).restActions > 1 ? 'hai' : 'một'} việc trước khi trời sáng.` : `A warm fire, a long night. There is time for ${knobsOf(data).restActions > 1 ? 'two things' : 'one thing'} before dawn.`}>
         <Options
-          list={[
+          list={([
             {
               key: 'rest-heal',
               icon: 'heart',
@@ -2804,13 +2817,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               key: 'rest-mod',
               icon: 'gem',
               title: t.restAddMod,
-              note: lang === 'vi' ? 'Chọn 1 trong 3 lá để cường hóa' : 'Choose 1 of 3 cards to improve',
+              note: !s.offers.length ? (lang === 'vi' ? 'Không lá nào nhận thêm được' : 'No card can take one more') : lang === 'vi' ? `Chọn 1 trong ${s.offers.length} lá để cường hóa` : `Choose 1 of ${s.offers.length} cards to improve`,
               disabled: s.offers.length === 0,
               why: s.done?.includes('mod') ? did : undefined,
               onClick: () => openOffers(s.offers, false, (i) => R.restAddMod(run, i, data)),
             },
             ...restMore,
-          ]}
+          ] as Option[]).filter((o) => !restLeave || !o.why)}
         />
       </Room>
     );
@@ -2827,7 +2840,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 t.sold
               ) : (
                 <>
-                  {t.buy} <Gold n={cur.price} /> <small>({t.copies(R.pickCopies(run, data, cur.card, 'shop'))})</small>
+                  {t.buy} {cost(cur.price)} <small>({t.copies(R.pickCopies(run, data, cur.card, 'shop'))})</small>
                 </>
               )}
             </button>
@@ -2850,7 +2863,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 <RunCardTile data={data} card={o.card} size={70} />
                 <ModNames data={data} idx={idx} card={o.card} lang={lang} room={1} />
                 {!o.sold && <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />}
-                <em>{o.sold ? t.sold : <Gold n={o.price} />}</em>
+                <em>{o.sold ? t.sold : cost(o.price)}</em>
               </button>
             ))}
           </div>
@@ -2862,7 +2875,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                     t.sold
                   ) : (
                     <>
-                      {t.buy} <Gold n={s.envOffer.price} />
+                      {t.buy} {cost(s.envOffer.price)}
                     </>
                   )}
                 </button>
@@ -2883,7 +2896,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 icon="cross"
                 label={t.removeCard}
                 note={t.oncePerVisit}
-                price={data.economy.shop.remove_card ? <Gold n={data.economy.shop.remove_card} /> : lang === 'vi' ? 'Miễn phí' : 'Free'}
+                price={data.economy.shop.remove_card ? cost(data.economy.shop.remove_card) : lang === 'vi' ? 'Miễn phí' : 'Free'}
                 disabled={s.removeUsed || !canPay(data.economy.shop.remove_card)}
                 onClick={() => openPicker({ count: 1, title: t.pickCards(1, t.pickVerb.remove), onConfirm: ([i]) => act(() => R.shopRemoveCard(run, data, i)) })}
               />
@@ -2900,7 +2913,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 icon="crown"
                 label={t.maxLpUp(lpSale.lp)}
                 note={t.oncePerVisit}
-                price={<Gold n={lpSale.price} />}
+                price={cost(lpSale.price)}
                 disabled={s.lpUsed || !canPay(lpSale.price)}
                 onClick={() => act(() => R.shopBuyLp(run, data))}
               />
@@ -2942,7 +2955,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                   t.sold
                 ) : (
                   <>
-                    {t.buy} <Gold n={b.price} />
+                    {t.buy} {cost(b.price)}
                   </>
                 )}
               </button>
@@ -2983,7 +2996,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </button>
           ))}
         </div>
-        {!!s.done?.length && (
+        {restLeave && (
           <button className="btn-stone" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
             {t.leave}
           </button>
@@ -3692,8 +3705,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           lang={lang}
           t={t}
           offers={offerReq.offers}
-          gold={run.gold}
-          price={offerReq.priced ? (o) => R.modOfferPrice(data, o) : undefined}
+          price={offerReq.priced ? (o) => (canPay(R.modOfferPrice(data, o)) ? cost(R.modOfferPrice(data, o)) : null) : undefined}
           onTake={offerReq.onTake}
           onInspect={setFocus}
           onClose={() => setOfferReq(null)}

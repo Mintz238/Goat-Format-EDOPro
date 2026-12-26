@@ -1,9 +1,9 @@
 {
   "channel": "main",
-  "versionName": "2.7.0",
-  "appVersionCode": 209,
+  "versionName": "2.7.1",
+  "appVersionCode": 210,
   "minAppVersionCode": 1,
-  "contentVersion": 209,
+  "contentVersion": 210,
   "repoOwner": "Mintz238",
   "repoName": "Goat-Format-EDOPro"
 }

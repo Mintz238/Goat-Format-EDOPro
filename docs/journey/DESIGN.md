@@ -295,7 +295,7 @@ còn ấn ký hẹp (thuộc tính/chủng tộc) khó dùng nên không ai ch�
 - Hoãn theo người dùng: modify nhân bản quái (Triệu hồi Thường ngửa → thêm bản sao biến mất như Token) và modify phép/bẫy
   "dùng lần nữa trên cùng mục tiêu" (hiệu ứng ×2 khi ở trên sân, trả giá một lần).
 - Kiểm thử: `app/test/journey/sigils.test.ts`; sim `tools/journey_sim`: `tests_env.py` (ấn ký hẹp, B50/B51),
-  `tests_grant.py` + `gen_grants.ts` (cấp lúc chạy cho mọi modify buff), `fuzz.py N runtime`.
+  `tests_grant.py` + `gen_grants.ts` (cấp lúc chạy cho mọi modify buff), `fuzz.py N runtime`, `fuzz_cards.py` (từng lá trong kho, chơi ngẫu nhiên).
 
 ### Ấn ký và modify theo vàng (2026-12-13, sau v1.10.0)
 

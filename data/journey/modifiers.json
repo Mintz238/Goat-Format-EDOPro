@@ -5913,8 +5913,8 @@
    "impl": "negate_next",
    "name_vi": "Kết Giới Câm",
    "name_en": "Null Ward",
-   "text_vi": "Sau khi lá này giải quyết xong: lá Phép/Bẫy kế tiếp mà đối thủ kích hoạt bị vô hiệu hiệu ứng.",
-   "text_en": "After this card resolves: the effect of the next Spell/Trap your opponent activates is negated.",
+   "text_vi": "Sau khi lá này giải quyết xong: lá Phép/Bẫy kế tiếp mà đối thủ kích hoạt bị vô hiệu; lá đáng lẽ ở lại sân thì vào Mộ.",
+   "text_en": "After this card resolves: the next Spell/Trap your opponent activates is negated; one that would stay on the field goes to the GY.",
    "levels": [
     {
      "v": 1,
