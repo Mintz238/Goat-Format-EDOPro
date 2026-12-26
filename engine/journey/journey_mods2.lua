@@ -107,17 +107,8 @@ end
 --Set: nobody is told that it grows.
 J.CARD.hibernate=function(c,v)
 	local add=collects(c,true)
-	quietly(function()
-		local e=Effect.CreateEffect(c)
-		e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
-		e:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
-		e:SetCode(EVENT_PHASE_START+PHASE_END)
-		e:SetRange(LOCATION_MZONE)
-		e:SetCountLimit(1)
-		e:SetCondition(function(e) return e:GetHandler():IsFacedown() end)
-		e:SetOperation(function() add(v) end)
-		c:RegisterEffect(e)
-	end)
+	--an effect of the duel, not of the card: those of a Set card sleep
+	listen(c,0,EVENT_PHASE_START+PHASE_END,function() add(v) end,function() return c:IsLocation(LOCATION_MZONE) and c:IsFacedown() end)
 end
 J.CARD.lucky_die=function(c,v)
 	local rolls=0 --only the last roll counts (see gambler)
@@ -260,10 +251,10 @@ end
 --The foe may only attack monsters with this modifier (one that cannot be attacked itself calls nobody).
 J.taunts={}
 local function calls(tc)
-	return J.taunts[tc:GetCardID()] and tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE) and not tc:IsDisabled() and not tc:IsHasEffect(EFFECT_CANNOT_BE_BATTLE_TARGET)
+	return J.taunts[tc] and tc:IsFaceup() and tc:IsLocation(LOCATION_MZONE) and not tc:IsDisabled() and not tc:IsHasEffect(EFFECT_CANNOT_BE_BATTLE_TARGET)
 end
 J.CARD.taunt=function(c,v)
-	J.taunts[c:GetCardID()]=true
+	J.taunts[c]=true
 	local e=Effect.CreateEffect(c)
 	e:SetType(EFFECT_TYPE_FIELD)
 	e:SetCode(EFFECT_CANNOT_SELECT_BATTLE_TARGET)
