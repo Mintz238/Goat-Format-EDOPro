@@ -456,6 +456,13 @@ J.AFTER.omen=function(e,tp,v)
 		return true
 	end,function() return Duel.GetTurnPlayer()==1-tp end)
 end
+--The Spell/Trap whose activation is about to resolve does nothing; one that would stay on the field goes to the GY. True when it worked.
+function J.cancel(ev,re)
+	if not Duel.NegateEffect(ev) then return false end
+	local rc=re:GetHandler()
+	if rc:IsType(TYPE_CONTINUOUS+TYPE_FIELD+TYPE_EQUIP) and rc:IsRelateToEffect(re) then Duel.SendtoGrave(rc,REASON_EFFECT) end
+	return true
+end
 --The next Spell/Trap card the foe activates does nothing. Several of them wait in line.
 local wards={[0]=0,[1]=0}
 local warding={}
@@ -464,8 +471,8 @@ J.AFTER.null_ward=function(e,tp,v)
 	if warding[tp] then return end
 	warding[tp]=true
 	local desc=desc_of(e,"null_ward")
-	listen(e:GetHandler(),tp,EVENT_CHAIN_SOLVING,function(e,p,eg,ep,ev)
-		if Duel.NegateEffect(ev) then
+	listen(e:GetHandler(),tp,EVENT_CHAIN_SOLVING,function(e,p,eg,ep,ev,re)
+		if J.cancel(ev,re) then
 			wards[tp]=wards[tp]-1
 			J.show(tp,desc)
 		end

@@ -124,6 +124,7 @@ const BOUNTY_COUNTS = 5000;
 const RANSOM = 'B56'; // the first lost duel: all gold for 1 LP, once per run
 const GOLD_ARMOR = 'B57'; // duel start: LP per 100 gold held
 const EVERGREEN = 'B143'; // a won duel: more max LP, for good
+const CHEST = 'B173'; // random cards of the whole game (script, from data rolled here)
 
 const owns = (run: JourneyRun, id: string) => run.env.some((e) => e.id === id);
 /** Combined value of an owned buff (0 when not owned). */
@@ -1672,14 +1673,14 @@ function applyGrowth(run: JourneyRun, data: JourneyData, grow: readonly (readonl
   }
 }
 
-/** What grows with every won duel. */
-function growOnWin(run: JourneyRun, data: JourneyData) {
+/** What grows with every won duel (one that took `turns`). */
+function growOnWin(run: JourneyRun, data: JourneyData, turns = 99) {
   for (const c of run.deck) {
     for (const m of c.mods) if (data.mods.get(m.id)?.on_win) m.n = grownBy(m.n, modValue(data, m));
   }
   for (const e of run.env) {
     const d = envDef(data, e.id);
-    if (!d.on_win) continue;
+    if (!d.on_win || turns > (d.max_turns ?? 99)) continue;
     const more = sigilValue(data, d, e.tier, 'player');
     e.n = grownBy(e.n, more);
     if (e.id === EVERGREEN) raiseMaxLp(run, more);
@@ -1811,9 +1812,11 @@ export type JourneyDuelPayload = ReturnType<typeof buildDuelPayload>;
 
 /** Most mods one group of cards can get in a duel from Legacy / Blessing. */
 const RUNTIME_QUEUE_MAX = 8;
+/** Cards the Bottomless Chest holds: more than any duel takes out. */
+const CHEST_CARDS = 40;
 
 /**
- * Script data of Legacy (B50) and Blessing (B51), as flat numbers: for each group of cards,
+ * Script data of the Bottomless Chest (B173): card ids. Of Legacy (B50) and Blessing (B51), as flat numbers: for each group of cards,
  * [member count, member codes..., mod count, hidden variant codes...]. The script hands out a group's mods in
  * that order. Each mod fits every card of its group, together with the mods before it (so no card gets a mod
  * twice or a second tier-S mod). Rolled with an RNG of its own, so building the payload again gives the same.
@@ -1827,8 +1830,15 @@ function runtimeModData(
   const out: Record<string, number[]> = {};
   const legacy = owns(run, LEGACY);
   const blessing = envValue(data, run, BLESSING);
+  const seed = (run.seed * 31 + run.path.length * 7919 + (run.stats.duels ?? 0)) >>> 0;
+  if (owns(run, CHEST)) {
+    const rng = makeRng(seed ^ 0x173);
+    // nothing of the Extra Deck
+    const all = [...data.cards.values()].filter((c) => !(c.type & 0x40)).map((c) => c.id);
+    out[CHEST] = Array.from({ length: CHEST_CARDS }, () => rng.pick(all));
+  }
   if (!legacy && !blessing) return out;
-  const rng = makeRng((run.seed * 31 + run.path.length * 7919 + (run.stats.duels ?? 0)) >>> 0);
+  const rng = makeRng(seed);
   const rates = data.economy.mod_offers.tier_rates;
   const queue = (cards: RunCard[], length: number, top: Tier): number[] => {
     const sim = cards.map(cloneCard);
@@ -1996,7 +2006,7 @@ export function applyDuelResult(src: JourneyRun, data: JourneyData, result: Duel
     return run;
   }
   run.lp = Math.max(1, Math.min(run.maxLp, result.player_lp));
-  growOnWin(run, data);
+  growOnWin(run, data, result.turns);
   run.stats.beaten = [...(run.stats.beaten ?? []), s.enemy.enemyId];
   const kind: FightKind = s.enemy.kind;
   const won: Omit<Moment, 'f'> = {

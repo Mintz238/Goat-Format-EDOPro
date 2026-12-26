@@ -133,6 +133,8 @@ export interface EnvDef {
   grow?: boolean;
   /** grows by its value after every won duel */
   on_win?: boolean;
+  /** ... that took at most this many turns */
+  max_turns?: number;
   /** enemy sigils: not before this floor */
   from_floor?: number;
   /** enemy sigils: characters it suits (rolled more often for them) */
