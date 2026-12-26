@@ -101,8 +101,7 @@ def build_lobby():
 
 def build_data():
     """The exact goat_data.zip the APK ships (same function, same output file)."""
-    sys.path.insert(0, HERE)
-    import prepare_android_assets as paa  # noqa: E402
+    import prepare_android_assets as paa
     paa.prepare_mobile_pics()
     paa.pack_goat_data_zip()
     return os.path.join(paa.ANDROID_ASSETS, "goat_data.zip")
@@ -262,9 +261,16 @@ def main():
     ap.add_argument("--no-zip", action="store_true")
     a = ap.parse_args()
 
+    sys.path.insert(0, HERE)
+    import prepare_android_assets as paa
     if not a.skip_lobby:
         build_lobby()
-    data_zip = os.path.join(ROOT, "android", "src", "main", "assets", "goat_data.zip") if a.skip_data else build_data()
+    elif paa.lobby_older_than():
+        print("WARNING: --skip-lobby, but the lobby was built before the last change of", paa.lobby_older_than())
+    zipped = os.path.join(paa.ANDROID_ASSETS, "goat_data.zip")
+    if a.skip_data and os.path.getmtime(zipped) < paa.newest(*(src for src, _ in paa.data_files()))[0]:
+        print("WARNING: --skip-data, but goat_data.zip is older than", paa.newest(*(src for src, _ in paa.data_files()))[1])
+    data_zip = zipped if a.skip_data else build_data()
     engine_exe = os.path.join(EDOPRO, "bin", "release", "ygopro.exe") if a.skip_engine else build_engine()
     windbot_dir = os.path.join(STAGE, "wb_pub_win-x64") if a.skip_windbot else build_windbot()
     host_exe = build_host()

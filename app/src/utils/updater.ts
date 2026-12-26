@@ -14,6 +14,9 @@ export function manifestUrl(channel: string): string {
     : `${RELEASES_URL}/download/channel-${channel}/update_manifest.json`;
 }
 
+/** Android hides the game's folder from every file app: a button that opens it would only name a place nobody can go to. */
+export const canOpenFolders = typeof window !== 'undefined' && !window.AndroidGoatBridge;
+
 /** The branches to choose from: the newest list a check has brought, else the one inside this build. */
 export function updateChannels(remote: RemoteUpdateManifest | undefined, current: string): UpdateChannel[] {
   const list = remote?.channels?.length ? remote.channels : (channelMeta.channels as UpdateChannel[]);
@@ -78,7 +81,7 @@ export async function checkUpdatesUnified(channel?: string): Promise<UpdateCheck
       fileName = remote.apk.fileName;
       fileSize = remote.apk.size || 0;
       sha256 = remote.apk.sha256 || '';
-    } else if (remoteContent > installed.contentVersion && remote.patch?.url) {
+    } else if (remoteContent > installed.contentVersion && remote.patch?.url && !requiresApk) {
       updateAvailable = true;
       updateType = 'patch';
       downloadUrl = remote.patch.url;

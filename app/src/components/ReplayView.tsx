@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { CharacterDef, DuelUi, Language, ReplayEntry } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
+import { canOpenFolders } from '../utils/updater';
 import { useUi } from '../ui/context';
 import { ReplaysThemed } from '../ui/LobbyThemed';
 
@@ -83,7 +84,7 @@ export const ReplayView: React.FC<Props> = ({
           onToggleAutoSave(!autoSaveReplay);
         }}
         onClear={() => void handleDeleteAll()}
-        onFolder={() => void window.goatAPI.openFolder('replays')}
+        onFolder={canOpenFolders ? () => void window.goatAPI.openFolder('replays') : undefined}
         onReload={() => void load()}
         onWatch={(f) => void handleWatch(f)}
         onRemove={(f) => void handleDeleteOne(f)}
@@ -128,9 +129,11 @@ export const ReplayView: React.FC<Props> = ({
               🗑 {t.deleteAllReplays}
             </button>
           )}
-          <button className="btn-stone" style={{ fontSize: 11, padding: '5px 9px' }} onClick={() => void window.goatAPI.openFolder('replays')}>
-            {t.openReplayFolder}
-          </button>
+          {canOpenFolders && (
+            <button className="btn-stone" style={{ fontSize: 11, padding: '5px 9px' }} onClick={() => void window.goatAPI.openFolder('replays')}>
+              {t.openReplayFolder}
+            </button>
+          )}
           <button className="btn-stone" style={{ fontSize: 11, padding: '5px 9px' }} onClick={() => void load()}>↻</button>
         </div>
       </div>

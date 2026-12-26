@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { InstalledVersionInfo, Language, RemoteUpdateManifest, UpdateChannel, UpdateCheckResult, UpdateProgressEvent } from '../types';
 import { audio } from '../utils/audio';
 import { MAIN_CHANNEL, checkUpdatesUnified, formatBytes, updateChannels } from '../utils/updater';
+import { updateProblem } from '../utils/updateProblem';
 
 const TEXT = {
   vi: {
@@ -32,7 +33,6 @@ const TEXT = {
       permission: 'Hãy bật quyền "Cài đặt ứng dụng không xác định" rồi quay lại.',
       done: 'Đã mở trình cài đặt. Hãy chọn "Cập nhật".',
       cancelled: 'Đã hủy tải.',
-      error: 'Không cập nhật được.',
     },
   },
   en: {
@@ -63,7 +63,6 @@ const TEXT = {
       permission: 'Allow "Install unknown apps", then come back.',
       done: 'The installer is open. Choose "Update".',
       cancelled: 'Download cancelled.',
-      error: 'The update failed.',
     },
   },
 };
@@ -181,8 +180,7 @@ export const BranchPanel: React.FC<Props> = ({ language, installed, remote, disa
             {progress && (
               <div className={`uu-ch-bar${progress.phase === 'error' ? ' is-bad' : ''}`}>
                 <span>
-                  {t.phase[progress.phase]}
-                  {progress.phase === 'error' && progress.message ? ` ${progress.message}` : ''}
+                  {progress.phase === 'error' ? updateProblem(progress.message, language) : t.phase[progress.phase]}
                 </span>
                 {progress.total > 0 && busy && (
                   <span>

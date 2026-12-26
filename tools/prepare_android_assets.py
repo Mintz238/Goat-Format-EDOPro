@@ -1,3 +1,4 @@
+import glob
 import json
 import os
 import shutil
@@ -5,7 +6,7 @@ import subprocess
 import zipfile
 from PIL import Image
 
-ROOT = r"c:\Users\Mintz\Downloads\New folder (5)\goat-pro"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 RUNTIME = os.path.join(ROOT, "engine", "runtime")
 ASSETS = os.path.join(ROOT, "assets")
@@ -31,7 +32,7 @@ def prepare_mobile_pics():
     for f in files:
         src = os.path.join(src_dir, f)
         dst = os.path.join(MOBILE_PICS, f)
-        if os.path.exists(dst) and os.path.getsize(dst) > 500:
+        if os.path.exists(dst) and os.path.getsize(dst) > 500 and os.path.getmtime(dst) >= os.path.getmtime(src):
             continue
         with Image.open(src) as im:
             im = im.convert("RGB")
@@ -40,13 +41,42 @@ def prepare_mobile_pics():
         built += 1
     print(f"Mobile pics ready: {len(files)} total ({built} resized this run)")
 
-def add_dir_to_zip(zf, src_dir, arc_prefix):
-    for root, _, files in os.walk(src_dir):
-        for fn in files:
-            full = os.path.join(root, fn)
-            rel = os.path.relpath(full, src_dir).replace("\\", "/")
-            arc = f"{arc_prefix}/{rel}" if arc_prefix else rel
-            zf.write(full, arc)
+def data_files():
+    """Every file of goat_data.zip that is copied from the disk: (source, name in the zip). An empty folder stops the build."""
+    out = [(os.path.join(RUNTIME, f), f) for f in
+           ["cards_en.cdb", "cards_vi.cdb", "strings_en.conf", "strings_vi.conf", "rarity_tiers.txt", "config/strings.conf",
+            "fonts/font.ttf", "fonts/text_vi.ttf", "fonts/num_mono.ttf", "WindBot/bots.json"]]
+    skins = sorted(os.listdir(os.path.join(ASSETS, "skin")))
+    for folder, arc in [
+        (os.path.join(RUNTIME, "lflists"), "lflists"),
+        (os.path.join(RUNTIME, "script"), "script"),
+        (os.path.join(RUNTIME, "textures"), "textures"),
+        (os.path.join(RUNTIME, "sound"), "sound"),
+        (MOBILE_PICS, "pics"),
+        # GoatPharaoh is the classic interface; the others: tools/make_duel_skins.py, tools/make_duel_fonts.py
+        *[(os.path.join(ASSETS, "skin", d), f"skin/{d}") for d in skins if d == "GoatPharaoh" or d.startswith("Goat_")],
+        (os.path.join(ASSETS, "fonts", "duel"), "fonts/duel"),
+        (os.path.join(ASSETS, "fx"), "textures/fx"),
+        (os.path.join(ASSETS, "characters"), "assets/characters"),
+        (os.path.join(ASSETS, "mats"), "assets/mats"),
+        (os.path.join(ASSETS, "packs"), "assets/packs"),
+        (os.path.join(ASSETS, "audio"), "assets/audio"),
+        (os.path.join(DATA, "bot_decks"), "data/bot_decks"),
+        (os.path.join(DATA, "bot_decks"), "WindBot/Decks"),
+        (os.path.join(DATA, "starters"), "data/starters"),
+        (os.path.join(RUNTIME, "WindBot", "Dialogs"), "WindBot/Dialogs"),
+    ]:
+        found = [os.path.join(r, fn) for r, _, files in os.walk(folder) for fn in files]
+        if not found:
+            raise SystemExit(f"nothing to pack in {folder}")
+        out += [(f, f"{arc}/{os.path.relpath(f, folder)}".replace(os.sep, "/")) for f in found]
+    # Goat Pro Journey modifier library (tracked outside the gitignored runtime/).
+    out += [(f, "script/" + os.path.basename(f)) for f in sorted(glob.glob(os.path.join(ROOT, "engine", "journey", "journey_*.lua")))]
+    # Debug bridge script; only loaded when duel_launch.json enables the bridge (debug APK).
+    out.append((os.path.join(ROOT, "engine", "debug", "goat_debug.lua"), "script/goat_debug.lua"))
+    out += [(os.path.join(DATA, f), f"data/{f}") for f in ["catalog.json", "packs.json", "campaign.json"]]
+    return out
+
 
 def pack_goat_data_zip():
     vmeta = load_version_meta()
@@ -55,9 +85,6 @@ def pack_goat_data_zip():
         zf.writestr("version.txt", "goat_pro_v11\n")
         zf.writestr("content_version.txt", f"{int(vmeta.get('contentVersion', 1))}\n")
         zf.writestr("content_version_name.txt", f"{vmeta.get('versionName', '1.0.0')}\n")
-        for f in ["cards_en.cdb", "cards_vi.cdb", "strings_en.conf", "strings_vi.conf", "rarity_tiers.txt"]:
-            zf.write(os.path.join(RUNTIME, f), f)
-        zf.write(os.path.join(RUNTIME, "config", "strings.conf"), "config/strings.conf")
         sys_conf = (
             "# Classic Goat Pro Android config\n"
             "use_d3d = 0\n"
@@ -80,46 +107,8 @@ def pack_goat_data_zip():
             "auto_search_limit = 0\n"
         )
         zf.writestr("config/system.conf", sys_conf)
-        zf.write(os.path.join(RUNTIME, "fonts", "font.ttf"), "fonts/font.ttf")
-        zf.write(os.path.join(RUNTIME, "fonts", "text_vi.ttf"), "fonts/text_vi.ttf")
-        zf.write(os.path.join(RUNTIME, "fonts", "num_mono.ttf"), "fonts/num_mono.ttf")
-
-        for folder, arc in [
-            (os.path.join(RUNTIME, "lflists"), "lflists"),
-            (os.path.join(RUNTIME, "script"), "script"),
-            (os.path.join(RUNTIME, "textures"), "textures"),
-            (os.path.join(RUNTIME, "sound"), "sound"),
-            (os.path.join(MOBILE_PICS, "."), "pics"),
-            (os.path.join(ASSETS, "skin", "GoatPharaoh"), "skin/GoatPharaoh"),
-            # interfaces other than the classic one (tools/make_duel_skins.py, tools/make_duel_fonts.py)
-            *[(os.path.join(ASSETS, "skin", d), f"skin/{d}")
-              for d in sorted(os.listdir(os.path.join(ASSETS, "skin"))) if d.startswith("Goat_")],
-            (os.path.join(ASSETS, "fonts", "duel"), "fonts/duel"),
-            (os.path.join(ASSETS, "fx"), "textures/fx"),
-            (os.path.join(ASSETS, "characters"), "assets/characters"),
-            (os.path.join(ASSETS, "mats"), "assets/mats"),
-            (os.path.join(ASSETS, "packs"), "assets/packs"),
-            (os.path.join(ASSETS, "audio"), "assets/audio"),
-            (os.path.join(DATA, "bot_decks"), "data/bot_decks"),
-            (os.path.join(DATA, "starters"), "data/starters"),
-        ]:
-            add_dir_to_zip(zf, folder, arc)
-
-        # Goat Pro Journey modifier library (tracked outside the gitignored runtime/).
-        zf.write(os.path.join(ROOT, "engine", "journey", "journey_mods.lua"), "script/journey_mods.lua")
-        zf.write(os.path.join(ROOT, "engine", "journey", "journey_env.lua"), "script/journey_env.lua")
-        zf.write(os.path.join(ROOT, "engine", "journey", "journey_realm.lua"), "script/journey_realm.lua")
-        # Debug bridge script; only loaded when duel_launch.json enables the bridge (debug APK).
-        zf.write(os.path.join(ROOT, "engine", "debug", "goat_debug.lua"), "script/goat_debug.lua")
-
-        for df in ["catalog.json", "packs.json", "campaign.json"]:
-            zf.write(os.path.join(DATA, df), f"data/{df}")
-
-        wb_rt = os.path.join(RUNTIME, "WindBot")
-        add_dir_to_zip(zf, os.path.join(wb_rt, "Dialogs"), "WindBot/Dialogs")
-        add_dir_to_zip(zf, os.path.join(DATA, "bot_decks"), "WindBot/Decks")
-        if os.path.exists(os.path.join(wb_rt, "bots.json")):
-            zf.write(os.path.join(wb_rt, "bots.json"), "WindBot/bots.json")
+        for src, arc in data_files():
+            zf.write(src, arc)
 
     mb = os.path.getsize(zip_path) / (1024 * 1024)
     print(f"Packed goat_data.zip: {mb:.2f} MB")
@@ -189,6 +178,8 @@ def pack_windbot_zips():
             src_lib = os.path.join(src_dir, lib_name)
             if os.path.exists(src_lib):
                 shutil.copy2(src_lib, os.path.join(abi_lib_dir, lib_name))
+            elif not os.path.exists(os.path.join(abi_lib_dir, lib_name)):
+                raise SystemExit(f"{lib_name} is neither in {src_dir} nor in {abi_lib_dir}: the bot could not start")
 
         zip_path = os.path.join(ANDROID_ASSETS, f"windbot_{abi}.zip")
         with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
@@ -199,7 +190,29 @@ def pack_windbot_zips():
         mb = os.path.getsize(zip_path) / (1024 * 1024)
         print(f"Synced {len(WINDBOT_NATIVE_LIBS)} native libs to android/libs/{abi} and packed windbot_{abi}.zip: {mb:.2f} MB")
 
+def newest(*paths):
+    """(time, file) of the file changed last in these files and folders."""
+    files = [p for p in paths if os.path.isfile(p)]
+    files += [os.path.join(r, fn) for p in paths if os.path.isdir(p) for r, _, names in os.walk(p) for fn in names]
+    return max((os.path.getmtime(f), f) for f in files)
+
+
+def lobby_older_than():
+    """The source that was changed after the lobby was built last, or None."""
+    app = os.path.join(ROOT, "app")
+    built = os.path.join(app, "dist", "index.html")
+    changed, name = newest(os.path.join(app, "src"), os.path.join(app, "public"), os.path.join(app, "index.html"), os.path.join(app, "vite.config.ts"),
+                           os.path.join(DATA, "journey"), os.path.join(DATA, "draft"),
+                           os.path.join(ROOT, "version.json"), os.path.join(ROOT, "channels.json"))
+    return name if not os.path.exists(built) or os.path.getmtime(built) < changed else None
+
+
 def copy_lobby():
+    changed = lobby_older_than()
+    if changed:
+        print(f"{changed} is newer than the built lobby: building it again", flush=True)
+        if subprocess.run([shutil.which("npm"), "run", "build"], cwd=os.path.join(ROOT, "app")).returncode != 0:
+            raise SystemExit("the lobby cannot be built")
     src = os.path.join(ROOT, "app", "dist")
     dst = os.path.join(ANDROID_ASSETS, "lobby")
     if os.path.exists(dst):
@@ -207,7 +220,23 @@ def copy_lobby():
     shutil.copytree(src, dst)
     print(f"Copied Lobby WebView build to {dst}")
 
+
+def check_native_libs():
+    """gradle packs whatever lies in android/libs: neither a missing library nor one from before the last C++ change may go out."""
+    edopro = os.path.join(ROOT, "android", "deps", "edopro")
+    changed, name = newest(os.path.join(edopro, "gframe"), os.path.join(edopro, "subprojects", "ocgcore"), os.path.join(ROOT, "android", "jni"))
+    for abi in ("arm64-v8a", "x86_64"):
+        libs = os.path.join(ROOT, "android", "libs", abi)
+        for lib in ["libEDOProClient.so", "libocgcore.so", "libassetcopier.so", *WINDBOT_NATIVE_LIBS]:
+            if not os.path.exists(os.path.join(libs, lib)):
+                raise SystemExit(f"{lib} is missing in {libs}: run tools/build_debug_apk.py without --no-native")
+        if os.path.getmtime(os.path.join(libs, "libEDOProClient.so")) < changed:
+            raise SystemExit(f"{name} was changed after the {abi} duel client was built: run tools/build_debug_apk.py without --no-native")
+    print("Native libraries: complete, newer than the C++ sources")
+
+
 def main():
+    check_native_libs()
     prepare_mobile_pics()
     pack_goat_data_zip()
     pack_windbot_zips()

@@ -297,11 +297,24 @@ export const App: React.FC = () => {
     }
   };
 
+  /** Writes the profile file. When that fails (a full disk) the player hears it now, not when the progress is gone. */
+  const storeProfile = async (p: ProfileData): Promise<boolean> => {
+    let ok = false;
+    try {
+      ok = (await window.goatAPI.saveProfile(p.slot, p)) !== false;
+    } catch {}
+    if (!ok) {
+      const vi = p.settings.language !== 'en';
+      say(vi ? 'Không lưu được tiến trình! Hãy dọn bớt bộ nhớ máy.' : 'Your progress could not be saved! Please free some storage.', 'bad');
+    }
+    return ok;
+  };
+
   const updateActiveProfile = (updater: (p: ProfileData) => ProfileData) => {
     setActiveProfile((prev) => {
       if (!prev) return prev;
       const next = { ...updater(prev), updatedAt: new Date().toISOString() };
-      void window.goatAPI.saveProfile(next.slot, next);
+      void storeProfile(next);
       setProfiles((list) => list.map((it, i) => (i === next.slot - 1 ? next : it)));
       return next;
     });
@@ -310,7 +323,7 @@ export const App: React.FC = () => {
   /** Saves the profile and waits for the write (used around Journey duels). */
   const saveProfileNow = async (next: ProfileData): Promise<ProfileData> => {
     const stamped = { ...next, updatedAt: new Date().toISOString() };
-    await window.goatAPI.saveProfile(stamped.slot, stamped);
+    await storeProfile(stamped);
     setActiveProfile(stamped);
     setProfiles((list) => list.map((it, i) => (i === stamped.slot - 1 ? stamped : it)));
     return stamped;
@@ -798,7 +811,7 @@ export const App: React.FC = () => {
       updatedAt: now,
     };
 
-    await window.goatAPI.saveProfile(slot, prof);
+    await storeProfile(prof);
     setProfiles((prev) => prev.map((it, i) => (i === slot - 1 ? prof : it)));
     setActiveProfile(prof);
     setScreen('home');

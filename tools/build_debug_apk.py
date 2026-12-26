@@ -46,6 +46,8 @@ def restore_windbot_libs():
                     with open(os.path.join(out_dir, parts[2]), "wb") as f:
                         f.write(z.read(name))
                     n += 1
+    if n == 0:
+        sys.exit(f"{apk} holds no WindBot runtime libraries")
     print(f"restored {n} WindBot runtime libraries")
 
 

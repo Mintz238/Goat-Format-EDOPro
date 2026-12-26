@@ -764,6 +764,11 @@ static std::string CdbRun(const json& spec) {
 		}
 		return json{ { "ok", true }, { "results", results } }.dump();
 	} catch(const std::exception& e) {
+		const std::string what = e.what();
+		if(what.find("malformed") != std::string::npos || what.find("not a database") != std::string::npos) { // the next start unpacks the data again
+			std::error_code ec;
+			fs::remove(g_goatDir / L"apk_version_code.txt", ec);
+		}
 		if(db)
 			sqlite3_close(db);
 		return Dump(json{ { "ok", false }, { "error", e.what() } });
@@ -1032,7 +1037,10 @@ static void ApplyPatchZip(const fs::path& zip, int targetContentVersion, const s
 		fs::copy_file(it->path(), part, fs::copy_options::overwrite_existing, ec);
 		if(ec)
 			throw std::runtime_error("cannot write " + S(out));
-		MoveFileExW(part.c_str(), out.c_str(), MOVEFILE_REPLACE_EXISTING);
+		// a file in use (a scanner, the engine) would stay old without a word while the version number goes up
+		for(int tries = 20; !MoveFileExW(part.c_str(), out.c_str(), MOVEFILE_REPLACE_EXISTING); Sleep(250))
+			if(--tries == 0)
+				throw std::runtime_error("cannot replace " + S(out));
 	}
 	DeleteRecursive(tmp);
 	if(hasLobby) {
@@ -1066,6 +1074,8 @@ static void InstallAppZip(const fs::path& zip) {
 	DeleteRecursive(staging);
 	if(!ExtractZip(zip, staging))
 		throw std::runtime_error("cannot extract the update");
+	std::error_code removed;
+	fs::remove(zip, removed); // 200 MB that nothing else would ever take away
 	fs::path root;
 	for(auto it = fs::recursive_directory_iterator(staging); it != fs::recursive_directory_iterator(); ++it) {
 		if(it->is_regular_file() && Lower(U8(it->path().filename().wstring())) == "classicgoatpro.exe") {
@@ -1480,7 +1490,9 @@ static HRESULT ServeGoat(ICoreWebView2WebResourceRequestedEventArgs* args) {
 		base = g_goatDir / L"assets/audio";
 	fs::path target = base / P(rel);
 	std::error_code ec;
-	if(base.empty() || rel.empty() || rel.find("..") != std::string::npos || !fs::is_regular_file(target, ec)) {
+	const fs::path inside = P(rel); // a song may be called "wait...mp3", but no part of the way may lead out
+	if(base.empty() || rel.empty() || inside.is_absolute() || inside.has_root_name() || std::count(inside.begin(), inside.end(), fs::path(L"..")) ||
+	   !fs::is_regular_file(target, ec)) {
 		respond(404, L"Not Found", nullptr, L"Access-Control-Allow-Origin: *");
 		return S_OK;
 	}
@@ -1550,8 +1562,13 @@ static void PrepareAssetsThenLoad() {
 				expected = kBuildKey;
 			auto cur = Trim(ReadFileUtf8(g_goatDir / L"apk_version_code.txt"));
 			std::error_code ec;
-			if(cur != expected || !fs::exists(g_goatDir / L"version.txt", ec)) {
-				RunOnUi([] { ShowLoading(L"Extracting Classic Goat Assets..."); });
+			if(fs::file_size(g_goatDir / L"error.log", ec) > 2000000 && !ec) // the engine only ever adds to it
+				fs::remove(g_goatDir / L"error.log", ec);
+			bool whole = cur == expected;
+			for(auto* file : { L"version.txt", L"cards_vi.cdb", L"cards_en.cdb", L"data/catalog.json" }) // somebody tidied up the folder
+				whole = whole && fs::exists(g_goatDir / file, ec);
+			if(!whole) {
+				RunOnUi([] { ShowLoading(L"Đang chuẩn bị dữ liệu cho phiên bản này…<br>Preparing the data of this version…"); });
 				if(!ExtractZip(g_resDir / L"goat_data.zip", g_goatDir))
 					throw std::runtime_error("cannot extract goat_data.zip");
 				DeleteRecursive(g_goatDir / L"lobby_patch");
@@ -1567,7 +1584,11 @@ static void PrepareAssetsThenLoad() {
 			});
 		} catch(const std::exception& e) {
 			std::string msg = e.what();
-			RunOnUi([msg] { ShowLoading(L"Asset error: " + W(msg)); });
+			RunOnUi([msg] {
+				ShowLoading(L"Không chuẩn bị được dữ liệu. Hãy kiểm tra dung lượng trống của ổ đĩa rồi mở lại game.<br>"
+							L"The data could not be prepared. Check the free space of the disk and start the game again.<br><br>" + W(msg) +
+							L"<style>div div{display:none}</style>");
+			});
 		}
 	}).detach();
 }
@@ -1822,7 +1843,7 @@ static void CreateWebView() {
 						}).Get(), &tok);
 					if(GetForegroundWindow() == g_hwnd)
 						g_controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
-					ShowLoading(L"Initializing Classic Goat Pro...");
+					ShowLoading(L"Đang mở Classic Goat Pro…");
 					PrepareAssetsThenLoad();
 					return S_OK;
 				}).Get());

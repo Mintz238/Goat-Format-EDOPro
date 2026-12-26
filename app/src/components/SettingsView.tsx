@@ -3,6 +3,7 @@ import { AspectRatioPreset, CatalogData, Language, ProfileData, SettingsData } f
 import { UI_TEXT } from '../i18n';
 import { ASPECT_PRESETS, useViewportScale } from '../utils/viewportScale';
 import { audio } from '../utils/audio';
+import { canOpenFolders } from '../utils/updater';
 import { GiftcodeBar } from './GiftcodeBar';
 import { useUi } from '../ui/context';
 import { SettingPage, SettingsThemed } from '../ui/LobbyThemed';
@@ -99,15 +100,19 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
             note: L('Sảnh và mỗi vùng đất có giai điệu riêng. Nghe lại ở Hành Trình, mục Cuốn sách, ngăn Hộp nhạc.', 'The lobby and every land have a tune. Hear them again in Journey, The book, Music box.'),
             toggle: onOff(s.gameMusic ?? true, 'gameMusic'),
           },
-          {
-            name: L('Nhạc của bạn', 'Your own music'),
-            note: t.customBgmHint,
-            body: (
-              <button className="u-btn" onClick={() => void window.goatAPI.openFolder('bgm')}>
-                {t.openBgmFolder}
-              </button>
-            ),
-          },
+          ...(canOpenFolders
+            ? [
+                {
+                  name: L('Nhạc của bạn', 'Your own music'),
+                  note: t.customBgmHint,
+                  body: (
+                    <button className="u-btn" onClick={() => void window.goatAPI.openFolder('bgm')}>
+                      {t.openBgmFolder}
+                    </button>
+                  ),
+                },
+              ]
+            : []),
         ],
       },
       {
@@ -439,12 +444,14 @@ export const SettingsView: React.FC<Props> = ({ profile, catalog, onUpdateProfil
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 6 }}>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t.customBgmHint}</div>
-          <button className="btn-stone" onClick={() => void window.goatAPI.openFolder('bgm')}>
-            {t.openBgmFolder}
-          </button>
-        </div>
+        {canOpenFolders && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 6 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t.customBgmHint}</div>
+            <button className="btn-stone" onClick={() => void window.goatAPI.openFolder('bgm')}>
+              {t.openBgmFolder}
+            </button>
+          </div>
+        )}
         {canLog && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #352918', paddingTop: 12 }}>
             <div style={{ fontWeight: 700, color: 'var(--gold-bright)' }}>{t.logTitle}</div>

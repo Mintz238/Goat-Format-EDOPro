@@ -7,6 +7,7 @@ import {
 } from '../types';
 import { UI_TEXT } from '../i18n';
 import { audio } from '../utils/audio';
+import { CLOCK_WRONG, updateProblem } from '../utils/updateProblem';
 import { formatBytes } from '../utils/updater';
 import { BranchPanel } from './BranchPanel';
 import { News } from '../ui/News';
@@ -74,7 +75,7 @@ export const UpdateView: React.FC<Props> = ({
       case 'cancelled':
         return t.updatePhaseCancelled;
       case 'error':
-        return updateProgress.message || t.updateFailed;
+        return updateProblem(updateProgress.message, language);
     }
   })();
 
@@ -107,7 +108,7 @@ export const UpdateView: React.FC<Props> = ({
         {!checking && updateCheck && !updateCheck.ok && (
           <>
             <h2 className="bad">{t.updateFailed}</h2>
-            <p className="uu-sub">{t.updateFailedHint}</p>
+            <p className="uu-sub">{CLOCK_WRONG.test(updateCheck.error ?? '') ? updateProblem(updateCheck.error!, language) : t.updateFailedHint}</p>
             <div className="uu-btns">
               <button className="btn-gold" onClick={press('click', onCheck)}>
                 {t.updateRetryBtn}

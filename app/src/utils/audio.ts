@@ -156,6 +156,13 @@ class AudioManager {
     el.addEventListener('ended', () => {
       this.startTrack(this.bgmIdx + 1);
     });
+    el.addEventListener('error', () => {
+      if (this.bgmEl !== el) return;
+      // a damaged file: the list would stand still on it, and keep the game's own music away too
+      this.bgmEl = null;
+      this.bgmTracks = this.bgmTracks.filter((_, i) => i !== this.bgmIdx);
+      this.startTrack(this.bgmIdx);
+    });
     this.bgmEl = el;
     void el.play().catch(() => {});
   }

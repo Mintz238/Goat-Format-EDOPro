@@ -1,6 +1,7 @@
 import argparse
 import datetime as dt
 import hashlib
+import io
 import json
 import os
 import re
@@ -118,9 +119,14 @@ def bump_semver(current_ver, bump_kind):
     return f"{maj}.{min_}.{pat + 1}"
 
 
-def get_changed_files():
+def get_changed_files(prefix=""):
+    """Since the last release of this branch, committed or not."""
+    last = subprocess.run(["git", "describe", "--tags", "--abbrev=0", "--match", f"{prefix}v[0-9]*"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if not last:
+        raise RuntimeError("No tag of an earlier release here: run git fetch --tags, or the build could leave out what has changed since")
+    files = run_cmd(["git", "-c", "core.quotepath=off", "diff", "--name-only", last], capture=True).stdout.split("\n")
+    files = [f for f in files if f]
     res = run_cmd(["git", "status", "--porcelain"], capture=True)
-    files = []
     for line in res.stdout.splitlines():
         if not line.strip():
             continue
@@ -168,79 +174,30 @@ def build_lobby():
     run_cmd(["npm", "run", "build"], cwd=app_dir)
 
 
-def build_patch_zip(vmeta, changed_files, include_pics=None, include_scripts=None):
+def build_patch_zip(vmeta):
+    """The lobby and every data file that differs from the last full build (ClassicGoatPro.apk): what the players of that
+    build are missing. Not the version files (the game writes them once all is in place) nor the settings of the player."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import prepare_android_assets as paa
+    paa.prepare_mobile_pics()
+    paa.pack_goat_data_zip()
     os.makedirs(STAGE_DIR, exist_ok=True)
-    ver_name = vmeta["versionName"]
-    patch_name = f"goat_patch_v{ver_name}.zip"
+    patch_name = f"goat_patch_v{vmeta['versionName']}.zip"
     patch_path = os.path.join(STAGE_DIR, patch_name)
-
-    data_dir = os.path.join(ROOT, "data")
-    runtime_dir = os.path.join(ROOT, "engine", "runtime")
-    dist_dir = os.path.join(ROOT, "app", "dist")
-
-    extra_pics = set(include_pics or [])
-    extra_scripts = set(include_scripts or [])
-    for cf in changed_files:
-        if cf.startswith("pics/") and cf.lower().endswith(".jpg"):
-            extra_pics.add(os.path.basename(cf))
-        elif cf.startswith("engine/runtime/script/") and cf.lower().endswith(".lua"):
-            extra_scripts.add(os.path.basename(cf))
-
-    with zipfile.ZipFile(patch_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-        add_dir_to_zip(zf, dist_dir, "lobby")
-        for df in ["catalog.json", "packs.json", "campaign.json"]:
-            p = os.path.join(data_dir, df)
-            if os.path.exists(p):
-                zf.write(p, f"data/{df}")
-        add_dir_to_zip(zf, os.path.join(data_dir, "bot_decks"), "data/bot_decks")
-        add_dir_to_zip(zf, os.path.join(data_dir, "bot_decks"), "WindBot/Decks")
-        add_dir_to_zip(zf, os.path.join(data_dir, "starters"), "data/starters")
-        add_dir_to_zip(zf, os.path.join(data_dir, "journey"), "data/journey")
-        add_dir_to_zip(zf, os.path.join(data_dir, "lflists"), "lflists")
-
-        for f in ["cards_en.cdb", "cards_vi.cdb"]:
-            p = os.path.join(data_dir, f)
-            if os.path.exists(p):
-                zf.write(p, f)
-
-        for f in ["strings_en.conf", "strings_vi.conf", "rarity_tiers.txt"]:
-            p = os.path.join(runtime_dir, f)
-            if os.path.exists(p):
-                zf.write(p, f)
-
-        # Include changed custom assets if any (mats, characters, packs, audio)
-        for cf in changed_files:
-            if cf.startswith("assets/"):
-                full = os.path.join(ROOT, cf)
-                if os.path.isfile(full):
-                    zf.write(full, cf)
-
-        if extra_pics:
-            pics_mobile = os.path.join(ROOT, "android_stage", "pics_mobile")
-            pics_rt = os.path.join(runtime_dir, "pics")
-            pics_root = os.path.join(ROOT, "pics")
-            for pid in sorted(extra_pics):
-                fn = pid if pid.endswith(".jpg") else f"{pid}.jpg"
-                for base in (pics_mobile, pics_rt, pics_root):
-                    p = os.path.join(base, fn)
-                    if os.path.isfile(p):
-                        zf.write(p, f"pics/{fn}")
-                        break
-
-        if extra_scripts:
-            script_dir = os.path.join(runtime_dir, "script")
-            for s in sorted(extra_scripts):
-                fn = s if s.endswith(".lua") else f"{s}.lua"
-                for sub in ("", "official", "goat", "pre-errata"):
-                    p = os.path.join(script_dir, sub, fn) if sub else os.path.join(script_dir, fn)
-                    if os.path.isfile(p):
-                        arc = f"script/{sub}/{fn}" if sub else f"script/{fn}"
-                        zf.write(p, arc)
-
+    with zipfile.ZipFile(os.path.join(ROOT, "ClassicGoatPro.apk")) as apk, \
+            zipfile.ZipFile(io.BytesIO(apk.read("assets/goat_data.zip"))) as old, \
+            zipfile.ZipFile(os.path.join(paa.ANDROID_ASSETS, "goat_data.zip")) as new, \
+            zipfile.ZipFile(patch_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        print("Patch for the players of version", old.read("content_version_name.txt").decode().strip())
+        has = {e.filename: e.CRC for e in old.infolist()}
+        for e in new.infolist():
+            if has.get(e.filename) != e.CRC and e.filename not in ("content_version.txt", "content_version_name.txt", "config/system.conf"):
+                zf.writestr(e, new.read(e))
+        add_dir_to_zip(zf, os.path.join(ROOT, "app", "dist"), "lobby")
     return patch_path, patch_name
 
 
-def build_signed_apk(vmeta):
+def build_signed_apk(vmeta, base_of_patches):
     os.makedirs(STAGE_DIR, exist_ok=True)
     run_cmd([sys.executable, os.path.join(ROOT, "tools", "prepare_android_assets.py")], cwd=ROOT)
 
@@ -250,10 +207,11 @@ def build_signed_apk(vmeta):
         env["PATH"] = os.path.join(JDK_HOME, "bin") + os.pathsep + env.get("PATH", "")
 
     android_dir = os.path.join(ROOT, "android")
+    out_dir = os.path.join(android_dir, "build", "outputs", "apk", "release")
+    shutil.rmtree(out_dir, ignore_errors=True)  # an APK of an earlier build must not be taken for this one
     gradle_cmd = os.path.join(android_dir, "gradlew.bat") if os.name == "nt" else "./gradlew"
     run_cmd([gradle_cmd, "assembleRelease"], cwd=android_dir, env=env)
 
-    out_dir = os.path.join(android_dir, "build", "outputs", "apk", "release")
     apks = [os.path.join(out_dir, fn) for fn in sorted(os.listdir(out_dir)) if fn.endswith(".apk")]
     if not apks:
         raise FileNotFoundError(f"No release APK found in {out_dir}")
@@ -264,7 +222,8 @@ def build_signed_apk(vmeta):
     apk_name = f"ClassicGoatPro-{channel_prefix(vmeta)}v{vmeta['versionName']}.apk"
     staged_apk = os.path.join(STAGE_DIR, apk_name)
     shutil.copy2(built_apk, staged_apk)
-    shutil.copy2(built_apk, os.path.join(ROOT, "ClassicGoatPro.apk"))
+    if base_of_patches:
+        shutil.copy2(built_apk, os.path.join(ROOT, "ClassicGoatPro.apk"))
     return staged_apk, apk_name
 
 
@@ -471,8 +430,6 @@ def main():
     parser.add_argument("--summary", default="Release update", help="Short summary for commit, Markdown log, and release title")
     parser.add_argument("--notes-vi", help="Vietnamese changelog")
     parser.add_argument("--notes-en", help="English changelog")
-    parser.add_argument("--include-pics", nargs="*", help="Extra card IDs to include in patch pics/")
-    parser.add_argument("--include-scripts", nargs="*", help="Extra Lua scripts to include in patch script/")
     parser.add_argument("--skip-git", action="store_true", help="Skip git add/commit/push")
     parser.add_argument("--skip-release", action="store_true", help="Skip creating GitHub Release")
     parser.add_argument("--publish-only", action="store_true", help="No build: publish what is in release_stage/ (after the commit was pushed)")
@@ -488,7 +445,7 @@ def main():
         publish_release(vmeta, args.summary, run_cmd(["git", "rev-parse", "--short", "HEAD"], capture=True).stdout.strip())
         return
 
-    changed_files = get_changed_files()
+    changed_files = get_changed_files(channel_prefix(vmeta))
     mode = detect_release_mode(args.mode, changed_files)
     next_version = args.version.strip() if args.version else bump_semver(vmeta["versionName"], args.bump)
     next_app_code = int(vmeta.get("appVersionCode", 1)) + (1 if mode == "apk" else 0)
@@ -543,7 +500,7 @@ def main():
     patch_info = None
 
     if mode in ("hybrid", "patch-only"):
-        patch_path, patch_name = build_patch_zip(next_vmeta, changed_files, args.include_pics, args.include_scripts)
+        patch_path, patch_name = build_patch_zip(next_vmeta)
         patch_info = {
             "url": f"https://github.com/{repo}/releases/download/{tag}/{patch_name}",
             "fileName": patch_name,
@@ -552,7 +509,7 @@ def main():
         }
 
     if mode in ("apk", "hybrid"):
-        apk_path, apk_name = build_signed_apk(next_vmeta)
+        apk_path, apk_name = build_signed_apk(next_vmeta, mode == "apk")
         apk_info = {
             "url": f"https://github.com/{repo}/releases/download/{tag}/{apk_name}",
             "fileName": apk_name,

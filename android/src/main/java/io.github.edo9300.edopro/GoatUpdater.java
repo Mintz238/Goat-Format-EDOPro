@@ -27,8 +27,8 @@ public class GoatUpdater {
     private static final String TAG = "GoatUpdater";
     /** Update branch of this build ("main", "AI_modify"...), from version.json. */
     public static final String CHANNEL = BuildConfig.CHANNEL;
-    /** Branch and build number: what was extracted for another build has to be extracted again. */
-    public static final String BUILD_KEY = CHANNEL + "-" + BuildConfig.APP_CODE;
+    /** Branch, build and content number: what was extracted for another build has to be extracted again (a hybrid release keeps the build number). */
+    public static final String BUILD_KEY = CHANNEL + "-" + BuildConfig.APP_CODE + "." + BuildConfig.CONTENT_VERSION;
     private static final String MAIN_CHANNEL = "main";
     private static final String API_FALLBACK_URL =
             "https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest";
@@ -226,13 +226,6 @@ public class GoatUpdater {
             res.put("channel", channel);
 
             JSONObject manifest = fetchRemoteManifest(channel);
-            if (manifest == null) {
-                res.put("ok", false);
-                res.put("error", "Could not fetch update manifest from GitHub Releases.");
-                res.put("updateAvailable", false);
-                res.put("updateType", "none");
-                return res;
-            }
 
             int localAppCode = installed.optInt("appVersionCode", BuildConfig.APP_CODE);
             int localContentVer = installed.optInt("contentVersion", BuildConfig.CONTENT_VERSION);
@@ -282,7 +275,7 @@ public class GoatUpdater {
                 fileName = apkName;
                 fileSize = apkSize;
                 sha256 = apkSha;
-            } else if (remoteContentVer > localContentVer && !patchUrl.isEmpty()) {
+            } else if (remoteContentVer > localContentVer && !patchUrl.isEmpty() && !requiresApk) {
                 updateAvailable = true;
                 updateType = "patch";
                 dlUrl = patchUrl;
@@ -316,9 +309,12 @@ public class GoatUpdater {
             Log.e(TAG, "checkForUpdate failed", e);
             try {
                 res.put("ok", false);
-                res.put("error", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+                res.put("error", "Could not fetch update manifest from GitHub Releases. " + e);
                 res.put("updateAvailable", false);
                 res.put("updateType", "none");
+                for (String text : new String[]{"downloadUrl", "fileName", "sha256", "changelogVi", "changelogEn"}) res.put(text, "");
+                res.put("fileSize", 0);
+                res.put("releaseUrl", RELEASES_PAGE_URL);
             } catch (Exception ignored) {}
             return res;
         }
@@ -358,7 +354,17 @@ public class GoatUpdater {
                 partFile = new File(updatesDir, safeName + ".part");
                 File finalFile = new File(updatesDir, safeName);
                 if (partFile.exists()) partFile.delete();
-                if (finalFile.exists()) finalFile.delete();
+                final String expected = expectedSha256 == null ? "" : expectedSha256.trim();
+                if (finalFile.exists()) {
+                    // here from the last try: the installer was closed, or the permission screen ended the game
+                    emit(cb, "verifying", 100, 0, 0, "Verifying SHA-256...", false);
+                    if ("apk".equalsIgnoreCase(updateType) && expected.equalsIgnoreCase(sha256Of(finalFile))) {
+                        emit(cb, "installing", 100, 0, 0, "Opening Android installer...", false);
+                        cb.onApkReady(finalFile);
+                        return;
+                    }
+                    finalFile.delete();
+                }
 
                 emit(cb, "downloading", 0, 0, 0, "Connecting...", false);
 
@@ -399,13 +405,14 @@ public class GoatUpdater {
                 }
 
                 if (cancelled.get()) throw new CancelledException();
+                if (totalBytes > 0 && downloaded < totalBytes) {
+                    throw new IOException("The connection was lost while downloading. Please try again.");
+                }
 
                 emit(cb, "verifying", 100, downloaded, totalBytes > 0 ? totalBytes : downloaded, "Verifying SHA-256...", false);
                 String actualSha = bytesToHex(digest.digest());
-                if (expectedSha256 != null && !expectedSha256.trim().isEmpty()) {
-                    if (!actualSha.equalsIgnoreCase(expectedSha256.trim())) {
-                        throw new IOException("SHA-256 mismatch (expected " + expectedSha256 + ", got " + actualSha + ")");
-                    }
+                if (!expected.isEmpty() && !actualSha.equalsIgnoreCase(expected)) {
+                    throw new IOException("SHA-256 mismatch (expected " + expected + ", got " + actualSha + ")");
                 }
 
                 if ("patch".equalsIgnoreCase(updateType)) {
@@ -427,7 +434,7 @@ public class GoatUpdater {
             } catch (Exception e) {
                 Log.e(TAG, "startUpdate failed", e);
                 if (partFile != null && partFile.exists()) partFile.delete();
-                emit(cb, "error", 0, 0, 0, e.getMessage() != null ? e.getMessage() : "Update failed", false);
+                emit(cb, "error", 0, 0, 0, e.toString(), false); // the class says more than the message ("github.com")
             } finally {
                 running.set(false);
             }
@@ -524,21 +531,16 @@ public class GoatUpdater {
         }
     }
 
-    private JSONObject fetchRemoteManifest(String channel) {
+    private JSONObject fetchRemoteManifest(String channel) throws Exception {
         try {
-            String raw = fetchTextUrl(manifestUrl(channel), 20000, false);
-            if (raw != null && !raw.trim().isEmpty()) {
-                return new JSONObject(raw);
-            }
+            return new JSONObject(fetchTextUrl(manifestUrl(channel), 20000, false));
         } catch (Exception e) {
-            Log.w(TAG, "Primary manifest fetch failed: " + e.getMessage());
+            Log.w(TAG, "Primary manifest fetch failed: " + e);
+            if (!MAIN_CHANNEL.equals(channel)) throw e; // the API's "latest" is always the main branch
         }
-        if (!MAIN_CHANNEL.equals(channel)) return null; // the API's "latest" is always the main branch
 
         try {
-            String apiRaw = fetchTextUrl(API_FALLBACK_URL, 20000, true);
-            if (apiRaw == null || apiRaw.trim().isEmpty()) return null;
-            JSONObject rel = new JSONObject(apiRaw);
+            JSONObject rel = new JSONObject(fetchTextUrl(API_FALLBACK_URL, 20000, true));
             JSONArray assets = rel.optJSONArray("assets");
             String manifestAssetUrl = "";
             String apkUrl = "";
@@ -589,8 +591,9 @@ public class GoatUpdater {
             }
         } catch (Exception e) {
             Log.e(TAG, "GitHub API fallback failed", e);
+            throw e;
         }
-        return null;
+        throw new IOException("The newest release holds no game");
     }
 
     private static int parseTagToCode(String tag) {
@@ -706,6 +709,16 @@ public class GoatUpdater {
             sb.append(Character.forDigit(b & 0xF, 16));
         }
         return sb.toString();
+    }
+
+    private static String sha256Of(File f) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        byte[] buf = new byte[65536];
+        try (FileInputStream fis = new FileInputStream(f)) {
+            int n;
+            while ((n = fis.read(buf)) > 0) digest.update(buf, 0, n);
+        }
+        return bytesToHex(digest.digest());
     }
 
     private static void copyFile(File src, File dst) throws IOException {
