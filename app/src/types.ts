@@ -371,6 +371,8 @@ export interface ProfileData {
   activeDeckId: string;
   settings: SettingsData;
   traderOffer?: TraderOfferState;
+  /** cards won in the last duel, until its result is closed */
+  prize?: PulledCard[];
   redeemedCodes?: string[];
   claimedAchievements?: string[];
   stats?: PlayerStats;

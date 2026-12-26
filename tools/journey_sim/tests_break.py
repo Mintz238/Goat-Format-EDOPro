@@ -5,7 +5,7 @@ anything is cut; what only happens often is left alone.
 """
 import sys
 
-from journey_sim import Case, run_cases, report
+from journey_sim import Case, run_cases, report, SZONE, ATTACK
 from tests_mods import e, field, NEXT_TURN, MOKEY, OX
 
 LIB = """
@@ -114,6 +114,9 @@ T.run(function() Duel.RaiseEvent(Duel.CreateToken(0,%d),EVENT_CUSTOM+1,nil,0,0,0
 """ % MOKEY + e("cut", "N[1]<=60 and N[1]>=10", "true") + STILL, 1)
 # the next action may start it again, and it is cut again
 case("cut twice", PAIR % ("F", "F") + START + START + e("first effect", "N[1]", 20) + STILL, 2)
+# real cards: Appropriate on both sides, each one draws 2 cards when the other player draws
+case("Appropriate against Appropriate", "T.run(function() Duel.Draw(0,1,REASON_EFFECT) end)\n" + e("cards left in both Decks", "T.count(0,LOCATION_DECK)>0 and T.count(1,LOCATION_DECK)>0", "true") + STILL, 1,
+     cards=[(p, 48539234, SZONE, ATTACK) for p in (0, 1)], deck=60)
 # the rest of the game keeps working while the ring is silent
 case("other effects still work", PAIR % ("F", "F") + "CONT(3,EVENT_DAMAGE,FOR(0),function() Duel.Recover(1,7,REASON_RULE) end)\n"
      + START + STILL + e("third effect", "N[3]", 1), None)
