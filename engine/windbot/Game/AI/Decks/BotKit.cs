@@ -207,7 +207,7 @@ namespace WindBot.Game.AI.Decks
         protected int Attacks(ClientCard c)
         {
             int n = 1;
-            if (Mod(c, "double_attack") > 0 || c.EquipCards.Any(e => Mod(e, "twin_blades") > 0) || c.IsCode(C.MatazaTheZapper)) n++;
+            if (Mod(c, "double_attack") + Mod(c, "overheat") > 0 || c.EquipCards.Any(e => Mod(e, "twin_blades") > 0) || c.IsCode(C.MatazaTheZapper)) n++;
             if (c.IsCode(C.ArmedSamuraiBenKei)) n += c.EquipCards.Count;
             if (c.IsCode(C.BlackLusterSoldierEnvoyOfTheBeginning) && Foes > 0) n++; // after it destroyed a monster
             return n;

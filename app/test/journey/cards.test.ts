@@ -50,7 +50,7 @@ test('card-type groups: Continuous, Field, Quick-Play/Trap, Flip, Ritual, Fusion
   assert.ok(groups('Relinquished').has('ritual_monster'));
   assert.ok(groups('Thousand-Eyes Restrict').has('fusion_monster'));
   assert.ok(groups('Asura Priest').has('spirit_monster'));
-  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 187); // 134 + Golden Card, Robber, 9 defense/Spell-Trap mods, Thick Hide back (2026-12-13), + 20 effect amplifiers (2026-12-21), + 30 new and - 9 dull ones (v1.22)
+  assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'buff').length, 237); // 134 + Golden Card, Robber, 9 defense/Spell-Trap mods, Thick Hide back (2026-12-13), + 20 effect amplifiers (2026-12-21), + 30 new and - 9 dull ones (v1.22), + 50 (v2.8.0)
   assert.equal(d.modifiers.modifiers.filter((m) => m.kind === 'debuff').length, 26);
 });
 
