@@ -210,19 +210,18 @@ RULES.B171=function(c,p,v)
 	end)
 end
 
---B172 Rewind the Clock: below 40% of max LP, back to the LP of the start of the owner's last turn. It is no LP gain, but the
---Oath of No Retreat (B148) holds here too.
+--B172 Rewind the Clock: once, when the LP fall below half of what they were when the owner's last turn began, v% of the loss
+--comes back and nothing more hurts this turn. It is no LP gain, but the Oath of No Retreat (B148) holds here too.
 RULES.B172=function(c,p,v)
-	local used,saved=0,JOURNEY_START_LP[p]
-	local function low(lp) return lp*5<JOURNEY_MAX_LP[p]*2 end
+	local saved,safe,done=JOURNEY_START_LP[p],-1,false
 	each_turn(c,p,START_TURN,p,function() saved=Duel.GetLP(p) end)
+	on_damage(c,p,true,false,function(val) return safe==Duel.GetTurnCount() and 0 or val end)
 	on(c,p,EVENT_ADJUST,function()
-		used=used+1
+		done=true
+		safe=Duel.GetTurnCount()
 		show()
-		Duel.SetLP(p,saved)
-	end,function()
-		return used<v and L.can_heal(p) and Duel.GetLP(p)>0 and low(Duel.GetLP(p)) and not low(saved)
-	end)
+		Duel.SetLP(p,Duel.GetLP(p)+percent(saved-Duel.GetLP(p),v))
+	end,function() return not done and L.can_heal(p) and Duel.GetLP(p)>0 and Duel.GetLP(p)*2<saved end)
 end
 
 --B173 Bottomless Chest: every v own turns a card nobody expects. data: the cards, picked by the page (run.ts runtimeModData).
@@ -239,11 +238,11 @@ RULES.B173=function(c,p,v,data)
 	end)
 end
 
---B174 Lone Champion: the owner's only monster gains v% of its original ATK and once a turn is not destroyed.
+--B174 Lone Champion: the owner's only monster gains v% of its original ATK and once a turn is not destroyed by battle.
 RULES.B174=function(c,p,v)
 	local function alone() return monsters(p)==1 end
 	stats(c,p,function(e,tc) return percent(original(tc),v) end,true,false,nil,alone)
-	protect(c,p,LOCATION_MZONE,1,alone,REASON_BATTLE+REASON_EFFECT)
+	protect(c,p,LOCATION_MZONE,1,alone,REASON_BATTLE)
 end
 
 --B175 Two-Faced Coin: each bad coin or die of the owner's cards turns good with a chance of v%.
