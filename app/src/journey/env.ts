@@ -300,7 +300,7 @@ const cardName = (data: JourneyData, id: number | undefined, lang: Lang) => {
   return c ? (lang === 'en' ? c.name_en : c.name_vi || c.name_en) : '?';
 };
 
-const VERBS = 'activate add attack become call come control copy deal destroy discard draw drop flip forbid gain have hold lay leave lose pay recover return rise send solve summon take use'.split(' ');
+const VERBS = 'activate add attack become call come control copy deal destroy discard draw drop flip forbid gain have hold lay leave lose pay put recover return rise send solve summon take use'.split(' ');
 const third = (v: string) => (v === 'have' ? 'has' : v.endsWith('y') && v !== 'lay' && v !== 'pay' && v !== 'destroy' ? `${v.slice(0, -1)}ies` : `${v}s`);
 const BASE = new Map(VERBS.map((v) => [third(v), v]));
 /** One English template serves both sides: "{Me} gains" must read "You gain" and "The enemy gains". A side after of/to/by... is not the subject. */

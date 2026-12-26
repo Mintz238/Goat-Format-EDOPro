@@ -2102,7 +2102,9 @@ RULES.E13=function(c,p,v)
 		local n=#g
 		Duel.SendtoGrave(g,REASON_EFFECT)
 		lose_share(1-p,8*n)
-		Duel.Draw(1-p,n,REASON_EFFECT)
+		--a mine at the bottom of the Deck: nothing left to draw is no reason to lose
+		n=math.min(n,Duel.GetFieldGroupCount(1-p,LOCATION_DECK,0))
+		if n>0 then Duel.Draw(1-p,n,REASON_EFFECT) end
 	end,function() return next(mines)~=nil and Duel.IsExistingMatchingCard(is_mine,1-p,LOCATION_HAND,0,1,nil) end)
 end
 --E14: the wheel at the owner's Standby Phase.
@@ -2652,6 +2654,7 @@ E.lib={
 	on_summon=on_summon,on_kill=on_kill,summoned=summoned,tribute_summoned=tribute_summoned,
 	monsters=monsters,hand=hand,draw=draw,faceup=faceup,call_from=call_from,copy_of=copy_of,enter=enter,
 	per_turn=per_turn,quota=quota,show=show,activation=activation,level_from=level_from,is_race=is_race,
+	once=once,player_effect=player_effect,
 }
 Duel.LoadScript("journey_realm.lua")
 

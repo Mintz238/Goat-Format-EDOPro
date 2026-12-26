@@ -92,12 +92,12 @@ def G(side, code):
     return (side, code, GRAVE, ATTACK)
 
 
-def S(id, name, lua, cards=(), tiers=(0, 3), owners=(0, 1), more=(), foes=(), lp=(8000, 8000), human_max=8000, left=False, v=None, decks=None, **kw):
+def S(id, name, lua, cards=(), tiers=(0, 3), owners=(0, 1), more=(), foes=(), lp=(8000, 8000), human_max=8000, left=False, v=None, decks=None, n=None, **kw):
     """lua(v, at) -> steps. more/foes: other sigils (id, value) of the owner / of the other side. lp and decks: (owner, other side)."""
     for tier in tiers:
         for p in owners:
             val = value(id, tier, p) if v is None else v
-            mine, theirs = [(id, val)] + list(more), list(foes)
+            mine, theirs = [(id, val) if n is None else (id, val, [], n)] + list(more), list(foes)
             rules = [theirs, mine] if p else [mine, theirs]
             rules[0].append(("MAXLP", human_max) + (([1],) if left else ()))
             CASES.append(Case(f"{id} {name} T{tier} {'enemy' if p else 'player'}", put(lua(val, At(p)), p),
@@ -331,7 +331,7 @@ def settle(results):
     return out
 
 
-W("B81", "burnt to 0: their Wellspring comes too late", "P", lambda v, a: a.main * 0 + setlp("F", 200) + PASS * 3, [F("P", STATUE)], tiers=(3,), foes=[("B01", 10)])
+W("B81", "burnt to 0: their Wellspring comes too late", "P", lambda v, a: setlp("F", 200) + PASS * 3, [F("P", STATUE)], tiers=(3,), owners=(0,), foes=[("B01", 10)])
 W("B16", "a last hit is not thrown back", "F", lambda v, a: setlp("P", 500) + setlp("F", 300) + a.hit, [F("F", GEMINI)], tiers=(3,))
 W("B17", "a last burn is not thrown back", "F", lambda v, a: a.foe + setlp("P", 100) + setlp("F", 100) + use(HINOTAMA), [H("F", HINOTAMA)], tiers=(3,))
 W("B35", "a last hit of both sides", "P", lambda v, a: setlp("F", 100) + a.battle, [F("P", REFLECTION)], tiers=(3,), foes=[("B16", 80), ("B01", 10)])
@@ -341,6 +341,18 @@ S("B31", "two of them last twice as long", lambda v, a: "".join(run("Duel.Destro
 S("B20", "two of them hold two attacks", lambda v, a: a.hit + e("alive", n("P", "MZONE"), 1), [F("P", MOKEY), F("F", GEMINI), F("F", GEMINI)], more=[("B20", 4)])
 S("B20", "with Bedrock", lambda v, a: a.hit + e("alive", n("P", "MZONE"), 1) + e("grew once", atk("P", OX), 1750), [F("P", OX), F("F", BEWD), F("F", BEWD)], more=[("B38", 50)], tiers=(3,))
 S("B66", "a call that finds nothing is not used up", lambda v, a: a.main + summon(KAMAKIRI) + e("alone", n("P", "MZONE"), 1) + run("T.deck($P,%d)" % 58192742) + summon(KAMAKIRI) + e("now it comes", n("P", "MZONE"), 3), [H("P", KAMAKIRI)] * 2, more=[("B13", 99)], decks=([OX] * 20, [MOKEY] * 20))
+MODS = [(OX, [("unyielding", 1)])]
+for p in (0, 1):
+    for name, sigils, hits, alive in (("one hit too many", [("B20", 4)], 3, 0), ("two hits", [("B20", 4)], 2, 1), ("three hits", [("B20", 4), ("B38", 50)], 3, 1)):
+        CASES.append(Case(f"B20 {name} with Unyielding {'enemy' if p else 'player'}", put(At(p).hit + e("alive", n("P", "MZONE"), alive), p),
+                          cards=on_side([F("P", "v1")] + [F("F", BEWD)] * hits, p), variants=MODS, rules0=[] if p else sigils, rules1=sigils if p else [], lp=(30000, 30000)))
+SUMMONS = summon(OX) + summon(ELF) + summon(GEMINI)
+NO_MORE = e("no more", "T.find($P,LOCATION_HAND,%d):IsSummonable(false,nil)" % MOKEY, "false")
+FOUR = [H("P", OX), H("P", ELF), H("P", GEMINI), H("P", MOKEY)]
+S("B13", "with the Law of the Sky", lambda v, a: a.main + SUMMONS + e("three", n("P", "MZONE"), 3) + NO_MORE + e("the second one", atk("P", ELF), 800 + 300), FOUR, tiers=(3,), foes=[("L04", 300)])
+S("B13", "with Vanguard", lambda v, a: a.main + "T.use(V[1])\n" + SUMMONS + e("three", n("P", "MZONE"), 3) + NO_MORE, FOUR + [H("P", "v1")], tiers=(3,), variants=[(DIAN, [("vanguard", 1)])])
+S("B150", "with all the others", lambda v, a: a.main + SUMMONS + summon(MOKEY) + e("four", n("P", "MZONE"), 4), FOUR, tiers=(3,), owners=(0,), more=[("B13", 99)], foes=[("L04", 300)])
+S("L04", "both sides, every turn", lambda v, a: a.main + summon(OX) + summon(ELF) + NO_MORE + PASS + PASS + summon(GEMINI) + summon(MOKEY) + e("four", n("P", "MZONE"), 4) + e("the second one", atk("P", MOKEY), 300 + v), FOUR)
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]

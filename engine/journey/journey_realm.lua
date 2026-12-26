@@ -12,6 +12,7 @@ local on_damage,battle,by_effect,atk_on,def_on,attack_bonus=L.on_damage,L.battle
 local on_summon,on_kill,summoned,tribute_summoned=L.on_summon,L.on_kill,L.summoned,L.tribute_summoned
 local monsters,hand,draw,faceup,call_from,copy_of,enter=L.monsters,L.hand,L.draw,L.faceup,L.call_from,L.copy_of,L.enter
 local per_turn,quota,show,activation,level_from,is_race=L.per_turn,L.quota,L.show,L.activation,L.level_from,L.is_race
+local once,player_effect=L.once,L.player_effect
 
 --Shows the sigil with a counter ("2/3") without counting it as an act: the client reads max<<8|n from the
 --number of the string (duelclient.cpp HINT_JOURNEY).
@@ -304,11 +305,12 @@ RULES.X02=function(c,p,v)
 		Duel.SendtoHand(g:RandomSelect(p,math.min(2,#g)),nil,REASON_EFFECT)
 	end)
 end
---X03 Ryuzaki, the Meteor: every 3rd turn of his the strongest monster of the foe is hit; without one the foe is.
+--X03 Ryuzaki, the Meteor: every 3rd turn of his the strongest monster of the foe is hit (one of the Set ones if none is face-up);
+--without one the foe is.
 RULES.X03=function(c,p,v)
 	every_nth(c,p,p,3,function()
 		show()
-		local tc=strongest(1-p)
+		local tc=strongest(1-p) or Duel.GetFieldGroup(p,0,LOCATION_MZONE):RandomSelect(p,1):GetFirst()
 		if tc then
 			Duel.Destroy(tc,REASON_EFFECT)
 			damage(1-p,burn_share(1-p,v))
@@ -661,21 +663,15 @@ RULES.P10=function(c,p,v)
 	at_start(c,p,function() Duel.SendtoHand(Duel.CreateToken(p,POLYMERIZATION),p,REASON_RULE) end)
 	stats(c,p,v,true,false,is_fusion)
 end
---P11 the Keeper: once, a hit that would end the duel leaves 1 LP, and v cards are drawn.
+--P11 the Keeper: once, a hit that would end the duel leaves 1 LP, and v cards are drawn. The LP are set after the hit (as E09
+--does): a rule that comes later (more battle damage...) may still raise the damage.
 RULES.P11=function(c,p,v)
-	local used,saved=false,false
-	on_damage(c,p,true,false,function(val)
-		if val>=Duel.GetLP(p) and Duel.GetLP(p)>0 and not used then
-			saved=true
-			return Duel.GetLP(p)-1
-		end
-		return val
-	end)
-	on(c,p,EVENT_ADJUST,function()
-		used,saved=true,false
-		show()
+	local used
+	player_effect(c,p,EFFECT_CANNOT_LOSE_LP,nil,function() return not (used and used()) end)
+	used=once(c,p,function()
+		Duel.SetLP(p,1)
 		draw(p,v)
-	end,function() return saved and not used and Duel.GetLP(p)==1 end)
+	end,function() return Duel.GetLP(p)<=0 end)
 end
 --P12 Haga: the first monster the enemy summons each turn has v less ATK.
 RULES.P12=function(c,p,v)
