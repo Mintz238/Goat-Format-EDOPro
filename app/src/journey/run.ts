@@ -613,6 +613,18 @@ function modRandomCards(data: JourneyData, run: JourneyRun, rng: Rng, n: number,
     run.stats.modsAdded++;
     out.push(run.deck[i]);
   }
+  // a rest site or shop that is open or waits (behind a guest) may offer a mod for a card as it was before
+  const now = new Set(run.deck.map(variantKey));
+  const fresh = (offers: ModOffer[]) => {
+    const kept = offers.filter((o) => now.has(o.key));
+    if (kept.length === offers.length) return offers;
+    const more = rollModOffers(data, run, rng).filter((o) => !kept.some((k) => k.key === o.key));
+    return [...kept, ...more].slice(0, offers.length);
+  };
+  for (const x of [run.screen, ...(run.queue ?? [])]) {
+    if (x?.type === 'rest') x.offers = fresh(x.offers);
+    else if (x?.type === 'shop') x.modOffers = fresh(x.modOffers);
+  }
   return out;
 }
 

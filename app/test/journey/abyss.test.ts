@@ -90,9 +90,9 @@ test('fixed numbers of sigils grow a land at a time, for both sides, and never a
   const d = landAt('tower', 61);
   assert.equal(scaled(d, envDef(d, 'B85'), 1900, 'player'), 1900 + pressureAt(d, 61), 'a limit on ATK rises with the ATK of the enemies');
   assert.equal(scaled(d, envDef(d, 'B14'), 10, 'player'), 10, 'a share of LP is already as big as the enemy');
-  for (const owner of ['player', 'enemy'] as const) for (const from of [31, 97]) assert.equal(at(from, 'B02', owner), 6, 'a share that comes back every turn is smaller where duels are longer');
-  assert.match(instText(d, { id: 'B29', tier: 3 }, 'player', 'vi').text, /10 lá cuối/);
-  assert.doesNotMatch(instText(plain, { id: 'B29', tier: 3 }, 'player', 'vi').text, /10 lá cuối/);
+  for (const owner of ['player', 'enemy'] as const) for (const from of [31, 97]) assert.equal(at(from, 'B02', owner), 5, 'a share that comes back every turn is smaller where duels are longer');
+  assert.match(instText(d, { id: 'B29', tier: 3 }, 'player', 'vi').text, /20 lá cuối/);
+  assert.doesNotMatch(instText(plain, { id: 'B29', tier: 3 }, 'player', 'vi').text, /20 lá cuối/);
   for (const chapter of ['kingdom', 'memory']) assert.equal(scaled(landAt(chapter, 25), envDef(plain, 'B05'), 800, 'player'), 800);
 });
 

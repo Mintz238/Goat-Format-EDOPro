@@ -8,9 +8,9 @@ import type { EnvDef, FightKind, JourneyData, ModDef } from './types.ts';
  * Sigils: with `sigil` ATK of pressure the enemies count as twice as strong; the player's sigils follow that, and the LP of the
  * enemies, to the power `follow` (below 1: many sigils add up, and the road has to win in the end). Modifiers, which work only
  * while their card is there, keep up better: `mod_atk` and `mod_hit`. `slow` per floor is for what hits the player (their LP
- * grow in a line, not in powers). `share`: what is left of a % that comes back turn after turn (scale 'share'), because duels
+ * grow in a line, not in powers), `harm` the power for sigils that take ATK from the player. `share`: what is left of a % that comes back turn after turn (scale 'share'), because duels
  * are longer there. */
-export const ABYSS = { from: 20, lp: 1.03, atk: 450, grow: 1.05, max: 1_000_000, sigil: 1500, follow: 0.65, mod_atk: 0.8, mod_hit: 1, slow: 0.04, share: 0.55 };
+export const ABYSS = { from: 20, lp: 1.03, atk: 450, grow: 1.05, max: 1_000_000, sigil: 1500, follow: 0.65, mod_atk: 0.8, mod_hit: 0.85, harm: 0.5, slow: 0.04, share: 0.45 };
 export const PRESSURE = 'X24';
 
 /** Floors past ABYSS.from that count at `depth`; 0 outside the endless chapters. */
@@ -34,7 +34,7 @@ export function enemyLp(data: JourneyData, kind: FightKind, floor: number): numb
 
 /** How the numbers in the hands of the player follow the enemies of the present land (Knobs.sigilDepth): `atk` their ATK, `hit`
  * their LP, `slow` what is measured on the player's own LP; `lp` is how much more LP the enemies have. All 1 up to ABYSS.from. */
-function follow(data: JourneyData, atk = ABYSS.follow, hit = ABYSS.follow) {
+function follow(data: JourneyData, atk: number = ABYSS.follow, hit: number = ABYSS.follow) {
   const depth = data.knobs?.sigilDepth ?? 0;
   const floors = abyssFloors(data, depth);
   if (floors <= 0) return { atk: 1, hit: 1, slow: 1, lp: 1, share: 1 };
@@ -48,7 +48,7 @@ const times = (v: number, f: number) => (f === 1 ? v : Math.max(Math.sign(v), ro
 /** What the fixed number of a sigil (EnvDef.scale) is multiplied with in the land the player is in. */
 export function sigilFactor(data: JourneyData, def: EnvDef, owner: 'player' | 'enemy', scale = def.scale): number {
   if (!scale || scale === 'limit') return 1;
-  const f = follow(data);
+  const f = follow(data, def.kind === 'harm' ? ABYSS.harm : ABYSS.follow);
   if (scale === 'share') return f.share;
   if (scale === 'heal') return owner === 'enemy' ? f.lp : f.slow;
   if (def.kind === 'harm' && scale === 'atk') return f.atk;

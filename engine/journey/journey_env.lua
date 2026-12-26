@@ -610,9 +610,9 @@ end
 RULES.B26=function(c,p,v) stats(c,p,function() return v*monsters(p) end,true,false) end
 RULES.B27=function(c,p,v) stats(c,p,v,true,false,nil,function() return Duel.GetLP(p)<Duel.GetLP(1-p) end) end
 RULES.B28=function(c,p,v) stats(c,p,-v,false,true,nil,function() return monsters(p)>monsters(1-p) end) end
---B29, H13: in the endless chapters, where duels are long, the last 10 cards stay: no enemy is beaten by its Deck alone.
-local function erode(p,v) mill(p,JOURNEY_LP_LEFT and math.min(v,Duel.GetFieldGroupCount(p,LOCATION_DECK,0)-10) or v) end
-RULES.B29=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() erode(1-p,v) end) end
+--B29, H13: in the endless chapters, where duels are long, the last cards stay: no enemy is beaten by its Deck alone.
+local function erode(p,v,stay) mill(p,JOURNEY_LP_LEFT and math.min(v,Duel.GetFieldGroupCount(p,LOCATION_DECK,0)-stay) or v) end
+RULES.B29=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() erode(1-p,v,20) end) end
 RULES.B30=function(c,p,v) on_spell(c,p,1-p,function() damage(1-p,v) end) end
 RULES.B31=function(c,p,v)
 	protect(c,p,LOCATION_ONFIELD,v,function(e,tc) return tc:IsSpellTrap() end,REASON_EFFECT)
@@ -2431,7 +2431,7 @@ end
 RULES.H10=function(c,p,v) on_normal_summon(c,p,p,function() damage(p,v) end) end
 RULES.H11=function(c,p,v) aura(c,p,EFFECT_UPDATE_DEFENSE,-v,true,false) end
 RULES.H12=function(c,p,v) attack_bonus(c,p,-v,true,false) end
-RULES.H13=function(c,p,v) each_turn(c,p,PHASE_END,p,function() erode(p,v) end) end
+RULES.H13=function(c,p,v) each_turn(c,p,PHASE_END,p,function() erode(p,v,10) end) end
 RULES.H14=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() heal(1-p,v) end) end
 RULES.H15=function(c,p,v) stats(c,p,-v,true,false,level_from(5)) end
 RULES.H16=function(c,p,v)

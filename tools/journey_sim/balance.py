@@ -43,7 +43,7 @@ TIERS = ["C", "B", "A", "S"]
 ENV_TIERS = ["Thường", "Hiếm", "Sử thi", "Huyền thoại"]
 
 # ---------------------------------------------------------------- the endless chapters (--depth): port of app/src/journey/abyss.ts
-ABYSS = dict(floor=20, lp=1.03, atk=450, grow=1.05, sigil=1500, follow=0.65, mod_atk=0.8, mod_hit=1, slow=0.04, share=0.55)
+ABYSS = dict(floor=20, lp=1.03, atk=450, grow=1.05, sigil=1500, follow=0.65, mod_atk=0.8, mod_hit=0.85, harm=0.5, slow=0.04, share=0.45)
 
 
 def pressure(depth):
@@ -59,24 +59,24 @@ def own_lp(depth):
     return 5000 + 250 * depth + 750 * (depth - 20) if depth > 20 else round(foe_lp(depth))
 
 
-def factor(scale, depth, mod=False):
+def factor(scale, depth, mod=False, harm=False):
     floors = depth - ABYSS["floor"]
     if not scale or floors <= 0:
         return 1
     if scale == "share":
         return ABYSS["share"]
     if scale == "atk" or scale == "harm":
-        return (1 + pressure(depth) / ABYSS["sigil"]) ** ABYSS["mod_atk" if mod else "follow"]
+        return (1 + pressure(depth) / ABYSS["sigil"]) ** ABYSS["mod_atk" if mod else "harm" if harm else "follow"]
     if scale == "hit":
         return (foe_lp(depth) / foe_lp(ABYSS["floor"])) ** ABYSS["mod_hit" if mod else "follow"]
     return 1 + ABYSS["slow"] * floors
 
 
-def deep(v, scale, depth, mod=False):
+def deep(v, scale, depth, mod=False, harm=False):
     """The number v of a sigil or modifier at that depth."""
     if scale == "limit":
         return v if v >= 9999 or v == 0 else v + pressure(depth)
-    x = v * factor(scale, depth, mod)
+    x = v * factor(scale, depth, mod, harm)
     return v if x == v else max(1, round(x)) if x < 100 else round(x / 10) * 10
 
 
@@ -313,7 +313,7 @@ def build_tests(cat, args):
                 if not panel:
                     continue
                 tests.append(Test(f"env:{d['id']}:{tier}", "env", f"{d['name_en']} ({d['id']}) {d['values'][tier]}", env=d, tier=tier,
-                                  value=deep(d["values"][tier], d.get("scale"), args.depth), panel=panel, cls=env_class(d), group=d["kind"],
+                                  value=deep(d["values"][tier], d.get("scale"), args.depth, harm=d["kind"] == "harm"), panel=panel, cls=env_class(d), group=d["kind"],
                                   sign=-1 if d["kind"] == "harm" else 1))
     # the same decks in the same order with no buff at all: in the endless context a deck is not worth 50% by itself
     controls = {}
