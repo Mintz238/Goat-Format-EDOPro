@@ -78,6 +78,8 @@ void ClientCard::UpdateInfo(const CoreUtils::Query& query) {
 	if(query.flag & QUERY_TARGET_CARD) {
 		for(const auto& card : query.target_cards) {
 			ClientCard* tcard = mainGame->dField.GetCard(mainGame->LocalPlayer(card.controler), card.location, card.sequence);
+			if(!tcard)
+				continue;
 			cardTarget.insert(tcard);
 			tcard->ownerTarget.insert(this);
 		}
@@ -139,10 +141,18 @@ bool ClientCard::client_card_sort(ClientCard* c1, ClientCard* c2) {
 	}
 	if((c1->location & (LOCATION_DECK | LOCATION_GRAVE | LOCATION_REMOVED | LOCATION_EXTRA)) == 0)
 		return c1->sequence < c2->sequence;
-	for(const auto& chain : mainGame->dField.chains) {
-		if(c1 == chain.chain_card || chain.target.find(c1) != chain.target.end())
-			return true;
-	}
+	// Goat Pro: the cards of the chain first. Both sides are asked: with "true" for any two of them the sort of a long
+	// Graveyard (more than 16 cards) had no order to go by and could run out of the list.
+	auto in_chain = [](ClientCard* c) {
+		for(const auto& chain : mainGame->dField.chains) {
+			if(c == chain.chain_card || chain.target.find(c) != chain.target.end())
+				return true;
+		}
+		return false;
+	};
+	const bool chain1 = in_chain(c1), chain2 = in_chain(c2);
+	if(chain1 != chain2)
+		return chain1;
 	return c1->sequence > c2->sequence;
 }
 }

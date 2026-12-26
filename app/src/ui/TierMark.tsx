@@ -4,7 +4,7 @@
 import React from 'react';
 import { isDebuff, modifyLine, modTier } from '../journey/cards';
 import type { JourneyData, Lang, ModInst, RunCard, Tier } from '../journey/types';
-import { foldLooks, harmful, lookAs, type Look } from './looks';
+import { foldAt, foldLooks, harmful, lookAs, type Look } from './looks';
 export { harmful, lookAs, type Look } from './looks';
 
 export const lookOf = (data: JourneyData, base: number, m: ModInst): Look => lookAs(modTier(data, base, m), isDebuff(data, m));
@@ -25,11 +25,16 @@ const LOOK_OF: Record<string, Tier> = Object.fromEntries((['B', 'A', 'S'] as con
 /** A sentence with its tier words in the colours of the tiers. */
 export const TierText: React.FC<{ text: string }> = ({ text }) => (
   <>
-    {text.split(/(Cực hiếm|Huyền thoại|Hiếm|Epic|Legendary|Rare)(?= |[,.]|$)/).map((x, i) =>
+    {text.split(/(Cực hiếm|Huyền thoại|Hiếm|Epic|Legendary|Rare)(?= |[,.]|$)/).map((x, i, all) =>
       i % 2 ? (
-        <mark key={i} className="tm-word" data-tier={LOOK_OF[x]}>
-          {x}
-        </mark>
+        <span key={i} style={{ whiteSpace: 'nowrap' }}>
+          <mark className="tm-word" data-tier={LOOK_OF[x]}>
+            {x}
+          </mark>
+          {/^[,.]/.exec(all[i + 1] ?? '')?.[0]}
+        </span>
+      ) : i ? (
+        x.replace(/^[,.]/, '')
       ) : (
         x
       ),
@@ -83,14 +88,24 @@ export const Chip: React.FC<{ look: Look; children: React.ReactNode }> = ({ look
     <span>{children}</span>
   </span>
 );
-export const ModChips: React.FC<{ data: JourneyData; card: RunCard; lang: Lang; fresh?: boolean }> = ({ data, card, lang, fresh }) =>
-  card.mods.length ? (
-    <span className="tm-chips">
-      {card.mods.map((m, i) => (
-        <ModChip key={i} data={data} base={card.base} m={m} lang={lang} fresh={fresh} />
+/** The names under a small card. A card may carry a dozen: `room` of them fit, the rest is a number, so a tile never pushes the
+ * buttons under it out of the window. The panel of the chosen card lists them all. */
+export const ModChips: React.FC<{ data: JourneyData; card: RunCard; lang: Lang; fresh?: boolean; room?: number }> = ({ data, card, lang, fresh, room = 3 }) => {
+  if (!card.mods.length) return null;
+  const { show, more, bad } = foldAt(card.mods.map((m) => lookOf(data, card.base, m)), room);
+  return (
+    <span className="tm-chips" data-room={room}>
+      {show.map((i) => (
+        <ModChip key={i} data={data} base={card.base} m={card.mods[i]} lang={lang} fresh={fresh} />
       ))}
+      {more > 0 && (
+        <b className="tm-more" data-bad={bad || undefined} title={card.mods.map((m) => modName(data, m, lang)).join(', ')}>
+          +{more}
+        </b>
+      )}
     </span>
-  ) : null;
+  );
+};
 
 /** A modifier in full: tier, name and what it does. `isNew`: the one being offered. */
 export const ModRow: React.FC<{ data: JourneyData; base: number; m: ModInst; lang: Lang; isNew?: boolean }> = ({ data, base, m, lang, isNew }) => {

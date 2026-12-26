@@ -1,5 +1,6 @@
 // The rooms of a run in the themed interfaces: a scene cut from a card's artwork, the text, big choices.
 // The parts are laid out by src/styles/themes-rooms.css, differently in each interface; the rules stay in src/journey.
+import { lpNum } from '../utils/num';
 import React from 'react';
 import { Icon, IconName } from './icons';
 import { lookAs, TierBand, TierText } from './TierMark';
@@ -184,7 +185,7 @@ export const Stats: React.FC<{ rows: [string, React.ReactNode][] }> = ({ rows })
   <dl className="ur-stats" data-n={rows.length}>
     {rows.map(([k, v]) => (
       <div key={k}>
-        <dd>{v}</dd>
+        <dd>{typeof v === 'number' ? lpNum(v) : v}</dd>
         <dt>{k}</dt>
       </div>
     ))}
@@ -206,7 +207,7 @@ export const Service: React.FC<{ dj: string; icon: IconName; label: string; pric
 /** Price with the coin icon. */
 export const Gold: React.FC<{ n: React.ReactNode }> = ({ n }) => (
   <span className="ur-gold">
-    {n}
+    {typeof n === 'number' ? lpNum(n) : n}
     <Icon name="coin" size={15} />
   </span>
 );

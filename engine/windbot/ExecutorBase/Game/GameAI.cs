@@ -1157,6 +1157,18 @@ namespace WindBot.Game
             if (numbers.Contains(m_number))
                 return numbers.IndexOf(m_number);
 
+            // LP to pay: the least that is enough, never more than half
+            if (numbers.Count > 0 && numbers.All(n => n >= 100))
+            {
+                // Wall of Revealing Light (from 1000): their strongest monster; Bark of Dark Ruler (from 100): what my monster lacks
+                ClientCard mine = Duel.Fields[0].BattlingMonster, theirs = Duel.Fields[1].BattlingMonster;
+                int need = numbers.Min() >= 1000 || mine == null || theirs == null
+                    ? Duel.Fields[1].GetMonsters().Select(c => c.Attack).DefaultIfEmpty(0).Max()
+                    : (theirs.IsAttack() ? theirs.Attack : theirs.Defense) - (mine.IsAttack() ? mine.Attack : mine.Defense) + 100;
+                int half = Duel.Fields[0].LifePoints / 2;
+                return numbers.IndexOf(numbers.Where(n => n >= need && n <= half).DefaultIfEmpty(numbers.Min()).Min());
+            }
+
             return Executor.Rand.Next(0, numbers.Count); // Returns a random number.
         }
 

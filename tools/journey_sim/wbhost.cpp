@@ -13,8 +13,13 @@
 // A "STATS" line before RESULT gives, per client: battle/effect damage taken, LP recovered, attacks declared,
 // Flip monsters Normal Summoned face-up / Set, and on which turn each client's LP first dropped below half.
 //
-// Output lines (stdout): "ERR <lua error>", "RETRY ...", "RESULT winner=<client 0|1|-1> ..." (last line).
+// Output lines (stdout): "ERR <lua error>", "RETRY ...", "RESULT winner=<client 0|1|-1> ..." (last line). Signs of trouble:
+// "SLOW" (a bot thought long over one question), "TIRING" (a turn with very many questions or much thinking), "REPEAT" (the
+// same question with the same answer many times in one turn), "CHAINS" (one card activated many times in one turn),
+// "BREAK" (the core cut a loop, rule BREAK),
+// "WIN seat=<n> why=<reason of the core: 1 LP, 2 deck-out, else a card>".
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -417,7 +422,7 @@ int sending(Packet pk) {
 		case 4: case 6: case 7: case 8: case 9: case 11:
 			send_all_but(pk, player & 1);
 			break;
-		case 10: case 201: case 202: case 203:
+		case 10: case 201: case 202: case 203: case HINT_JOURNEY: case HINT_BREAK:
 			send_all(pk);
 			break;
 		case 200:
@@ -723,12 +728,76 @@ void stats(const Packet& pk) {
 	}
 }
 
+// ------------------------------------------------------------------ signs of trouble (see the head of this file)
+struct Turn {
+	int prompts = 0, think = 0, max_chains = 0, max_repeat = 0;
+	uint32_t chain_code = 0;
+	std::map<std::pair<int, uint32_t>, int> chains;
+	std::map<std::vector<uint8_t>, int> asked;
+} turn_now;
+int most_prompts = 0, most_think = 0, slowest = 0, win_why = -1, breaks = 0;
+
+void close_turn() {
+	Turn& t = turn_now;
+	most_prompts = std::max(most_prompts, t.prompts);
+	most_think = std::max(most_think, t.think);
+	if(t.prompts > 200 || t.think > 10000)
+		std::printf("TIRING turn=%d prompts=%d think=%dms\n", turns, t.prompts, t.think);
+	if(t.max_chains > 12)
+		std::printf("CHAINS turn=%d code=%u times=%d\n", turns, t.chain_code, t.max_chains);
+	t = Turn();
+}
+
+void watch(const Packet& pk) {
+	if(pk.msg == MSG_NEW_TURN)
+		close_turn();
+	else if(pk.msg == MSG_WIN && pk.data.size() >= 2) {
+		win_why = pk.data[1];
+		std::printf("WIN seat=%d why=%d\n", pk.data[0], pk.data[1]);
+	} else if(pk.msg == MSG_HINT && pk.data[0] == HINT_BREAK) { // the core cut a loop
+		uint64_t v;
+		std::memcpy(&v, &pk.data[2], 8);
+		std::printf("BREAK turn=%d code=%u ring=%u\n", turns, static_cast<uint32_t>(v), static_cast<uint32_t>(v >> 32));
+		++breaks;
+	} else if(pk.msg == MSG_CHAINING) {
+		Rd r{ pk.data.data() };
+		const uint32_t code = r.get<uint32_t>();
+		read_loc(r);
+		const int by = r.get<uint8_t>();
+		const int n = ++turn_now.chains[{ by, code }];
+		if(n > turn_now.max_chains) {
+			turn_now.max_chains = n;
+			turn_now.chain_code = code;
+		}
+	}
+}
+
+void answered(int ms) {
+	turn_now.prompts++;
+	turn_now.think += ms;
+	slowest = std::max(slowest, ms);
+	if(ms > 2500)
+		std::printf("SLOW turn=%d seat=%d prompt=%d ms=%d\n", turns, waiting_seat, last_prompt_msg, ms);
+	std::vector<uint8_t> key{ last_prompt_msg };
+	key.insert(key.end(), last_prompt.begin(), last_prompt.end());
+	key.insert(key.end(), last_response.begin(), last_response.end());
+	const int n = ++turn_now.asked[key];
+	turn_now.max_repeat = std::max(turn_now.max_repeat, n);
+	if(n == 25 && last_prompt_msg != MSG_SELECT_CHAIN) {
+		std::printf("REPEAT turn=%d seat=%d hex=", turns, waiting_seat);
+		for(auto b : key)
+			std::printf("%02x", b);
+		std::printf("\n");
+	}
+}
+
 int analyze(const Packet& pk) {
 	before_parsing(pk);
+	watch(pk);
 	const int rv = sending(pk);
 	after_parsing(pk);
 	stats(pk);
-	if(pk.msg >= MSG_SELECT_BATTLECMD && pk.msg <= MSG_SELECT_UNSELECT_CARD) {
+	if(rv == 1) {
 		last_prompt_msg = pk.msg;
 		last_prompt = pk.data;
 	}
@@ -1072,6 +1141,7 @@ int run(const std::vector<std::string>& lines) {
 		Client& c = clients[seat_client[waiting_seat]];
 		std::vector<uint8_t> pk;
 		bool got = false;
+		const auto since = std::chrono::steady_clock::now();
 		while(recv_packet(c, pk)) {
 			if(pk[0] == CTOS_RESPONSE) {
 				got = true;
@@ -1088,6 +1158,7 @@ int run(const std::vector<std::string>& lines) {
 			break;
 		}
 		last_response.assign(pk.begin() + 1, pk.end());
+		answered(static_cast<int>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - since).count()));
 		if(trace) {
 			std::printf("RESP seat=%d prompt=%d hex=", waiting_seat, last_prompt_msg);
 			for(auto b : last_response)
@@ -1106,6 +1177,7 @@ int run(const std::vector<std::string>& lines) {
 			std::printf("%02x", b);
 		std::printf("\n");
 	}
+	close_turn();
 	int winner_client_final = -1;
 	if(winner_seat >= 0)
 		winner_client_final = seat_client[winner_seat];
@@ -1121,8 +1193,9 @@ int run(const std::vector<std::string>& lines) {
 		std::printf("STATS c%d bdmg=%d edmg=%d heal=%d attacks=%d flipup=%d flipset=%d half=%d\n", c, x.bdmg, x.edmg, x.heal, x.attacks,
 			x.flip_up, x.flip_set, x.half_turn);
 	}
-	std::printf("RESULT winner=%d reason=%s turns=%d lp0=%d lp1=%d first=%d retries=%d errors=%d\n", winner_client_final, end_reason.c_str(),
-		turns, lp[seat_client[0] == 0 ? 0 : 1], lp[seat_client[0] == 0 ? 1 : 0], first_client, retries, script_errors);
+	std::printf("RESULT winner=%d reason=%s turns=%d lp0=%d lp1=%d first=%d retries=%d errors=%d why=%d prompts=%d most_prompts=%d most_think=%d slowest=%d breaks=%d\n",
+		winner_client_final, end_reason.c_str(), turns, lp[seat_client[0] == 0 ? 0 : 1], lp[seat_client[0] == 0 ? 1 : 0], first_client, retries,
+		script_errors, win_why, prompts, most_prompts, most_think, slowest, breaks);
 	std::fflush(stdout);
 	OCG_DestroyDuel(duel);
 	return 0;

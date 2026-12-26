@@ -6,6 +6,7 @@
 #include <vector>
 #include <list>
 #include <atomic>
+#include <thread>
 #include "materials.h"
 #include "settings_window.h"
 #include "config.h"
@@ -604,6 +605,7 @@ public:
 	int GetMasterRule(uint64_t param, uint32_t forbidden = 0, int* truerule = 0);
 	void ResizePhaseButtons();
 	bool PlaceCancelButton();
+	void FitQuestion();
 	void SetPhaseButtons(bool visibility = false);
 	void SetMessageWindow();
 	void PlaceFirstWindow(); // "go first or second": under the tossed coin when there is one
@@ -672,6 +674,10 @@ public:
 	static void UpdateUnzipBar(unzip_payload* payload);
 
 	epro::mutex gMutex;
+	// Goat Pro: the main thread holds gMutex for the frame it draws (events of the drawing must not take it again)
+	bool frame_locked{ false };
+	std::thread::id main_thread;
+	bool OnMainThread() const { return std::this_thread::get_id() == main_thread; }
 	Signal frameSignal;
 	Signal actionSignal;
 	Signal replaySignal;

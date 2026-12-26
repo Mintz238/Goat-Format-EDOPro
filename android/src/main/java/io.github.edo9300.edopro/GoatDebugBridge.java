@@ -31,15 +31,20 @@ final class GoatDebugBridge {
     static final String TAG = "GoatDebug";
     static final int PORT = 17991;
 
+    /** The page now shown: Android may end it, then the lobby has a new one. */
+    interface Page {
+        WebView get();
+    }
+
     interface Launcher {
         void launchDuel(String payloadJson);
     }
 
     private final Activity activity;
-    private final WebView webView;
+    private final Page webView;
     private final Launcher launcher;
 
-    GoatDebugBridge(Activity activity, WebView webView, Launcher launcher) {
+    GoatDebugBridge(Activity activity, Page webView, Launcher launcher) {
         this.activity = activity;
         this.webView = webView;
         this.launcher = launcher;
@@ -93,7 +98,7 @@ final class GoatDebugBridge {
                     final String code = arg;
                     final String[] result = {null};
                     final CountDownLatch done = new CountDownLatch(1);
-                    activity.runOnUiThread(() -> webView.evaluateJavascript(code, value -> {
+                    activity.runOnUiThread(() -> webView.get().evaluateJavascript(code, value -> {
                         result[0] = value;
                         done.countDown();
                     }));

@@ -58,7 +58,7 @@
 .ur-row > * { flex: 1 1 0; min-width: 0; }
 .ur-pick { display: flex; flex-direction: column; gap: 8px; max-width: 330px; }
 .ur-pick .ur-sigil { flex: 1; min-height: 116px; }
-.ur-pick .btns { display: flex; gap: 6px; }
+.ur-pick .btns { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 6px; } /* however long the texts are, the buttons stay in sight */
 .ur-pick .btns .u-cta { flex: 1; padding: 0 8px; }
 .ur-pick .btns .u-btn { padding: 0 11px; }
 .ur-bonus { display: flex; flex-direction: column; gap: 4px; }
@@ -85,7 +85,7 @@
 .ur-shop { display: flex; gap: 14px; height: 100%; min-height: 0; font-family: var(--u-font); }
 .ur-shelf { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 9px; position: relative; }
 .ur-shelf .ur-title { font-size: 23px; }
-.ur-goods { display: flex; gap: 9px; }
+.ur-goods { flex: 0 0 auto; display: flex; gap: 9px; }
 .ur-goods button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 5px 5px; cursor: pointer; color: inherit; background: var(--u-panel-bg); border: 2px solid var(--u-line); border-radius: var(--u-radius); }
 .ur-goods button.on { border-color: var(--u-select); box-shadow: 0 0 0 2px var(--u-select); }
 .ur-goods button.sold { opacity: 0.42; }
@@ -109,6 +109,8 @@
 .ur-bar { display: flex; align-items: center; gap: 12px; min-height: 34px; }
 .ur-bar h1 { font-size: 23px; white-space: nowrap; }
 .ur-bar .hint { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.25; color: var(--u-muted); }
+.ur-opened .ur-bar h1 { flex: 1; min-width: 0; }
+.ur-opened .ur-bar .hint { flex: none; white-space: nowrap; }
 .ur-bar .hint.good { color: var(--u-accent2); font-weight: 700; }
 .ur-bar .u-btn { min-height: 34px; }
 .ur-draft [data-journey='pack-progress'] { background: var(--u-well) !important; border-color: var(--u-line) !important; }
@@ -350,6 +352,8 @@
 [data-ui] [data-canvas='low'] .ur-serv { padding: 3px 9px; gap: 7px; }
 .ur-draft [data-journey='pack-progress'] > div { font-size: 12px !important; }
 [data-ui='battle'] .ur-shop .ur-foot { position: static; margin-top: -4px; }
+/* a sigil on sale needs the height: the way out moves up beside the title */
+[data-ui='battle'] .ur-shop[data-sigil] .ur-foot { position: absolute; margin: 0; }
 
 /* an opened pack, and the gifts of a pack combo */
 .ur-opened { display: flex; gap: 14px; height: 100%; min-height: 0; font-family: var(--u-font); }
@@ -359,7 +363,8 @@
 .ur-opened .ur-bar .u-cta { min-height: 38px; flex-shrink: 0; white-space: nowrap; }
 /* a long pack name goes on two lines, it must never push the button out */
 .ur-opened .ur-bar h1 { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.12; }
-.ur-cards { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 14px; perspective: 900px; }
+.ur-opened .ur-bar { position: relative; z-index: 1; }
+.ur-cards { flex: 1; min-height: 0; display: flex; align-items: safe center; justify-content: center; gap: 14px; perspective: 900px; }
 .ur-cards > div:not(.ur-link) { width: auto !important; flex: 0 1 132px !important; min-width: 0; animation: ur-reveal 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
 .ur-cards[data-link] > div:not(.ur-link) { flex-basis: 96px !important; }
 .ur-cards > div:nth-child(2) { animation-delay: 0.07s !important; }

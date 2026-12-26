@@ -21,7 +21,7 @@ def main():
     r = subprocess.run(base + ["-fno-rtti", "-I" + bw.CORE, "-c", os.path.join(bw.HERE, "wbhost.cpp"), "-o", obj], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[:8000])
-    out = os.path.join(bw.BUILD, "wbhost.exe")
+    out = os.environ.get("GOAT_WBHOST") or os.path.join(bw.BUILD, "wbhost.exe")  # another name while others play with it
     r = subprocess.run(base[:len(bw.zig()) + 3] + ["-o", out, obj] + objs + ["-lws2_32"], capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr[:8000])

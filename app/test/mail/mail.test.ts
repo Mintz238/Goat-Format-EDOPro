@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { answer, answeredCount, BOX, canToss, emptyMail, goalOf, heartsOf, isReady, LETTER_IDS, letterOf, morning, payOf, readyCount, steps, tell, toss, type MailCtx, type MailState, type News } from '../../src/mail/mail.ts';
+import { answer, answeredCount, BOX, canToss, emptyMail, goalOf, heartsOf, isReady, LETTER_IDS, letterOf, morning, newCount, payOf, readyCount, steps, tell, toss, type MailCtx, type MailState, type News } from '../../src/mail/mail.ts';
 import { WRITERS } from '../../src/mail/letters.ts';
 import { REGIONS } from '../../src/journey/world.ts';
 
@@ -130,4 +130,14 @@ test('a reply cannot be opened early or twice', () => {
   const r = answer(t, t.box[0].id);
   assert.ok(r.reply);
   assert.equal(answer(r.state, t.box[0].id).reply, null);
+});
+
+test('a letter of another version is dropped, on the same day too', () => {
+  const s = morning(emptyMail(), ctx(), day(0), 5);
+  const odd = { ...s, box: [{ id: 'nobody:7', day: day(0), done: 0 }, ...s.box.slice(1)] };
+  assert.equal(newCount(odd), s.box.length - 1);
+  const t = morning(odd, ctx(), day(0), 5);
+  assert.equal(t.box.length, s.box.length);
+  assert.ok(t.box.every((l) => letterOf(l.id)));
+  assert.equal(morning(t, ctx(), day(0), 5), t);
 });

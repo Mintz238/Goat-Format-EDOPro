@@ -193,7 +193,7 @@ export const ReplaysThemed: React.FC<{
   texts: { auto: string; clear: string; folder: string; watch: string; remove: string };
   onAuto: () => void;
   onClear: () => void;
-  onFolder: () => void;
+  onFolder?: () => void;
   onReload: () => void;
   onWatch: (file: string) => void;
   onRemove: (file: string) => void;
@@ -208,9 +208,11 @@ export const ReplaysThemed: React.FC<{
           {p.texts.auto}
         </button>
         <span className="u-gap" />
-        <button className="u-btn" onClick={p.onFolder}>
-          <Icon name="folder" size={18} /> {p.texts.folder}
-        </button>
+        {p.onFolder && (
+          <button className="u-btn" onClick={p.onFolder}>
+            <Icon name="folder" size={18} /> {p.texts.folder}
+          </button>
+        )}
         <button className="u-btn" aria-label={p.lang === 'vi' ? 'Tải lại danh sách' : 'Reload the list'} onClick={() => (click(), p.onReload())}>
           <Icon name="update" size={18} />
         </button>
@@ -393,7 +395,7 @@ export const ProfileSide: React.FC<{
           {p.rank}
         </span>
         {draft === null ? (
-          <button className="up-name" title={p.lang === 'vi' ? 'Đổi tên' : 'Rename'} onClick={() => (click(), setDraft(p.name))}>
+          <button className="up-name" data-long={p.name.length > 10 || undefined} title={p.lang === 'vi' ? 'Đổi tên' : 'Rename'} onClick={() => (click(), setDraft(p.name))}>
             <b>{p.name}</b>
             <Icon name="brush" size={14} />
           </button>

@@ -59,6 +59,8 @@ local function atk_until_eot(src,tc,v)
 	e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_END)
 	tc:RegisterEffect(e1)
 end
+--Can c be added to the hand? Fusion Monsters would go back to the Extra Deck.
+local function to_hand(c) return c:IsAbleToHand() and not c:IsType(TYPE_EXTRA) end
 local function opp_faceup_monsters(tp)
 	return Duel.GetMatchingGroup(Card.IsFaceup,tp,0,LOCATION_MZONE,nil)
 end
@@ -131,7 +133,7 @@ J.AFTER.exile=function(e,tp,v)
 	Duel.Remove(g:RandomSelect(tp,math.min(v,#g)),POS_FACEUP,REASON_EFFECT)
 end
 J.AFTER.salvage=function(e,tp,v)
-	local tc=random_one(tp,Duel.GetMatchingGroup(function(c) return c:IsMonster() and c:IsAbleToHand() end,tp,LOCATION_GRAVE,0,nil))
+	local tc=random_one(tp,Duel.GetMatchingGroup(function(c) return c:IsMonster() and to_hand(c) end,tp,LOCATION_GRAVE,0,nil))
 	if tc then
 		Duel.SendtoHand(tc,nil,REASON_EFFECT)
 		Duel.ConfirmCards(1-tp,tc)
@@ -248,7 +250,8 @@ local function aura(c,range,code,v,self,opp,target)
 	e:SetValue(v)
 	c:RegisterEffect(e)
 end
-local ST_RANGE=LOCATION_SZONE+LOCATION_FZONE
+--A Continuous Trap that became a monster (Embodiment of Apophis) keeps its modifiers in the Monster Zone.
+local ST_RANGE=LOCATION_SZONE+LOCATION_FZONE+LOCATION_MZONE
 
 local function single(c,code,value,range,con)
 	local e=Effect.CreateEffect(c)
@@ -278,16 +281,30 @@ J.CARD.pierce=function(c,v)
 	e:SetCode(EFFECT_PIERCE)
 	c:RegisterEffect(e)
 end
-J.CARD.unyielding=function(c,v)
+--Not destroyed (by battle: reason REASON_BATTLE, by effects: REASON_EFFECT) n times per turn: card c while it is face-up in
+--`range`, or without a range the monster c is equipped to. For each card the engine asks the conditions of all such effects, then
+--their values, and spends every one that says yes: JOURNEY_SPARED lets only the first of them answer, so that two of them hold twice.
+JOURNEY_SPARED=false
+local function guard(c,n,reason,range)
 	local e=Effect.CreateEffect(c)
-	e:SetType(EFFECT_TYPE_SINGLE)
-	e:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
-	e:SetRange(LOCATION_MZONE)
+	if range then
+		e:SetType(EFFECT_TYPE_SINGLE)
+		e:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
+		e:SetRange(range)
+	else
+		e:SetType(EFFECT_TYPE_EQUIP)
+	end
 	e:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
-	e:SetCountLimit(v)
-	e:SetValue(function(e,re,r,rp) return (r&REASON_BATTLE)~=0 end)
+	e:SetCountLimit(n)
+	e:SetCondition(function() JOURNEY_SPARED=false return true end)
+	e:SetValue(function(e,re,r,rp)
+		if JOURNEY_SPARED or (r&reason)==0 then return false end
+		JOURNEY_SPARED=true
+		return true
+	end)
 	c:RegisterEffect(e)
 end
+J.CARD.unyielding=function(c,v) guard(c,v,REASON_BATTLE,LOCATION_MZONE) end
 J.CARD.legacy=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_TO_GRAVE},CATEGORY_DRAW,function(e,tp) draw(tp,v) end)
 end
@@ -295,7 +312,9 @@ J.CARD.impact=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_SUMMON_SUCCESS,EVENT_FLIP},CATEGORY_DAMAGE,
 		function(e,tp) Duel.Damage(1-tp,v,REASON_EFFECT) end)
 end
---Direct attack that is only possible because of a mod (the foe controls monsters): damage is v% of the attacker's ATK.
+--Direct attack that is only possible because of a mod (the foe controls monsters): damage is v% of the attacker's ATK (DEF for Shield Bash).
+--The best share counts, and all of the damage when the monster could attack directly without these mods.
+J.direct={}
 local function direct_reduced(c,v,equip)
 	local function atker(e)
 		local h=e:GetHandler()
@@ -305,6 +324,7 @@ local function direct_reduced(c,v,equip)
 	e1:SetType(equip and EFFECT_TYPE_EQUIP or EFFECT_TYPE_SINGLE)
 	e1:SetCode(EFFECT_DIRECT_ATTACK)
 	c:RegisterEffect(e1)
+	J.direct[e1]=v
 	local e2=Effect.CreateEffect(c)
 	e2:SetType(equip and EFFECT_TYPE_EQUIP or EFFECT_TYPE_SINGLE)
 	e2:SetCode(EFFECT_CHANGE_BATTLE_DAMAGE)
@@ -313,7 +333,14 @@ local function direct_reduced(c,v,equip)
 		if ac and Duel.GetAttacker()==ac and Duel.GetAttackTarget()==nil
 			and damp==1-ac:GetControler()
 			and Duel.GetFieldGroupCount(damp,LOCATION_MZONE,0)>0 then
-			return math.floor(math.max(ac:GetAttack(),0)*v/100)
+			local best=v
+			for _,te in ipairs({ac:GetCardEffect(EFFECT_DIRECT_ATTACK)}) do best=math.max(best,J.direct[te] or 100) end
+			if best>=100 then return -1 end
+			--half and double damage cancel out in the engine; a number would replace the doubling
+			if best==50 then return HALF_DAMAGE end
+			--a monster that attacks in Defense Position (Shield Bash) hits with its DEF
+			local hits=ac:IsDefensePos() and ac:GetDefense() or ac:GetAttack()
+			return math.floor(math.max(hits,0)*best/100)
 		end
 		return -1
 	end)
@@ -371,7 +398,8 @@ J.CARD.revenge=function(c,v,acts,desc)
 	trigger(c,desc,{EVENT_BATTLE_DESTROYED},CATEGORY_DESTROY,
 		function(e,tp)
 			local bc=e:GetLabelObject()
-			if bc and bc:IsLocation(LOCATION_MZONE) and bc:IsControler(1-tp) then Duel.Destroy(bc,REASON_EFFECT) end
+			--whoever controls it: this card may have changed sides before the battle
+			if bc and bc:IsLocation(LOCATION_MZONE) then Duel.Destroy(bc,REASON_EFFECT) end
 		end,
 		function(e)
 			local bc=e:GetHandler():GetBattleTarget()
@@ -379,16 +407,7 @@ J.CARD.revenge=function(c,v,acts,desc)
 			return bc~=nil
 		end)
 end
-J.CARD.stalwart=function(c,v)
-	local e=Effect.CreateEffect(c)
-	e:SetType(EFFECT_TYPE_SINGLE)
-	e:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
-	e:SetRange(LOCATION_MZONE)
-	e:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
-	e:SetCountLimit(1)
-	e:SetValue(function(e,re,r,rp) return (r&REASON_EFFECT)~=0 end)
-	c:RegisterEffect(e)
-end
+J.CARD.stalwart=function(c,v) guard(c,1,REASON_EFFECT,LOCATION_MZONE) end
 J.CARD.shield_bearer=function(c,v)
 	single(c,EFFECT_AVOID_BATTLE_DAMAGE,1)
 end
@@ -556,27 +575,9 @@ J.CARD.steadfast=function(c,v,acts)
 end
 
 --Cards that stay on the field (Continuous, Equip, Field)
-J.CARD.sturdy=function(c,v)
-	local e=Effect.CreateEffect(c)
-	e:SetType(EFFECT_TYPE_SINGLE)
-	e:SetProperty(EFFECT_FLAG_SINGLE_RANGE)
-	e:SetRange(LOCATION_ONFIELD)
-	e:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
-	e:SetCountLimit(1)
-	e:SetValue(function(e,re,r,rp) return (r&REASON_EFFECT)~=0 end)
-	c:RegisterEffect(e)
-end
+J.CARD.sturdy=function(c,v) guard(c,1,REASON_EFFECT,LOCATION_ONFIELD) end
 J.CARD.upkeep=function(c,v,acts,desc)
-	local e=Effect.CreateEffect(c)
-	if desc then e:SetDescription(desc) end
-	e:SetCategory(CATEGORY_RECOVER)
-	e:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_TRIGGER_F)
-	e:SetCode(EVENT_PHASE+PHASE_STANDBY)
-	e:SetRange(LOCATION_SZONE+LOCATION_FZONE)
-	e:SetCountLimit(1)
-	e:SetCondition(function(e,tp) return Duel.GetTurnPlayer()==tp and e:GetHandler():IsFaceup() end)
-	e:SetOperation(function(e,tp) heal_pct(tp,v) end)
-	c:RegisterEffect(e)
+	my_phase(c,desc,PHASE_STANDBY,ST_RANGE,CATEGORY_RECOVER,function(e,tp) heal_pct(tp,v) end)
 end
 J.CARD.forge=function(c,v)
 	local e=Effect.CreateEffect(c)
@@ -658,7 +659,7 @@ end
 local function count(p,loc) return Duel.GetFieldGroupCount(p,loc,0) end
 --Adds up to v random cards of loc that pass filter to tp's hand.
 local function random_to_hand(tp,loc,v,filter,except)
-	local g=Duel.GetMatchingGroup(function(c) return filter(c) and c:IsAbleToHand() end,tp,loc,0,except)
+	local g=Duel.GetMatchingGroup(function(c) return filter(c) and to_hand(c) end,tp,loc,0,except)
 	if #g==0 then return end
 	local sg=g:RandomSelect(tp,math.min(v,#g))
 	Duel.SendtoHand(sg,nil,REASON_EFFECT)
@@ -709,13 +710,34 @@ end
 J.AFTER.summons_call=function(e,tp,v)
 	random_to_hand(tp,LOCATION_DECK,1,low_monster)
 end
+--More Normal Summons in a turn. EFFECT_EXTRA_SUMMON_COUNT works once per turn, however many cards give it, and asks which Normal
+--Summon is meant: the limit itself goes up instead, by all that the modifiers and sigils of player p give (fn(): how many now).
+local more={}
+function J.MoreSummons(c,p,fn)
+	if more[p] then table.insert(more[p],fn) return end
+	more[p]={fn}
+	local e=Effect.CreateEffect(c)
+	e:SetType(EFFECT_TYPE_FIELD)
+	e:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
+	e:SetCode(EFFECT_SET_SUMMON_COUNT_LIMIT)
+	e:SetTargetRange(1,0)
+	e:SetValue(function()
+		local n=1
+		for _,f in ipairs(more[p]) do n=n+f() end
+		return n
+	end)
+	Duel.RegisterEffect(e,p)
+end
+local extra={}
 J.AFTER.vanguard=function(e,tp,v)
-	local e1=Effect.CreateEffect(e:GetHandler())
-	e1:SetType(EFFECT_TYPE_FIELD)
-	e1:SetCode(EFFECT_EXTRA_SUMMON_COUNT)
-	e1:SetTargetRange(LOCATION_HAND+LOCATION_MZONE,0)
-	e1:SetReset(RESET_PHASE+PHASE_END)
-	Duel.RegisterEffect(e1,tp)
+	local x=extra[tp]
+	if not x then
+		x={turn=-1,n=0}
+		extra[tp]=x
+		J.MoreSummons(e:GetHandler(),tp,function() return x.turn==Duel.GetTurnCount() and x.n or 0 end)
+	end
+	if x.turn~=Duel.GetTurnCount() then x.turn,x.n=Duel.GetTurnCount(),0 end
+	x.n=x.n+1
 end
 J.AFTER.necro=function(e,tp,v)
 	if Duel.GetLocationCount(tp,LOCATION_MZONE)<=0 then return end
@@ -996,11 +1018,12 @@ J.CARD.returner=function(c,v,acts,desc)
 	e:SetCategory(CATEGORY_TOHAND)
 	e:SetType(EFFECT_TYPE_SINGLE+EFFECT_TYPE_TRIGGER_F)
 	e:SetCode(EVENT_BATTLE_DESTROYED)
-	e:SetCountLimit(1)
-	e:SetCondition(function(e) return e:GetHandler():IsLocation(LOCATION_GRAVE) end)
+	--once per turn: a count limit would start again as soon as the card leaves the field
+	local last=0
+	e:SetCondition(function(e) return e:GetHandler():IsLocation(LOCATION_GRAVE) and last~=Duel.GetTurnCount() end)
 	e:SetOperation(function(e)
 		local h=e:GetHandler()
-		if h:IsRelateToEffect(e) then Duel.SendtoHand(h,nil,REASON_EFFECT) end
+		if h:IsRelateToEffect(e) and Duel.SendtoHand(h,nil,REASON_EFFECT)>0 then last=Duel.GetTurnCount() end
 	end)
 	c:RegisterEffect(e)
 end
@@ -1146,14 +1169,7 @@ end
 
 --Equip Spells
 J.CARD.wind_wings=function(c,v) direct_reduced(c,v,true) end
-J.CARD.charm=function(c,v)
-	local e=Effect.CreateEffect(c)
-	e:SetType(EFFECT_TYPE_EQUIP)
-	e:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
-	e:SetCountLimit(1)
-	e:SetValue(function(e,re,r,rp) return (r&REASON_BATTLE)~=0 end)
-	c:RegisterEffect(e)
-end
+J.CARD.charm=function(c,v) guard(c,1,REASON_BATTLE) end
 J.CARD.war_trophy=function(c,v)
 	watch(c,EVENT_BATTLE_DESTROYING,burn_opp(v),function(e,tp,eg)
 		local ec=e:GetHandler():GetEquipTarget()
@@ -1229,7 +1245,7 @@ J.CARD.preset=function(c,v)
 			a:Reset()
 			local p=c:GetOwner()
 			--the owner picks the zone, as for any Set (no Lua call places a Spell/Trap without asking)
-			if c:IsLocation(LOCATION_DECK) and c:IsSSetable() and Duel.GetLocationCount(p,LOCATION_SZONE)>0 then
+			if c:IsLocation(LOCATION_DECK) and c:IsSSetable(false,p) and Duel.GetLocationCount(p,LOCATION_SZONE)>0 then
 				Duel.SSet(p,c,p,false)
 				Duel.ShuffleDeck(p)
 			end
@@ -1276,16 +1292,29 @@ end
 --and this one), slot.gain = this duel only, slot.add(x) collects x more. ATK/DEF collected before the duel are
 --already in the card's numbers (run.cdb). The app learns about growth from the message (Game::MessageHandler),
 --sent for the human player's own cards only: "JOURNEY_GROW <code> <card> <slot> <atk> <def>", slot 0 = the card.
+--Not for a card made during the duel (Twin Call, copies of sigils): it is no card of the deck, and the app would book
+--its growth on a deck card with the same code.
+J.born={}
+if not J.create then
+	J.create=Duel.CreateToken
+	Duel.CreateToken=function(...)
+		local tc=J.create(...)
+		if tc then J.born[tc:GetCardID()]=true end
+		return tc
+	end
+end
+--ATK, DEF and LP are 32-bit numbers in the engine: what a card collects stays far below that (cards.ts MOST_GROWN).
+local MOST=500000000
 local function tell_growth(c,slot,atk,def)
-	if c:GetOwner()==JOURNEY_HUMAN then
+	if c:GetOwner()==JOURNEY_HUMAN and not J.born[c:GetCardID()] then
 		Debug.Message(string.format("JOURNEY_GROW %d %d %d %d %d",c:GetOriginalCode(),c:GetCardID(),slot,atk,def))
 	end
 end
-function J.Slot(c,i,start)
-	local slot={n=start or 0,gain=0}
+function J.Slot(c,i,start,cap)
+	local slot={n=math.min(start or 0,MOST),gain=0,cap=cap or MOST} --cap: the most that counts at once
 	function slot.add(x)
-		x=math.floor(x)
-		if x==0 then return end
+		x=math.min(math.floor(x),MOST-slot.n)
+		if x<=0 then return end
 		slot.n=slot.n+x
 		slot.gain=slot.gain+x
 		tell_growth(c,i,x,0)
@@ -1318,8 +1347,19 @@ function J.Give(tc,atk,def)
 		lasting(tc,EFFECT_UPDATE_ATTACK,function() return g.atk end)
 		lasting(tc,EFFECT_UPDATE_DEFENSE,function() return g.def end)
 	end
+	atk,def=math.min(atk,MOST-g.atk),math.min(def,MOST-g.def)
 	g.atk,g.def=g.atk+atk,g.def+def
 	if not tc:IsType(TYPE_TOKEN) then tell_growth(tc,0,atk,def) end
+end
+--Monsters of g that can keep it for later duels: cards of p's own deck whose ATK is a number of the card. Their own
+--effect sets the ATK of Chaos Necromancer, Goblin King, Great Maju Garzett, Relinquished and Thousand-Eyes Restrict.
+local SETS_ATK={[1434352]=true,[18590133]=true,[47942531]=true,[64631466]=true,[63519819]=true}
+local function keepers(g,p)
+	local own=g:Filter(function(tc)
+		return tc:GetOwner()==p and not J.born[tc:GetCardID()] and not tc:IsType(TYPE_TOKEN) and tc:GetTextAttack()>=0
+			and not SETS_ATK[tc:GetOriginalCodeRule()]
+	end,nil)
+	return #own>0 and own or g
 end
 --An event of the card itself, answered at once (no chain).
 local function at_once(c,codes,op,con)
@@ -1359,13 +1399,15 @@ local function mod_count(tc)
 	return n
 end
 
+--It destroyed a monster of the opponent by battle, even if it was destroyed in the same battle (aux.bdocon: only while it lives).
+local function killed(e) return e:GetHandler():IsStatus(STATUS_OPPO_BATTLE) end
 J.CARD.devour=function(c,v,acts,desc,slot)
 	grown_atk(c,slot)
-	at_once(c,{EVENT_BATTLE_DESTROYING},function() slot.add(v) end,aux.bdocon)
+	at_once(c,{EVENT_BATTLE_DESTROYING},function() slot.add(v) end,killed)
 end
 J.CARD.soul_eater=function(c,v,acts,desc,slot)
 	grown_atk(c,slot)
-	at_once(c,{EVENT_BATTLE_DESTROYING},function(e) slot.add(killed_atk(e:GetHandler())*v/100) end,aux.bdocon)
+	at_once(c,{EVENT_BATTLE_DESTROYING},function(e) slot.add(killed_atk(e:GetHandler())*v/100) end,killed)
 end
 J.CARD.ascend=function(c,v,acts,desc,slot)
 	grown_atk(c,slot)
@@ -1377,7 +1419,7 @@ J.CARD.blood_memory=function(c,v,acts,desc,slot)
 end
 J.CARD.bloodlust=function(c,v,acts,desc,slot)
 	grown_atk(c,slot)
-	at_once(c,{EVENT_BATTLE_DAMAGE},function(e,tp,eg,ep,ev) slot.add(ev*v/100) end,
+	at_once(c,{EVENT_BATTLE_DAMAGE},function(e,tp,eg,ep,ev) slot.add(math.min(ev,slot.cap)*v/100) end,
 		function(e,tp,eg,ep,ev) return ep~=e:GetHandlerPlayer() and ev*v>=100 end)
 end
 J.CARD.endure=function(c,v,acts,desc,slot)
@@ -1413,7 +1455,7 @@ J.AFTER.spring=function(e,tp,v,slot)
 	if slot then slot.add(v) end
 end
 J.AFTER.master_smith=function(e,tp,v)
-	local tc=random_one(tp,my_faceup_monsters(tp))
+	local tc=random_one(tp,keepers(my_faceup_monsters(tp),tp))
 	if tc then J.Give(tc,v) end
 end
 J.CARD.heirloom=function(c,v,acts,desc)
@@ -1422,7 +1464,7 @@ J.CARD.heirloom=function(c,v,acts,desc)
 		local p=h:GetPreviousControler()
 		local x=math.floor(math.max(0,h:GetPreviousAttackOnField())*v/100)
 		local g=Duel.GetMatchingGroup(function(tc) return tc:IsMonster() and tc~=h end,p,LOCATION_DECK+LOCATION_HAND,0,nil)
-		if x>0 and #g>0 then J.Give(g:RandomSelect(p,1):GetFirst(),x) end
+		if x>0 and #g>0 then J.Give(keepers(g,p):RandomSelect(p,1):GetFirst(),x) end
 	end,was_on_field)
 end
 J.CARD.quenched=function(c,v,acts,desc,slot)
@@ -1448,16 +1490,19 @@ J.CARD.glass_blade=function(c,v)
 end
 J.AFTER.soul_price=function(e,tp,v)
 	draw(tp,v)
-	lose_pct(tp,8*v)
+	lose_pct(tp,5*v)
 end
 J.CARD.gambler=function(c,v)
+	local tosses=0 --only the last toss counts: after a negated attack or a replay the one before it would still be there
 	at_once(c,{EVENT_ATTACK_ANNOUNCE},function(e,tp)
 		local h=e:GetHandler()
+		tosses=tosses+1
+		local k=tosses
 		local x=Duel.TossCoin(h:GetControler(),1)==COIN_HEADS and math.floor(math.max(0,h:GetBaseAttack())*v/100) or -math.floor(h:GetAttack()/2)
 		local e1=Effect.CreateEffect(h)
 		e1:SetType(EFFECT_TYPE_SINGLE)
 		e1:SetCode(EFFECT_UPDATE_ATTACK)
-		e1:SetValue(x)
+		e1:SetValue(function() return k==tosses and x or 0 end)
 		e1:SetReset(RESET_EVENT+RESETS_STANDARD+RESET_PHASE+PHASE_DAMAGE)
 		h:RegisterEffect(e1)
 	end)
@@ -1487,7 +1532,8 @@ J.AFTER.time_skip=function(e,tp,v)
 	e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
 	e1:SetCode(EFFECT_SKIP_DP)
 	e1:SetTargetRange(0,1)
-	e1:SetReset(RESET_PHASE+PHASE_DRAW+RESET_OPPO_TURN)
+	--"next": not the Draw Phase they are in right now
+	e1:SetReset(RESET_PHASE+PHASE_DRAW+RESET_OPPO_TURN,(Duel.GetTurnPlayer()==1-tp and Duel.GetCurrentPhase()==PHASE_DRAW) and 2 or 1)
 	Duel.RegisterEffect(e1,tp)
 end
 --The original ATK of tc is `pct` percent of the printed one (with its modifiers) while it stays on the field.
@@ -1532,7 +1578,8 @@ J.CARD.phoenix=function(c,v)
 	e:SetCondition(function(e)
 		local h=e:GetHandler()
 		local p=h:GetOwner()
-		return due~=nil and not used and Duel.GetTurnCount()>due and Duel.GetTurnPlayer()==p
+		--only the first turn of p after it was destroyed (it may have been brought back and gone again since)
+		return due~=nil and not used and Duel.GetTurnCount()>due and Duel.GetTurnCount()<=due+2 and Duel.GetTurnPlayer()==p
 			and Duel.GetLocationCount(p,LOCATION_MZONE)>0 and h:IsCanBeSpecialSummoned(e,0,p,false,false)
 	end)
 	e:SetOperation(function(e)
@@ -1612,7 +1659,10 @@ if not J.hooked then
 		each_card(Duel.GetOperatedGroup(),function(tc)
 			if tc:GetPreviousControler()==1-r.tp then
 				r.destroyed_opp=r.destroyed_opp+1
-				if tc:IsPreviousLocation(LOCATION_MZONE) then r.destroyed_atk=r.destroyed_atk+math.max(tc:GetPreviousAttackOnField(),0) end
+				--destroyed and banished at once (Nobleman of Crossout)
+				if a[3]==LOCATION_REMOVED and tc:IsLocation(LOCATION_REMOVED) then r.banished_opp=r.banished_opp+1 end
+				--a monster whose Summon was negated was never on the field: its previous location is 0
+				if tc:IsPreviousLocation(LOCATION_MZONE) or (tc:GetPreviousLocation()==0 and tc:IsMonster()) then r.destroyed_atk=r.destroyed_atk+math.max(tc:GetPreviousAttackOnField(),0) end
 			end
 		end)
 	end})
@@ -1653,9 +1703,13 @@ if not J.hooked then
 			if tc:GetControler()==1-r.tp then r.pos_opp[tc:GetCardID()]=true end
 		end)
 	end})
-	for _,n in ipairs({"NegateActivation","NegateEffect","NegateSummon"}) do
+	for _,n in ipairs({"NegateActivation","NegateEffect"}) do
 		hook(n,{post=function(r,a,o) if o[1] then r.negated=true end end})
 	end
+	--returns nothing
+	hook("NegateSummon",{post=function(r,a)
+		each_card(a[1],function(tc) if tc:IsStatus(STATUS_SUMMON_DISABLED) then r.negated=true end end)
+	end})
 end
 
 --Bonus of one amplifier: AMP.id={cond=function(r,tp,v) -> bool, run=function(e,tp,r,v)}
@@ -1727,17 +1781,20 @@ J.AMP.fx_homeward={
 J.AMP.fx_lockdown={
 	cond=function(r,tp) return #r.bounce>0 end,
 	run=function(e,tp,r,v)
+		--in their own turn: not only the rest of it, their next turn too
+		local turns=Duel.GetTurnPlayer()==1-tp and 2 or 1
 		for _,tc in ipairs(r.bounce) do
-			if tc:IsLocation(LOCATION_HAND) then
+			--a card of mine that they had taken comes back to me: it is free
+			if tc:IsLocation(LOCATION_HAND) and tc:IsControler(1-tp) then
 				local id=tc:GetCardID()
-				for _,code in ipairs({EFFECT_CANNOT_SUMMON,EFFECT_CANNOT_MSET,EFFECT_CANNOT_SSET}) do
+				for _,code in ipairs({EFFECT_CANNOT_SUMMON,EFFECT_CANNOT_MSET,EFFECT_CANNOT_SSET,EFFECT_CANNOT_SPECIAL_SUMMON}) do
 					local e1=Effect.CreateEffect(e:GetHandler())
 					e1:SetType(EFFECT_TYPE_FIELD)
 					e1:SetProperty(EFFECT_FLAG_PLAYER_TARGET)
 					e1:SetCode(code)
 					e1:SetTargetRange(1,1)
-					e1:SetTarget(function(e,c) return c:GetCardID()==id end)
-					e1:SetReset(RESET_PHASE+PHASE_END+RESET_OPPO_TURN)
+					e1:SetTarget(function(e,c) return c:GetCardID()==id and c:IsLocation(LOCATION_HAND) end)
+					e1:SetReset(RESET_PHASE+PHASE_END+RESET_OPPO_TURN,turns)
 					Duel.RegisterEffect(e1,tp)
 				end
 			end
@@ -1828,7 +1885,7 @@ local function wrap_amp(e,amps)
 		J.rec=prev
 		local broke=false
 		for _,a in ipairs(amps) do
-			if a[1].cond(rec,tp,a[2]) then
+			if not J.lost() and a[1].cond(rec,tp,a[2]) then
 				if not broke then Duel.BreakEffect() broke=true end
 				J.show(tp,a[3])
 				a[1].run(e,tp,rec,a[2])
@@ -1886,14 +1943,29 @@ local function with_show(c,desc,fn)
 	if not ok then error(err,0) end
 end
 
+--The engine runs the operation of an Equip Spell even when its effect is negated (Imperial Order): it only equips then.
+local function negated(e)
+	return e:IsHasProperty(EFFECT_FLAG_CONTINUOUS_TARGET)
+		and (e:GetHandler():IsDisabled() or Duel.GetChainInfo(0,CHAININFO_DISABLE_REASON)~=nil)
+end
+--Has a player lost already (0 LP)? The engine looks only when the whole card is done; a bonus must not bring anyone back.
+local function lost()
+	for p=0,1 do
+		if Duel.GetLP(p)<=0 and not Duel.IsPlayerAffectedByEffect(p,EFFECT_CANNOT_LOSE_LP) then return true end
+	end
+	return false
+end
+J.lost=lost
 local function wrap_after(e,bonuses)
 	local op=e:GetOperation()
 	e:SetOperation(function(e,tp,eg,ep,ev,re,r,rp)
 		if op then
 			op(e,tp,eg,ep,ev,re,r,rp)
+			if negated(e) then return end
 			Duel.BreakEffect()
 		end
 		for _,b in ipairs(bonuses) do
+			if lost() then return end
 			J.show(tp,b[3])
 			b[1](e,tp,b[2],b[4])
 		end
@@ -1905,6 +1977,7 @@ local function wrap_twice(e,desc)
 	if not op then return end
 	e:SetOperation(function(e,tp,...)
 		op(e,tp,...)
+		if lost() then return end
 		Duel.BreakEffect()
 		J.show(tp,desc)
 		op(e,tp,...)
@@ -1918,8 +1991,9 @@ function J.Apply(c,base,mods)
 	local code=c:GetOriginalCode() --the variant's own code
 	for i,m in ipairs(mods) do
 		local id,v=m[1],m[2]
-		local desc=(code>=1900000000 and i<=16) and aux.Stringid(code,i-1) or nil
-		local slot=J.Slot(c,i,m[3])
+		--str16 is no text of a modifier (duelLaunch.ts: the bot's list)
+		local desc=(code>=1900000000 and i<=15) and aux.Stringid(code,i-1) or nil
+		local slot=J.Slot(c,i,m[3],m[4])
 		if id=="echo" then
 			echo={desc}
 		elseif id=="double_cast" then

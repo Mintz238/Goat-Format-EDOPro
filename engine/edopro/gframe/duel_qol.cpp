@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <deque>
 #include <fstream>
+#include <limits>
 #include <mutex>
 #include <nlohmann/json.hpp>
 #include "CGUITTFont/CGUITTFont.h"
@@ -182,27 +183,6 @@ void Text(std::initializer_list<irr::gui::CGUITTFont*> fonts, const std::wstring
 int Width(irr::gui::CGUITTFont* font, const std::wstring& text) {
 	return static_cast<int>(font->getDimensionustring(text.c_str()).Width);
 }
-std::vector<std::wstring> Wrap(irr::gui::CGUITTFont* font, const std::wstring& text, int width) {
-	std::vector<std::wstring> rows;
-	std::wstring row;
-	for(size_t pos = 0; pos < text.size();) {
-		auto end = text.find(L' ', pos);
-		if(end == std::wstring::npos)
-			end = text.size();
-		const auto word = text.substr(pos, end - pos);
-		pos = end + 1;
-		const auto longer = row.empty() ? word : row + L' ' + word;
-		if(!row.empty() && Width(font, longer) > width) {
-			rows.push_back(row);
-			row = word;
-		} else
-			row = longer;
-	}
-	if(!row.empty())
-		rows.push_back(row);
-	return rows;
-}
-
 struct Metal {
 	irr::u32 top, bottom, edge, inner;
 };
@@ -258,7 +238,7 @@ bool IsDown(int id, int arg) {
 }
 // a frame that sinks under the finger; gives the place for its label
 recti Plate(int id, int arg, const recti& r, T::Frame frame) {
-	const void* key = &s_keys[id * ARGS + arg];
+	const void* key = &s_keys[id * ARGS + arg % ARGS];
 	if(T::Active())
 		return T::DrawButton(frame, r, key, IsDown(id, arg));
 	const auto pressed = Shrink(r, static_cast<int>(std::lround(DuelFx::Press(key, IsDown(id, arg)) * U(3))));
@@ -598,6 +578,15 @@ Hit Find(const vector2di& at) {
 	}
 	return {};
 }
+// The buttons at the edge of the field lie under a question or a card list that reaches over them.
+bool Covered(const vector2di& at) {
+	for(const irr::gui::IGUIElement* window : std::initializer_list<const irr::gui::IGUIElement*>{ mainGame->wFTSelect, mainGame->wQuery, mainGame->wMessage, mainGame->wOptions, mainGame->wPosSelect,
+			mainGame->wCardSelect, mainGame->wCardDisplay, mainGame->wPick, mainGame->wANCard, mainGame->wANNumber, mainGame->wANRace, mainGame->wANAttribute, mainGame->wCmdMenu }) {
+		if(window && window->isVisible() && window->getAbsoluteClippingRect().isPointInside(at))
+			return true;
+	}
+	return false;
+}
 
 } // namespace
 
@@ -758,7 +747,7 @@ bool OnEvent(const irr::SEvent& e) {
 	const bool mine = s_sheet != NONE || s_down.id != NOTHING;
 	switch(e.MouseInput.Event) {
 	case irr::EMIE_LMOUSE_PRESSED_DOWN:
-		s_down = Find(at);
+		s_down = s_sheet == NONE && Covered(at) ? Hit{} : Find(at);
 		s_downAt = at;
 		s_dragged = false;
 		s_scrollFrom = s_scroll;
@@ -860,8 +849,8 @@ void OnMessage(uint8_t msg, const uint8_t* buf, uint32_t len) {
 		else
 			add(kind, who, { code });
 	};
-	auto lp = [&](Kind kind, int who, int change) {
-		const int from = std::max(0, info.lp[who]), to = std::max(0, from + change);
+	auto lp = [&](Kind kind, int who, int64_t change) {
+		const int from = std::max(0, info.lp[who]), to = static_cast<int>(std::clamp<int64_t>(from + change, 0, std::numeric_limits<int>::max()));
 		if(from == to)
 			return;
 		Entry* cause = nullptr;
@@ -953,17 +942,23 @@ void OnMessage(uint8_t msg, const uint8_t* buf, uint32_t len) {
 	}
 	case MSG_DAMAGE: {
 		const auto who = player();
-		lp(DAMAGE, who, -static_cast<int>(BufferIO::Read<uint32_t>(buf)));
+		lp(DAMAGE, who, -static_cast<int64_t>(BufferIO::Read<uint32_t>(buf)));
 		break;
 	}
 	case MSG_RECOVER: {
 		const auto who = player();
-		lp(RECOVER, who, static_cast<int>(BufferIO::Read<uint32_t>(buf)));
+		lp(RECOVER, who, static_cast<int64_t>(BufferIO::Read<uint32_t>(buf)));
 		break;
 	}
 	case MSG_PAY_LPCOST: {
 		const auto who = player();
-		lp(COST, who, -static_cast<int>(BufferIO::Read<uint32_t>(buf)));
+		lp(COST, who, -static_cast<int64_t>(BufferIO::Read<uint32_t>(buf)));
+		break;
+	}
+	case MSG_LPUPDATE: { // set by a sigil or a modifier
+		const auto who = player();
+		const auto change = static_cast<int64_t>(BufferIO::Read<uint32_t>(buf)) - info.lp[who];
+		lp(change < 0 ? DAMAGE : RECOVER, who, change);
 		break;
 	}
 	default: break;
@@ -1429,7 +1424,7 @@ void DrawPause() {
 		return b;
 	};
 	if(s_surrender) {
-		const auto rows = Wrap(mainGame->textFont, L(L"Đầu hàng ngay bây giờ? Trận này sẽ được tính là thua.", L"Surrender now? This duel will count as a loss."), x1 - x0 - U(16));
+		const auto rows = T::Wrap(mainGame->textFont, L(L"Đầu hàng ngay bây giờ? Trận này sẽ được tính là thua.", L"Surrender now? This duel will count as a loss."), x1 - x0 - U(16));
 		int ty = y + U(18);
 		for(const auto& row : rows) {
 			Text({ mainGame->textFont }, row, { x0, ty, x1, ty + U(24) }, T::Get(T::BODY), CENTER);
@@ -1612,7 +1607,7 @@ void DrawEntry(const Entry& e, int index, const recti& r, const recti& clip) {
 	Text({ Small() }, verb, { x, r.UpperLeftCorner.Y + U(6), right, names.empty() ? r.LowerRightCorner.Y - U(6) : mid }, side, LEFT, &clip);
 	Text({ mainGame->textFont, Small() }, names, { x, mid - U(1), right, r.LowerRightCorner.Y - U(6) }, T::Get(T::BODY), LEFT, &clip);
 	if(!e.cards.empty() && e.cards.front())
-		AddHit(ENTRY, std::min(index, ARGS - 1), seen);
+		AddHit(ENTRY, index, seen);
 }
 
 void DrawRecap() {

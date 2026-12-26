@@ -1,7 +1,7 @@
 // Card and modifier rules: which mods fit a card, tiers, adding mods, displayed stats and modifier lines.
 
 import { lpNum } from '../utils/num.ts';
-import { leftWords, sharesOfLeft } from './abyss.ts';
+import { leftWords, modCap, modScaled, sharesOfLeft } from './abyss.ts';
 import type { JCard, JourneyData, Lang, ModDef, ModInst, ModKind, ModOffer, RunCard, Tier } from './types.ts';
 import { TIERS } from './types.ts';
 import type { Rng } from './rng.ts';
@@ -97,6 +97,8 @@ export function modFits(data: JourneyData, mod: ModDef, id: number): boolean {
       break;
   }
   if (mod.require && !mod.require.some((t) => tags.includes(t))) return false;
+  // summoned to the opponent's field (Lava Golem): most buffs would only help them
+  if (mod.kind === 'buff' && !mod.for_owner && isMonster(c) && tags.includes('given_away')) return false;
   return groupOk && !mod.exclude.some((t) => tags.includes(t));
 }
 
@@ -155,6 +157,16 @@ function sRuleOk(data: JourneyData, card: RunCard, inst: ModInst): boolean {
   return sCount(data, card) + (modTier(data, card.base, inst) === 'S' ? 1 : 0) <= limit;
 }
 
+/** Lightened and a Tribute Summon mod on one card: once it needs no Tribute, the other one would do nothing. */
+function losesTribute(data: JourneyData, card: RunCard, inst: ModInst): boolean {
+  const defs = [...card.mods, inst].map((m) => ({ mod: data.mods.get(m.id)!, v: modValue(data, m) }));
+  const last = defs[defs.length - 1].mod;
+  if (last.impl !== 'level_down' && last.group !== 'tribute_monster') return false;
+  if (!defs.some(({ mod }) => mod.group === 'tribute_monster')) return false;
+  const level = defs.reduce((l, { mod, v }) => (mod.impl === 'level_down' ? l - Number(v) : l), cardOf(data, card.base).level);
+  return level < 5;
+}
+
 /** Every (mod, level) that could be given to this card as a new mod with exactly `tier`. */
 export function newModCandidates(data: JourneyData, card: RunCard, tier: Tier, enemy = false): ModInst[] {
   const out: ModInst[] = [];
@@ -164,7 +176,7 @@ export function newModCandidates(data: JourneyData, card: RunCard, tier: Tier, e
     for (let lv = 0; lv <= max; lv++) {
       const inst = { id: mod.id, lv };
       if (modTier(data, card.base, inst) !== tier) continue;
-      if (!sRuleOk(data, card, inst)) continue;
+      if (!sRuleOk(data, card, inst) || losesTribute(data, card, inst)) continue;
       out.push(inst);
       break; // lowest level with that tier
     }
@@ -203,7 +215,7 @@ export function canTakeMod(data: JourneyData, card: RunCard, inst: ModInst): boo
   const mod = data.mods.get(inst.id);
   if (!mod || mod.kind !== 'buff' || !modFits(data, mod, card.base)) return false;
   if (mod.once && card.mods.some((m) => m.id === inst.id)) return false;
-  return inst.lv <= maxLevelFor(data, mod, card.base) && sRuleOk(data, card, inst);
+  return inst.lv <= maxLevelFor(data, mod, card.base) && sRuleOk(data, card, inst) && !losesTribute(data, card, inst);
 }
 
 /**
@@ -278,23 +290,29 @@ export interface CardView {
 }
 
 export function modValue(data: JourneyData, inst: ModInst): number {
-  return data.mods.get(inst.id)!.levels[inst.lv].v;
+  const mod = data.mods.get(inst.id)!;
+  return modScaled(data, mod, mod.levels[inst.lv].v);
 }
 
+/** Gold above this counts for nothing in a duel: in the endless chapters a purse grows without end. */
+export const GOLD_COUNTS = 1000;
+export const countedGold = (gold: number) => Math.min(GOLD_COUNTS, Math.max(0, gold));
+/** Total of a per-100-gold value for `gold`. */
+export const goldTotal = (per100: number, gold: number) => Math.floor(countedGold(gold) / 100) * per100;
 /** Mods whose value counts per 100 gold held when the duel starts. */
 export const isGoldMod = (data: JourneyData, inst: ModInst) => data.mods.get(inst.id)?.impl === 'atk_per_100_gold';
 
 /** Value a duel gets for the mod: per-gold mods get their total for `gold`. */
 export function duelModValue(data: JourneyData, inst: ModInst, gold: number): number {
   const v = modValue(data, inst);
-  return isGoldMod(data, inst) ? Math.floor(Math.max(0, gold) / 100) * v : v;
+  return isGoldMod(data, inst) ? goldTotal(v, gold) : v;
 }
 
 export function modifyLine(data: JourneyData, inst: ModInst, lang: Lang): string {
   const mod = data.mods.get(inst.id)!;
-  const v = mod.levels[inst.lv].v;
+  const v = modValue(data, inst);
   const text = lang === 'en' ? mod.text_en : mod.text_vi;
-  return (sharesOfLeft(data) ? leftWords(text, lang) : text).split('{v}').join(typeof v === 'number' ? lpNum(v) : String(v)).split('{n}').join(lpNum(inst.n ?? 0))
+  return (sharesOfLeft(data) ? leftWords(text, lang) : text).split('{v}').join(typeof v === 'number' ? lpNum(v) : String(v)).split('{n}').join(lpNum(inst.n ?? 0)).split('{c}').join(lpNum(modCap(data, mod) ?? 0))
     // "draw 1 card(s)" → "draw 1 card"
     .replace(/\b(\d[\d,]*)((?: [\w/-]+){0,3}?) (\w+)\(s\)/g, (_, k: string, mid: string, what: string) => `${k}${mid} ${what}${k === '1' ? '' : 's'}`);
 }
@@ -309,6 +327,10 @@ export function duelModLine(data: JourneyData, id: number, inst: ModInst, lang: 
   if (gold !== undefined && isGoldMod(data, inst)) line += ` (${lang === 'en' ? 'now' : 'hiện'} +${duelModValue(data, inst, gold)} ATK)`;
   return duelMark(tierRank(modTier(data, id, inst)), isDebuff(data, inst)) + line;
 }
+
+/** ATK, DEF and LP are 32-bit numbers in the duel engine: what a card has collected (journey_mods.lua MOST) and its numbers stay far below that. */
+export const MOST_GROWN = 500_000_000;
+export const grownBy = (n: number | undefined, more: number): number => Math.min(MOST_GROWN, (n ?? 0) + more);
 
 /** Stats after mods, matching what Java writes into run.cdb (ATK/DEF "?" stay as they are). */
 export function cardView(data: JourneyData, card: RunCard, lang: Lang): CardView {
@@ -351,7 +373,7 @@ export function cardView(data: JourneyData, card: RunCard, lang: Lang): CardView
         break;
     }
   }
-  return { atk, def, level, lines: card.mods.map((m) => modifyLine(data, m, lang)), tier: cardTier(data, card) };
+  return { atk: Math.min(atk, 2 * MOST_GROWN), def: Math.min(def, 2 * MOST_GROWN), level, lines: card.mods.map((m) => modifyLine(data, m, lang)), tier: cardTier(data, card) };
 }
 
 /** Is this copy exactly the printed card (no modifier, nothing collected)? */

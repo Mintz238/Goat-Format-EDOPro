@@ -94,6 +94,7 @@ static std::atomic<bool> g_updateCancelled{ false };
 static std::atomic<bool> g_updateRunning{ false };
 static std::atomic<bool> g_duelRunning{ false };
 static std::atomic<HWND> g_duelWnd{ nullptr };  // the duel's window, a child of g_hwnd
+static std::atomic<ULONGLONG> g_duelStartedAt{ 0 };
 
 // ---------------------------------------------------------------- strings, files
 
@@ -143,6 +144,7 @@ static bool WriteFileUtf8(const fs::path& p, const std::string& content) {
 	if(!f)
 		return false;
 	f.write(content.data(), (std::streamsize)content.size());
+	f.close();  // a full disk shows here at the latest
 	return (bool)f;
 }
 
@@ -254,13 +256,16 @@ static void PostJson(const std::string& text) {
 	});
 }
 
+/** Messages of Windows come in the code page of the PC: json's own dump() would throw there, in the middle of an error. */
+static std::string Dump(const json& j) { return j.dump(-1, ' ', false, json::error_handler_t::replace); }
+
 /** reply to request id with a JSON value (already serialized) */
 static void Reply(int64_t id, const std::string& valueJson) {
 	PostJson("{\"id\":" + std::to_string(id) + ",\"r\":" + valueJson + "}");
 }
 
 static void ReplyError(int64_t id, const std::string& msg) {
-	PostJson("{\"id\":" + std::to_string(id) + ",\"e\":" + json(msg).dump() + "}");
+	PostJson("{\"id\":" + std::to_string(id) + ",\"e\":" + Dump(msg) + "}");
 }
 
 static void Emit(const std::string& ev, const std::string& dataJson) {
@@ -497,25 +502,37 @@ static bool StartProcess(const fs::path& exe, const std::string& args, const fs:
 	return true;
 }
 
-static int RunAndWait(const fs::path& exe, const std::string& args, DWORD flags = CREATE_NO_WINDOW) {
-	PROCESS_INFORMATION pi{};
-	if(!StartProcess(exe, args, {}, pi, flags))
-		return -1;
-	WaitForSingleObject(pi.hProcess, INFINITE);
-	DWORD code = 0;
-	GetExitCodeProcess(pi.hProcess, &code);
-	CloseHandle(pi.hProcess);
-	return (int)code;
-}
-
-/** zip extraction with Windows' own bsdtar (Windows 10 1803+) */
+/** Zip extraction with Windows' own bsdtar (Windows 10 1803+). It reads its arguments in the PC's code page, so a folder
+ *  like C:\\Users\\Nguyễn cannot be named there: the zip comes in through stdin and the target is the working folder. */
 static bool ExtractZip(const fs::path& zip, const fs::path& dest) {
 	std::error_code ec;
 	fs::create_directories(dest, ec);
 	wchar_t sys[MAX_PATH];
 	GetSystemDirectoryW(sys, MAX_PATH);
-	fs::path tar = fs::path(sys) / L"tar.exe";
-	return RunAndWait(tar, "-xf " + QuoteArg(U8(zip.wstring())) + " -C " + QuoteArg(U8(dest.wstring()))) == 0;
+	const fs::path tar = fs::path(sys) / L"tar.exe";
+	SECURITY_ATTRIBUTES inherit{ sizeof(inherit), nullptr, TRUE };
+	HANDLE in = CreateFileW(zip.c_str(), GENERIC_READ, FILE_SHARE_READ, &inherit, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+	if(in == INVALID_HANDLE_VALUE)
+		return false;
+	HANDLE nul = CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr);
+	std::wstring cmd = L"\"" + tar.wstring() + L"\" -xf -";
+	STARTUPINFOW si{ sizeof(si) };
+	si.dwFlags = STARTF_USESTDHANDLES;
+	si.hStdInput = in;
+	si.hStdOutput = si.hStdError = nul;
+	PROCESS_INFORMATION pi{};
+	DWORD code = 1;
+	if(CreateProcessW(tar.c_str(), cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, dest.c_str(), &si, &pi)) {
+		if(g_job)
+			AssignProcessToJobObject(g_job, pi.hProcess);
+		WaitForSingleObject(pi.hProcess, INFINITE);
+		GetExitCodeProcess(pi.hProcess, &code);
+		CloseHandle(pi.hThread);
+		CloseHandle(pi.hProcess);
+	}
+	CloseHandle(in);
+	CloseHandle(nul);
+	return code == 0;
 }
 
 static int FindFreePort(int preferred) {
@@ -579,6 +596,7 @@ static bool RunDuelEngine(const std::string& args) {
 	fs::path bot = g_resDir / L"windbot" / L"WindBotAndroid.exe";
 	SetEnvironmentVariableW(L"GOAT_WINDBOT_EXE", bot.c_str());
 	SetEnvironmentVariableW(L"GOAT_HOST_WND", std::to_wstring(reinterpret_cast<uintptr_t>(g_hwnd)).c_str());
+	g_duelStartedAt = GetTickCount64();
 	RunOnUi([] { LockSetForegroundWindow(LSFW_LOCK); });  // the engine asks for the front while its window is still hidden
 	PROCESS_INFORMATION pi{};
 	if(!StartProcess(exe, args, g_goatDir, pi, 0, true)) {
@@ -746,9 +764,14 @@ static std::string CdbRun(const json& spec) {
 		}
 		return json{ { "ok", true }, { "results", results } }.dump();
 	} catch(const std::exception& e) {
+		const std::string what = e.what();
+		if(what.find("malformed") != std::string::npos || what.find("not a database") != std::string::npos) { // the next start unpacks the data again
+			std::error_code ec;
+			fs::remove(g_goatDir / L"apk_version_code.txt", ec);
+		}
 		if(db)
 			sqlite3_close(db);
-		return json{ { "ok", false }, { "error", e.what() } }.dump();
+		return Dump(json{ { "ok", false }, { "error", e.what() } });
 	}
 }
 
@@ -980,8 +1003,8 @@ static json CheckForUpdate(const std::string& wanted) {
 }
 
 static void EmitProgress(const char* phase, int percent, uint64_t downloaded, uint64_t total, const std::string& message, bool needsReload) {
-	Emit("updateProgress", json{ { "phase", phase }, { "percent", percent }, { "downloaded", downloaded }, { "total", total },
-								 { "message", message }, { "needsReload", needsReload } }.dump());
+	Emit("updateProgress", Dump(json{ { "phase", phase }, { "percent", percent }, { "downloaded", downloaded }, { "total", total },
+								 { "message", message }, { "needsReload", needsReload } }));
 }
 
 /** GoatUpdater.applyPatchZip: everything into the data folder except saves/, lobby/ becomes lobby_patch/. */
@@ -995,7 +1018,7 @@ static void ApplyPatchZip(const fs::path& zip, int targetContentVersion, const s
 	bool hasLobby = false;
 	for(auto it = fs::recursive_directory_iterator(tmp); it != fs::recursive_directory_iterator(); ++it) {
 		if(g_updateCancelled)
-			throw std::runtime_error("cancelled");
+			throw std::logic_error("cancelled");
 		if(!it->is_regular_file())
 			continue;
 		auto rel = S(fs::relative(it->path(), tmp));
@@ -1014,7 +1037,10 @@ static void ApplyPatchZip(const fs::path& zip, int targetContentVersion, const s
 		fs::copy_file(it->path(), part, fs::copy_options::overwrite_existing, ec);
 		if(ec)
 			throw std::runtime_error("cannot write " + S(out));
-		MoveFileExW(part.c_str(), out.c_str(), MOVEFILE_REPLACE_EXISTING);
+		// a file in use (a scanner, the engine) would stay old without a word while the version number goes up
+		for(int tries = 20; !MoveFileExW(part.c_str(), out.c_str(), MOVEFILE_REPLACE_EXISTING); Sleep(250))
+			if(--tries == 0)
+				throw std::runtime_error("cannot replace " + S(out));
 	}
 	DeleteRecursive(tmp);
 	if(hasLobby) {
@@ -1036,10 +1062,20 @@ static void ApplyPatchZip(const fs::path& zip, int targetContentVersion, const s
 
 /** Full update: unpack the new Windows package and swap the program folder once this process has exited. */
 static void InstallAppZip(const fs::path& zip) {
+	{ // the script below has nobody to tell: the old version would only start again
+		const fs::path probe = g_appDir / L"update_probe.tmp";
+		const bool writable = WriteFileUtf8(probe, "x");
+		std::error_code ec;
+		fs::remove(probe, ec);
+		if(!writable)
+			throw std::runtime_error("The game's folder cannot be written to. Move it out of Program Files, or download the new version by hand.");
+	}
 	fs::path staging = g_dataRoot / L"updates" / L"app_staging";
 	DeleteRecursive(staging);
 	if(!ExtractZip(zip, staging))
 		throw std::runtime_error("cannot extract the update");
+	std::error_code removed;
+	fs::remove(zip, removed); // 200 MB that nothing else would ever take away
 	fs::path root;
 	for(auto it = fs::recursive_directory_iterator(staging); it != fs::recursive_directory_iterator(); ++it) {
 		if(it->is_regular_file() && Lower(U8(it->path().filename().wstring())) == "classicgoatpro.exe") {
@@ -1059,7 +1095,8 @@ static void InstallAppZip(const fs::path& zip) {
 	WriteFileUtf8(script, s);
 	wchar_t sys[MAX_PATH];
 	GetSystemDirectoryW(sys, MAX_PATH);
-	std::wstring cmd = L"\"" + (fs::path(sys) / L"cmd.exe").wstring() + L"\" /c \"" + script.wstring() + L"\"";
+	// the outer quotes are for cmd itself: without them it takes the inner ones away when the path holds & or ( )
+	std::wstring cmd = L"\"" + (fs::path(sys) / L"cmd.exe").wstring() + L"\" /s /c \"\"" + script.wstring() + L"\"\"";
 	STARTUPINFOW si{ sizeof(si) };
 	PROCESS_INFORMATION pi{};
 	// not in g_job: it must outlive this process
@@ -1070,18 +1107,15 @@ static void InstallAppZip(const fs::path& zip) {
 }
 
 static void StartUpdate(const json& p) {
+	const std::string type = p.value("updateType", "apk"), url = p.value("downloadUrl", ""), fileName = p.value("fileName", "");
+	const std::string expected = Trim(p.value("sha256", "")), targetVerName = p.value("targetVersionName", "");
+	const int targetContentVer = p.value("targetContentVersion", 0);
 	if(g_updateRunning.exchange(true)) {
 		EmitProgress("error", 0, 0, 0, "An update is already in progress.", false);
 		return;
 	}
 	g_updateCancelled = false;
-	std::thread([p] {
-		std::string type = p.value("updateType", "apk");
-		std::string url = p.value("downloadUrl", "");
-		std::string fileName = p.value("fileName", "");
-		std::string expected = Trim(p.value("sha256", ""));
-		int targetContentVer = p.value("targetContentVersion", 0);
-		std::string targetVerName = p.value("targetVersionName", "");
+	std::thread([type, url, fileName, expected, targetVerName, targetContentVer] {
 		fs::path dir = g_dataRoot / L"updates";
 		std::error_code ec;
 		fs::create_directories(dir, ec);
@@ -1120,6 +1154,10 @@ static void StartUpdate(const json& p) {
 				throw std::logic_error("cancelled");
 			if(code < 200 || code >= 300)
 				throw std::runtime_error(err.empty() ? "HTTP " + std::to_string(code) + " while downloading update" : err);
+			if(total > 0 && downloaded < total)
+				throw std::runtime_error("The connection was lost while downloading. Please try again.");
+			if(!out)
+				throw std::runtime_error("The download could not be saved. Is the disk full?");
 			uint64_t shownTotal = total > 0 ? total : downloaded;
 			EmitProgress("verifying", 100, downloaded, shownTotal, "Verifying SHA-256...", false);
 			auto actual = sha.hex();
@@ -1278,18 +1316,22 @@ static void HandleCall(int64_t id, const std::string& m, const json& a) {
 			DeleteRecursive(p);
 		Reply(id, ok ? "true" : "false");
 	} else if(m == "cdbRun") {
-		Reply(id, json(CdbRun(json::parse(str(0)))).dump());
+		Reply(id, Dump(CdbRun(json::parse(str(0)))));
 	} else if(m == "startDuel") {
-		if(g_duelRunning.exchange(true)) {
+		json cfg = json::parse(str(0));
+		const fs::path resultOut = P(cfg.value("result_out", ""));
+		if(g_duelRunning) {
 			ReplyError(id, "a duel is already running");
 			return;
 		}
-		json cfg = json::parse(str(0));
 		cfg["port"] = FindFreePort(17911);
 		fs::path launchJson = g_savesDir / L"duel_launch.json";
-		WriteFileUtf8(launchJson, cfg.dump(2));
+		if(!WriteFileUtf8(launchJson, cfg.dump(2))) {  // the engine would play the duel before this one again
+			ReplyError(id, "cannot write " + S(launchJson));
+			return;
+		}
 		SyncDisplayScaleConfig();
-		fs::path resultOut = P(cfg.value("result_out", ""));
+		g_duelRunning = true;
 		std::string args = "-C " + QuoteArg(S(g_goatDir) + "/") + " --campaign-launch " + QuoteArg(S(launchJson));
 		std::thread([id, args, resultOut] {
 			if(!RunDuelEngine(args)) {
@@ -1448,7 +1490,9 @@ static HRESULT ServeGoat(ICoreWebView2WebResourceRequestedEventArgs* args) {
 		base = g_goatDir / L"assets/audio";
 	fs::path target = base / P(rel);
 	std::error_code ec;
-	if(base.empty() || rel.empty() || rel.find("..") != std::string::npos || !fs::is_regular_file(target, ec)) {
+	const fs::path inside = P(rel); // a song may be called "wait...mp3", but no part of the way may lead out
+	if(base.empty() || rel.empty() || inside.is_absolute() || inside.has_root_name() || std::count(inside.begin(), inside.end(), fs::path(L"..")) ||
+	   !fs::is_regular_file(target, ec)) {
 		respond(404, L"Not Found", nullptr, L"Access-Control-Allow-Origin: *");
 		return S_OK;
 	}
@@ -1518,8 +1562,13 @@ static void PrepareAssetsThenLoad() {
 				expected = kBuildKey;
 			auto cur = Trim(ReadFileUtf8(g_goatDir / L"apk_version_code.txt"));
 			std::error_code ec;
-			if(cur != expected || !fs::exists(g_goatDir / L"version.txt", ec)) {
-				RunOnUi([] { ShowLoading(L"Extracting Classic Goat Assets..."); });
+			if(fs::file_size(g_goatDir / L"error.log", ec) > 2000000 && !ec) // the engine only ever adds to it
+				fs::remove(g_goatDir / L"error.log", ec);
+			bool whole = cur == expected;
+			for(auto* file : { L"version.txt", L"cards_vi.cdb", L"cards_en.cdb", L"data/catalog.json" }) // somebody tidied up the folder
+				whole = whole && fs::exists(g_goatDir / file, ec);
+			if(!whole) {
+				RunOnUi([] { ShowLoading(L"Đang chuẩn bị dữ liệu cho phiên bản này…<br>Preparing the data of this version…"); });
 				if(!ExtractZip(g_resDir / L"goat_data.zip", g_goatDir))
 					throw std::runtime_error("cannot extract goat_data.zip");
 				DeleteRecursive(g_goatDir / L"lobby_patch");
@@ -1535,7 +1584,11 @@ static void PrepareAssetsThenLoad() {
 			});
 		} catch(const std::exception& e) {
 			std::string msg = e.what();
-			RunOnUi([msg] { ShowLoading(L"Asset error: " + W(msg)); });
+			RunOnUi([msg] {
+				ShowLoading(L"Không chuẩn bị được dữ liệu. Hãy kiểm tra dung lượng trống của ổ đĩa rồi mở lại game.<br>"
+							L"The data could not be prepared. Check the free space of the disk and start the game again.<br><br>" + W(msg) +
+							L"<style>div div{display:none}</style>");
+			});
 		}
 	}).detach();
 }
@@ -1553,7 +1606,16 @@ static void DebugLobbyBridge() {
 	a.sin_family = AF_INET;
 	a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 	a.sin_port = htons(17991);
-	if(bind(srv, (sockaddr*) &a, sizeof(a)) != 0 || listen(srv, 4) != 0) {
+	// a lobby closed a moment ago may still hold the port: try for a while
+	int tries = 40;
+	while(bind(srv, (sockaddr*) &a, sizeof(a)) != 0) {
+		if(--tries == 0) {
+			closesocket(srv);
+			return;
+		}
+		Sleep(250);
+	}
+	if(listen(srv, 4) != 0) {
 		closesocket(srv);
 		return;
 	}
@@ -1668,6 +1730,7 @@ static void ResizeDuel() {
 }
 
 static void CreateWebView() {
+	g_assetsReady = false;
 	auto options = Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
 	ComPtr<ICoreWebView2EnvironmentOptions4> opt4;
 	if(SUCCEEDED(options.As(&opt4))) {
@@ -1732,6 +1795,24 @@ static void CreateWebView() {
 							}
 							return S_OK;
 						}).Get(), &tok);
+					// the page's process can end (memory, a graphics driver): without this the window stayed empty
+					g_webview->add_ProcessFailed(Callback<ICoreWebView2ProcessFailedEventHandler>(
+						[](ICoreWebView2*, ICoreWebView2ProcessFailedEventArgs* args) -> HRESULT {
+							COREWEBVIEW2_PROCESS_FAILED_KIND kind;
+							if(FAILED(args->get_ProcessFailedKind(&kind)))
+								return S_OK;
+							if(kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED) {
+								RunOnUi([] {
+									g_webview.Reset();
+									g_controller.Reset();
+									g_env.Reset();
+									CreateWebView();
+								});
+							} else if(kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED && g_assetsReady) {
+								RunOnUi([] { LoadLobby(); });
+							}
+							return S_OK;
+						}).Get(), &tok);
 					// external links open in the browser, like android's openExternalUrl
 					g_webview->add_NewWindowRequested(Callback<ICoreWebView2NewWindowRequestedEventHandler>(
 						[](ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* args) -> HRESULT {
@@ -1762,7 +1843,7 @@ static void CreateWebView() {
 						}).Get(), &tok);
 					if(GetForegroundWindow() == g_hwnd)
 						g_controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
-					ShowLoading(L"Initializing Classic Goat Pro...");
+					ShowLoading(L"Đang mở Classic Goat Pro…");
 					PrepareAssetsThenLoad();
 					return S_OK;
 				}).Get());
@@ -1831,12 +1912,40 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 		delete fn;
 		return 0;
 	}
+	case WM_DISPLAYCHANGE:
+		if(g_fullscreen) {  // another resolution or monitor: still all of it
+			MONITORINFO mi{ sizeof(mi) };
+			GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi);
+			SetWindowPos(hwnd, nullptr, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left,
+						 mi.rcMonitor.bottom - mi.rcMonitor.top, SWP_NOZORDER | SWP_NOACTIVATE);
+		}
+		break;
 	case WM_CLOSE:
 		if(g_duelRunning) {  // the duel is left first, and it asks before that
 			if(IsIconic(hwnd))
 				ShowWindow(hwnd, SW_RESTORE);
-			if(HWND duel = g_duelWnd)
+			HWND duel = g_duelWnd;
+			DWORD_PTR answer;  // IsHungAppWindow alone knows it only 5 seconds after the first message
+			if(duel && !IsHungAppWindow(duel) && SendMessageTimeoutW(duel, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 2500, &answer)) {
 				PostMessageW(duel, DUEL_ASK_TO_LEAVE, 0, 0);
+				return 0;
+			}
+			if(!duel && GetTickCount64() - g_duelStartedAt < 20000)
+				return 0;  // still loading
+			// Asked by a thread of its own: this one shares its input queue with the hung child window, so a dialog here,
+			// or destroying the window, can wait for it for ever.
+			static std::atomic<bool> asking{ false };
+			if(!asking.exchange(true))
+				std::thread([] {
+					if(MessageBoxW(nullptr, L"Trận đấu không phản hồi. Đóng game?\n\nThe duel does not answer. Close the game?", L"Classic Goat Pro",
+								   MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST) == IDYES) {
+						TerminateJobObject(g_job, 1);
+						for(int i = 0; i < 60 && g_duelRunning; ++i)
+							Sleep(50);
+						PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
+					}
+					asking = false;
+				}).detach();
 			return 0;
 		}
 		SavePlacement();
@@ -1854,7 +1963,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
 	HANDLE mutex = CreateMutexW(nullptr, TRUE, L"ClassicGoatPro.SingleInstance");
 	if(GetLastError() == ERROR_ALREADY_EXISTS) {
 		if(HWND other = FindWindowW(kWindowClass, nullptr)) {
-			ShowWindow(other, SW_RESTORE);
+			if(IsIconic(other))  // a maximized window would become small
+				ShowWindow(other, SW_RESTORE);
 			SetForegroundWindow(other);
 		}
 		return 0;
@@ -1873,6 +1983,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
 	SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local);
 	g_dataRoot = fs::path(local ? local : L".") / (g_debug ? L"ClassicGoatProDebug" : L"ClassicGoatPro");
 	CoTaskMemFree(local);
+	if(wchar_t root[MAX_PATH]; g_debug && GetEnvironmentVariableW(L"GOAT_DATA_ROOT", root, MAX_PATH) > 0)
+		g_dataRoot = root;  // tests: a folder name with accents, a fresh install
 	g_goatDir = g_dataRoot / L"GoatPro";
 	g_savesDir = g_goatDir / L"saves";
 	g_replaysDir = g_savesDir / L"replays";

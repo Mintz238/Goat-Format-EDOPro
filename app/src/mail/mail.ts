@@ -99,7 +99,7 @@ export const letterOf = (id: string) => byId.get(id);
 export const goalOf = (ask: Ask): number => ('n' in ask && ['free', 'floors', 'raid', 'packs', 'traps', 'spells', 'slay', 'summon', 'damage'].includes(ask.k) ? ask.n : 1);
 export const isReady = (l: Letter) => l.done >= goalOf(letterOf(l.id)!.def.ask);
 export const readyCount = (s: MailState) => s.box.filter((l) => letterOf(l.id) && isReady(l)).length;
-export const newCount = (s: MailState) => s.box.filter((l) => !(s.read ?? []).includes(l.id)).length;
+export const newCount = (s: MailState) => s.box.filter((l) => letterOf(l.id) && !(s.read ?? []).includes(l.id)).length;
 
 /** DP in the reply. */
 export function payOf(ask: Ask): number {
@@ -153,7 +153,7 @@ export function possible(ask: Ask, c: MailCtx): boolean {
 
 /** Letters that may come now: possible, of somebody the player is about to meet, nobody writes twice, no two ask the same. */
 function candidates(s: MailState, c: MailCtx, not: string[] = []): string[] {
-  const asks = new Set(s.box.map((l) => letterOf(l.id)!.def.ask.k));
+  const asks = new Set(s.box.map((l) => letterOf(l.id)?.def.ask.k));
   const people = new Set([...s.box.map((l) => l.id), ...not].map((id) => id.split(':')[0]));
   const all = LETTER_IDS.filter((id) => {
     const { writer, def } = letterOf(id)!;
@@ -176,7 +176,7 @@ function draw(s: MailState, c: MailCtx, today: string, seed: number, not: string
 
 /** The postman: comes once a day and fills the box. Letters this version does not know are dropped. */
 export function morning(s: MailState, c: MailCtx, today: string, seed: number): MailState {
-  if (s.day === today) return s;
+  if (s.day === today && s.box.every((l) => letterOf(l.id))) return s;
   let n: MailState = { ...s, day: today, box: s.box.filter((l) => letterOf(l.id)) };
   for (let i = n.box.length; i < BOX; i++) n = draw(n, c, today, seed);
   return { ...n, read: (n.read ?? []).filter((id) => n.box.some((l) => l.id === id)) };

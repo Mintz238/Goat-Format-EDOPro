@@ -33,7 +33,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SIM = os.path.join(HERE, "journey_sim")
-HOST = os.path.join(SIM, "build_win", "wbhost.exe")
+HOST = os.environ.get("GOAT_WBHOST") or os.path.join(SIM, "build_win", "wbhost.exe")
 BOT_DIR = os.path.join(ROOT, "engine", "windbot", "net8", "bin", "Release", "net10.0", "win-x64")
 BOT = os.path.join(BOT_DIR, "WindBotAndroid.exe")
 RUNTIME = os.path.join(ROOT, "engine", "runtime")
@@ -144,7 +144,7 @@ def play(deck_a, deck_b, seed=1, difficulty=4, executor="GoatControl", executor_
                 "Hand=0", f"Difficulty={difficulty_a if i == 0 and difficulty_a else difficulty}", "Debug=false", f"DbPath={dbs.replace(chr(123) + chr(125), str(i))}", f"AssetPath={os.path.join(RUNTIME, 'WindBot')}",
                 f"DeckFile={os.path.abspath(deck)}"]
         out = open(os.path.join(tmp, f"bot{i}.log"), "w", encoding="utf8", errors="replace")
-        bots.append((subprocess.Popen(args, stdout=out, stderr=subprocess.STDOUT, cwd=tmp), out))
+        bots.append((subprocess.Popen(args, stdout=out, stderr=subprocess.STDOUT, cwd=tmp, env={"GOAT_BOT_HURRY": "1", **os.environ}), out))
         time.sleep(0.3)
     t0 = time.time()
     try:
@@ -153,12 +153,13 @@ def play(deck_a, deck_b, seed=1, difficulty=4, executor="GoatControl", executor_
         host.kill()
         lines.append("RESULT winner=-1 reason=timeout turns=0 lp0=0 lp1=0 retries=0 errors=0")
     time.sleep(0.2)
-    crashes = []
+    crashes, peaks = [], []
     for i, (p, out) in enumerate(bots):
         try:
             p.wait(timeout=5)
         except subprocess.TimeoutExpired:
             p.kill()
+        peaks.append(peak_mb(p))
         out.close()
         text = open(os.path.join(tmp, f"bot{i}.log"), encoding="utf8", errors="replace").read()
         for m in re.finditer(r"(Tick Error:.*|Run Error:.*|Unhandled exception.*)", text):
@@ -178,6 +179,8 @@ def play(deck_a, deck_b, seed=1, difficulty=4, executor="GoatControl", executor_
     res["lua_errors"] = [ln[4:200] for ln in lines if ln.startswith("ERR ")][:5]
     res["retry"] = next((ln for ln in lines if ln.startswith("RETRY") or ln.startswith("SILENT")), None)
     res["crashes"] = crashes[:3]
+    res["trouble"] = [ln[:300] for ln in lines if ln.startswith(("SLOW", "TIRING", "REPEAT", "CHAINS", "BREAK"))][:8]
+    res["peak_mb"] = peaks
     bad = res["reason"] not in ("win",) or crashes
     if keep or bad:
         keep_dir = os.path.join(DATA, "logs", f"{os.path.basename(orig_a)}__{os.path.basename(orig_b)}__s{seed}")
@@ -187,6 +190,22 @@ def play(deck_a, deck_b, seed=1, difficulty=4, executor="GoatControl", executor_
         res["logs"] = keep_dir
     shutil.rmtree(tmp, ignore_errors=True)
     return res
+
+
+def peak_mb(process):
+    """Most memory a finished process used (Windows; 0 elsewhere)."""
+    if os.name != "nt":
+        return 0
+    import ctypes
+    from ctypes import wintypes
+
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in "peak ws pp p np n page peakpage".split()]
+    c = Counters()
+    c.cb = ctypes.sizeof(c)
+    f = ctypes.windll.kernel32.K32GetProcessMemoryInfo
+    f.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+    return c.peak >> 20 if f(int(process._handle), ctypes.byref(c), c.cb) else 0
 
 
 STAT_MODS = {"power": ("atk", 1), "armor": ("def", 1), "weak": ("atk", -1), "frail": ("def", -1),

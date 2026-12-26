@@ -207,7 +207,7 @@
 .jl-guess .names p { padding: 7px 12px; font-size: 14.5px; font-weight: 600; color: #fff; background: rgba(0, 0, 0, 0.6); border-left: 4px solid #6fe08a; }
 .jl-guess .names p.bad { border-color: #e0605a; }
 .jl-slots { align-self: center; display: flex; gap: 12px; padding: 20px 24px; border-radius: 16px; background: linear-gradient(180deg, #6b3fa8, #2a1450); border: 4px solid #d8b04a; box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.6), 0 14px 34px rgba(0, 0, 0, 0.6); }
-.jl-slots .reel { width: 108px; height: 124px; display: grid; place-items: center; overflow: hidden; font-size: 62px; border-radius: 10px; background: linear-gradient(180deg, #b9b1a2, #fffaf0 40%, #fffaf0 60%, #b9b1a2); box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.5); }
+.jl-slots .reel { width: 108px; height: 124px; display: grid; place-items: center; overflow: hidden; font-size: 62px; border-radius: 10px; background: linear-gradient(180deg, #0c0818, #33265c 40%, #33265c 60%, #0c0818); box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.5); }
 .jl-slots.spin .reel span { animation: jlReel 0.14s linear infinite; }
 .jl-slots.spin .reel:nth-child(1) span { animation-iteration-count: 3; }
 .jl-slots.spin .reel:nth-child(2) span { animation-iteration-count: 5; }
@@ -876,27 +876,27 @@
 .jl-puz[data-w='slim'] .side { gap: 9px; }
 
 /* ---------------------------------------------------------------- the handbook (Handbook.tsx) */
-.jl-hand { flex: 1; min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
-.jl-hand .words { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
-.jl-hand section { flex: 1 1 auto; display: flex; gap: 5px; }
-.jl-hand h3 { flex: 0 0 24px; margin: 0; display: grid; place-items: center; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12.5px; line-height: 1; font-weight: 700; color: var(--muted); border-left: 2px solid var(--line); white-space: nowrap; }
-.jl-hand section > div { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 4px; }
-.jl-hand section button { min-width: 0; min-height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; font-size: 13.5px; line-height: 1.1; font-weight: 600; text-align: left; color: var(--ink); background: var(--panel); border: var(--edge); border-radius: var(--u-radius, 6px); cursor: pointer; transition: transform 0.12s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.jl-hand section button:active { transform: scale(0.95); }
-.jl-hand section .on { color: var(--onink); background: var(--onbg); border-color: transparent; }
-.jl-hand section i { flex: 0 0 19px; font-style: normal; font-size: 15px; text-align: center; }
-.jl-hand .sheet { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px 12px 34px; color: #33230f; border-radius: 3px 8px 8px 3px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+.jl-words { flex: 1; min-width: 0; min-height: 0; height: 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+.jl-words .words { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.jl-words section { flex: 1 1 auto; display: flex; gap: 5px; }
+.jl-words h3 { flex: 0 0 24px; margin: 0; display: grid; place-items: center; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12.5px; line-height: 1; font-weight: 700; color: var(--muted); border-left: 2px solid var(--line); white-space: nowrap; }
+.jl-words section > div { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 4px; }
+.jl-words section button { min-width: 0; min-height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; font-size: 13.5px; line-height: 1.1; font-weight: 600; text-align: left; color: var(--ink); background: var(--panel); border: var(--edge); border-radius: var(--u-radius, 6px); cursor: pointer; transition: transform 0.12s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.jl-words section button:active { transform: scale(0.95); }
+.jl-words section .on { color: var(--onink); background: var(--onbg); border-color: transparent; }
+.jl-words section i { flex: 0 0 19px; font-style: normal; font-size: 15px; text-align: center; }
+.jl-words .sheet { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px 12px 34px; color: #33230f; border-radius: 3px 8px 8px 3px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   background: linear-gradient(90deg, transparent 21px, rgba(190, 60, 50, 0.4) 21px, rgba(190, 60, 50, 0.4) 22.5px, transparent 22.5px), repeating-linear-gradient(#f6ecd0 0 23px, #dccfa8 23px 24px); animation: jhPage 0.26s cubic-bezier(0.2, 1.1, 0.4, 1) both; transform-origin: 0 50%; }
-.jl-hand header { flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
-.jl-hand header i { font-style: normal; font-size: 27px; line-height: 1; }
-.jl-hand header h2 { flex: 1; margin: 0; font-size: 21px; line-height: 1.1; color: #33230f; }
-.jl-hand header small { font-size: 13px; color: #8a6a3a; }
-.jl-hand .sheet p { font-family: 'Alegreya Sans', var(--u-font, inherit); font-size: 18px; line-height: 24px; }
-.jl-hand .sheet .live { padding: 6px 10px; font-size: 15.5px; line-height: 20px; background: rgba(120, 80, 30, 0.14); border-left: 3px solid #a8741a; }
-.jl-hand .sheet .live b { color: #8a4a10; }
-.jl-hand footer { margin-top: auto; font-family: 'Alegreya Sans', var(--u-font, inherit); font-size: 16.5px; line-height: 21px; font-style: italic; color: #6b3a22; }
+.jl-words header { flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+.jl-words header i { font-style: normal; font-size: 27px; line-height: 1; }
+.jl-words header h2 { flex: 1; margin: 0; font-size: 21px; line-height: 1.1; color: #33230f; }
+.jl-words header small { font-size: 13px; color: #8a6a3a; }
+.jl-words .sheet p { font-family: 'Alegreya Sans', var(--u-font, inherit); font-size: 18px; line-height: 24px; }
+.jl-words .sheet .live { padding: 6px 10px; font-size: 15.5px; line-height: 20px; background: rgba(120, 80, 30, 0.14); border-left: 3px solid #a8741a; }
+.jl-words .sheet .live b { color: #8a4a10; }
+.jl-words footer { margin-top: auto; font-family: 'Alegreya Sans', var(--u-font, inherit); font-size: 16.5px; line-height: 21px; font-style: italic; color: #6b3a22; }
 @keyframes jhPage { from { opacity: 0; transform: perspective(700px) rotateY(-32deg); } }
-@media (prefers-reduced-motion: reduce) { .jl-hand .sheet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .jl-words .sheet { animation: none; } }
 [data-journey='hand'] { position: relative; }
 [data-journey='hand'].fresh::after { content: ''; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #ff5a4a; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35); animation: jhDot 1.6s ease-in-out infinite; }
 @keyframes jhDot { 50% { transform: scale(1.35); } }

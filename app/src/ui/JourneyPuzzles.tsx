@@ -1,5 +1,6 @@
 // "Cờ thế" (journey/puzzles.ts): the board as it will stand in the duel, a hint, and the solution for those who gave up.
 import React, { useMemo, useState } from 'react';
+import { lpNum } from '../utils/num';
 import type { JourneyData, JourneyRun } from '../journey/types';
 import { ENDGAME_POT, ENDGAME_TRIES } from '../journey/games';
 import { gameAct, gameLeave } from '../journey/run';
@@ -181,7 +182,7 @@ export const EndgameTable: React.FC<{
           </span>
           {g.over ? (
             <Btn themed={themed} main big dj="game-leave" onClick={() => act(() => gameLeave(run), 'click')}>
-              {g.pot > 0 ? L(`Lấy ${g.pot} vàng và đi tiếp`, `Take ${g.pot} gold and go on`) : L('Đi tiếp', 'Go on')}
+              {g.pot > 0 ? L(`Lấy ${lpNum(g.pot)} vàng và đi tiếp`, `Take ${lpNum(g.pot)} gold and go on`) : L('Đi tiếp', 'Go on')}
             </Btn>
           ) : (
             <>

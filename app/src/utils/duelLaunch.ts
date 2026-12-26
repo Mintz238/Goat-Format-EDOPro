@@ -256,9 +256,9 @@ async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang
         // level's low byte; higher bytes hold Pendulum scales
         txn.push({ sql: 'UPDATE main.datas SET level=(level & ~255) | max(1, (level & 255)-?) WHERE id=?', args: [value, code] });
       if (m > 0) lua += ',';
-      // third number: what a growing modifier has collected in this run
-      const grown = mod.length > 2 ? Number(mod[2]) : NaN;
-      lua += `{${JSON.stringify(id)},${value}${Number.isFinite(grown) ? `,${Math.trunc(grown)}` : ''}}`;
+      // then what a growing modifier has collected in this run, and the most that counts at once
+      const more = mod.slice(2, 4).map(Number).filter(Number.isFinite).map((x: number) => `,${Math.trunc(x)}`).join('');
+      lua += `{${JSON.stringify(id)},${value}${more}}`;
     });
 
     const lines = (optArray(v, 'lines') ?? []).map((l: any) => String(l));
@@ -266,9 +266,9 @@ async function prepareJourneyDuel(host: DuelHost, goatDir: string, p: Json, lang
     if (text.length > 0) txn.push({ sql: 'UPDATE main.texts SET "desc"=rtrim("desc")||? WHERE id=?', args: [text, code] });
     // str<i> = text of mods[i-1]: journey_mods.lua uses it as the description of the
     // modifier's own effects. The original script reads its strings from the original code.
-    for (let l = 0; l < lines.length && l < 16; l++)
+    for (let l = 0; l < lines.length && l < 15; l++)
       // without the rarity marker the card panel reads from the text
-      txn.push({ sql: `UPDATE main.texts SET str${l + 1}=? WHERE id=?`, args: [lines[l].replace(/^[-]/, ''), code] });
+      txn.push({ sql: `UPDATE main.texts SET str${l + 1}=? WHERE id=?`, args: [lines[l].replace(/^[\ue000-\ue007]/, ''), code] });
 
     // str16 tells the bot which modifiers the card has (engine/windbot GoatJourneyLogic.cs); no card uses it
     const tag = (mods ?? []).map((m: any) => `${m[0]}=${Number.isFinite(Number(m[1])) ? Math.trunc(Number(m[1])) : 1}`).join(' ');

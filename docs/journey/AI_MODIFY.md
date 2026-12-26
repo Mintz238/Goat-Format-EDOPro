@@ -100,6 +100,13 @@ The fixed numbers of the sigils follow, for both sides, a land at a time (`Knobs
 other side loses) of the player follow the ATK and LP of the enemies to the power 0.65, everything that hits the player and what they
 heal grows 4% per floor, `limit` ("a monster with at most {v} ATK") rises by the pressure. The number told is the number sent.
 
+Modifiers follow too (`ModDef.scale`, `modScaled`, `tools/mod_scale.py`): `atk` to the power 0.8 and `hit` 0.85, more than the sigils,
+because they work only while their card is there. Two things were far stronger in the tower than in a journey, whose duels are half as
+long: a % that comes back turn after turn, and milling. So `share` leaves 45% of the number there (Wellspring, Embers, Spell Mending,
+Spoils of War, Logistics, Offering, Friendship, Soul Urn; Tithe, Upkeep, Chain Renewal), and Erosion never takes the last 20 cards of a
+Deck, Slipping Away never the last 10. `EnvDef.deep_vi/deep_en` is the sentence for such a rule, shown in the endless chapters only.
+Harm sigils on ATK follow to the power 0.5. Chaos (F10) does not grow: it hits the player's one big monster more often than the enemy's.
+
 Damage in % of the starting LP counts from the LP still left in the endless chapters (the `MAXLP` rule with data {1},
 `JOURNEY_BURN_SHARE`), so no pile of such sigils ends a duel in one blow and none is capped. Texts change with it (`leftWords`).
 

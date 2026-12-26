@@ -155,3 +155,27 @@ Các pack còn lại nằm trong khoảng 50% đến 67%. Hỏa Công 51%.
 | Tinh anh cả đường, khoảng 120 trận mỗi bên | 60% | 61% |
 
 Đường lui nhỏ vẫn mạnh hơn ấn ký ngẫu nhiên mà tinh anh có trước đây, nên lượt đo đầu chỉ còn khoảng 54%. Vì vậy LP của tinh anh ở đầu đường giảm (`elite_first` 0,85, tăng dần tới 1,1 như trùm) và Lấy lại sức hồi ít hơn ở hai bậc đầu. Token Dê của địch không làm vật tế được, giống lá Scapegoat.
+
+## Hành trình thường và tháp vô tận (2026-12-26)
+
+Lab đo được cả hai nơi: `--depth 10 --duels 5` là giữa một hành trình thường, `--depth 60 --duels 30 --boost 3150` là tầng 60 của tháp
+(địch có ấn ký Áp Lực, số của buff theo `abyss.ts`, buff tích lũy đã lớn qua 30 trận, bài của người chơi mạnh lên tương ứng). `--what controls`
+chơi cùng bộ bài mà không có buff nào: "được thêm bao nhiêu" = tỉ lệ thắng trừ đi mốc đó. Mốc ở tháp dài 32,9 lượt mỗi trận, ở hành trình 18,8 lượt.
+
+Trước khi chỉnh, vài buff lệch hẳn giữa hai nơi (thường / tháp, % thắng thêm ở bậc cao nhất):
+
+| Buff | Trước | Sau | Cách chỉnh |
+|---|---|---|---|
+| Xói mòn (B29) | 9 / 58 | 9 / 23 | tháp: 20 lá cuối của Deck không bị lấy |
+| Suối nguồn (B01) | 27 / 56 | 24 / 24 | 12% xuống 10%; phần hồi mỗi lượt còn 45% ở tháp |
+| Tàn lửa (B02) | 23 / 45 | 23 / 27 | như trên |
+| Chiến lợi phẩm (B08) | 8 / 33 | 8 / 21 | như trên |
+| Dưỡng thuật (B138) | 16 / 32 | 16 / 14 | như trên |
+| Thu Thuế, Duy Trì | 18 / 35, 13 / 31 | 18 / 22, 13 / 16 | như trên |
+| Sóng cả (B37) | 28 / 31 | 26 / 28 | số nhỏ hơn |
+| Than Hồng, Thuế Mộ | 12 / 14, 16 / 14 | 12 / 19, 16 / 22 | theo LP địch lũy thừa 0,85 |
+| Hỏa Trận, Thiêu Tay, Thánh Hỏa | 12 / 2, 10 / 2, 14 / 3 | 12 / 5, 10 / 6, 14 / 5 | như trên |
+| Lật Trưởng Thành | 5 / 28 | 4 / 27 | ít hơn mỗi lần lật |
+
+Sai số khoảng 4% cho mỗi ô (n = 400). Để nguyên có chủ ý: Phản công (B27), Thề không lùi (B148), Chinh phạt (B142) mạnh hơn ở tháp, vì ở đó
+người chơi thường đuối LP và trận dài; Đất mẹ, Ma giới, Quân đoàn (B38, B43, B40) yếu hơn ở tháp; và các buff rút bài, vì bot không biết tận dụng.

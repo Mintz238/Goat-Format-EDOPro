@@ -63,8 +63,55 @@ namespace ygo {
 
 std::string showing_repo = "";
 
+namespace {
+
+// Goat Pro: a tap or key reads and changes the same lists as the duel's thread, which does that under gMutex. Events
+// of the drawing (hover, focus) already come with the lock held, those a handler sends itself keep the one it has.
+class EventLock {
+public:
+	explicit EventLock(const irr::SEvent& event) {
+		if(event.EventType == irr::EET_SYSTEM_EVENT || !mainGame->OnMainThread())
+			return;
+		counted = true;
+		if(depth++ > 0 || mainGame->frame_locked)
+			return;
+		lock = std::unique_lock<epro::mutex>(mainGame->gMutex, std::defer_lock);
+		// a frame that never comes would be worse than the old way without a lock
+		for(int i = 0; i < 500 && !lock.try_lock(); ++i)
+			epro::this_thread::sleep_for(std::chrono::milliseconds(1));
+		if(lock.owns_lock())
+			held = &lock;
+	}
+	~EventLock() {
+		if(!counted)
+			return;
+		--depth;
+		if(held == &lock)
+			held = nullptr;
+	}
+	// before anything that takes the lock itself or waits for the duel's thread
+	static void Release() {
+		if(held && held->owns_lock())
+			held->unlock();
+	}
+private:
+	std::unique_lock<epro::mutex> lock;
+	bool counted{ false };
+	static int depth;
+	static std::unique_lock<epro::mutex>* held;
+};
+int EventLock::depth = 0;
+std::unique_lock<epro::mutex>* EventLock::held = nullptr;
+
+ClientCard* CardAt(const std::vector<ClientCard*>& cards, size_t index) {
+	return index < cards.size() ? cards[index] : nullptr;
+}
+
+}
+
 bool ClientField::OnEvent(const irr::SEvent& event) {
 	bool stopPropagation = false;
+	const EventLock eventLock(event);
 	if(OnCommonEvent(event, stopPropagation))
 		return stopPropagation;
 	switch(event.EventType) {
@@ -117,13 +164,16 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 			case BUTTON_REPLAY_SWAP: {
 				if(mainGame->dInfo.isReplay)
 					ReplayMode::SwapField();
-				else if (mainGame->dInfo.player_type == 7)
+				else if (mainGame->dInfo.player_type == 7) {
+					EventLock::Release();
 					DuelClient::SwapField();
+				}
 				break;
 			}
 			case BUTTON_REPLAY_UNDO: {
 				if(!mainGame->dInfo.isReplay)
 					break;
+				EventLock::Release();
 				ReplayMode::Undo();
 				break;
 			}
@@ -154,6 +204,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						mainGame->HideElement(mainGame->wFileSave);
 						mainGame->replaySignal.Set();
 					}
+					EventLock::Release(); // it waits for the duel's thread
 					DuelClient::StopClient();
 					mainGame->dInfo.isInDuel = false;
 					mainGame->dInfo.isStarted = false;
@@ -411,9 +462,9 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 							DuelClient::SetResponseI(index);
 						}
 						DuelClient::SendResponse();
-					} else {
+					} else if(select_options.size()) {
 						command_card = clicked_card;
-						ShowSelectOption();
+						ShowSelectOption(0, false);
 					}
 				} else {
 					selectable_cards.clear();
@@ -595,6 +646,8 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				}
 				case LOCATION_MZONE: {
 					ClientCard* pcard = mzone[command_controler][command_sequence];
+					if(!pcard)
+						break;
 					for(auto& _pcard : pcard->overlayed)
 						selectable_cards.push_back(_pcard);
 					mainGame->wCardSelect->setText(PileTitle(1007, pcard->overlayed.size()).data());
@@ -602,6 +655,8 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				}
 				case LOCATION_SZONE: {
 					ClientCard* pcard = szone[command_controler][command_sequence];
+					if(!pcard)
+						break;
 					for (auto& _pcard : pcard->overlayed)
 						selectable_cards.push_back(_pcard);
 					mainGame->wCardSelect->setText(PileTitle(1007, pcard->overlayed.size()).data());
@@ -667,6 +722,9 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				if(mainGame->dInfo.isReplay)
 					break;
 				mainGame->stCardListTip->setVisible(false);
+				const auto picked = CardAt(selectable_cards, id - BUTTON_CARD_0 + mainGame->scrCardList->getPos() / 10);
+				if(!picked)
+					break;
 				switch(mainGame->dInfo.curMsg) {
 				case MSG_SELECT_IDLECMD:
 				case MSG_SELECT_BATTLECMD:
@@ -674,9 +732,10 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					if(list_command == COMMAND_LIST)
 						break;
 					if(list_command == COMMAND_SPSUMMON) {
-						command_card = selectable_cards[id - BUTTON_CARD_0 + mainGame->scrCardList->getPos() / 10];
-						int index = 0;
-						while(spsummonable_cards[index] != command_card) index++;
+						command_card = picked;
+						const auto index = static_cast<uint32_t>(std::find(spsummonable_cards.begin(), spsummonable_cards.end(), command_card) - spsummonable_cards.begin());
+						if(index == spsummonable_cards.size())
+							break;
 						DuelClient::SetResponseI((index << 16) + 1);
 						mainGame->HideElement(mainGame->wCardSelect, true);
 						ShowCancelOrFinishButton(0);
@@ -684,7 +743,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					}
 					if(list_command == COMMAND_ACTIVATE || list_command == COMMAND_OPERATION) {
 						int index = -1;
-						command_card = selectable_cards[id - BUTTON_CARD_0 + mainGame->scrCardList->getPos() / 10];
+						command_card = picked;
 						select_options.clear();
 						for (size_t i = 0; i < activatable_cards.size(); ++i) {
 							if (activatable_cards[i] == command_card) {
@@ -706,22 +765,21 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 								DuelClient::SetResponseI(index);
 							}
 							mainGame->HideElement(mainGame->wCardSelect, true);
-						} else {
+						} else if(select_options.size()) {
 							mainGame->stOptions->setText(gDataManager->GetDesc(select_options[0], mainGame->dInfo.compat_mode).data());
 							selected_option = 0;
 							mainGame->wCardSelect->setVisible(false);
-							ShowSelectOption();
+							ShowSelectOption(0, false);
 						}
 						break;
 					}
 					break;
 				}
 				case MSG_SELECT_CARD: {
-					command_card = selectable_cards[id - BUTTON_CARD_0 + mainGame->scrCardList->getPos() / 10];
+					command_card = picked;
 					if (command_card->is_selected) {
 						command_card->is_selected = false;
-						auto it = std::find(selected_cards.begin(), selected_cards.end(), command_card);
-						selected_cards.erase(it);
+						selected_cards.erase(std::remove(selected_cards.begin(), selected_cards.end(), command_card), selected_cards.end());
 						if(command_card->controler)
 							mainGame->stCardPos[id - BUTTON_CARD_0]->setBackgroundColor(skin::DUELFIELD_CARD_OPPONENT_WINDOW_BACKGROUND_VAL);
 						else mainGame->stCardPos[id - BUTTON_CARD_0]->setBackgroundColor(skin::DUELFIELD_CARD_SELF_WINDOW_BACKGROUND_VAL);
@@ -753,7 +811,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					break;
 				}
 				case MSG_SELECT_UNSELECT_CARD: {
-					command_card = selectable_cards[id - BUTTON_CARD_0 + mainGame->scrCardList->getPos() / 10];
+					command_card = picked;
 					if (command_card->is_selected) {
 						command_card->is_selected = false;
 						if(command_card->controler)
@@ -772,13 +830,12 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					break;
 				}
 				case MSG_SELECT_SUM: {
-					command_card = selectable_cards[id - BUTTON_CARD_0 + mainGame->scrCardList->getPos() / 10];
+					command_card = picked;
 					if (std::find(must_select_cards.begin(), must_select_cards.end(), command_card) != must_select_cards.end())
 						break;
 					if (command_card->is_selected) {
 						command_card->is_selected = false;
-						auto it = std::find(selected_cards.begin(), selected_cards.end(), command_card);
-						selected_cards.erase(it);
+						selected_cards.erase(std::remove(selected_cards.begin(), selected_cards.end(), command_card), selected_cards.end());
 					} else
 						selected_cards.push_back(command_card);
 					ShowSelectSum();
@@ -788,6 +845,8 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 				case MSG_SORT_CARD: {
 					int offset = mainGame->scrCardList->getPos() / 10;
 					int sel_seq = id - BUTTON_CARD_0 + offset;
+					if(static_cast<size_t>(sel_seq) >= sort_list.size()) // all of them have their place already
+						break;
 					if(sort_list[sel_seq]) {
 						select_min--;
 						int sel = sort_list[sel_seq];
@@ -808,10 +867,10 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 						mainGame->stCardPos[id - BUTTON_CARD_0]->setText(epro::to_wstring(select_min).data());
 						mainGame->stCardPos[id - BUTTON_CARD_0]->setVisible(true);
 						if(select_min == select_max) {
-							uint8_t respbuf[64];
+							std::vector<uint8_t> respbuf(select_max);
 							for(uint32_t i = 0; i < select_max; ++i)
-								respbuf[i] = sort_list[i] - 1;
-							DuelClient::SetResponseB(respbuf, select_max);
+								respbuf[i] = static_cast<uint8_t>(sort_list[i] - 1);
+							DuelClient::SetResponseB(respbuf.data(), select_max);
 							mainGame->HideElement(mainGame->wCardSelect, true);
 							sort_list.clear();
 						}
@@ -929,7 +988,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 			switch(id) {
 			case SCROLL_OPTION_SELECT: {
 				int step = mainGame->scrOption->isVisible() ? mainGame->scrOption->getPos() : 0;
-				for(int i = 0; i < 5; i++) {
+				for(int i = 0; i < 5 && static_cast<size_t>(i + step) < select_options.size(); i++) {
 					mainGame->btnOption[i]->setText(gDataManager->GetDesc(select_options[i + step], mainGame->dInfo.compat_mode).data());
 				}
 
@@ -937,7 +996,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 			}
 			case SCROLL_CARD_SELECT: {
 				int pos = mainGame->scrCardList->getPos() / 10;
-				for(int i = 0; i < 5; ++i) {
+				for(int i = 0; i < 5 && static_cast<size_t>(i + pos) < selectable_cards.size(); ++i) {
 					auto& curcard = selectable_cards[i + pos];
 					auto& curstring = mainGame->stCardPos[i];
 					// draw selectable_cards[i + pos] in btnCardSelect[i]
@@ -997,7 +1056,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 			}
 			case SCROLL_CARD_DISPLAY: {
 				int pos = mainGame->scrDisplayList->getPos() / 10;
-				for(int i = 0; i < 5; ++i) {
+				for(int i = 0; i < 5 && static_cast<size_t>(i + pos) < display_cards.size(); ++i) {
 					auto& curcard = display_cards[i + pos];
 					auto& curstring = mainGame->stDisplayPos[i];
 					// draw display_cards[i + pos] in btnCardDisplay[i]
@@ -1060,7 +1119,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 		case irr::gui::EGET_ELEMENT_HOVERED: {
 			if(id >= BUTTON_CARD_0 && id <= BUTTON_CARD_4) {
 				int pos = mainGame->scrCardList->getPos() / 10;
-				ClientCard* mcard = selectable_cards[id - BUTTON_CARD_0 + pos];
+				ClientCard* mcard = CardAt(selectable_cards, id - BUTTON_CARD_0 + pos);
 				if(mcard) {
 					SetShowMark(mcard, true);
 					ShowCardInfoInList(mcard, mainGame->btnCardSelect[id - BUTTON_CARD_0], mainGame->wCardSelect);
@@ -1076,7 +1135,7 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 			}
 			if(id >= BUTTON_DISPLAY_0 && id <= BUTTON_DISPLAY_4) {
 				int pos = mainGame->scrDisplayList->getPos() / 10;
-				ClientCard* mcard = display_cards[id - BUTTON_DISPLAY_0 + pos];
+				ClientCard* mcard = CardAt(display_cards, id - BUTTON_DISPLAY_0 + pos);
 				if(mcard) {
 					SetShowMark(mcard, true);
 					ShowCardInfoInList(mcard, mainGame->btnCardDisplay[id - BUTTON_DISPLAY_0], mainGame->wCardDisplay);
@@ -1099,14 +1158,14 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 			if(mainGame->stCardListTip->isVisible()) {
 				if(id >= BUTTON_CARD_0 && id <= BUTTON_CARD_4) {
 					int pos = mainGame->scrCardList->getPos() / 10;
-					ClientCard* mcard = selectable_cards[id - BUTTON_CARD_0 + pos];
+					ClientCard* mcard = CardAt(selectable_cards, id - BUTTON_CARD_0 + pos);
 					if(mcard)
 						SetShowMark(mcard, false);
 					mainGame->stCardListTip->setVisible(false);
 				}
 				if(id >= BUTTON_DISPLAY_0 && id <= BUTTON_DISPLAY_4) {
 					int pos = mainGame->scrDisplayList->getPos() / 10;
-					ClientCard* mcard = display_cards[id - BUTTON_DISPLAY_0 + pos];
+					ClientCard* mcard = CardAt(display_cards, id - BUTTON_DISPLAY_0 + pos);
 					if(mcard)
 						SetShowMark(mcard, false);
 					mainGame->stCardListTip->setVisible(false);
@@ -1505,12 +1564,12 @@ bool ClientField::OnEvent(const irr::SEvent& event) {
 					clicked_card->is_selectable = false;
 				select_counter_count--;
 				if (select_counter_count == 0) {
-					uint16_t respbuf[32];
+					std::vector<uint16_t> respbuf(selectable_cards.size());
 					for(size_t i = 0; i < selectable_cards.size(); ++i)
 						respbuf[i] = (selectable_cards[i]->opParam >> 16) - (selectable_cards[i]->opParam & 0xffff);
 					mainGame->stHintMsg->setVisible(false);
 					ClearSelect();
-					DuelClient::SetResponseB(respbuf, selectable_cards.size() * 2);
+					DuelClient::SetResponseB(respbuf.data(), selectable_cards.size() * 2);
 					DuelClient::SendResponse();
 				} else {
 					mainGame->stHintMsg->setText(epro::sprintf(gDataManager->GetSysString(204), select_counter_count, gDataManager->GetCounterName(select_counter_type)).data());
@@ -2933,7 +2992,7 @@ void ClientField::SetShowMark(ClientCard* pcard, bool enable) {
 			for(auto tgit = chit->target.begin(); tgit != chit->target.end(); ++tgit)
 				(*tgit)->is_showchaintarget = enable;
 		}
-		if(chit->target.find(pcard) != chit->target.end())
+		if(chit->chain_card && chit->target.find(pcard) != chit->target.end())
 			chit->chain_card->is_showchaintarget = enable;
 	}
 }
@@ -2951,7 +3010,7 @@ void ClientField::ShowCardInfoInList(ClientCard* pcard, irr::gui::IGUIElement* e
 			str.append(L"\n").append(epro::sprintf(gDataManager->GetSysString(216), i + 1));
 		}
 		if(chit.target.find(pcard) != chit.target.end()) {
-			str.append(L"\n").append(epro::sprintf(gDataManager->GetSysString(217), i + 1, gDataManager->GetName(chit.chain_card->code)));
+			str.append(L"\n").append(epro::sprintf(gDataManager->GetSysString(217), i + 1, gDataManager->GetName(chit.chain_card ? chit.chain_card->code : chit.code)));
 		}
 	}
 	if(str.length() > 0) {
@@ -3051,7 +3110,13 @@ void ClientField::SetResponseSelectedOption() const {
 		DuelClient::SetResponseI(static_cast<uint32_t>(selected_option));
 	} else {
 		int index = 0;
-		while(activatable_cards[index] != command_card || activatable_descs[index].first != select_options[selected_option]) index++;
+		const int count = static_cast<int>(std::min(activatable_cards.size(), activatable_descs.size()));
+		if(selected_option >= select_options.size())
+			return;
+		while(index < count && (activatable_cards[index] != command_card || activatable_descs[index].first != select_options[selected_option]))
+			index++;
+		if(index == count)
+			return;
 		if(mainGame->dInfo.curMsg == MSG_SELECT_IDLECMD) {
 			DuelClient::SetResponseI((index << 16) + 5);
 		} else if(mainGame->dInfo.curMsg == MSG_SELECT_BATTLECMD) {

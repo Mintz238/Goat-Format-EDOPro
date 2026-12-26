@@ -178,7 +178,7 @@ bool Load(irr::IrrlichtDevice* device, const epro::path_string& skinDir) {
 		s_colors[i] = COLOR_DEFAULTS[i];
 	DuelFx::Style style;
 	DuelScene::Look look;
-	std::ifstream file(Utils::ToUTF8IfNeeded(skinDir + EPRO_TEXT("duel.json")));
+	std::ifstream file((skinDir + EPRO_TEXT("duel.json")).data());
 	if(file.is_open()) {
 		try {
 			nlohmann::json j;
@@ -266,6 +266,26 @@ std::wstring Ellipsis(irr::gui::CGUITTFont* font, const std::wstring& text, int 
 	}
 	return L"";
 }
+std::vector<std::wstring> Wrap(irr::gui::CGUITTFont* font, const std::wstring& text, int width) {
+	std::vector<std::wstring> rows;
+	std::wstring row;
+	for(size_t pos = 0; pos < text.size();) {
+		auto end = text.find(L' ', pos);
+		if(end == std::wstring::npos)
+			end = text.size();
+		const auto word = text.substr(pos, end - pos);
+		pos = end + 1;
+		const auto longer = row.empty() ? word : row + L' ' + word;
+		if(!row.empty() && static_cast<int>(font->getDimensionustring(longer.c_str()).Width) > width) {
+			rows.push_back(row);
+			row = word;
+		} else
+			row = longer;
+	}
+	if(!row.empty())
+		rows.push_back(row);
+	return rows;
+}
 void DrawSmooth(irr::video::ITexture* tex, const irr::core::recti& dest, const irr::core::recti& src, const irr::core::recti* clip) {
 	auto* driver = mainGame->driver; // also without a theme
 	auto& look = driver->getMaterial2D();
@@ -296,6 +316,30 @@ void DrawFit(std::initializer_list<irr::gui::CGUITTFont*> fonts, const std::wstr
 		font->drawustring(shown.c_str(), irr::core::recti(r.UpperLeftCorner.X + o, r.UpperLeftCorner.Y + o, r.LowerRightCorner.X + o, r.LowerRightCorner.Y + o), shadow, center, true);
 	}
 	font->drawustring(shown.c_str(), r, color, center, true);
+}
+void DrawLabel(irr::gui::CGUITTFont* large, irr::gui::CGUITTFont* font, irr::gui::CGUITTFont* fine, const std::wstring& text, const irr::core::recti& r, irr::video::SColor color) {
+	const auto height = [](irr::gui::CGUITTFont* f) { return static_cast<int>(f->getDimensionustring(L"Ag").Height); };
+	if(!font || !fine || static_cast<int>(font->getDimensionustring(text.c_str()).Width) <= r.getWidth() || height(fine) * 2 > r.getHeight()) {
+		DrawFit({ large, font, fine }, text, r, color);
+		return;
+	}
+	for(auto* f : { font, fine }) {
+		auto rows = Wrap(f, text, r.getWidth());
+		const size_t room = std::max(1, r.getHeight() / height(f));
+		if(rows.size() > room) {
+			if(f != fine)
+				continue;
+			for(size_t i = room; i < rows.size(); ++i) // the rest is on the card panel
+				rows[room - 1] += L' ' + rows[i];
+			rows.resize(room);
+		}
+		int y = r.getCenter().Y - static_cast<int>(rows.size()) * height(f) / 2;
+		for(const auto& row : rows) {
+			f->drawustring(Ellipsis(f, row, r.getWidth()).c_str(), irr::core::recti(r.UpperLeftCorner.X, y, r.LowerRightCorner.X, y + height(f)), color, true, true);
+			y += height(f);
+		}
+		return;
+	}
 }
 
 } // namespace DuelTheme

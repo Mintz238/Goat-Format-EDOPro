@@ -20,7 +20,7 @@ import {
 import { UI_TEXT } from './i18n';
 import { audio } from './utils/audio';
 import { checkUpdatesUnified, formatBytes, getFallbackInstalledInfo, getInstalledVersionInfo } from './utils/updater';
-import { computeDuelDpBreakdown } from './utils/duelRewards';
+import { computeDuelDpBreakdown, settledResult } from './utils/duelRewards';
 import { applyGyroFoilSetting } from './utils/gyro';
 import { useViewportScale } from './utils/viewportScale';
 import { buildCatalogIndex, getOwnedCountForArtId, getOwnedCountForCard, invKey, validateDeck } from './utils/deckRules';
@@ -297,11 +297,24 @@ export const App: React.FC = () => {
     }
   };
 
+  /** Writes the profile file. When that fails (a full disk) the player hears it now, not when the progress is gone. */
+  const storeProfile = async (p: ProfileData): Promise<boolean> => {
+    let ok = false;
+    try {
+      ok = (await window.goatAPI.saveProfile(p.slot, p)) !== false;
+    } catch {}
+    if (!ok) {
+      const vi = p.settings.language !== 'en';
+      say(vi ? 'Không lưu được tiến trình! Hãy dọn bớt bộ nhớ máy.' : 'Your progress could not be saved! Please free some storage.', 'bad');
+    }
+    return ok;
+  };
+
   const updateActiveProfile = (updater: (p: ProfileData) => ProfileData) => {
     setActiveProfile((prev) => {
       if (!prev) return prev;
       const next = { ...updater(prev), updatedAt: new Date().toISOString() };
-      void window.goatAPI.saveProfile(next.slot, next);
+      void storeProfile(next);
       setProfiles((list) => list.map((it, i) => (i === next.slot - 1 ? next : it)));
       return next;
     });
@@ -310,7 +323,7 @@ export const App: React.FC = () => {
   /** Saves the profile and waits for the write (used around Journey duels). */
   const saveProfileNow = async (next: ProfileData): Promise<ProfileData> => {
     const stamped = { ...next, updatedAt: new Date().toISOString() };
-    await window.goatAPI.saveProfile(stamped.slot, stamped);
+    await storeProfile(stamped);
     setActiveProfile(stamped);
     setProfiles((list) => list.map((it, i) => (i === stamped.slot - 1 ? stamped : it)));
     return stamped;
@@ -348,7 +361,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!activeProfile || !mailCtx || duelBusy) return;
     const today = dayKey();
-    if (activeProfile.mail?.day === today) return;
+    if (activeProfile.mail && morning(activeProfile.mail, mailCtx, today, mailSeed) === activeProfile.mail) return;
     updateActiveProfile((p) => ({ ...p, mail: morning(p.mail ?? { ...emptyMail(), packs: p.stats?.packsOpened ?? 0 }, mailCtx, today, mailSeed) }));
   }, [activeProfile?.slot, activeProfile?.mail?.day, screen, duelBusy, Boolean(mailCtx)]);
   const tellMail = (news: News, packs?: number) => {
@@ -389,6 +402,8 @@ export const App: React.FC = () => {
    */
   const openProfile = async (prof0: ProfileData) => {
     let prof = prof0;
+    // the game was closed on the result of a won duel: the cards that lay there are the player's
+    if (prof.prize) prof = { ...prof, inventory: commitPrizeCardsToInventory(prof.prize, prof.inventory), prize: undefined };
     if (prof.journey?.run && !loadJourneyRun(prof.journey.run)) prof = { ...prof, journey: { ...prof.journey, run: null } };
     // a balance update may have removed mods that the saved run still carries
     if (prof.journey?.run && journeyData) {
@@ -415,6 +430,16 @@ export const App: React.FC = () => {
     }
     setActiveProfile(prof);
     setScreen('home');
+  };
+
+  /** A duel that never opened, or (`cut`) whose window died on the way, changes nothing: the player hears why. */
+  const noDuel = (result: DuelResult, cut = false): boolean => {
+    const dead = cut && isCutOff(result);
+    if (!isLaunchFailure(result) && !dead) return false;
+    const vi = activeProfile?.settings.language !== 'en';
+    if (dead) say(vi ? 'Trận đấu bị ngắt giữa chừng nên không tính. Hãy đấu lại!' : 'The duel was cut off, so it does not count. Play it again!', 'bad');
+    else say(vi ? 'Không mở được trận đấu. Không tính là thua, hãy thử lại!' : 'The duel could not be opened. It does not count as a loss, try again!', 'bad');
+    return true;
   };
 
   const handleJourneyDuel = async () => {
@@ -464,7 +489,7 @@ export const App: React.FC = () => {
           autoPlace: result.auto_place ?? prof.settings.autoPlace,
         },
       });
-      if (!isLaunchFailure(result) && after.screen.type !== 'duel') {
+      if (!noDuel(result) && after.screen.type !== 'duel') {
         audio.playSfx(result.winner === 'player' ? 'victory' : 'defeat');
         tellDuel('journey', result, { foe: enemyId, land: currentStage(run)?.region, boss: run.screen.enemy.kind === 'boss' });
       }
@@ -509,7 +534,7 @@ export const App: React.FC = () => {
         autoStandby: activeProfile.settings.autoStandby ?? true,
         autoPlace: activeProfile.settings.autoPlace ?? false,
       });
-      if (isLaunchFailure(result)) {
+      if (noDuel(result)) {
         if (sat) await saveProfileNow({ ...prof, journey: commitJourneyRun(prof.journey, table(sat, { played: null })) });
         return null;
       }
@@ -570,7 +595,7 @@ export const App: React.FC = () => {
         autoStandby: activeProfile.settings.autoStandby ?? true,
         autoPlace: activeProfile.settings.autoPlace ?? false,
       });
-      if (isLaunchFailure(result)) {
+      if (noDuel(result)) {
         await saveProfileNow({ ...prof, journey: { ...journey0, meta: raidRecall(sent, deckId) } });
         return null;
       }
@@ -638,8 +663,8 @@ export const App: React.FC = () => {
         autoStandby: activeProfile.settings.autoStandby ?? true,
         autoPlace: activeProfile.settings.autoPlace ?? false,
       });
-      // a duel that never started and a draw are played again
-      if (isLaunchFailure(result)) return;
+      // a duel that never started or was cut off and a draw are played again
+      if (noDuel(result, true)) return;
       const won = result.winner === 'player';
       updateActiveProfile((p) => ({
         ...p,
@@ -723,7 +748,7 @@ export const App: React.FC = () => {
         autoPlace: activeProfile.settings.autoPlace ?? false,
         ...(lines.length ? { playerRules: duel.playerRules, botRules: duel.botRules, systemRules: duel.systemRules } : {}),
       });
-      if (isLaunchFailure(result)) return null;
+      if (noDuel(result, true)) return null;
       const { state: next, gain } = oddPlayed(state, id, today, result.winner === 'player');
       updateActiveProfile((p) => ({
         ...p,
@@ -798,7 +823,7 @@ export const App: React.FC = () => {
       updatedAt: now,
     };
 
-    await window.goatAPI.saveProfile(slot, prof);
+    await storeProfile(prof);
     setProfiles((prev) => prev.map((it, i) => (i === slot - 1 ? prof : it)));
     setActiveProfile(prof);
     setScreen('home');
@@ -885,7 +910,7 @@ export const App: React.FC = () => {
           ? (activeProfile.settings.duelMat || 'classic_stone')
           : campaignMatForChar(character);
 
-      const result = await window.goatAPI.launchDuel({
+      const raw = await window.goatAPI.launchDuel({
         slot: activeProfile.slot,
         language: activeProfile.settings.language,
         playerName: activeProfile.name,
@@ -905,6 +930,8 @@ export const App: React.FC = () => {
         autoPlace: activeProfile.settings.autoPlace ?? false,
         ...rules,
       });
+      if (noDuel(raw, true)) return;
+      const result = settledResult(raw, matchMode);
 
       const isWin = result.winner === 'player';
       const { dpEarned, dpBreakdown } = computeDuelDpBreakdown({
@@ -929,8 +956,9 @@ export const App: React.FC = () => {
       let milestoneGrants: MilestoneRewardGrant[] = [];
       let milestoneBonusDp = 0;
       let nextClaimedMilestones = activeProfile.claimedRankMilestones || [];
-      let evolvedToTier: ColorTier | null = null;
-      const nextInventory = { ...activeProfile.inventory };
+      const evolvedToTier: ColorTier | null = isWin && source === 'campaign' && !character.is_mystery_boss && effectiveTier < 5 ? ((effectiveTier + 1) as ColorTier) : null;
+      // a rematch starts in the same breath as the prize of the last duel is taken
+      const nextInventory = commitPrizeCardsToInventory(activeProfile.prize ?? [], activeProfile.inventory);
 
       if (source === 'campaign') {
         const elo = computeEloRpDelta({
@@ -991,11 +1019,7 @@ export const App: React.FC = () => {
         if (isWin && source === 'campaign') {
           const prevCleared = getMaxClearedTier(p, character.id);
           nextMaxCleared[character.id] = Math.max(prevCleared, effectiveTier);
-          if (!character.is_mystery_boss && effectiveTier < 5) {
-            const upgraded = (effectiveTier + 1) as ColorTier;
-            nextCampTier[character.id] = Math.max(nextCampTier[character.id] || 1, upgraded);
-            evolvedToTier = upgraded;
-          }
+          if (evolvedToTier) nextCampTier[character.id] = Math.max(nextCampTier[character.id] || 1, evolvedToTier);
         }
         return {
           ...p,
@@ -1012,6 +1036,8 @@ export const App: React.FC = () => {
           characterCampaignTier: nextCampTier,
           characterMaxClearedTier: nextMaxCleared,
           inventory: milestoneGrants.length > 0 ? nextInventory : p.inventory,
+          // kept until the result is closed: openProfile gives it when the game was closed before that
+          prize: prizeCards.length > 0 ? prizeCards : undefined,
           totalWins: p.totalWins + (isWin ? 1 : 0),
           totalLosses: p.totalLosses + (result.winner === 'bot' || result.winner === 'surrender' ? 1 : 0),
           characterWins: isWin
@@ -1084,6 +1110,7 @@ export const App: React.FC = () => {
       updateActiveProfile((p) => ({
         ...p,
         inventory: commitPrizeCardsToInventory(toCommit, p.inventory),
+        prize: undefined,
       }));
     }
     setPostDuel(null);
@@ -1104,6 +1131,7 @@ export const App: React.FC = () => {
       idx,
       activeProfile.inventory
     );
+    updateActiveProfile((p) => ({ ...p, prize: nextCards }));
     setPostDuel({
       ...postDuel,
       prizeCards: nextCards,

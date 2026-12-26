@@ -1,4 +1,4 @@
-import {
+import type {
   CampaignData,
   CardEntry,
   CharacterDef,
@@ -10,8 +10,8 @@ import {
   RankDef,
   Rarity,
 } from '../types';
-import { CatalogIndex, getOwnedCountForArtId, invKey } from './deckRules';
-import { getArtRarity, normalizeRarity, RARITY_META } from './rarity';
+import { type CatalogIndex, getOwnedCountForArtId, invKey } from './deckRules.ts';
+import { getArtRarity, normalizeRarity, RARITY_META } from './rarity.ts';
 
 export const PROGRESSION_VERSION = 2;
 export const MAX_RANK = 10;

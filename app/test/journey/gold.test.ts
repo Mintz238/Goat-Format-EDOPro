@@ -59,8 +59,9 @@ test('gold mods: players can get them, enemies never do', () => {
 test('Golden Might: the duel gets the total for the gold held, and its text says so', () => {
   const run = inDuel(1, [{ id: 'B53', tier: 1 }], 340);
   const rule = R.buildDuelPayload(run, d, OPTS).playerRules.find((r) => r.env === 'B53')!;
-  assert.equal(rule.value, 150); // 3 × 50
-  assert.ok(rule.text.includes('150') && rule.text.includes('340'), rule.text);
+  const might = 3 * d.envDefs.get('B53')!.values[1];
+  assert.equal(rule.value, might);
+  assert.ok(rule.text.includes(String(might)) && rule.text.includes('340'), rule.text);
   // under 100 gold: nothing
   assert.equal(R.buildDuelPayload({ ...run, gold: 99 }, d, OPTS).playerRules.find((r) => r.env === 'B53')!.value, 0);
   // the lobby text still reads "per 100 gold"
@@ -72,9 +73,10 @@ test('Golden Card: the variant carries the total and shows it on its line', () =
   const mon = run.deck.findIndex((c) => modsForCard(d, c.base).some((m) => m.id === 'gold_atk'));
   run.deck[mon] = { base: run.deck[mon].base, mods: [{ id: 'gold_atk', lv: 0 }] };
   const v = R.buildDuelPayload(run, d, OPTS).variants.find((x) => x.base === run.deck[mon].base && x.mods[0][0] === 'gold_atk')!;
-  assert.deepEqual(v.mods, [['gold_atk', 75]]);
-  assert.equal(duelModValue(d, { id: 'gold_atk', lv: 0 }, 340), 75);
-  assert.ok(v.lines[0].includes('+75'), v.lines[0]);
+  const gain = 3 * d.mods.get('gold_atk')!.levels[0].v;
+  assert.deepEqual(v.mods, [['gold_atk', gain]]);
+  assert.equal(duelModValue(d, { id: 'gold_atk', lv: 0 }, 340), gain);
+  assert.ok(v.lines[0].includes(`+${gain}`), v.lines[0]);
   assert.deepEqual(v.stats, { atk: 0, def: 0, level: 0 }); // the script adds it, run.cdb does not
 });
 
@@ -89,10 +91,14 @@ test('a won duel pays interest, bounty and loot on top of the fight gold', () =>
   const run = inDuel(4, [{ id: 'B54', tier: 3 }, { id: 'B55', tier: 0 }], 200);
   const after = R.applyDuelResult(run, d, result('player', { gold_earned: 45 }), NOW);
   const g = after.lastGold!;
-  assert.deepEqual([g.interest, g.bounty, g.loot], [40, 60, 45]); // 20% of 200, 2% of 3000, Robber
+  const interest = 2 * d.envDefs.get('B54')!.values[3]; // % of 200
+  assert.deepEqual([g.interest, g.bounty, g.loot], [interest, 60, 45]); // 2% of 3000, Robber
   const [lo, hi] = d.economy.gold.fight;
   assert.ok(g.fight >= lo && g.fight <= hi);
-  assert.equal(after.gold, 200 + g.fight + 145);
+  assert.equal(after.gold, 200 + g.fight + interest + 60 + 45);
+  // a huge purse and a huge blow count only up to a point
+  const rich = R.applyDuelResult({ ...run, gold: 80_000 }, d, result('player', { damage_dealt: 900_000 }), NOW).lastGold!;
+  assert.deepEqual([rich.interest, rich.bounty], [10 * d.envDefs.get('B54')!.values[3], 100]);
   // without the sigils only the fight gold and the loot count
   const plain = R.applyDuelResult({ ...run, env: [] }, d, result('player', { gold_earned: 45 }), NOW).lastGold!;
   assert.deepEqual([plain.interest, plain.bounty, plain.loot], [0, 0, 45]);

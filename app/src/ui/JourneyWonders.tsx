@@ -1,5 +1,5 @@
 // The wonder of a land (journey/wonders.ts) and the egg of the Mother Tree: the same screens in every interface.
-import { plural } from '../utils/num';
+import { lpNum, plural } from '../utils/num';
 import React, { useEffect, useState } from 'react';
 import type { EnvInst, JourneyData, JourneyRun, RunCard, RunScreen, WonderResult } from '../journey/types';
 import * as R from '../journey/run';
@@ -185,7 +185,7 @@ const Got: React.FC<{ r: WonderResult; data: JourneyData; run: JourneyRun; lang:
   const L = say(lang);
   const boss = nameOf(data, R.currentStage(run)!.boss, lang);
   const envName = (e: EnvInst) => instText(data, e, 'player', lang).name;
-  const num = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
+  const num = (n: number) => `${n > 0 ? '+' : '−'}${lpNum(Math.abs(n))}`;
   const chips: Chip[] = [
     ...(r.lucky !== undefined ? [r.lucky ? { text: L('Trúng rồi!', 'Lucky!') } : { text: L('Không may rồi', 'No luck'), bad: true }] : []),
     ...(r.gold ? [{ text: `${num(r.gold)} ${L('vàng', 'gold')}`, bad: r.gold < 0 }] : []),

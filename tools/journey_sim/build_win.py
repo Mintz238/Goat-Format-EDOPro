@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CORE = os.path.join(ROOT, "android", "deps", "edopro", "subprojects", "ocgcore")
 LUA = os.path.join(CORE, "lua")
-BUILD = os.path.join(HERE, "build_win")
+BUILD = os.path.join(HERE, os.environ.get("GOAT_SIM_BUILD", "build_win"))  # another folder: try a changed core while tests use the old one
 LUA_FILES = ("lapi lauxlib lbaselib lcode lctype ldebug ldo ldump lfunc lgc llex lmathlib lmem lobject lopcodes "
              "lparser lstate lstring lstrlib ltable ltablib ltm lundump lvm lzio liolib").split()
 

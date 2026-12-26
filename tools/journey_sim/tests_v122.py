@@ -185,7 +185,7 @@ mod("foundation", [("foundation", 50, 100)], CALL, SPY + NEXT_TURN + e("told", "
 # ---------------- price, rules, combos
 mod("blood_pact", [("blood_pact", 900)], OX, e("strong", AT, 2600) + e("4%", LP0, 7680))
 mod("glass_blade", [("glass_blade", 100)], OX, ATTACK_ON_MY_TURN + e("3400", LP1, 4600) + PASS + e("broke", N(0, "MZONE"), 0))
-mod("soul_price", [("soul_price", 2)], DIAN, SAVE + "T.use(V[1])\n" + e("+2 -1", DELTA, 1) + e("1000 - 16%", LP0, 7720), where=HAND)
+mod("soul_price", [("soul_price", 2)], DIAN, SAVE + "T.use(V[1])\n" + e("+2 -1", DELTA, 1) + e("1000 - 10%", LP0, 8200), where=HAND)
 mod("gambler", [("gambler", 100)], OX, ATTACK_ON_MY_TURN + e("one or the other", "(T.lp(1)==4600) or (T.lp(1)==7150)", "true"))
 mod("double_cast", [("double_cast", 1)], DIAN, "T.use(V[1])\n" + e("twice", LP0, 10000), where=HAND)
 mod("echo", [("echo", 1), ("scorch", 300)], DIAN, "T.use(V[1])\n" + e("300 x 2", LP1, 7400), where=HAND)

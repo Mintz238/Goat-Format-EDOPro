@@ -31,10 +31,10 @@ using irr::gui::CGUITTFont;
 constexpr float PI = 3.14159265f;
 constexpr float FRAME = 1000.0f / 60.0f;
 
-enum Tex : uint8_t { ICONS, T_BAND, T_BAND_FOE, GEM, DIGITS, C_TRIBUTE, C_FUSION, C_RITUAL, C_POWER, BEAM, FOCUS, BOLT, FLAME, DROP, GLOW, SPARK, STAR, SHARD, BURST, RING, SMOKE, COIN_HEADS, COIN_TAILS, COIN_EDGE, DICE, GEM_TIER, TEX_COUNT };
+enum Tex : uint8_t { ICONS, T_BAND, T_BAND_FOE, GEM, DIGITS, C_TRIBUTE, C_FUSION, C_RITUAL, C_POWER, BEAM, FOCUS, BOLT, FLAME, DROP, GLOW, SPARK, STAR, SHARD, BURST, RING, SMOKE, COIN_HEADS, COIN_TAILS, COIN_EDGE, DICE, GEM_TIER, WORD_BREAK, TEX_COUNT };
 constexpr int GEM_CELLS = 16; // pictures in the strip GEM_TIER: eight gems, then +2 to +9
 const char* const TEX_NAMES[TEX_COUNT] = { "icons", "band", "band_foe", "gem", "digits", "circle_tribute", "circle_fusion", "circle_ritual", "circle_power", "beam", "focus", "bolt", "flame", "drop",
-	"glow", "spark", "star", "shard", "burst", "ring", "smoke", "coin_heads", "coin_tails", "coin_edge", "dice", "gem_tier" };
+	"glow", "spark", "star", "shard", "burst", "ring", "smoke", "coin_heads", "coin_tails", "coin_edge", "dice", "gem_tier", "break" };
 constexpr int ICON_COLS = 7, ICON_ROWS = 3; // the outlines are ICON_ROWS below
 constexpr wchar_t GLYPHS[] = L"0123456789+-x%";
 constexpr int GLYPH_COUNT = 14;
@@ -125,6 +125,8 @@ float s_quiet = 10000; // since the last band's wait ended
 int s_row = 0;         // activations right behind each other
 Arrival s_arrival;
 Toss s_toss;
+struct Shard { float x[3], y[3]; float vx, vy, spin, flip, life; }; // corners 0..1 in the word; the rest per second, in heights of it
+struct { float age{ -1 }; std::wstring cause; std::vector<Shard> shards; bool burst{ false }; } s_break;
 Throw s_throw;
 std::unordered_set<uint32_t> s_seen;
 std::vector<Bit> s_bits;
@@ -1561,6 +1563,133 @@ void DrawThrow(float ms) {
 		Shine(shown[i].f, shown[i].x, rest, shown[i].light, alpha);
 }
 
+// ------------------------------------------------------------------ rule BREAK
+
+// real milliseconds at x1; the sound (tools/make_break.py) shatters at BREAK_BURST
+constexpr float BREAK_LAND = 110, BREAK_BURST = 420, BREAK_END = 1500;
+
+void CutWord() { // the word as a pane of glass: a grid whose inner corners are moved about, two shards per cell
+	constexpr int NX = 15, NY = 5;
+	P grid[NY + 1][NX + 1];
+	for(int j = 0; j <= NY; j++)
+		for(int i = 0; i <= NX; i++) {
+			const bool ex = i == 0 || i == NX, ey = j == 0 || j == NY;
+			grid[j][i] = { (i + (ex ? 0 : Rnd(-0.38f, 0.38f))) / NX, (j + (ey ? 0 : Rnd(-0.38f, 0.38f))) / NY };
+		}
+	s_break.shards.clear();
+	auto shard = [](P a, P b, P c) {
+		Shard s{ { a.x, b.x, c.x }, { a.y, b.y, c.y }, 0, 0, 0, 0, 0 };
+		const float dx = (a.x + b.x + c.x) / 3 - 0.5f, dy = (a.y + b.y + c.y) / 3 - 0.5f;
+		s.vx = dx * Rnd(2.2f, 5.2f) + Rnd(-0.35f, 0.35f);
+		s.vy = dy * Rnd(1.6f, 3.6f) - Rnd(0.2f, 1.1f);
+		s.spin = Rnd(-7, 7);
+		s.flip = Rnd(3, 11);
+		s.life = Rnd(0.55f, 1.0f);
+		s_break.shards.push_back(s);
+	};
+	for(int j = 0; j < NY; j++)
+		for(int i = 0; i < NX; i++) {
+			const P a = grid[j][i], b = grid[j][i + 1], c = grid[j + 1][i], d = grid[j + 1][i + 1];
+			if(Rnd() < 0.5f) {
+				shard(a, b, c);
+				shard(b, d, c);
+			} else {
+				shard(a, b, d);
+				shard(a, d, c);
+			}
+		}
+}
+void DrawBreak(float ms) {
+	auto& b = s_break;
+	if(b.age < 0)
+		return;
+	const float before = b.age;
+	b.age += ms;
+	if(b.age > BREAK_END) {
+		b.age = -1;
+		return;
+	}
+	const auto f = Field();
+	const float u = f.u, t = b.age, cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2 - 20 * u;
+	const float w = std::min(560 * u, (f.x1 - f.x0) * 0.86f), h = w * 352 / 1024;
+	const bool moves = Moves();
+	const float out = 1 - Step(BREAK_BURST + 300, BREAK_END, t);
+	// the field steps back behind it
+	const SColor back = Fade(SColor(0xb0060205), Step(0, BREAK_LAND, t) * out), clear = Fade(back, 0);
+	const float bh = h * 1.05f;
+	Shape({ { f.x0, cy - bh }, { f.x1, cy - bh }, { f.x0, cy }, { f.x1, cy } }, { clear, clear, back, back });
+	Shape({ { f.x0, cy }, { f.x1, cy }, { f.x0, cy + bh }, { f.x1, cy + bh } }, { back, back, clear, clear });
+	if(moves && before < BREAK_LAND && t >= BREAK_LAND)
+		DuelFx::Shake(0.55f);
+	if(moves && !b.burst && t >= BREAK_BURST) {
+		b.burst = true;
+		DuelFx::Shake(0.85f);
+		for(int i = 0, n = Full() ? 34 : 10; i < n; i++) {
+			const float a = Rnd(0, 2 * PI), v = Rnd(160, 620) * u;
+			AddBit({ cx + Rnd(-0.42f, 0.42f) * w, cy + Rnd(-0.25f, 0.25f) * h, std::cos(a) * v, std::sin(a) * v * 0.7f, 0, Rnd(0.35f, 0.8f), Rnd(8, 22) * u, 2 * u, Rnd(0, 6), Rnd(-9, 9), 520 * u,
+				Rnd() < 0.5f ? SColor(0xffffe0a0) : SColor(0xffff6a34), Rnd() < 0.5f ? SPARK : SHARD, Additive() });
+		}
+	}
+	const float land = Step(0, BREAK_LAND, t);
+	const float glow = t < BREAK_LAND ? 0 : 1 - Step(BREAK_LAND, BREAK_LAND + 240, t), blast = t < BREAK_BURST ? 0 : 1 - Step(BREAK_BURST, BREAK_BURST + 260, t);
+	if(moves) {
+		if(glow > 0)
+			Sprite(BURST, cx, cy, w * (0.9f + 0.5f * (1 - glow)), 0.3f, Fade(SColor(0xffffc070), glow * 0.8f), Additive(), 0.6f);
+		if(blast > 0) {
+			Sprite(GLOW, cx, cy, w * 1.5f, 0, Fade(SColor(0xffffd9a0), blast), Additive(), 0.55f);
+			Sprite(RING, cx, cy, w * (0.4f + 1.1f * (1 - blast)), 0, Fade(SColor(0xffffe6c0), blast), Additive(), 0.55f);
+		}
+	}
+	const float scale = moves ? 1 + 1.7f * (1 - land) * (1 - land) : 1;
+	const float alpha = moves ? land : land * out;
+	if(!s_tex[WORD_BREAK])
+		Text(s_fonts.huge, L"BREAK", cx, cy, 0, Fade(SColor(0xffffd27a), alpha * out), Fade(SColor(0xff2a0608), alpha * out), 3 * u);
+	else if(!moves || t < BREAK_LAND)
+		Sprite(s_tex[WORD_BREAK], cx, cy, w * scale, h * scale, 0, Fade(SColor(0xffffffff), alpha), false);
+	else {
+		// cracks run from the middle to the ends, then every shard goes its own way
+		const float crack = Step(BREAK_LAND, BREAK_BURST, t), fly = std::max(0.0f, (t - BREAK_BURST) / 1000);
+		const float jolt = t < BREAK_BURST ? crack * crack * 2.2f * u : 0, jx = Rnd(-jolt, jolt), jy = Rnd(-jolt, jolt);
+		static std::vector<irr::video::S3DVertex> v;
+		static std::vector<irr::u16> idx;
+		v.clear();
+		idx.clear();
+		for(const auto& s : b.shards) {
+			const float mx = (s.x[0] + s.x[1] + s.x[2]) / 3, my = (s.y[0] + s.y[1] + s.y[2]) / 3;
+			const float reach = Step(0, 0.22f, crack * 0.75f - std::fabs(mx - 0.5f)), gap = 1 - 0.1f * reach;
+			const float fade = 1 - Step(s.life * 0.35f, s.life, fly);
+			if(fade <= 0)
+				continue;
+			// thrown out, slowed by the air, pulled down
+			const float way = (1 - std::exp(-2.4f * fly)) / 2.4f;
+			const float px = cx + jx + (mx - 0.5f) * w + s.vx * way * h * 2.2f, py = cy + jy + (my - 0.5f) * h + (s.vy * way * 1.8f + 1.5f * fly * fly) * h;
+			const float c = std::cos(s.spin * way), n = std::sin(s.spin * way), turn = std::cos(s.flip * way);
+			const float shine = fly > 0 ? 0.72f + 0.28f * std::fabs(turn) : 1;
+			const auto g = static_cast<irr::u32>(255 * shine);
+			const SColor col(static_cast<irr::u32>(255 * fade), g, g, g);
+			for(int i = 0; i < 3; i++) {
+				const float dx = (s.x[i] - mx) * w * gap * turn, dy = (s.y[i] - my) * h * gap;
+				irr::video::S3DVertex p;
+				ToScreen(p, px + dx * c - dy * n, py + dx * n + dy * c);
+				p.TCoords.set(s.x[i], s.y[i]);
+				p.Color = col;
+				idx.push_back(static_cast<irr::u16>(v.size()));
+				v.push_back(p);
+			}
+		}
+		if(!v.empty())
+			Submit(s_tex[WORD_BREAK], v.data(), static_cast<irr::u32>(v.size()), idx.data(), static_cast<irr::u32>(idx.size() / 3), false);
+	}
+	const bool en = CampaignMode::GetLanguage() == "en";
+	const float words = Step(BREAK_LAND, BREAK_LAND + 120, t) * out;
+	const SColor dark = Fade(SColor(0xff140406), words);
+	const float room = (f.x1 - f.x0) * 0.9f;
+	const std::wstring line = en ? L"The combo repeated 10 times by itself: it ends here" : L"Combo t\u1ef1 l\u1eb7p 10 l\u1ea7n: ng\u1eaft t\u1ea1i \u0111\u00e2y";
+	if(!b.cause.empty())
+		Text(Fit({ s_fonts.mid, s_fonts.small, s_fonts.body }, b.cause, room), b.cause, cx, cy - h * 0.5f - 6 * u, 0, Fade(SColor(0xffffe2a8), words), dark, 1.6f * u);
+	Text(Fit({ s_fonts.small, s_fonts.body, s_fonts.note }, line, room), line, cx, cy + h * 0.5f + 8 * u, 0, Fade(SColor(0xffffffff), words), dark, 1.4f * u);
+}
+
 } // namespace
 
 // ------------------------------------------------------------------ interface
@@ -1591,6 +1720,7 @@ void Reset() { // the toss goes on: the duel starts while it still shows the cho
 	s_cut = s_leaving = Cut{};
 	s_arrival = Arrival{};
 	s_throw = Throw{};
+	s_break = {};
 	s_seen.clear();
 	s_bits.clear();
 	s_quiet = s_countAge = s_chainPop = s_chainEnd = 10000;
@@ -1621,6 +1751,17 @@ int Activate(uint32_t code, size_t line, bool mine, bool modify, int look, const
 	s_cut = std::move(c);
 	s_quiet = 0;
 	return frames;
+}
+int Break(const std::wstring& cause) {
+	s_break.cause = cause;
+	s_break.age = 0;
+	s_break.burst = false;
+	CutWord();
+	// the rest of the combo has nothing left to say
+	s_cut = s_leaving = Cut{};
+	// a frame of the duel takes 1 / (PACE * speed) frames of the screen; the scene itself is at most twice as fast
+	const float speed = DuelFx::UiSpeed();
+	return static_cast<int>((BREAK_END - 250) / std::min(speed, 2.0f) / FRAME * DuelFx::PACE * speed);
 }
 int Summon(uint32_t code, SummonHow how, int player, float x, float y) {
 	const auto* cd = gDataManager->GetCardData(code);
@@ -1954,7 +2095,7 @@ void DrawTop() {
 		s_chainEnd += ms;
 	if(!s_cut.Alive() || s_cut.age > s_cut.hold)
 		s_quiet += ms;
-	const bool scene = s_cut.Alive() || s_leaving.Alive() || s_arrival.age >= 0;
+	const bool scene = s_cut.Alive() || s_leaving.Alive() || s_arrival.age >= 0 || s_break.age >= 0;
 	if(!scene && !s_toss.Alive() && !s_throw.Alive()) {
 		s_bits.clear();
 		return;
@@ -1967,6 +2108,7 @@ void DrawTop() {
 	DrawArrival(ms);
 	DrawCut(s_leaving, ms);
 	DrawCut(s_cut, ms);
+	DrawBreak(real * std::min(DuelFx::UiSpeed(), 2.0f));
 	DrawThrow(real * ThrowPace());
 	DrawBits();
 	End();

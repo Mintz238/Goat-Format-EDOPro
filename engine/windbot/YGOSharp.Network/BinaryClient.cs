@@ -111,6 +111,16 @@ namespace YGOSharp.Network
             _client.Close(error);
         }
 
+        /// <summary>Waits until there is something to do, at most this long (the arena plays without the pauses of the app).</summary>
+        public void WaitForPacket(int milliseconds)
+        {
+            lock (_pendingPackets)
+            {
+                if (_pendingPackets.Count == 0 && !_wasConnected && !_wasDisconnected)
+                    System.Threading.Monitor.Wait(_pendingPackets, milliseconds);
+            }
+        }
+
         private void ReceivePendingPackets()
         {
             bool hasReceived;
@@ -220,6 +230,7 @@ namespace YGOSharp.Network
                 lock (_pendingPackets)
                 {
                     _pendingPackets.AddLast(packet);
+                    System.Threading.Monitor.PulseAll(_pendingPackets);
                 }
 
                 return true;

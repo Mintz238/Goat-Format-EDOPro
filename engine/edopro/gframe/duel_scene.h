@@ -62,6 +62,10 @@ bool TossBusy();                        // the duel waits
 bool TossShown();
 bool TossCloses();                      // closes it; false once the field can be seen again
 
+// Rule BREAK: the engine cut a combo that repeated by itself. The word falls on the field, cracks and bursts.
+// cause: the effect it was about. Returns the frames the duel waits.
+int Break(const std::wstring& cause);
+
 // counters at the side of the field
 void ChainLink(int player, int link);  // a link was added
 void ChainSolve(int link);             // it resolves now

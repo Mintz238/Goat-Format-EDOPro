@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "utils.h"
 #include "game_config.h"
 #include <IGUIWindow.h>
@@ -81,6 +82,14 @@ void ClientField::Clear() {
 		skills[1] = nullptr;
 	}
 	overlay_cards.clear();
+	// Goat Pro: no list keeps a deleted card
+	for(auto* list : { &selectable_cards, &selected_cards, &must_select_cards, &selectsum_all, &display_cards, &conti_cards })
+		list->clear();
+	selectsum_cards.clear();
+	current_chain.chain_card = nullptr;
+	current_chain.target.clear();
+	command_card = nullptr;
+	dragged_list = nullptr;
 	extra_p_count[0] = 0;
 	extra_p_count[1] = 0;
 	player_desc_hints[0].clear();
@@ -115,6 +124,46 @@ void ClientField::Clear() {
 	conti_act = false;
 	conti_selecting = false;
 	deck_reversed = false;
+}
+void ClientField::Forget(ClientCard* pcard) {
+	pcard->ClearTarget();
+	if(pcard->equipTarget) {
+		pcard->equipTarget->is_showequip = false;
+		pcard->equipTarget->equipped.erase(pcard);
+		pcard->equipTarget = nullptr;
+	}
+	for(const auto& eqcard : pcard->equipped) {
+		eqcard->is_showequip = false;
+		eqcard->equipTarget = nullptr;
+	}
+	pcard->equipped.clear();
+	auto forget_chain = [pcard](ChainInfo& chain) {
+		chain.target.erase(pcard);
+		if(chain.chain_card == pcard)
+			chain.chain_card = nullptr;
+	};
+	for(auto& chain : chains)
+		forget_chain(chain);
+	forget_chain(current_chain);
+	if(clicked_card == pcard)
+		mainGame->wCmdMenu->setVisible(false);
+	for(auto* card : { &hovered_card, &clicked_card, &highlighting_card, &command_card, &attacker, &attack_target }) {
+		if(*card == pcard)
+			*card = nullptr;
+	}
+	if(std::find(display_cards.begin(), display_cards.end(), pcard) != display_cards.end() && mainGame->wCardDisplay->isVisible())
+		mainGame->HideElement(mainGame->wCardDisplay); // its five pictures would name the wrong cards
+	for(auto* list : { &selectable_cards, &selected_cards, &must_select_cards, &selectsum_all, &display_cards, &conti_cards, &activatable_cards, &attackable_cards,
+			&summonable_cards, &spsummonable_cards, &msetable_cards, &ssetable_cards, &reposable_cards, &queued_panel_confirm_cards })
+		list->erase(std::remove(list->begin(), list->end(), pcard), list->end());
+	selectsum_cards.erase(pcard);
+}
+void ClientField::DeleteLimbo() {
+	for(auto& pcard : limbo_temp) {
+		Forget(pcard);
+		delete pcard;
+	}
+	limbo_temp.clear();
 }
 void ClientField::Initial(uint8_t player, uint32_t deckc, uint32_t extrac) {
 	ClientCard* pcard;
@@ -593,16 +642,23 @@ void ClientField::ShowSelectOption(uint64_t select_hint, bool should_lock) {
 	if(CampaignMode::IsActive()) {
 		// as wide as the longest answer needs: every answer is a button, none hides behind arrows
 		const int width = std::min(580, std::max(330, mainGame->window_size.Width > 0 ? static_cast<int>(longest / (static_cast<float>(mainGame->Scale(1000)) / 1000.0f)) + 40 : 330));
-		const int shown = static_cast<int>(std::min<size_t>(count, 5)), box = width + (count > 5 ? 45 : 20), height = 36 + 48 * shown + 4, middle = IsCoinCall() ? 394 : 270;
-		quickmode = longest <= mainGame->Scale(width) * 2; // a longer one gets the smaller font, then two lines of the old window
+		const int shown = static_cast<int>(std::min<size_t>(count, 5));
+		// the text of a modifier takes several lines (DuelTheme::DrawLabel)
+		size_t lines = 1;
+		auto* font = mainGame->textFont;
+		for(auto option : select_options)
+			lines = std::max(lines, DuelTheme::Wrap(font, std::wstring{ gDataManager->GetDesc(option, mainGame->dInfo.compat_mode) }, mainGame->Scale(width - 10)).size());
+		lines = std::min<size_t>(lines, shown > 3 ? 3 : 5);
+		const int button = lines == 1 ? 42 : 12 + static_cast<int>(std::ceil(lines * font->getDimensionustring(L"Ag").Height / mainGame->dpi_scale)), step = button + 6;
+		const int box = width + (count > 5 ? 45 : 20), height = 36 + step * shown + 4, middle = IsCoinCall() ? 394 : 270;
 		if(quickmode) {
 			for(size_t i = 0; i < 5; ++i) {
 				if(i < count)
 					mainGame->btnOption[i]->setText(gDataManager->GetDesc(select_options[i], mainGame->dInfo.compat_mode).data());
 				mainGame->btnOption[i]->setVisible(i < count);
-				mainGame->btnOption[i]->setRelativePosition(mainGame->Scale<irr::s32>(10, 36 + 48 * static_cast<irr::s32>(i), 10 + width, 36 + 48 * static_cast<irr::s32>(i) + 42));
+				mainGame->btnOption[i]->setRelativePosition(mainGame->Scale<irr::s32>(10, 36 + step * static_cast<irr::s32>(i), 10 + width, 36 + step * static_cast<irr::s32>(i) + button));
 			}
-			mainGame->scrOption->setRelativePosition(mainGame->Scale<irr::s32>(width + 18, 36, width + 38, 36 + 48 * 5 - 6));
+			mainGame->scrOption->setRelativePosition(mainGame->Scale<irr::s32>(width + 18, 36, width + 38, 36 + step * 5 - 6));
 			mainGame->scrOption->setVisible(count > 5);
 			mainGame->scrOption->setMax(static_cast<irr::s32>(count > 5 ? count - 5 : 0));
 			mainGame->scrOption->setMin(0);

@@ -91,7 +91,7 @@ export const HANDBOOK: HandEntry[] = [
   },
   {
     id: 'sigil', group: 'duel', icon: '✦', name: T('Ấn ký', 'Sigils'),
-    text: T('Hiệu ứng luôn chạy trong mọi trận tới hết chuyến đi. Ngọc càng nhiều cạnh càng khỏe. Kẻ địch cũng có ấn ký.', 'Effects that work in every duel until the journey ends. The more sides its gem has, the stronger it is. Enemies have sigils too.'),
+    text: T('Hiệu ứng luôn chạy trong mọi trận tới hết chuyến đi. Ngọc càng nhiều cạnh càng khỏe. Cái nào không cần thì mở danh sách ấn ký và phá để lấy vàng.', 'Effects that work in every duel until the journey ends. The more sides its gem has, the stronger it is. One you do not need can be broken for gold in your sigil list.'),
     aside: T('Chúng không rửa trôi được. Ta thử rồi, bằng giấm.', 'They do not wash off. I tried. With vinegar.'),
   },
   {
@@ -128,6 +128,11 @@ export const HANDBOOK: HandEntry[] = [
     id: 'formula', group: 'duel', icon: '✨', name: T('Công thức và bài hợp nhau', 'Formulas and cards that fit'), short: T('Công thức', 'Formulas'),
     text: T('Có những cặp pack ghép thành một bộ bài thật, gọi là công thức. Lá nối sẽ gắn hai pack lại. Mở Bộ bài để xem bạn đang thiếu gì, rồi lấy những lá ghi “Đang thiếu” hoặc “Hợp … lá”.', 'Some pairs of packs make a real deck: a formula. The link card ties the two together. Open your Deck to see what it lacks, then take cards marked “Missing” or “Fits … cards”.'),
     aside: T('Một kế hoạch tầm thường vẫn hơn sáu kế hoạch thiên tài. Ta đã đếm.', 'One plain plan beats six brilliant ones. I have counted.'),
+  },
+  {
+    id: 'break', group: 'duel', icon: '💥', name: T('BREAK', 'BREAK'),
+    text: T('Khi các hiệu ứng tự gọi nhau thành vòng, vòng đó chỉ chạy 10 lượt rồi vỡ, trận đấu đi tiếp. Bạn tự tay chọn thì không tính, dùng bao nhiêu lần cũng được.', 'When effects keep setting each other off in a ring, the ring runs 10 times, then breaks and the duel goes on. What you choose by hand never counts, however often.'),
+    aside: T('Có trang này tự lật suốt ba năm. Ta phải lấy cái chặn giấy.', 'One page kept turning itself for three years. I had to fetch a paperweight.'),
   },
   // ---- between journeys
   {

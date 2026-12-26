@@ -92,4 +92,4 @@ Các luật khác đã thử rồi bỏ vì không hơn khi đo lại với hạ
 
 ## Vì sao có `tools/patch_scripts.py`
 
-Ba quái Toon (Toon Mermaid, Blue-Eyes Toon Dragon, Toon Summoned Skull) vẫn được mời triệu hồi khi sân đã đầy; bot nhận lời mãi và trận đứng hình. Tệp này sửa script lá bài mỗi khi `build_goat_pool.py` chép lại. Ngoài ra `GameAI.cs` không thử lại một lần triệu hồi đặc biệt đã thử trong lượt.
+Ba quái Toon (Toon Mermaid, Blue-Eyes Toon Dragon, Toon Summoned Skull) vẫn được mời triệu hồi khi sân đã đầy; bot nhận lời mãi và trận đứng hình. Tệp này sửa script lá bài mỗi khi `build_goat_pool.py` chép lại. Từ đó tệp cũng giữ mọi bản vá cho lá bài chạy khác với chữ in trên bài (lý do ghi ngay trên từng bản vá). Ngoài ra `GameAI.cs` không thử lại một lần triệu hồi đặc biệt đã thử trong lượt.

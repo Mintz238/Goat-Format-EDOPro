@@ -1207,7 +1207,7 @@ void Game::DrawStatus(ClientCard* pcard) {
 
 	// ATK and DEF of 5 digits (deep in the endless Journey) get a smaller font and 6 digits are rounded (the card panel tells
 	// them all), so the numbers of two neighbours never run into each other
-	const auto digits = [](const std::wstring& s) { return s.size() > 5 ? s.substr(0, s.size() - 3) + L"K" : s; };
+	const auto digits = [](const std::wstring& s) { return s.size() > 7 ? s.substr(0, s.size() - 6) + L"M" : s.size() > 5 ? s.substr(0, s.size() - 3) + L"K" : s; };
 	const auto atkstring = digits(pcard->atkstring), defstring = digits(pcard->defstring);
 	const int zone = std::abs(getcoords({ pcard->curPos.X + 1.1f, 0.39f + pcard->curPos.Y, pcard->curPos.Z }).X - getcoords({ pcard->curPos.X, 0.39f + pcard->curPos.Y, pcard->curPos.Z }).X);
 	// on a 4:3 screen the zones are narrow: "1800 / 2000" of a neighbour started under the last digit of this one
@@ -2199,7 +2199,7 @@ void Game::DrawGUI() {
 				r.UpperLeftCorner.X = left + size - Scale(2);
 				r.LowerRightCorner.X += Scale(1);
 			}
-			DuelTheme::DrawFit({ actionFont, textFont, adFont }, b->getText(), { r.UpperLeftCorner.X + Scale(4), r.UpperLeftCorner.Y, r.LowerRightCorner.X - Scale(4), r.LowerRightCorner.Y }, DuelTheme::Get(color));
+			DuelTheme::DrawLabel(actionFont, textFont, adFont, b->getText(), { r.UpperLeftCorner.X + Scale(4), r.UpperLeftCorner.Y, r.LowerRightCorner.X - Scale(4), r.LowerRightCorner.Y }, DuelTheme::Get(color));
 			return;
 		}
 		const auto brc = Pressed(b->getAbsolutePosition(), b, Scale(2));
@@ -2245,8 +2245,13 @@ void Game::DrawGUI() {
 						DuelTheme::DrawFit({ textFont, adFont }, CampaignMode::GetLanguage() == "vi" ? L"Gõ tên lá bài để tìm" : L"Type a card name to find it", ebANCard->getAbsolutePosition(), DuelTheme::Get(DuelTheme::MUTED, 0.8f));
 				}
 				for(auto* child : mw->getChildren()) {
-					if(child->isVisible())
-						child->draw();
+					if(!child->isVisible())
+						continue;
+					// painted below: the ends of a long label would stand out at the slanted sides
+					const auto place = child->getAbsolutePosition();
+					if(child->getType() == irr::gui::EGUIET_BUTTON && child->getText() && *child->getText() && place.getHeight() == child->getAbsoluteClippingRect().getHeight())
+						continue;
+					child->draw();
 				}
 				const std::function<void(irr::gui::IGUIElement*)> restyle = [&](irr::gui::IGUIElement* parent) {
 					for(auto* child : parent->getChildren()) {
@@ -2761,7 +2766,7 @@ void Game::ShowElement(irr::gui::IGUIElement * win, int autoframe) {
 	win->setEnabled(false);
 	for(auto fit = fadingList.begin(); fit != fadingList.end(); ++fit) {
 		if(win == fit->guiFading) {
-			if(win != wOptions && !((win == wCardSelect || win == wCardDisplay) && (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()))) // their size is set right before they are shown
+			if(win != wOptions && win != wQuery && !((win == wCardSelect || win == wCardDisplay) && (CampaignMode::IsActive() || CampaignMode::IsReplayOnly()))) // their size is set right before they are shown
 				fu.fadingSize = fit->fadingSize;
 			fu.wasEnabled = fit->wasEnabled;
 		}
@@ -2838,6 +2843,8 @@ void Game::HideElement(irr::gui::IGUIElement * win, bool set_action) {
 }
 void Game::PopupElement(irr::gui::IGUIElement * element, int hideframe) {
 	element->getParent()->bringToFront(element);
+	if(element == wQuery)
+		FitQuestion();
 	if(!is_building)
 		dField.panel = element;
 	const auto prevfocused = env->getFocus();

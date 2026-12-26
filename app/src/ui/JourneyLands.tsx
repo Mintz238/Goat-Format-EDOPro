@@ -1,7 +1,7 @@
 // The screens the lands add to a run (docs/journey/AI_MODIFY.md), the same component in every interface: crossroads,
 // relics, scenes of the story, shadow games, second chance, God cards, contracts, the bag, what a finished run brought.
 // Colours and fonts come from the interface (journey-lands.css), the scenery from the land's own card art.
-import { plural } from '../utils/num';
+import { lpNum, plural } from '../utils/num';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CharacterDef } from '../types';
 import type { CampResult, ContractPay, EnemyPlan, EnvInst, JourneyData, JourneyRun, RunCard, RunScreen } from '../journey/types';
@@ -136,14 +136,23 @@ export const cardNameOf = (data: JourneyData, id: number, lang: Lang) => {
 
 // ---------------------------------------------------------------- crossroads
 
+/** Lands of a long road (the endless tower) that keep their name; the ones before are a number. */
+const TRAIL_NAMES = 4;
 /** The lands crossed so far and the ones to come, as dots. */
 const Trail: React.FC<{ run: JourneyRun; lang: Lang }> = ({ run, lang }) => {
   const ch = chapterDef(run.rules!.chapter);
   const done = run.stages ?? [];
   const n = ch.endless ? done.length + 2 : ch.stages.length;
+  const past = ch.endless ? Math.max(0, done.length - TRAIL_NAMES) : 0;
   return (
     <ol className="jl-trail">
-      {Array.from({ length: n }, (_, i) => {
+      {past > 0 && (
+        <li className="done">
+          <i>+{past}</i>
+        </li>
+      )}
+      {Array.from({ length: n - past }, (_, k) => {
+        const i = past + k;
         const st = done[i];
         const r = st && regionDef(st.region);
         return (
@@ -371,7 +380,7 @@ export const StoryScene: React.FC<{ scene: Scene; data: JourneyData; characters:
 
 const Coins: React.FC<{ n: number; lang: Lang }> = ({ n, lang }) => (
   <span className="jl-pot">
-    💰 <b key={n}>{n}</b> {lang === 'vi' ? 'vàng' : 'gold'}
+    💰 <b key={n}>{lpNum(n)}</b> {lang === 'vi' ? 'vàng' : 'gold'}
   </span>
 );
 
@@ -405,7 +414,7 @@ export const ShadowGame: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
   let foot: React.ReactNode = null;
   const close = (
     <Btn themed={themed} main dj="game-leave" onClick={() => leave()}>
-      {g.pot > 0 ? L(`Lấy ${g.pot} vàng và đi tiếp`, `Take ${g.pot} gold and go on`) : L('Đi tiếp', 'Go on')}
+      {g.pot > 0 ? L(`Lấy ${lpNum(g.pot)} vàng và đi tiếp`, `Take ${lpNum(g.pot)} gold and go on`) : L('Đi tiếp', 'Go on')}
     </Btn>
   );
 
@@ -487,7 +496,7 @@ export const ShadowGame: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
             </Btn>
             {g.step > 0 && (
               <Btn themed={themed} dj="game-stop" onClick={() => play({ stop: true }, 'confirm')}>
-                {L(`Dừng, lấy ${g.pot}`, `Stop with ${g.pot}`)}
+                {L(`Dừng, lấy ${lpNum(g.pot)}`, `Stop with ${lpNum(g.pot)}`)}
               </Btn>
             )}
           </>
@@ -548,7 +557,9 @@ export const ShadowGame: React.FC<{ run: JourneyRun; data: JourneyData; lang: La
       <div className={`jl-slots ${spin ? 'spin' : ''} ${!spin && g.last ? (g.ok ? 'win' : g.last.every((x) => x === 4) ? 'hurt' : 'miss') : ''}`} data-n={spin}>
         {faces.map((f, i) => (
           <div key={i} className="reel" style={{ '--i': i } as React.CSSProperties}>
-            <span>{SLOT_FACES[f]}</span>
+            <span>
+              <Ico e={SLOT_FACES[f]} />
+            </span>
           </div>
         ))}
       </div>
@@ -602,8 +613,8 @@ export const SecondChance: React.FC<{ run: JourneyRun; data: JourneyData; lang: 
       title={L('Chưa hết đâu', 'Not over yet')}
       text={
         s.by === 'star'
-          ? L('Một ngôi sao vỡ, nhận lấy trận thua thay bạn. Đứng dậy với nửa LP và đấu lại.', 'A star breaks and takes the loss for you. Get up with half your LP and duel again.')
-          : L('Lông phượng hoàng cháy thành tro ấm. Đứng dậy với nửa LP và đấu lại.', 'The phoenix feather burns to warm ash. Get up with half your LP and duel again.')
+          ? L('Một ngôi sao vỡ, nhận lấy trận thua thay bạn. Đứng dậy với ít nhất nửa LP tối đa và đấu lại.', 'A star breaks and takes the loss for you. Get up with at least half your maximum LP and duel again.')
+          : L('Lông phượng hoàng cháy thành tro ấm. Đứng dậy với ít nhất nửa LP tối đa và đấu lại.', 'The phoenix feather burns to warm ash. Get up with at least half your maximum LP and duel again.')
       }
       foot={
         <Btn themed={themed} main big dj="chance-go" onClick={() => act(() => R.secondChance(run))}>
@@ -620,7 +631,7 @@ export const SecondChance: React.FC<{ run: JourneyRun; data: JourneyData; lang: 
           <i className="broken">⭐</i>
         </div>
         <p>
-          LP <b>{run.lp}</b>/{run.maxLp} · {L(`còn ${s.left} lần`, `${s.left} left`)}
+          LP <b>{lpNum(run.lp)}</b>/{lpNum(run.maxLp)} · {L(`còn ${s.left} lần`, `${s.left} left`)}
         </p>
       </div>
     </Stage>
@@ -634,9 +645,9 @@ const SIGIL_TIER = (data: JourneyData, tier: number, lang: Lang) => (lang === 'v
 export function gainTexts(data: JourneyData, g: CampGain, lang: Lang): { text: string; bad?: boolean; tier?: Look }[] {
   const L = say(lang);
   const out: { text: string; bad?: boolean; tier?: Look }[] = [];
-  if (g.gold) out.push(g.gold > 0 ? { text: L(`+${g.gold} vàng`, `+${g.gold} gold`) } : { text: L(`−${-g.gold} vàng`, `−${-g.gold} gold`), bad: true });
+  if (g.gold) out.push(g.gold > 0 ? { text: L(`+${lpNum(g.gold)} vàng`, `+${lpNum(g.gold)} gold`) } : { text: L(`−${-g.gold} vàng`, `−${-g.gold} gold`), bad: true });
   if (g.lp) out.push(g.lp > 0 ? { text: L(`Hồi ${g.lp}% LP`, `Recover ${g.lp}% LP`) } : { text: L(`Mất ${-g.lp}% LP`, `Lose ${-g.lp}% LP`), bad: true });
-  if (g.maxLp) out.push(g.maxLp > 0 ? { text: L(`LP tối đa +${g.maxLp}`, `Max LP +${g.maxLp}`) } : { text: L(`LP tối đa −${-g.maxLp}`, `Max LP −${-g.maxLp}`), bad: true });
+  if (g.maxLp) out.push(g.maxLp > 0 ? { text: L(`LP tối đa +${lpNum(g.maxLp)}`, `Max LP +${lpNum(g.maxLp)}`) } : { text: L(`LP tối đa −${lpNum(-g.maxLp)}`, `Max LP −${lpNum(-g.maxLp)}`), bad: true });
   if (g.curse) out.push({ text: L('Nhận 1 lời nguyền', 'Gain a curse'), bad: true });
   if (g.mods) out.push({ text: L(`${g.mods[0]} lá ngẫu nhiên nhận modify ${lookName(g.mods[1], lang)}`, `${g.mods[0]} random ${g.mods[0] === 1 ? 'card gets' : 'cards get'} a modifier: ${lookName(g.mods[1], lang)}`), tier: g.mods[1] });
   if (g.card) out.push({ text: L(`Nhận ${cardNameOf(data, g.card[0], lang)} có modify ${lookName(g.card[1], lang)}`, `Get ${cardNameOf(data, g.card[0], lang)}, modifier: ${lookName(g.card[1], lang)}`), tier: g.card[1] });
@@ -663,9 +674,9 @@ const Got: React.FC<{ r: Omit<CampResult, 'bond' | 'choice'>; data: JourneyData;
     <>
       <div className="got">
         {r.lucky !== undefined && <em className={r.lucky ? '' : 'bad'}>{r.lucky ? L('May quá!', 'Lucky!') : L('Hụt rồi', 'No luck')}</em>}
-        {r.gold !== 0 && <em className={r.gold < 0 ? 'bad' : ''}>{r.gold > 0 ? '+' : '−'}{Math.abs(r.gold)} {L('vàng', 'gold')}</em>}
-        {r.maxLp !== 0 && <em className={r.maxLp < 0 ? 'bad' : ''}>{L('LP tối đa', 'Max LP')} {r.maxLp > 0 ? '+' : '−'}{Math.abs(r.maxLp)}</em>}
-        {r.lp !== 0 && <em className={r.lp < 0 ? 'bad' : ''}>LP {r.lp > 0 ? '+' : '−'}{Math.abs(r.lp)}</em>}
+        {r.gold !== 0 && <em className={r.gold < 0 ? 'bad' : ''}>{r.gold > 0 ? '+' : '−'}{lpNum(Math.abs(r.gold))} {L('vàng', 'gold')}</em>}
+        {r.maxLp !== 0 && <em className={r.maxLp < 0 ? 'bad' : ''}>{L('LP tối đa', 'Max LP')} {r.maxLp > 0 ? '+' : '−'}{lpNum(Math.abs(r.maxLp))}</em>}
+        {r.lp !== 0 && <em className={r.lp < 0 ? 'bad' : ''}>LP {r.lp > 0 ? '+' : '−'}{lpNum(Math.abs(r.lp))}</em>}
         {r.shards > 0 && <em>+{r.shards} 💠</em>}
         {children}
       </div>
@@ -954,8 +965,8 @@ export const Blessing: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang
 
 export const payText = (p: ContractPay, lang: Lang): string => {
   const L = say(lang);
-  if ('gold' in p) return L(`${p.gold} vàng`, `${p.gold} gold`);
-  if ('lp' in p) return L(`+${p.lp} LP tối đa`, `+${p.lp} max LP`);
+  if ('gold' in p) return L(`${lpNum(p.gold)} vàng`, `${lpNum(p.gold)} gold`);
+  if ('lp' in p) return L(`+${lpNum(p.lp)} LP tối đa`, `+${lpNum(p.lp)} max LP`);
   if ('mod' in p) return L(`1 modify ${lookName(p.mod, lang)}`, `1 modifier: ${lookName(p.mod, lang)}`);
   if ('shards' in p) return L(`${p.shards} mảnh ký ức`, `${p.shards} memory shards`);
   return L('1 cổ vật', '1 relic');

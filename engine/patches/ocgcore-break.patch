@@ -1,0 +1,439 @@
+--- a/duel.cpp
++++ b/duel.cpp
+@@ -98,6 +98,11 @@
+ void duel::delete_effect(effect* peffect) {
+ 	lua->unregister_effect(peffect);
+ 	effects.erase(peffect);
++	if(game_field) { // the loop watch (processor.cpp): a new effect may get the same address
++		game_field->core.loop_last.erase(peffect);
++		game_field->core.loop_again.erase(peffect);
++		game_field->core.loop_cut.erase(peffect);
++	}
+ 	delete peffect;
+ }
+ void duel::generate_buffer() {
+--- a/effect.cpp
++++ b/effect.cpp
+@@ -146,6 +146,8 @@
+ 	if(!(type & EFFECT_TYPE_ACTIONS))
+ 		return FALSE;
+ 	if(!check_count_limit(playerid))
++		return FALSE;
++	if(pduel->game_field->loop_is_cut(this))
+ 		return FALSE;
+ 	if (!is_flag(EFFECT_FLAG_FIELD_ONLY)) {
+ 		if (type & EFFECT_TYPE_ACTIVATE) {
+--- a/field.h
++++ b/field.h
+@@ -38,6 +38,7 @@
+ 	uint8_t event_player{};
+ 	uint8_t reason_player{};
+ 	uint32_t global_id{};
++	int64_t loop_link{ -1 }; // Goat Pro, rule BREAK: the activation that caused this event (field::loop_cause)
+ 	bool operator< (const tevent& v) const;
+ };
+ struct optarget {
+@@ -206,6 +207,12 @@
+ 		int32_t player;
+ 	};
+ 	using chain_limit_list = std::vector<chain_limit_t>;
++	// Goat Pro, rule BREAK: one activated or applied effect and the one that caused it.
++	struct loop_link_t {
++		int64_t parent;
++		effect* peffect;
++		uint64_t kind; // the same effect of any copy of the card
++	};
+ 	struct action_value_t {
+ 		int32_t check_function;
+ 		uint16_t player_amount[2];
+@@ -285,6 +292,14 @@
+ 	effect_set_v extra_szone_effects;
+ 	std::set<effect*> reseted_effects;
+ 	std::unordered_map<card*, uint32_t> readjust_map;
++	std::vector<loop_link_t> loop_links; // since the last free choice of a player (loop_reset)
++	std::unordered_map<effect*, int64_t> loop_last; // latest link of an effect
++	std::unordered_map<effect*, uint32_t> loop_again; // times an effect was set off by itself
++	std::set<effect*> loop_cut; // effects of a broken loop, silent until the next free choice
++	int64_t loop_base{ 0 }; // number of the first entry of loop_links
++	int64_t loop_recent{ -1 }; // latest link that changed something
++	uint32_t loop_stamp{ 0 }; // turn and phase of the entries
++	bool answer_by_hand{ false }; // the last response came from a person (OCG_DuelAnswerByHand)
+ 	std::unordered_set<card*> unique_cards[2];
+ 	effect_count_map effect_count_code;
+ 	effect_count_map effect_count_code_duel;
+@@ -581,6 +596,13 @@
+ 	int32_t break_effect(bool clear_sent = true);
+ 	void adjust_instant();
+ 	void adjust_all();
++	void loop_reset();
++	void loop_refresh();
++	int64_t loop_cause(uint32_t event_code, effect* reason_effect);
++	int64_t loop_parent(effect* peffect, const tevent& e) const;
++	void loop_add(effect* peffect, const tevent& e, bool activated);
++	bool loop_hit(effect* peffect, const tevent& e);
++	bool loop_is_cut(effect* peffect);
+ 	void refresh_location_info_instant();
+ 	void solve_continuous(uint8_t playerid, effect* peffect, const tevent& e);
+ 
+--- a/interpreter.cpp
++++ b/interpreter.cpp
+@@ -581,32 +581,27 @@
+ 		return ret_error(R"("CallCoroutine": attempt to call a null function)");
+ 	if (param_count != params.size())
+ 		return ret_error(R"("CallCoroutine": incorrect parameter count)");
+-	auto it = coroutines.find(function);
++	// Goat Pro: an effect can set itself off while it is still being applied (damage that heals, healing that hurts).
++	// Upstream threw the running call away then; here the calls of one function are a stack, the latest runs first.
++	// Rule BREAK (field::loop_hit) ends what would never stop.
++	auto& running = coroutines[function];
+ 	lua_State* rthread;
+-	if (it == coroutines.end()) {
++	if (step == 0 || running.empty()) {
++		if(running.size() >= 100)
++			return ret_error("recursive event trigger detected.");
+ 		rthread = lua_newthread(lua_state);
+ 		const auto threadref = ensure_luaL_stack(luaL_ref, lua_state, LUA_REGISTRYINDEX);
+ 		pushobject(rthread, function);
+ 		if(!lua_isfunction(rthread, -1)) {
+ 			ensure_luaL_stack(luaL_unref, lua_state, LUA_REGISTRYINDEX, threadref);
++			if(running.empty())
++				coroutines.erase(function);
+ 			return ret_error(R"("CallCoroutine": attempt to call an error function)");
+ 		}
+ 		++call_depth;
+-		auto ret = coroutines.emplace(function, std::make_pair(rthread, threadref));
+-		it = ret.first;
+-	} else {
+-		if(step == 0) {
+-			auto ref = it->second.second;
+-			coroutines.erase(it);
+-			ensure_luaL_stack(luaL_unref, lua_state, LUA_REGISTRYINDEX, ref);
+-			--call_depth;
+-			if(call_depth == 0) {
+-				pduel->restore_assumes();
+-			}
+-			return ret_error("recursive event trigger detected.");
+-		}
+-		rthread = it->second.first;
+-	}
++		running.emplace_back(rthread, threadref);
++	} else
++		rthread = running.back().first;
+ 	push_param(rthread, true);
+ 	auto prev_state = std::exchange(current_state, rthread);
+ 	auto [result, nresults] = resume_coroutine(current_state, prev_state, param_count);
+@@ -624,8 +619,11 @@
+ 		else
+ 			*yield_value = static_cast<lua_Integer>(lua_tointeger(rthread, -1));
+ 	}
+-	auto ref = it->second.second;
+-	coroutines.erase(it);
++	auto calls = coroutines.find(function); // the call itself may have added others
++	auto ref = calls->second.back().second;
++	calls->second.pop_back();
++	if(calls->second.empty())
++		coroutines.erase(calls);
+ 	ensure_luaL_stack(luaL_unref, lua_state, LUA_REGISTRYINDEX, ref);
+ 	--call_depth;
+ 	if(call_depth == 0) {
+--- a/interpreter.h
++++ b/interpreter.h
+@@ -31,7 +31,7 @@
+ class interpreter {
+ 	char msgbuf[128]{};
+ public:
+-	using coroutine_map = std::unordered_map<int32_t, std::pair<lua_State*, int32_t>>;
++	using coroutine_map = std::unordered_map<int32_t, std::vector<std::pair<lua_State*, int32_t>>>;
+ 	union lua_param {
+ 		void* ptr;
+ 		lua_Integer integer;
+--- a/ocgapi.cpp
++++ b/ocgapi.cpp
+@@ -130,6 +130,11 @@
+ void OCG_DuelSetResponse(OCG_Duel ocg_duel, const void* buffer, uint32_t length) {
+ 	auto* pduel = static_cast<duel*>(ocg_duel);
+ 	pduel->set_response(buffer, length);
++}
++
++void OCG_DuelAnswerByHand(OCG_Duel ocg_duel, int by_hand) {
++	auto* pduel = static_cast<duel*>(ocg_duel);
++	pduel->game_field->core.answer_by_hand = by_hand != 0;
+ }
+ 
+ int OCG_LoadScript(OCG_Duel ocg_duel, const char* buffer, uint32_t length, const char* name) {
+--- a/ocgapi.h
++++ b/ocgapi.h
+@@ -37,6 +37,8 @@
+ OCGAPI int OCG_DuelProcess(OCG_Duel ocg_duel);
+ OCGAPI void* OCG_DuelGetMessage(OCG_Duel ocg_duel, uint32_t* length);
+ OCGAPI void OCG_DuelSetResponse(OCG_Duel ocg_duel, const void* buffer, uint32_t length);
++/* Goat Pro, rule BREAK: who gave the response set last, a person (1) or a program (0, the default) */
++OCGAPI void OCG_DuelAnswerByHand(OCG_Duel ocg_duel, int by_hand);
+ OCGAPI int OCG_LoadScript(OCG_Duel ocg_duel, const char* buffer, uint32_t length, const char* name);
+ 
+ OCGAPI uint32_t OCG_DuelQueryCount(OCG_Duel ocg_duel, uint8_t team, uint32_t loc);
+--- a/ocgapi_constants.h
++++ b/ocgapi_constants.h
+@@ -312,6 +312,7 @@
+ #define HINT_NUMBER     9
+ #define HINT_CARD       10
+ #define HINT_ZONE       11
++#define HINT_BREAK      205 /* Goat Pro: rule BREAK, a loop was cut (data = code of the effect's card | effects in the ring << 32) */
+ #define HINT_JOURNEY    204 /* Goat Pro Journey: sigil/modify rule effect fired (data = description) */
+ 
+ /* Card Hints */
+--- a/processor.cpp
++++ b/processor.cpp
+@@ -193,6 +193,135 @@
+ 	}
+ 	return FALSE;
+ }
++/* Goat Pro, rule BREAK: an effect that has set itself off LOOP_LIMIT times in a row (directly or through any ring of
++   other effects), without a player choosing anything in between, is cut together with the whole ring until the next
++   free choice of a player (Main Phase or Battle Phase command, new phase). What counts is the line of causes: every
++   event knows the activation that raised it, every activation the event that triggered it. Ten triggers of one effect
++   by ten separate causes are no loop. An optional effect that a person activates by hand starts a new line. */
++static constexpr int32_t LOOP_LIMIT = 10;       // the same effect of the same card
++static constexpr int32_t LOOP_LIMIT_KIND = 40;  // the same effect on different copies (tokens and copies that replace each other)
++static constexpr int32_t LOOP_LIMIT_DEPTH = 600; // one line of causes, whatever is in it
++static constexpr uint32_t LOOP_LIMIT_TOTAL = 60; // loops that split into more and more lines
++static uint64_t loop_kind(effect* peffect) {
++	const card* handler = peffect->get_handler();
++	const uint64_t code = handler ? (handler->data.alias ? handler->data.alias : handler->data.code) : 0;
++	return ((code * 1000003u) ^ peffect->code) * 1000003u ^ peffect->description ^ (static_cast<uint64_t>(peffect->type) << 40);
++}
++void field::loop_reset() {
++	core.loop_base += static_cast<int64_t>(core.loop_links.size());
++	core.loop_links.clear();
++	core.loop_last.clear();
++	core.loop_again.clear();
++	core.loop_cut.clear();
++	core.loop_recent = -1;
++}
++void field::loop_refresh() {
++	const uint32_t stamp = (static_cast<uint32_t>(infos.turn_id) << 16) | (infos.phase & 0xffffu);
++	if(stamp == core.loop_stamp)
++		return;
++	core.loop_stamp = stamp;
++	loop_reset();
++	// a card may change the phase while it resolves (a battle inside an effect): what it goes on to do has no cause left
++	for(const auto& ch : core.current_chain)
++		core.loop_last[ch.triggering_effect] = -1;
++	if(core.reason_effect)
++		core.loop_last[core.reason_effect] = -1;
++}
++int64_t field::loop_cause(uint32_t event_code, effect* reason_effect) {
++	loop_refresh();
++	if(core.loop_links.empty())
++		return -1;
++	if(event_code != EVENT_ADJUST) {
++		for(effect* peffect : { reason_effect, core.reason_effect }) {
++			if(!peffect)
++				continue;
++			auto it = core.loop_last.find(peffect);
++			if(it == core.loop_last.end())
++				continue;
++			if(it->second >= core.loop_base)
++				return core.loop_recent = it->second;
++			if(it->second < 0)
++				return -1;
++		}
++	}
++	return core.loop_recent;
++}
++int64_t field::loop_parent(effect* peffect, const tevent& e) const {
++	int64_t parent = e.loop_link;
++	// events of a phase and free activations have no cause: what repeats there is the effect itself
++	if(e.event_code == EVENT_FREE_CHAIN || (e.event_code & 0xfffff000u) == EVENT_PHASE) {
++		auto it = core.loop_last.find(peffect);
++		parent = it != core.loop_last.end() ? it->second : -1;
++	}
++	return parent >= core.loop_base ? parent : -1;
++}
++void field::loop_add(effect* peffect, const tevent& e, bool activated) {
++	loop_refresh();
++	int64_t parent = loop_parent(peffect, e);
++	if(e.event_code == EVENT_ADJUST) { // runs with every adjustment: hands the cause on, is no link itself
++		if(parent >= 0)
++			core.loop_last[peffect] = parent;
++		else
++			core.loop_last.erase(peffect);
++		return;
++	}
++	if(activated && core.answer_by_hand && !(peffect->type & (EFFECT_TYPE_TRIGGER_F | EFFECT_TYPE_QUICK_F)))
++		parent = -1;
++	for(int64_t i = parent; i >= core.loop_base; i = core.loop_links[static_cast<size_t>(i - core.loop_base)].parent) {
++		if(core.loop_links[static_cast<size_t>(i - core.loop_base)].peffect == peffect) {
++			++core.loop_again[peffect];
++			break;
++		}
++	}
++	core.loop_links.push_back({ parent, peffect, loop_kind(peffect) });
++	core.loop_last[peffect] = core.loop_base + static_cast<int64_t>(core.loop_links.size()) - 1;
++}
++bool field::loop_hit(effect* peffect, const tevent& e) {
++	loop_refresh();
++	if(core.loop_cut.count(peffect))
++		return true;
++	if(core.loop_links.size() < static_cast<size_t>(LOOP_LIMIT) || e.event_code == EVENT_ADJUST)
++		return false;
++	const uint64_t kind = loop_kind(peffect);
++	const int64_t parent = loop_parent(peffect, e);
++	int32_t same = 0, kin = 0, depth = 0;
++	for(int64_t i = parent; i >= core.loop_base; ++depth) {
++		const auto& link = core.loop_links[static_cast<size_t>(i - core.loop_base)];
++		if(link.peffect == peffect)
++			++same;
++		if(link.kind == kind)
++			++kin;
++		i = link.parent;
++	}
++	const auto again = core.loop_again.find(peffect);
++	if(same < LOOP_LIMIT && kin < LOOP_LIMIT_KIND && depth < LOOP_LIMIT_DEPTH
++	   && !(same > 0 && again != core.loop_again.end() && again->second >= LOOP_LIMIT_TOTAL))
++		return false;
++	// the whole ring: everything since this effect was used last
++	core.loop_cut.insert(peffect);
++	uint32_t ring = 1;
++	for(int64_t i = parent; i >= core.loop_base; ) {
++		const auto& link = core.loop_links[static_cast<size_t>(i - core.loop_base)];
++		if(link.peffect == peffect || (same == 0 && link.kind == kind))
++			break;
++		if(core.loop_cut.insert(link.peffect).second)
++			++ring;
++		i = link.parent;
++	}
++	const card* source = peffect->owner ? peffect->owner : peffect->get_handler();
++	uint8_t pl = peffect->get_owner_player();
++	auto message = pduel->new_message(MSG_HINT);
++	message->write<uint8_t>(HINT_BREAK);
++	message->write<uint8_t>(pl > 1 ? 0 : pl);
++	message->write<uint64_t>((static_cast<uint64_t>(ring) << 32) | (source ? source->data.code : 0u));
++	return true;
++}
++bool field::loop_is_cut(effect* peffect) {
++	if(core.loop_cut.empty())
++		return false;
++	loop_refresh();
++	return core.loop_cut.count(peffect) != 0;
++}
+ void field::raise_event(card* event_card, uint32_t event_code, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t event_player, uint32_t event_value) {
+ 	auto& new_event = core.queue_event.emplace_back();
+ 	new_event.trigger_card = nullptr;
+@@ -209,6 +338,7 @@
+ 	new_event.event_player = event_player;
+ 	new_event.event_value = event_value;
+ 	new_event.global_id = infos.event_id;
++	new_event.loop_link = loop_cause(event_code, reason_effect);
+ }
+ void field::raise_event(card_set event_cards, uint32_t event_code, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t event_player, uint32_t event_value) {
+ 	auto& new_event = core.queue_event.emplace_back();
+@@ -223,6 +353,7 @@
+ 	new_event.event_player = event_player;
+ 	new_event.event_value = event_value;
+ 	new_event.global_id = infos.event_id;
++	new_event.loop_link = loop_cause(event_code, reason_effect);
+ }
+ void field::raise_single_event(card* trigger_card, card_set* event_cards, uint32_t event_code, effect* reason_effect, uint32_t reason, uint8_t reason_player, uint8_t event_player, uint32_t event_value) {
+ 	auto& new_event = core.single_event.emplace_back();
+@@ -240,6 +371,7 @@
+ 	new_event.event_player = event_player;
+ 	new_event.event_value = event_value;
+ 	new_event.global_id = infos.event_id;
++	new_event.loop_link = loop_cause(event_code, reason_effect);
+ }
+ int32_t field::check_event(uint32_t code, tevent* pe) {
+ 	for(const auto& ev : core.point_event) {
+@@ -319,7 +451,7 @@
+ 			effect* peffect = eit->second;
+ 			++eit;
+ 			peffect->set_activate_location();
+-			if(!peffect->is_activateable(check_player, nil_event))
++			if(!peffect->is_activateable(check_player, nil_event) || loop_hit(peffect, nil_event))
+ 				continue;
+ 			peffect->id = infos.field_id++;
+ 			core.select_chains.emplace_back().triggering_effect = peffect;
+@@ -330,7 +462,7 @@
+ 			effect* peffect = eit->second;
+ 			++eit;
+ 			//effects.continuous_effect may be changed in is_activateable (e.g. Rescue Cat)
+-			if(peffect->get_handler_player() != check_player || !peffect->is_activateable(check_player, nil_event))
++			if(peffect->get_handler_player() != check_player || !peffect->is_activateable(check_player, nil_event) || loop_hit(peffect, nil_event))
+ 				continue;
+ 			peffect->id = infos.field_id++;
+ 			core.select_chains.emplace_back().triggering_effect = peffect;
+@@ -363,7 +495,7 @@
+ 				effect* peffect = eit->second;
+ 				++eit;
+ 				peffect->set_activate_location();
+-				if(!peffect->is_activateable(check_player, nil_event))
++				if(!peffect->is_activateable(check_player, nil_event) || loop_hit(peffect, nil_event))
+ 					continue;
+ 				peffect->id = infos.field_id++;
+ 				core.select_chains.emplace_back().triggering_effect = peffect;
+@@ -626,7 +758,7 @@
+ 				update_triggering_state();
+ 			}
+ 			uint8_t tp = clit->triggering_player;
+-			if((!clit->was_just_sent || phandler->current.location == LOCATION_HAND)
++			if(!loop_hit(peffect, clit->evt) && (!clit->was_just_sent || phandler->current.location == LOCATION_HAND)
+ 			   && check_trigger_effect(*clit)
+ 			   && peffect->is_chainable(tp)
+ 			   && peffect->is_activateable(tp, clit->evt, TRUE, FALSE, FALSE, is_flag(DUEL_TRIGGER_WHEN_PRIVATE_KNOWLEDGE), is_flag(DUEL_TRIGGER_WHEN_PRIVATE_KNOWLEDGE))) {
+@@ -707,7 +839,7 @@
+ 				update_triggering_state();
+ 			}
+ 			uint8_t tp = clit->triggering_player;
+-			if((!clit->was_just_sent || phandler->current.location == LOCATION_HAND)
++			if(!loop_hit(peffect, clit->evt) && (!clit->was_just_sent || phandler->current.location == LOCATION_HAND)
+ 			   && (is_flag(DUEL_TRIGGER_WHEN_PRIVATE_KNOWLEDGE) || check_nonpublic_trigger(*clit))
+ 			   && check_trigger_effect(*clit)
+ 			   && peffect->is_chainable(tp)
+@@ -952,7 +1084,7 @@
+ 		for(auto ifit = core.quick_f_chain.begin(); ifit != core.quick_f_chain.end(); ) {
+ 			effect* peffect = ifit->first;
+ 			card* phandler = peffect->get_handler();
+-			if(peffect->is_chainable(ifit->second.triggering_player) && peffect->check_count_limit(ifit->second.triggering_player)
++			if(!loop_hit(peffect, ifit->second.evt) && peffect->is_chainable(ifit->second.triggering_player) && peffect->check_count_limit(ifit->second.triggering_player)
+ 					&& phandler->is_has_relation(ifit->second)) {
+ 				if(ifit->second.triggering_player == check_player)
+ 					core.select_chains.push_back(ifit->second);
+@@ -1449,6 +1581,7 @@
+ bool field::process(Processors::IdleCommand& arg) {
+ 	switch(arg.step) {
+ 	case 0: {
++		loop_reset();
+ 		bool must_attack = false;
+ 		core.select_chains.clear();
+ 		nil_event.event_code = EVENT_FREE_CHAIN;
+@@ -1795,6 +1928,7 @@
+ bool field::process(Processors::BattleCommand& arg) {
+ 	switch(arg.step) {
+ 	case 0: {
++		loop_reset();
+ 		core.select_chains.clear();
+ 		nil_event.event_code = EVENT_FREE_CHAIN;
+ 		if(!core.chain_attack) {
+@@ -3734,6 +3868,7 @@
+ 			phandler->create_relation(clit);
+ 		}
+ 		peffect->effect_owner = clit.triggering_player;
++		loop_add(peffect, clit.evt, true);
+ 		// DISABLE_CHAIN should be check before cost
+ 		effect* deffect;
+ 		if(!peffect->is_flag(EFFECT_FLAG_FIELD_ONLY) && phandler->is_has_relation(clit) && (deffect = phandler->is_affected_by_effect(EFFECT_DISABLE_EFFECT)) != nullptr) {
+@@ -4023,6 +4158,14 @@
+ 			core.solving_continuous.pop_front();
+ 			return TRUE;
+ 		}
++		if(loop_hit(peffect, clit.evt)) {
++			core.solving_continuous.pop_front();
++			if(!peffect->is_flag(EFFECT_FLAG_DELAY))
++				return TRUE;
++			arg.step = 3; // the other delayed effects still follow
++			return FALSE;
++		}
++		loop_add(peffect, clit.evt, false);
+ 		core.continuous_chain.push_back(clit);
+ 		if(peffect->is_flag(EFFECT_FLAG_DELAY) || (!(peffect->code & 0xfffff000u) && (peffect->code & (EVENT_PHASE | EVENT_PHASE_START))))
+ 			core.conti_solving = true;

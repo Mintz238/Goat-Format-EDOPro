@@ -21,6 +21,7 @@ import { CardTies, DeckCheckup, DeckStrip, FitBar, formulaName, PackAbout, packF
 import { formulasDone, formulasWith, whyFits } from '../journey/synergy';
 import { Gem, Gems, lookAs, lookName, lookOf, ModChips, modName, ModRow, ModRows, TierBand, type ModLine } from '../ui/TierMark';
 import { ask } from '../ui/Ask';
+import { SigilShelf } from '../ui/SigilShelf';
 import { effectIcon, eventScene, Gold, Options, PackDraft, RollBtn, Room, SCENES, Service, Sigil, Stats, type Option } from '../ui/JourneyRooms';
 import { JourneyHub } from '../ui/JourneyHub';
 import { EndgameTable, type PuzzleOutcome } from '../ui/JourneyPuzzles';
@@ -81,7 +82,7 @@ const TX = {
     takeCard: 'Lấy lá này',
     copies: (n: number) => `+${n} bản`,
     restTitle: 'Lửa trại',
-    restHeal: (n: number) => `Hồi ${n} LP`,
+    restHeal: (n: number) => `Hồi ${lpNum(n)} LP`,
     restAddMod: 'Thêm 1 modify',
     shopTitle: 'Cửa hàng',
     buy: 'Mua',
@@ -89,7 +90,7 @@ const TX = {
     sold: 'Đã bán',
     services: 'Dịch vụ',
     removeCard: 'Loại 1 lá',
-    healLp: (n: number) => `Hồi ${n} LP`,
+    healLp: (n: number) => `Hồi ${lpNum(n)} LP`,
     addMod: 'Thêm 1 modify',
     oncePerVisit: '1 lần',
     leave: 'Rời đi',
@@ -97,6 +98,7 @@ const TX = {
     bundleFusion: 'Gói Fusion',
     bundleRitual: 'Gói Nghi thức',
     eventContinue: 'Tiếp tục',
+    eventCalm: 'Không có gì xảy ra.',
     blocked: {
       lp: 'Không đủ LP',
       gold: 'Không đủ vàng',
@@ -200,12 +202,12 @@ const TX = {
     trialFight: 'Nhận lời thách đấu',
     trialRewardTitle: 'Chiến thắng! Chọn 1 phần thưởng',
     trialExodia: 'Bộ 5 lá Exodia',
-    trialGold: (n: number) => `${n} vàng`,
+    trialGold: (n: number) => `${lpNum(n)} vàng`,
     ransomTitle: 'Chuộc mạng',
-    ransomText: (n: number) => `Bạn đã thua, nhưng Tiền chuộc mạng cứu bạn: mất ${n} vàng, còn 1 LP.`,
+    ransomText: (n: number) => `Bạn đã thua, nhưng Tiền chuộc mạng cứu bạn: mất ${lpNum(n)} vàng, còn 1 LP.`,
     ransomRetry: 'Trùm cuối vẫn phải bị đánh bại: đấu lại với 1 LP.',
     ransomGo: 'Tiếp tục',
-    goldNote: (total: number, parts: string) => `+${total} vàng${parts ? ` (${parts})` : ''}`,
+    goldNote: (total: number, parts: string) => `+${lpNum(total)} vàng${parts ? ` (${parts})` : ''}`,
     goldParts: { fight: 'trận', interest: 'lãi', bounty: 'tiền thưởng', loot: 'cướp' },
     skip: 'Bỏ qua',
     yourEnv: 'Ấn ký của bạn',
@@ -213,11 +215,11 @@ const TX = {
     noEnv: 'Chưa có ấn ký nào.',
     envButton: 'Ấn ký',
     go: 'Đi tới',
-    maxLpUp: (n: number) => `+${n} LP tối đa`,
+    maxLpUp: (n: number) => `+${lpNum(n)} LP tối đa`,
     envForSale: 'Ấn ký đang bán',
     altarTitle: 'Bàn thờ',
     altarText: 'Một bàn thờ cổ ban sức mạnh cho ai chịu trả giá.',
-    altarLp: (n: number) => `Hiến ${n} LP`,
+    altarLp: (n: number) => `Hiến ${lpNum(n)} LP`,
     altarCards: (n: number) => `Hiến ${n} lá, hoặc 1 lá có modify`,
     altarPickCards: (n: number) => `Chọn ${n} lá, hoặc 1 lá có modify, để hiến`,
     altarPickFrom: (tier: string) => `Chọn 1 trong 3 ấn ký, từ bậc ${tier}`,
@@ -238,7 +240,7 @@ const TX = {
       game: 'Trò Chơi Bóng Tối: thắng lấy vàng, thua mất LP.',
       wonder: 'Kỳ quan của vùng này. Ba việc có thể làm, chỉ được chọn một.',
     },
-    roadRest: (n: number) => `Hồi ${n} LP, hoặc thêm 1 modify cho một lá.`,
+    roadRest: (n: number) => `Hồi ${lpNum(n)} LP, hoặc thêm 1 modify cho một lá.`,
     winPrize: { fight: 'chọn 1 lá cường hóa.', elite: 'chọn 1 trong 3 ấn ký.', boss: 'đi tiếp chặng sau.', last: 'hoàn thành hành trình!', special: 'nhận 1 ấn ký Huyền thoại.', nemesis: 'lấy lại bài hoặc làm hòa, rồi chọn 1 ấn ký.', trial: 'chọn 1 phần thưởng.' },
   },
   en: {
@@ -283,7 +285,7 @@ const TX = {
     takeCard: 'Take this card',
     copies: (n: number) => `+${n} ${n === 1 ? 'copy' : 'copies'}`,
     restTitle: 'Campfire',
-    restHeal: (n: number) => `Gain ${n} LP`,
+    restHeal: (n: number) => `Gain ${lpNum(n)} LP`,
     restAddMod: 'Add a modifier',
     shopTitle: 'Shop',
     buy: 'Buy',
@@ -291,7 +293,7 @@ const TX = {
     sold: 'Sold',
     services: 'Services',
     removeCard: 'Remove a card',
-    healLp: (n: number) => `Gain ${n} LP`,
+    healLp: (n: number) => `Gain ${lpNum(n)} LP`,
     addMod: 'Add a modifier',
     oncePerVisit: 'once',
     leave: 'Leave',
@@ -299,6 +301,7 @@ const TX = {
     bundleFusion: 'Fusion bundle',
     bundleRitual: 'Ritual bundle',
     eventContinue: 'Continue',
+    eventCalm: 'Nothing happens.',
     blocked: {
       lp: 'Not enough LP',
       gold: 'Not enough gold',
@@ -402,12 +405,12 @@ const TX = {
     trialFight: 'Accept the challenge',
     trialRewardTitle: 'Victory! Choose 1 prize',
     trialExodia: 'The 5 Exodia cards',
-    trialGold: (n: number) => `${n} gold`,
+    trialGold: (n: number) => `${lpNum(n)} gold`,
     ransomTitle: 'Ransom',
-    ransomText: (n: number) => `You lost, but Ransom saved you: ${n} gold gone, 1 LP left.`,
+    ransomText: (n: number) => `You lost, but Ransom saved you: ${lpNum(n)} gold gone, 1 LP left.`,
     ransomRetry: 'The final boss must still be beaten: fight again with 1 LP.',
     ransomGo: 'Continue',
-    goldNote: (total: number, parts: string) => `+${total} gold${parts ? ` (${parts})` : ''}`,
+    goldNote: (total: number, parts: string) => `+${lpNum(total)} gold${parts ? ` (${parts})` : ''}`,
     goldParts: { fight: 'duel', interest: 'interest', bounty: 'bounty', loot: 'loot' },
     skip: 'Skip',
     yourEnv: 'Your sigils',
@@ -415,11 +418,11 @@ const TX = {
     noEnv: 'No sigils yet.',
     envButton: 'Sigils',
     go: 'Go there',
-    maxLpUp: (n: number) => `+${n} max LP`,
+    maxLpUp: (n: number) => `+${lpNum(n)} max LP`,
     envForSale: 'Sigil for sale',
     altarTitle: 'Altar',
     altarText: 'An old altar grants power to whoever pays its price.',
-    altarLp: (n: number) => `Offer ${n} LP`,
+    altarLp: (n: number) => `Offer ${lpNum(n)} LP`,
     altarCards: (n: number) => `Offer ${n} cards, or 1 modified card`,
     altarPickCards: (n: number) => `Choose ${n} cards, or 1 modified card, to offer`,
     altarPickFrom: (tier: string) => `Choose 1 of 3 sigils, ${tier} or better`,
@@ -440,7 +443,7 @@ const TX = {
       game: 'A Shadow Game: win gold, or lose LP.',
       wonder: 'The wonder of this land. Three things to do there, and you may do one.',
     },
-    roadRest: (n: number) => `Heal ${n} LP, or add 1 mod to a card.`,
+    roadRest: (n: number) => `Heal ${lpNum(n)} LP, or add 1 mod to a card.`,
     winPrize: { fight: 'pick 1 enhanced card.', elite: 'pick 1 of 3 sigils.', boss: 'on to the next act.', last: 'the journey is complete!', special: 'get 1 Legendary sigil.', nemesis: 'take your cards back or make peace, then pick 1 sigil.', trial: 'pick 1 prize.' },
   },
 };
@@ -627,13 +630,13 @@ const CardCaption: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCar
 };
 
 /** Short form for small tiles: name and tier of each mod. */
-const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language }> = ({ data, idx, card, lang }) => (
+const ModNames: React.FC<{ data: JourneyData; idx: CatalogIndex; card: RunCard; lang: Language; room?: number }> = ({ data, idx, card, lang, room }) => (
   <div className="tm-names" style={{ width: '100%', minWidth: 0, textAlign: 'center' }}>
     {/* two lines for every name, so that the tiles of a row stay level */}
     <div className="nm" style={{ fontSize: 12, fontWeight: 800, color: '#ffe9b0', lineHeight: 1.15, minHeight: '2.3em', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>
       {cardName(idx, card.base, lang)}
     </div>
-    <ModChips data={data} card={card} lang={lang} />
+    <ModChips data={data} card={card} lang={lang} room={room} />
   </div>
 );
 
@@ -690,25 +693,21 @@ const EnvChanges: React.FC<{ screen: { envAdded?: EnvInst[]; envRemoved?: EnvIns
     ] as [string, EnvInst[] | undefined][]
   ).filter(([, list]) => list?.length);
   if (!rows.length) return null;
-  if (lead)
-    return (
-      <div data-journey="env-changes" className="jl-gifts">
+  return (
+    <div data-journey="env-changes" className="jl-gifts">
+      {lead && (
         <b>
           <Gem look="S" /> {lead}
         </b>
-        {rows.map(([, list]) => list!.map((e, i) => <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />))}
-      </div>
-    );
-  return (
-    <div data-journey="env-changes" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-      {rows.map(([label, list]) =>
-        list!.map((e, i) => (
-          <div key={label + i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontSize: 12, color: '#d8c2a8' }}>{label}:</span>
-            <EnvCard data={data} env={instView(data, e)} owner="player" lang={lang} />
-          </div>
-        )),
       )}
+      {rows.map(([label, list]) => (
+        <React.Fragment key={label}>
+          {!lead && <b>{label}</b>}
+          {list!.map((e, i) => (
+            <EnvCard key={i} data={data} env={instView(data, e)} owner="player" lang={lang} />
+          ))}
+        </React.Fragment>
+      ))}
     </div>
   );
 };
@@ -999,19 +998,21 @@ const DeckGrid: React.FC<{
 };
 
 /** `fill`: the dialog takes the full height and its body does not scroll (for a Split inside). */
-const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React.ReactNode; width?: number; fill?: boolean }> = ({
+/** `top`: the buttons sit in the title row, so a long list gets the height (`fill` does so too and always takes all of it). */
+const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React.ReactNode; width?: number; fill?: boolean; top?: boolean }> = ({
   title,
   children,
   footer,
   width = 760,
   fill,
+  top = fill,
 }) => (
   <div className="modal-backdrop" style={{ zIndex: 60 }}>
     <div
       className={`stone-panel gold-frame u-modal ${fill ? 'fill' : ''}`}
       style={{
         width: `min(96%, ${width}px)`,
-        ...(fill ? { height: '94%' } : { maxHeight: '92%' }),
+        ...(fill ? { height: '94%' } : { maxHeight: top ? '94%' : '92%' }),
         display: 'flex',
         flexDirection: 'column',
         gap: 6,
@@ -1023,10 +1024,10 @@ const Modal: React.FC<{ title: string; children: React.ReactNode; footer?: React
         <div className="gold-title" style={{ fontSize: 14, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {title}
         </div>
-        {fill && footer && <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>{footer}</div>}
+        {top && footer && <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>{footer}</div>}
       </div>
       <div style={{ flex: 1, minHeight: 0, overflowY: fill ? 'hidden' : 'auto', display: fill ? 'flex' : 'block' }}>{children}</div>
-      {!fill && footer && <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>{footer}</div>}
+      {!top && footer && <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexShrink: 0 }}>{footer}</div>}
     </div>
   </div>
 );
@@ -1077,12 +1078,12 @@ const OfferModal: React.FC<{
   lang: Language;
   t: Text;
   offers: ModOffer[];
-  gold: number;
-  price?: (o: ModOffer) => number;
+  /** in a shop: what the offer costs, or null when it cannot be paid */
+  price?: (o: ModOffer) => React.ReactNode | null;
   onTake: (i: number) => void;
   onInspect: (c: RunCard) => void;
   onClose: () => void;
-}> = ({ data, idx, lang, t, offers, gold, price, onTake, onInspect, onClose }) => (
+}> = ({ data, idx, lang, t, offers, price, onTake, onInspect, onClose }) => (
   <Modal
     title={t.chooseOffer}
     fill
@@ -1095,7 +1096,7 @@ const OfferModal: React.FC<{
     {offers.length === 0 && <div style={{ color: '#ff9a9a', fontSize: 13 }}>{t.noOffers}</div>}
     <div className="tm-offers" data-n={offers.length}>
       {offers.map((o, i) => {
-        const cost = price ? price(o) : 0;
+        const cost = price?.(o);
         const old = { ...o.result, mods: o.result.mods.slice(0, -1) };
         return (
           <article key={i} data-journey={`offer-${i}`} data-tier={o.tier}>
@@ -1119,9 +1120,9 @@ const OfferModal: React.FC<{
               </div>
             </header>
             <ModRow data={data} base={o.result.base} m={o.mod} lang={lang} isNew />
-            <button className="u-cta" data-journey="offer-take" disabled={gold < cost} onClick={() => onTake(i)}>
+            <button className="u-cta" data-journey="offer-take" disabled={cost === null} onClick={() => onTake(i)}>
               {t.choose}
-              {price && <Gold n={cost} />}
+              {cost ?? (price && <Gold n={R.modOfferPrice(data, o)} />)}
             </button>
           </article>
         );
@@ -1546,9 +1547,33 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   const floor = R.currentFloor(run);
   const heal = data.economy.shop.heal;
   const canPay = (price: number) => R.lpPrice(run, data, price) !== null;
+  /** what a purchase takes: gold, and LP for the gold that is missing (Blood Pact, Marik) */
+  const cost = (price: number) => {
+    const lp = R.lpPrice(run, data, price);
+    return lp ? (
+      <span className="ur-cost">
+        {run.gold > 0 && <Gold n={run.gold} />} {lpNum(lp)} LP
+      </span>
+    ) : (
+      <Gold n={price} />
+    );
+  };
   const stage = R.currentStage(run);
   const landHere = stage ? { name: `${regionDef(stage.region).icon} ${tr(regionDef(stage.region).name, lang)}`, back: <LandBackdrop run={run} /> } : undefined;
   const lands = !!run.rules;
+  // where gold is spent: a door to the sigils that can be broken for more of it
+  const breakDoor = run.env.some((_, i) => !R.breakBlocked(run, data, i)) && (
+    <button
+      className="u-btn"
+      data-journey="shop-break"
+      onClick={() => {
+        audio.playSfx('click');
+        setShowEnv(true);
+      }}
+    >
+      <Icon name="break" size={16} /> {lang === 'vi' ? 'Phá ấn ký lấy vàng' : 'Break sigils for gold'}
+    </button>
+  );
   const ui = { run, data, lang, themed, act };
   // the handbook: a dot in the first journeys while the present screen has an entry the player never read
   const handNow = handFor(run);
@@ -1578,6 +1603,8 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   );
   // rest sites of the lands: two more things to do, and what was done already
   const did = lang === 'vi' ? 'Đã làm rồi' : 'Already done';
+  // with full LP nothing may be left that is worth doing: nobody has to burn a card to go on
+  const restLeave = s.type === 'rest' && (!!s.done?.length || run.lp >= run.maxLp);
   const restMore: Option[] =
     s.type === 'rest' && lands
       ? [
@@ -1633,13 +1660,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
   // gold of the duel just won, by source, while its reward screen is open
   const lg = run.lastGold;
   const goldLine =
-    lg && s.type !== 'map' && s.type !== 'over'
+    lg && lg.fight + lg.interest + lg.bounty + lg.loot > 0 && s.type !== 'map' && s.type !== 'over'
       ? t.goldNote(
           lg.fight + lg.interest + lg.bounty + lg.loot,
           lg.interest + lg.bounty + lg.loot > 0
             ? (['fight', 'interest', 'bounty', 'loot'] as const)
                 .filter((k) => lg[k] > 0)
-                .map((k) => `${t.goldParts[k]} +${lg[k]}`)
+                .map((k) => `${t.goldParts[k]} +${lpNum(lg[k])}`)
                 .join(' · ')
             : '',
         )
@@ -2774,9 +2801,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     );
   } else if (s.type === 'rest' && themed) {
     body = (
-      <Room kind="rest" art={SCENES.rest} foot={s.done?.length ? leave() : undefined} title={t.restTitle} text={lang === 'vi' ? 'Lửa ấm, đêm dài. Bạn chỉ kịp làm một việc trước khi trời sáng.' : 'A warm fire, a long night. There is time for one thing before dawn.'}>
+      <Room kind="rest" art={SCENES.rest} foot={restLeave ? leave() : undefined} title={t.restTitle} text={lang === 'vi' ? `Lửa ấm, đêm dài. Bạn chỉ kịp làm ${knobsOf(data).restActions > 1 ? 'hai' : 'một'} việc trước khi trời sáng.` : `A warm fire, a long night. There is time for ${knobsOf(data).restActions > 1 ? 'two things' : 'one thing'} before dawn.`}>
         <Options
-          list={[
+          list={([
             {
               key: 'rest-heal',
               icon: 'heart',
@@ -2790,13 +2817,13 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
               key: 'rest-mod',
               icon: 'gem',
               title: t.restAddMod,
-              note: lang === 'vi' ? 'Chọn 1 trong 3 lá để cường hóa' : 'Choose 1 of 3 cards to improve',
+              note: !s.offers.length ? (lang === 'vi' ? 'Không lá nào nhận thêm được' : 'No card can take one more') : lang === 'vi' ? `Chọn 1 trong ${s.offers.length} lá để cường hóa` : `Choose 1 of ${s.offers.length} cards to improve`,
               disabled: s.offers.length === 0,
               why: s.done?.includes('mod') ? did : undefined,
               onClick: () => openOffers(s.offers, false, (i) => R.restAddMod(run, i, data)),
             },
             ...restMore,
-          ]}
+          ] as Option[]).filter((o) => !restLeave || !o.why)}
         />
       </Room>
     );
@@ -2805,7 +2832,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
     const lpSale = R.lpOffer(run, data);
     const minModPrice = Math.min(...s.modOffers.map((o) => R.modOfferPrice(data, o)));
     body = (
-      <section className="ur-shop">
+      <section className="ur-shop" data-sigil={s.envOffer ? 1 : undefined}>
         <DetailPane data={data} idx={idx} card={cur?.card ?? null} lang={lang} t={t} deck={run.deck}>
           {cur && (
             <button className="u-cta" data-journey="shop-buy" disabled={cur.sold || !canPay(cur.price)} onClick={() => act(() => R.shopBuyCard(run, data, s.cards.indexOf(cur)))}>
@@ -2813,7 +2840,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 t.sold
               ) : (
                 <>
-                  {t.buy} <Gold n={cur.price} /> <small>({t.copies(R.pickCopies(run, data, cur.card, 'shop'))})</small>
+                  {t.buy} {cost(cur.price)} <small>({t.copies(R.pickCopies(run, data, cur.card, 'shop'))})</small>
                 </>
               )}
             </button>
@@ -2834,9 +2861,9 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 }}
               >
                 <RunCardTile data={data} card={o.card} size={70} />
-                <ModNames data={data} idx={idx} card={o.card} lang={lang} />
+                <ModNames data={data} idx={idx} card={o.card} lang={lang} room={1} />
                 {!o.sold && <WhyTag data={data} why={whyFits(data, run.deck, o.card.base, run.packPicks)} lang={lang} />}
-                <em>{o.sold ? t.sold : <Gold n={o.price} />}</em>
+                <em>{o.sold ? t.sold : cost(o.price)}</em>
               </button>
             ))}
           </div>
@@ -2848,7 +2875,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                     t.sold
                   ) : (
                     <>
-                      {t.buy} <Gold n={s.envOffer.price} />
+                      {t.buy} {cost(s.envOffer.price)}
                     </>
                   )}
                 </button>
@@ -2869,7 +2896,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 icon="cross"
                 label={t.removeCard}
                 note={t.oncePerVisit}
-                price={data.economy.shop.remove_card ? <Gold n={data.economy.shop.remove_card} /> : lang === 'vi' ? 'Miễn phí' : 'Free'}
+                price={data.economy.shop.remove_card ? cost(data.economy.shop.remove_card) : lang === 'vi' ? 'Miễn phí' : 'Free'}
                 disabled={s.removeUsed || !canPay(data.economy.shop.remove_card)}
                 onClick={() => openPicker({ count: 1, title: t.pickCards(1, t.pickVerb.remove), onConfirm: ([i]) => act(() => R.shopRemoveCard(run, data, i)) })}
               />
@@ -2886,19 +2913,33 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 icon="crown"
                 label={t.maxLpUp(lpSale.lp)}
                 note={t.oncePerVisit}
-                price={<Gold n={lpSale.price} />}
+                price={cost(lpSale.price)}
                 disabled={s.lpUsed || !canPay(lpSale.price)}
                 onClick={() => act(() => R.shopBuyLp(run, data))}
               />
             </div>
           </div>
-          <div className="ur-foot">{leave()}</div>
+          <div className="ur-foot">
+            {breakDoor}
+            {leave()}
+          </div>
         </div>
       </section>
     );
   } else if (s.type === 'fusion_shop' && themed) {
     body = (
-      <Room kind="fusion" wide art={SCENES.fusion_shop} title={t.fusionTitle} foot={leave()}>
+      <Room
+        kind="fusion"
+        wide
+        art={SCENES.fusion_shop}
+        title={t.fusionTitle}
+        foot={
+          <>
+            {breakDoor}
+            {leave()}
+          </>
+        }
+      >
         <div className="ur-row">
           {s.bundles.map((b, i) => (
             <article key={i} className={`ur-bundle ${b.sold ? 'sold' : ''}`}>
@@ -2914,7 +2955,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                   t.sold
                 ) : (
                   <>
-                    {t.buy} <Gold n={b.price} />
+                    {t.buy} {cost(b.price)}
                   </>
                 )}
               </button>
@@ -2955,7 +2996,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </button>
           ))}
         </div>
-        {!!s.done?.length && (
+        {restLeave && (
           <button className="btn-stone" data-journey="leave" onClick={() => act(() => R.leaveNode(run), 'click')}>
             {t.leave}
           </button>
@@ -3138,14 +3179,16 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 });
               }
     };
+    const signed = (n: number) => `${n > 0 ? '+' : '−'}${lpNum(Math.abs(n))}`;
+    const calm = out && !(out.coin || out.chance || out.maxLpDelta || out.lpDelta || out.goldDelta || out.envAdded?.length || out.envRemoved?.length || out.envUpgraded?.length || out.cardsAdded.length || out.cardsRemoved.length || out.modded.length);
     const outcome = out && (
               <div className="stone-panel" style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6, minWidth: 300 }}>
+                {calm && <div style={{ color: '#d8c2a8' }}>{t.eventCalm}</div>}
                 {out.coin && <div style={{ fontWeight: 800, color: out.coin === 'win' ? '#9effb5' : '#ff9a9a' }}>{out.coin === 'win' ? t.coinWin : t.coinLose}</div>}
                 {out.chance && <div style={{ fontWeight: 800, color: out.chance === 'win' ? '#9effb5' : '#ff9a9a' }}>{out.chance === 'win' ? t.chanceWin : t.chanceLose}</div>}
                 {!!out.maxLpDelta && (
                   <div style={{ color: out.maxLpDelta > 0 ? '#9effb5' : '#ff9a9a' }}>
-                    {t.maxLp} {out.maxLpDelta > 0 ? '+' : ''}
-                    {out.maxLpDelta}
+                    {t.maxLp} {signed(out.maxLpDelta)}
                   </div>
                 )}
                 {(
@@ -3169,14 +3212,12 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
                 )}
                 {out.lpDelta !== 0 && (
                   <div style={{ color: out.lpDelta > 0 ? '#9effb5' : '#ff9a9a' }}>
-                    LP {out.lpDelta > 0 ? '+' : ''}
-                    {out.lpDelta}
+                    LP {signed(out.lpDelta)}
                   </div>
                 )}
                 {out.goldDelta !== 0 && (
                   <div style={{ color: out.goldDelta > 0 ? '#ffe47a' : '#ff9a9a' }}>
-                    {t.gold} {out.goldDelta > 0 ? '+' : ''}
-                    {out.goldDelta}
+                    {t.gold} {signed(out.goldDelta)}
                   </div>
                 )}
                 {(
@@ -3591,6 +3632,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
 
       {showEnv && (
         <Modal
+          top
           title={t.yourEnv}
           footer={
             <button className="btn-gold" data-journey="env-close" onClick={() => setShowEnv(false)}>
@@ -3598,7 +3640,18 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
             </button>
           }
         >
-          <EnvList data={data} list={run.env} owner="player" lang={lang} title="" empty={t.noEnv} />
+          <SigilShelf
+            run={run}
+            data={data}
+            lang={lang}
+            empty={t.noEnv}
+            card={(e, foot) => (
+              <EnvCard data={data} env={instView(data, e)} owner="player" lang={lang}>
+                {foot}
+              </EnvCard>
+            )}
+            onBreak={(i, id) => act(() => R.breakSigil(run, data, i, id), 'rare_pull')}
+          />
         </Modal>
       )}
 
@@ -3652,8 +3705,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
           lang={lang}
           t={t}
           offers={offerReq.offers}
-          gold={run.gold}
-          price={offerReq.priced ? (o) => R.modOfferPrice(data, o) : undefined}
+          price={offerReq.priced ? (o) => (canPay(R.modOfferPrice(data, o)) ? cost(R.modOfferPrice(data, o)) : null) : undefined}
           onTake={offerReq.onTake}
           onInspect={setFocus}
           onClose={() => setOfferReq(null)}

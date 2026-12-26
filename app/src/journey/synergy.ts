@@ -8,9 +8,16 @@ import { ruleId } from './cards.ts';
 
 const NONE: SynergyCard = {};
 const idOf = (c: RunCard | number) => (typeof c === 'number' ? c : c.base);
+/** synergyOf by card: a draft asks hundreds of thousands of times. */
+const known = new WeakMap<object, Map<number, SynergyCard>>();
 /** Jobs, gives and needs of a card (any artwork); an unknown card has none. */
-export const synergyOf = (data: JourneyData, id: number): SynergyCard =>
-  data.synergy.cards[String(id)] ?? data.synergy.cards[String(ruleId(data, id))] ?? NONE;
+export function synergyOf(data: JourneyData, id: number): SynergyCard {
+  let cards = known.get(data.synergy);
+  if (!cards) known.set(data.synergy, (cards = new Map()));
+  let card = cards.get(id);
+  if (!card) cards.set(id, (card = data.synergy.cards[String(id)] ?? data.synergy.cards[String(ruleId(data, id))] ?? NONE));
+  return card;
+}
 
 /** Does card `id` answer the need? */
 export function meets(data: JourneyData, need: SynergyNeed, id: number): boolean {

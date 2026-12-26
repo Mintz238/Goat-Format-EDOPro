@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { loadData } from './helper.ts';
 import { NOW, play, rules } from './walker.ts';
 import * as R from '../../src/journey/run.ts';
+import { variantKey } from '../../src/journey/cards.ts';
 import { GUESTS, OFFER_BOND, SIT_BOND, type CampGain } from '../../src/journey/camp.ts';
 import { SOULS } from '../../src/journey/heroes.ts';
 import { emptyMeta, settleRun } from '../../src/journey/meta.ts';
@@ -113,4 +114,22 @@ test('no guests on the old road', () => {
     const next = R.enterNode({ ...run, at: before.id, screen: { type: 'map' } }, d, rest.id);
     assert.equal(next.screen.type, 'rest');
   }
+});
+
+test('a guest who changes cards does not leave the rest site with offers for the old ones', () => {
+  let changed = 0;
+  for (const [soul, g] of Object.entries(GUESTS))
+    g.deals.forEach((deal, i) => {
+      if (!deal.mods && !deal.odds) return;
+      // four cards: nearly every one is in an offer already
+      const from = visit(soul, { deck: base.deck.slice(0, 4) });
+      const run = choose(from, i);
+      if (run.screen.type !== 'camp' || !run.screen.result!.modded.length) return;
+      const rest = run.queue!.find((x) => x.type === 'rest');
+      assert.ok(rest?.type === 'rest' && rest.offers.length, soul);
+      const now = new Set(run.deck.map(variantKey));
+      for (const o of rest.offers) assert.ok(now.has(o.key), `${soul} ${i}: ${o.key}`);
+      changed++;
+    });
+  assert.ok(changed > 0);
 });

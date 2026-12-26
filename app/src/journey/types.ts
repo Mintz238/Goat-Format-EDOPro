@@ -53,6 +53,8 @@ export interface ModDef {
   player_only?: boolean;
   /** the card needs at least one of these tags (fx_* = what its own effect does) */
   require?: string[];
+  /** helps the owner of a monster even on the opponent's field (Lava Golem gets only these) */
+  for_owner?: boolean;
   /** never handed out during a duel (Legacy/Blessing sigils) */
   no_grant?: boolean;
   /** a second copy of it on the same card would do nothing: at most one per card (all others may repeat) */
@@ -61,6 +63,11 @@ export interface ModDef {
   grow?: 'atk' | 'both' | 'value';
   /** grows by its value after every won duel (the others report their growth from the duel) */
   on_win?: boolean;
+  /** endless chapters: what its fixed number is, so it follows the enemies (abyss.ts modScaled): ATK/DEF, LP the other side loses,
+   * LP of its owner, what weakens its owner's card, or `cap` alone. Written by tools/mod_scale.py */
+  scale?: 'atk' | 'hit' | 'heal' | 'harm' | 'share' | 'cap';
+  /** the most that counts at once ({c} in the text) */
+  cap?: number;
 }
 
 export interface ModifiersFile {
@@ -160,7 +167,13 @@ export interface EnvDef {
   mild?: boolean;
   /** endless chapters: what its number is, so it grows with the depth: ATK/DEF, LP the other side loses, LP its owner gains, or
    * the highest ATK of a monster it may hit (abyss.ts scaled) */
-  scale?: 'atk' | 'hit' | 'heal' | 'limit';
+  scale?: 'atk' | 'hit' | 'heal' | 'share' | 'limit';
+  /** one more sentence in the endless chapters */
+  deep_vi?: string;
+  deep_en?: string;
+  /** a second number that is the same at every tier ({a} in the text; the script gets it as n). It grows as `fixed_scale` (default ATK) */
+  fixed?: number;
+  fixed_scale?: 'atk' | 'hit' | 'heal';
   /** the value counts per 100 gold held when the duel starts; the duel gets the total and text_*_duel ({v} total, {g} gold) */
   per_gold?: boolean;
   text_vi_duel?: string;

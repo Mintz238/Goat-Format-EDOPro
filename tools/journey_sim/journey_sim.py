@@ -44,13 +44,16 @@ class Case:
     rules: (id, value[, data[, grown]])"""
 
     def __init__(self, name, lua, cards=(), variants=(), rules0=(), rules1=(), lp=(8000, 8000), deck=20,
-                 hand=(0, 0), seed=1, mode="drive", prompts=600, decks=None, shown=None):
+                 hand=(0, 0), seed=1, mode="drive", prompts=600, decks=None, shown=None, cap=(0, 0), answer=None, breaks=None):
         self.name, self.lua, self.cards, self.variants = name, lua, list(cards), list(variants)
         self.rules = [list(rules0), list(rules1)]
         self.lp, self.deck, self.hand, self.seed, self.mode, self.prompts = lp, deck, hand, seed, mode, prompts
         self.decks = decks  # optional: [main codes of player 0, of player 1] instead of filler
         # optional: the sigils/modifiers the client is told about (HINT_JOURNEY), in order: (owner, card code, line)
         self.shown = shown
+        self.answer = answer  # optional: (yes to optional effects 0/1, by a person's hand 0/1)
+        self.breaks = breaks  # optional: how often the rule BREAK must cut a loop
+        self.cap = cap  # the LP a recovery cannot go above, 0 = none (the duel gives the human player their max LP)
 
 
 def adb(*args, check=True):
@@ -135,8 +138,10 @@ def prepare(case, folder, device_folder):
              f"scripts {device_folder}/script", f"scripts {DEVICE}/journey", f"scripts {DEVICE}/script",
              f"seed {case.seed}",
              f"mode {case.mode}" + (f" {case.prompts}" if case.mode == "random" else "")]
+    if case.answer:
+        lines.append(f"answer {case.answer[0]} {case.answer[1]}")
     for p in (0, 1):
-        lines.append(f"lp {p} {case.lp[p]} {case.hand[p]} 0")
+        lines.append(f"lp {p} {case.lp[p]} {case.hand[p]} {case.cap[p]}")
     lines += rule_lines
     lines.append(f"card 0 {DRIVER} {REMOVED} {ATTACK}")
     for p in (0, 1):
@@ -263,8 +268,13 @@ def report(results, verbose=False):
             checks.append("MSG PASS shown" if got == list(case.shown) else "MSG FAIL shown")
             if got != list(case.shown):
                 bad.append(f"MSG FAIL shown: got {got} want {list(case.shown)}")
+        if getattr(case, "breaks", None) is not None:
+            got = sum(1 for ln in lines if ln.startswith("BREAK "))
+            checks.append("MSG PASS breaks" if got == case.breaks else "MSG FAIL breaks")
+            if got != case.breaks:
+                bad.append(f"MSG FAIL breaks: got {got} want {case.breaks}")
         end = next((ln for ln in lines if ln.startswith("END ")), "END crashed")
-        ok = not bad and end.startswith("END done") and bool(checks)
+        ok = not bad and end.startswith("END " + getattr(case, "ends", "done")) and bool(checks)  # case.ends = "win": the duel must end
         passed += sum(1 for ln in checks if ln.startswith("MSG PASS "))
         if not ok:
             failed += 1

@@ -48,6 +48,7 @@ public:
 		PHASE,
 		PLAYER_ENTER,
 		CHAT,
+		BREAK, // Goat Pro: a combo that repeats by itself was cut
 		SFX_TOTAL_SIZE
 	};
 	enum BGM {

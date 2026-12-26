@@ -136,6 +136,7 @@ bool Game::FitToWindow(float tolerance) {
 		irr::gui::EGDS_CHECK_BOX_WIDTH, irr::gui::EGDS_BUTTON_WIDTH, irr::gui::EGDS_BUTTON_HEIGHT, irr::gui::EGDS_TITLEBARTEXT_DISTANCE_X,
 		irr::gui::EGDS_TITLEBARTEXT_DISTANCE_Y, irr::gui::EGDS_TEXT_DISTANCE_X, irr::gui::EGDS_TEXT_DISTANCE_Y, irr::gui::EGDS_MESSAGE_BOX_GAP_SPACE };
 	std::lock_guard<epro::mutex> lock(gMutex);
+	frame_locked = true; // moving an element may send an event
 	auto* skin = env->getSkin();
 	static const auto atStart = [skin] {
 		std::array<irr::s32, sizeofarr(skinSizes)> sizes{};
@@ -185,6 +186,7 @@ bool Game::FitToWindow(float tolerance) {
 	for(auto* button : { btnPSAU, btnPSAD, btnPSDU, btnPSDD })
 		button->setImageSize({ Scale<irr::s32>(CARD_IMG_WIDTH * 0.5f), Scale<irr::s32>(CARD_IMG_HEIGHT * 0.5f) });
 	lstANCard->setItemHeight(Scale(34));
+	frame_locked = false;
 	return true;
 #else
 	(void)tolerance;
@@ -2276,6 +2278,7 @@ irr::core::vector3df getUpVector() {
 static const auto defaultProjection = BuildProjectionMatrix(CAMERA_LEFT, CAMERA_RIGHT);
 
 bool Game::MainLoop() {
+	main_thread = std::this_thread::get_id();
 	irr::core::matrix4 mProjection;
 	camera = smgr->addCameraSceneNode(0);
 	auto UpdateAspectRatio = [this]() {
@@ -2432,6 +2435,7 @@ bool Game::MainLoop() {
 		atkdy = (float)sin(atkframe);
 		driver->beginScene(true, true, irr::video::SColor(0, 0, 0, 0));
 		gMutex.lock();
+		frame_locked = true;
 		// hit-stop and slow motion: from here on delta_time is the time of the duel's animations
 		delta_time = DuelFx::BeginFrame(real_time);
 		if(dInfo.isInDuel) {
@@ -2556,6 +2560,7 @@ bool Game::MainLoop() {
 		}
 		GoatDebug::Capture(driver);
 		driver->endScene();
+		frame_locked = false;
 		gMutex.unlock();
 		GUIUtils::ShowInHostWindow(device.get()); // from the second picture on
 		if(closeDuelWindow)
@@ -3727,6 +3732,21 @@ bool Game::PlaceCancelButton() {
 	btnCancelOrFinish->setRelativePosition(irr::core::recti(slots.UpperLeftCorner.X, slots.UpperLeftCorner.Y - Scale(2), slots.LowerRightCorner.X, slots.LowerRightCorner.Y + Scale(2)));
 	return true;
 }
+// The box of a yes/no question grows with its text: one about a chain can name three cards, one about a modifier tells all of it.
+void Game::FitQuestion() {
+	if(!CampaignMode::IsActive() && !CampaignMode::IsReplayOnly())
+		return;
+	const auto place = [this](int height) { stQMessage->setRelativePosition(irr::core::recti(Scale(14), Scale(28), Scale(336), Scale(28) + height)); };
+	place(Scale(82)); // the lines depend on the width
+	const int height = std::clamp(stQMessage->getTextHeight() + Scale(6), Scale(82), std::max(Scale(82), static_cast<int>(window_size.Height) - Scale(120)));
+	place(height);
+	const irr::core::vector2di down(0, height - Scale(82));
+	btnYes->setRelativePosition(Scale(36, 118, 162, 158) + down);
+	btnNo->setRelativePosition(Scale(188, 118, 314, 158) + down);
+	const auto usual = ResizeWin(490, 190, 840, 359);
+	const int top = std::max(0, usual.UpperLeftCorner.Y - down.Y / 2);
+	wQuery->setRelativePosition(irr::core::recti(usual.UpperLeftCorner.X, top, usual.LowerRightCorner.X, top + usual.getHeight() + down.Y));
+}
 void Game::ResizePhaseButtons() {
 	if(DuelTheme::Active()) {
 		const auto& box = DuelTheme::Layout().phaseBox;
@@ -4226,6 +4246,7 @@ void Game::OnResize() {
 	PlaceFirstWindow();
 	SetMessageWindow();
 	wQuery->setRelativePosition(ResizeWin(490, 190, 840, 355));
+	FitQuestion();
 	wOptions->setRelativePosition(ResizeWinFromCenter(0, 0, wOptions->getRelativePosition().getWidth(), wOptions->getRelativePosition().getHeight(), 135));
 	wPosSelect->setRelativePosition(ResizeWin(340, 200, 935, 410));
 	PlaceCardLists();

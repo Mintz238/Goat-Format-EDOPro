@@ -56,6 +56,7 @@ void SingleMode::SetResponse(void* resp, size_t len) {
 		return;
 	last_replay.Write<uint8_t>(static_cast<uint8_t>(len), false);
 	last_replay.WriteData(resp, len);
+	pduel->DuelAnswerByHand(1); // rule BREAK leaves alone what a person chooses
 	pduel->DuelSetResponse(resp, static_cast<uint32_t>(len));
 }
 int SingleMode::SinglePlayThread(DuelOptions&& duelOptions) {
@@ -379,7 +380,9 @@ bool SingleMode::SinglePlayAnalyze(CoreUtils::Packet& packet) {
 			case 200:
 			case 201:
 			case 202:
-			case 203: {
+			case 203:
+			case HINT_JOURNEY:
+			case HINT_BREAK: {
 				analyze = true;
 				break;
 

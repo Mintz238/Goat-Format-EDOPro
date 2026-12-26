@@ -15,6 +15,7 @@ import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -24,6 +25,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -49,7 +51,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.ServerSocket;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -68,12 +69,18 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
     private static final int REQ_DUEL = 1001;
     private static final int REQ_REPLAY = 1002;
     private static final int REQ_UNKNOWN_SOURCES = 1003;
+    private static final int REQ_STORAGE = 1004;
 
     private File goatDir;
     private File savesDir;
     private File decksDir;
     private File replaysDir;
+    private FrameLayout root;
     private WebView webView;
+    /** Android ended the page's process; the page comes back when the player does (bringPageBack). */
+    private boolean pageLost = false;
+    private long pageLostAt = 0L;
+    private boolean inFront = false;
     private LinearLayout loadingOverlay;
     private ProgressBar loadingBar;
     private TextView loadingText;
@@ -113,12 +120,6 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         savesDir = new File(goatDir, "saves");
         decksDir = new File(savesDir, "decks");
         replaysDir = new File(savesDir, "replays");
-        goatDir.mkdirs();
-        GoatUpdater.switchSaves(goatDir);
-        GoatUpdater.joinSaves(goatDir);
-        savesDir.mkdirs();
-        decksDir.mkdirs();
-        replaysDir.mkdirs();
         updater = new GoatUpdater(this);
 
         sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -132,14 +133,22 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             }
         }
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#070D24"));
-
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#070D24"));
-        configureWebView();
-        root.addView(webView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        try {
+            addWebView();
+        } catch (RuntimeException e) { // MissingWebViewPackageException: switched off, or the store is updating it right now
+            Log.e(TAG, "No WebView", e);
+            Toast.makeText(this, says("Android System WebView đang được cập nhật hoặc đã bị tắt. Hãy mở lại game sau ít phút.",
+                    "Android System WebView is being updated or is switched off. Open the game again in a few minutes."), Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        if (BuildConfig.DEBUG) {
+            // Debug APK: chrome://inspect + adb bridge (tools/goat_debug.py).
+            WebView.setWebContentsDebuggingEnabled(true);
+            new GoatDebugBridge(this, () -> webView, this::launchDuelThroughPage).start();
+        }
 
         loadingOverlay = new LinearLayout(this);
         loadingOverlay.setOrientation(LinearLayout.VERTICAL);
@@ -169,22 +178,64 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         prepareAssetsThenLoad();
     }
 
+    /** The page, under the loading screen. */
+    private void addWebView() {
+        webView = new WebView(this);
+        webView.setBackgroundColor(Color.parseColor("#070D24"));
+        configureWebView();
+        root.addView(webView, 0, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+    }
+
+    /** Loads the lobby again after Android ended its process, but not over and over when it dies each time. */
+    private void bringPageBack() {
+        pageLost = false;
+        if (loadingOverlay.getVisibility() == View.VISIBLE) return; // it was not loaded yet
+        long now = SystemClock.elapsedRealtime();
+        boolean again = pageLostAt != 0 && now - pageLostAt < 20000;
+        pageLostAt = now;
+        if (again) {
+            showRetry(says("Máy đang thiếu bộ nhớ nên màn hình chính vừa bị tắt. Hãy đóng bớt ứng dụng khác rồi chạm vào đây để mở lại.",
+                    "The phone is short of memory and closed the main screen. Close some other apps, then tap here to open it again."));
+        } else {
+            loadLobbyUrl();
+        }
+    }
+
+    /** The loading screen with what went wrong on it; a tap tries again, Back puts the game away. */
+    private void showRetry(String why) {
+        loadingBar.setVisibility(View.GONE);
+        loadingText.setText(why);
+        loadingOverlay.setVisibility(View.VISIBLE);
+        loadingOverlay.setOnClickListener(v -> {
+            loadingOverlay.setOnClickListener(null);
+            loadingOverlay.setClickable(false);
+            loadingBar.setIndeterminate(true);
+            loadingBar.setVisibility(View.VISIBLE);
+            loadingText.setText(says("Đang mở Classic Goat Pro…", "Opening Classic Goat Pro…"));
+            prepareAssetsThenLoad();
+        });
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        inFront = true;
         makeFullScreen();
+        if (pageLost) bringPageBack();
         if (gyroEnabled) {
             startGyroListening();
         }
-        if (pendingInstallApk != null && pendingInstallApk.exists() && updater != null && updater.canInstallPackages()) {
+        if (pendingInstallApk != null) { // the download ended while another app was in front
             File apk = pendingInstallApk;
             pendingInstallApk = null;
-            launchApkInstaller(apk);
+            triggerApkInstall(apk);
         }
     }
 
     @Override
     protected void onPause() {
+        inFront = false;
         stopGyroListening();
         super.onPause();
     }
@@ -192,6 +243,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
     @Override
     protected void onDestroy() {
         stopGyroListening();
+        if (webView != null) { // else its page (and music) lives on beside the one of the next screen
+            root.removeView(webView);
+            webView.destroy();
+        }
         super.onDestroy();
     }
 
@@ -324,23 +379,31 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 }
                 return super.shouldInterceptRequest(view, request);
             }
+
+            /** Android takes the memory of the page back, mostly while a duel runs. Unanswered, the whole game ends with it. */
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                Log.w(TAG, "The page's process has ended");
+                if (view == webView) {
+                    root.removeView(view);
+                    addWebView();
+                    pageLost = true;
+                    if (inFront) bringPageBack();
+                }
+                view.destroy();
+                return true;
+            }
         });
         AndroidGoatBridge bridge = new AndroidGoatBridge();
         webView.addJavascriptInterface(bridge, "AndroidGoatBridge");
-        if (BuildConfig.DEBUG) {
-            // Debug APK: chrome://inspect + adb bridge (tools/goat_debug.py).
-            WebView.setWebContentsDebuggingEnabled(true);
-            new GoatDebugBridge(this, webView, this::launchDuelThroughPage).start();
-        }
     }
 
     private WebResourceResponse serveGoatScheme(Uri uri) {
         try {
             String host = uri.getHost();
-            String path = uri.getPath();
+            String path = uri.getPath(); // decoded: once more would lose the songs named "a+b.mp3" or "100%.mp3"
             if (host == null || path == null) return null;
-            String cleanRel = URLDecoder.decode(path, "UTF-8").replaceFirst("^/+", "");
-            if (cleanRel.contains("..")) return null;
+            String cleanRel = path.replaceFirst("^/+", "");
 
             File base;
             switch (host) {
@@ -363,7 +426,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                     return null;
             }
             File target = new File(base, cleanRel);
-            if (!target.exists() || !target.isFile()) return null;
+            if (!target.isFile() || !target.getCanonicalPath().startsWith(base.getCanonicalPath() + File.separator)) return null;
 
             String lower = cleanRel.toLowerCase();
             String mime = "application/octet-stream";
@@ -385,54 +448,71 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
 
     private void prepareAssetsThenLoad() {
         new Thread(() -> {
-            try {
-                File verFile = new File(goatDir, "version.txt");
-                File apkCodeFile = new File(goatDir, "apk_version_code.txt");
-                String curVer = verFile.exists() ? readFileUtf8(verFile).trim() : "";
-                String curApkCode = apkCodeFile.exists() ? readFileUtf8(apkCodeFile).trim() : "";
-                String expectedApkCode = GoatUpdater.BUILD_KEY;
-                if (BuildConfig.DEBUG) {
-                    // Debug APK: every reinstall re-extracts goat_data.zip (scripts change often).
-                    expectedApkCode += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
-                }
-                if (!EXPECTED_DATA_VERSION.equals(curVer) || !expectedApkCode.equals(curApkCode)) {
-                    extractAssetZip("goat_data.zip", goatDir, says("Đang chuẩn bị dữ liệu cho phiên bản này", "Preparing the data of this version"));
-                    deleteRecursive(new File(goatDir, "lobby_patch"));
-                    writeFileUtf8(apkCodeFile, expectedApkCode + "\n");
-                    writeFileUtf8(new File(goatDir, "content_version.txt"), BuildConfig.CONTENT_VERSION + "\n");
-                    writeFileUtf8(new File(goatDir, "content_version_name.txt"), BuildConfig.VERSION_NAME + "\n");
-                }
-
-                File wbRt = new File(goatDir, "windbot_rt");
-                File wbVerFile = new File(wbRt, "wb_version.txt");
-                File wbDll = new File(wbRt, "WindBotAndroid.dll");
-                String curWbVer = wbVerFile.exists() ? readFileUtf8(wbVerFile).trim() : "";
-                String expectedWbVer = EXPECTED_WINDBOT_VERSION;
-                if (BuildConfig.DEBUG) {
-                    // Debug APK: every reinstall re-extracts the WindBot runtime (bot code changes often).
-                    expectedWbVer += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
-                }
-                if (!wbDll.exists() || !expectedWbVer.equals(curWbVer)) {
-                    deleteRecursive(wbRt);
-                    String abi = detectTargetAbi();
-                    Log.i(TAG, "Extracting windbot_" + abi + ".zip");
-                    extractAssetZip("windbot_" + abi + ".zip", wbRt, says("Đang chuẩn bị đối thủ", "Preparing the opponents"));
-                    GoatWindBotRunner.ensureNativeLinks(GoatLobbyActivity.this, wbRt);
-                    writeFileUtf8(wbVerFile, expectedWbVer + "\n");
-                } else {
-                    GoatWindBotRunner.ensureNativeLinks(GoatLobbyActivity.this, wbRt);
-                }
-                syncDisplayScaleConfig();
-
-                runOnUiThread(() -> {
-                    loadingOverlay.setVisibility(View.GONE);
-                    loadLobbyUrl();
-                });
-            } catch (Exception e) {
-                Log.e(TAG, "Failed extracting assets", e);
-                runOnUiThread(() -> loadingText.setText(says("Không chuẩn bị được dữ liệu. Hãy kiểm tra dung lượng trống của máy rồi mở lại game.", "The data could not be prepared. Check the free space of the phone and open the game again.") + "\n" + e.getMessage()));
+            synchronized (GoatUpdater.class) { // not over the one of a screen that Android has just thrown away
+                prepareAssets();
             }
         }, "AssetExtractorThread").start();
+    }
+
+    private void prepareAssets() {
+        try {
+            goatDir.mkdirs();
+            GoatUpdater.switchSaves(goatDir);
+            GoatUpdater.joinSaves(goatDir);
+            decksDir.mkdirs();
+            replaysDir.mkdirs();
+
+            File verFile = new File(goatDir, "version.txt");
+            File apkCodeFile = new File(goatDir, "apk_version_code.txt");
+            String curVer = verFile.exists() ? readFileUtf8(verFile).trim() : "";
+            String curApkCode = apkCodeFile.exists() ? readFileUtf8(apkCodeFile).trim() : "";
+            String expectedApkCode = GoatUpdater.BUILD_KEY;
+            if (BuildConfig.DEBUG) {
+                // Debug APK: every reinstall re-extracts goat_data.zip (scripts change often).
+                expectedApkCode += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+            }
+            File log = new File(goatDir, "error.log"); // the engine only ever adds to it
+            if (log.length() > 2_000_000) log.delete();
+            if (!EXPECTED_DATA_VERSION.equals(curVer) || !expectedApkCode.equals(curApkCode)) {
+                extractAssetZip("goat_data.zip", goatDir, says("Đang chuẩn bị dữ liệu cho phiên bản này", "Preparing the data of this version"));
+                deleteRecursive(new File(goatDir, "lobby_patch"));
+                deleteRecursive(new File(getCacheDir(), "updates")); // the APK this version came from, 200 MB
+                writeFileUtf8(apkCodeFile, expectedApkCode + "\n");
+                writeFileUtf8(new File(goatDir, "content_version.txt"), BuildConfig.CONTENT_VERSION + "\n");
+                writeFileUtf8(new File(goatDir, "content_version_name.txt"), BuildConfig.VERSION_NAME + "\n");
+            }
+
+            File wbRt = new File(goatDir, "windbot_rt");
+            File wbVerFile = new File(wbRt, "wb_version.txt");
+            File wbDll = new File(wbRt, "WindBotAndroid.dll");
+            String curWbVer = wbVerFile.exists() ? readFileUtf8(wbVerFile).trim() : "";
+            String expectedWbVer = EXPECTED_WINDBOT_VERSION;
+            if (BuildConfig.DEBUG) {
+                // Debug APK: every reinstall re-extracts the WindBot runtime (bot code changes often).
+                expectedWbVer += "-" + getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+            }
+            if (!wbDll.exists() || !expectedWbVer.equals(curWbVer)) {
+                deleteRecursive(wbRt);
+                String abi = detectTargetAbi();
+                Log.i(TAG, "Extracting windbot_" + abi + ".zip");
+                extractAssetZip("windbot_" + abi + ".zip", wbRt, says("Đang chuẩn bị đối thủ", "Preparing the opponents"));
+                GoatWindBotRunner.ensureNativeLinks(GoatLobbyActivity.this, wbRt);
+                writeFileUtf8(wbVerFile, expectedWbVer + "\n");
+            } else {
+                GoatWindBotRunner.ensureNativeLinks(GoatLobbyActivity.this, wbRt);
+            }
+            syncDisplayScaleConfig();
+
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                pageLost = false;
+                loadingOverlay.setVisibility(View.GONE);
+                loadLobbyUrl();
+            });
+        } catch (Exception e) {
+            Log.e(TAG, "Failed extracting assets", e);
+            runOnUiThread(() -> showRetry(says("Không chuẩn bị được dữ liệu. Hãy kiểm tra dung lượng trống của máy rồi chạm vào đây để thử lại.", "The data could not be prepared. Check the free space of the phone, then tap here to try again.") + "\n" + e.getMessage()));
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -685,7 +765,9 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             boolean readOnly = spec.optBoolean("readOnly", false);
             if (!readOnly && dbFile.getParentFile() != null) dbFile.getParentFile().mkdirs();
             db = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null,
-                    (readOnly ? SQLiteDatabase.OPEN_READONLY : SQLiteDatabase.CREATE_IF_NECESSARY) | SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+                    (readOnly ? SQLiteDatabase.OPEN_READONLY : SQLiteDatabase.CREATE_IF_NECESSARY) | SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+                    // damaged: Android's own answer is to delete the file; unpack the data again at the next start instead
+                    damaged -> new File(goatDir, "apk_version_code.txt").delete());
             List<String> attached = new ArrayList<>();
             JSONArray attach = spec.optJSONArray("attach");
             for (int i = 0; attach != null && i < attach.length(); i++) {
@@ -782,12 +864,11 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         } else if (requestCode == REQ_REPLAY) {
             runOnUiThread(() -> webView.evaluateJavascript("window.__onGoatReplayComplete && window.__onGoatReplayComplete(true);", null));
         } else if (requestCode == REQ_UNKNOWN_SOURCES) {
-            if (pendingInstallApk != null && pendingInstallApk.exists() && updater != null && updater.canInstallPackages()) {
-                File apk = pendingInstallApk;
-                pendingInstallApk = null;
+            File apk = pendingInstallApk;
+            pendingInstallApk = null;
+            if (apk != null && updater.canInstallPackages()) {
                 launchApkInstaller(apk);
-            } else if (pendingInstallApk != null) {
-                pendingInstallApk = null;
+            } else if (apk != null) {
                 emitUpdateProgressJson("{\"phase\":\"error\",\"percent\":0,\"downloaded\":0,\"total\":0,\"message\":\"Install permission was not granted.\",\"needsReload\":false}");
             }
         }
@@ -818,15 +899,25 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
     }
 
     private void triggerApkInstall(File apkFile) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
-            pendingInstallApk = apkFile;
+        runOnUiThread(() -> {
+            if (!inFront) { // Android opens nothing for a game in the background: onResume comes back here
+                pendingInstallApk = apkFile;
+                return;
+            }
+            if (updater.canInstallPackages()) {
+                launchApkInstaller(apkFile);
+                return;
+            }
             emitUpdateProgressJson("{\"phase\":\"permission\",\"percent\":100,\"downloaded\":0,\"total\":0,\"message\":\"Allow installing unknown apps to finish updating.\",\"needsReload\":false}");
-            Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + getPackageName()));
-            runOnUiThread(() -> startActivityForResult(permIntent, REQ_UNKNOWN_SOURCES));
-            return;
-        }
-        launchApkInstaller(apkFile);
+            try {
+                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())), REQ_UNKNOWN_SOURCES);
+                pendingInstallApk = apkFile;
+            } catch (Exception e) { // a phone without that screen: the installer asks by itself
+                Log.w(TAG, "No screen for unknown sources", e);
+                launchApkInstaller(apkFile);
+            }
+        });
     }
 
     private void launchApkInstaller(File apkFile) {
@@ -835,19 +926,15 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
             Intent install = new Intent(Intent.ACTION_VIEW);
             install.setDataAndType(uri, "application/vnd.android.package-archive");
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            runOnUiThread(() -> {
-                startActivity(install);
-                emitUpdateProgressJson("{\"phase\":\"done\",\"percent\":100,\"downloaded\":0,\"total\":0,\"message\":\"Installer opened.\",\"needsReload\":false}");
-            });
+            startActivity(install);
+            emitUpdateProgressJson("{\"phase\":\"done\",\"percent\":100,\"downloaded\":0,\"total\":0,\"message\":\"Installer opened.\",\"needsReload\":false}");
         } catch (Exception e) {
             Log.e(TAG, "launchApkInstaller failed", e);
             try {
-                JSONObject err = new JSONObject();
-                err.put("phase", "error");
-                err.put("percent", 0);
-                err.put("message", "Could not launch installer: " + e.getMessage());
-                err.put("needsReload", false);
-                emitUpdateProgressJson(err.toString());
+                emitUpdateProgressJson(new JSONObject()
+                        .put("phase", "error").put("percent", 0).put("downloaded", 0).put("total", 0)
+                        .put("message", "Could not launch installer: " + e.getMessage())
+                        .put("needsReload", false).toString());
             } catch (Exception ignored) {}
         }
     }
@@ -855,7 +942,10 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
     @Override
     public void onBackPressed() {
         // the page goes one step back itself (app/src/utils/goBack.ts); from the first page a second press puts the game away
-        if (loadingOverlay.getVisibility() == View.VISIBLE) return;
+        if (loadingOverlay.getVisibility() == View.VISIBLE) {
+            if (loadingOverlay.isClickable()) moveTaskToBack(true); // it waits for a tap (showRetry)
+            return;
+        }
         webView.evaluateJavascript("window.goatBack ? window.goatBack() : null", said -> {
             if ("\"exit\"".equals(said)) moveTaskToBack(true);
         });
@@ -897,9 +987,13 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         @JavascriptInterface
         public boolean saveProfile(int slot, String json) {
             try {
+                if (slot < 1 || slot > GoatUpdater.MAX_SLOTS) return false;
                 File target = new File(savesDir, "profile_" + slot + ".json");
                 File tmp = new File(savesDir, "profile_" + slot + ".json.tmp");
-                writeFileUtf8(tmp, json);
+                try (FileOutputStream fos = new FileOutputStream(tmp)) {
+                    fos.write(json.getBytes(StandardCharsets.UTF_8));
+                    fos.getFD().sync(); // else a phone that dies now may come back with an empty profile
+                }
                 return tmp.renameTo(target);
             } catch (Exception e) {
                 Log.e(TAG, "saveProfile failed", e);
@@ -997,7 +1091,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         @JavascriptInterface
         public boolean openFolder(String kind) {
             runOnUiThread(() -> Toast.makeText(GoatLobbyActivity.this,
-                    "Stored inside: " + goatDir.getAbsolutePath() + "/" + ("bgm".equals(kind) ? "assets/audio/bgm" : "saves/replays"),
+                    says("Nằm trong: ", "Stored inside: ") + goatDir.getAbsolutePath() + "/" + ("bgm".equals(kind) ? "assets/audio/bgm" : "saves/replays"),
                     Toast.LENGTH_LONG).show());
             return true;
         }
@@ -1124,6 +1218,15 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
         /** Writes the same text to Download/GoatPro_log_<time>.txt; returns the file name or "" on failure. */
         @JavascriptInterface
         public String exportDebugLog() {
+            final String storage = android.Manifest.permission.WRITE_EXTERNAL_STORAGE;
+            if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 29
+                    && checkSelfPermission(storage) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> {
+                    requestPermissions(new String[]{storage}, REQ_STORAGE);
+                    Toast.makeText(GoatLobbyActivity.this, says("Hãy cho phép rồi bấm lưu lần nữa.", "Allow it, then press save again."), Toast.LENGTH_LONG).show();
+                });
+                return "";
+            }
             try {
                 String name = "GoatPro_log_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new java.util.Date()) + ".txt";
                 byte[] data = buildDebugLog().getBytes(StandardCharsets.UTF_8);
@@ -1217,7 +1320,7 @@ public class GoatLobbyActivity extends Activity implements SensorEventListener {
                 if (url == null || (!url.startsWith("https://") && !url.startsWith("http://"))) return false;
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                runOnUiThread(() -> startActivity(intent));
+                getApplicationContext().startActivity(intent); // here and not later: a phone without a browser throws
                 return true;
             } catch (Exception e) {
                 Log.e(TAG, "openExternalUrl failed", e);

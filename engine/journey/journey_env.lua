@@ -56,18 +56,28 @@ local function acting(c,p,fn,...)
 	E.cur=prev
 end
 
+--The duel is over the moment LP reach 0. The core only looks a little later, so a sigil that acts in between must neither bring
+--that player back nor take the winner along (LP gained in the same phase, damage thrown back).
+local function dead(p) return Duel.GetLP(p)<=0 and not Duel.IsPlayerAffectedByEffect(p,EFFECT_CANNOT_LOSE_LP) end
+local function over() return dead(0) or dead(1) end
+--LP, ATK and damage are 32 bit numbers in the core: more would turn into LP gained.
+local MOST=2000000000
 --`anon`: the damage is credited to nobody (rules that hit both sides), otherwise to the owner of the acting sigil
 --unless it hurts its own owner. E.burner: see burn_source.
 local function damage(p,v,anon)
-	if v<=0 then return end
+	if v<=0 or over() then return end
+	v=math.min(v,MOST)
 	show()
 	local prev,cur=E.burner,E.cur
 	E.burner=(not anon and cur and cur.p~=p) and cur.p or -1
 	Duel.Damage(p,v,REASON_EFFECT)
 	E.burner=prev
 end
+--B148: this player cannot gain LP (what a card still gives is taken back, and is no gain for the other sigils).
+local no_heal={}
+local function gains(p,v) return v>0 and not no_heal[p] end
 local function heal(p,v)
-	if v>0 then show() Duel.Recover(p,v,REASON_EFFECT) end
+	if gains(p,v) and Duel.GetLP(p)>0 and not over() then show() Duel.Recover(p,math.min(v,MOST),REASON_EFFECT) end
 end
 local function heal_share(p,pct) heal(p,math.floor(JOURNEY_MAX_LP[p]*pct/100)) end
 --A price in % of max LP: never the last LP, and no damage (nothing answers to it).
@@ -175,8 +185,11 @@ local function on_damage(c,p,mine,theirs,fn)
 	--changed something; the sigil is shown when damage is then really dealt (EVENT_DAMAGE)
 	local noted=nil
 	e:SetValue(function(e,re,val,r,rp,rc)
-		local nv=fn(val,r,re,rp)
-		if nv~=val and nv>0 then noted={turn=Duel.GetTurnCount(),phase=Duel.GetCurrentPhase()} end
+		local nv=math.min(fn(val,r,re,rp),MOST)
+		if nv~=val then
+			--damage that is gone raises no event: shown at once
+			if nv>0 then noted={turn=Duel.GetTurnCount(),phase=Duel.GetCurrentPhase()} else acting(c,p,show) end
+		end
 		return nv
 	end)
 	Duel.RegisterEffect(e,p)
@@ -196,6 +209,7 @@ end
 
 --ATK change on tc; it stays while tc stays face-up (until the end of `reset_phase` if given).
 local function atk_on(c,tc,v,reset_phase)
+	v=math.min(v,MOST-tc:GetAttack())
 	local e=Effect.CreateEffect(c)
 	e:SetType(EFFECT_TYPE_SINGLE)
 	e:SetCode(EFFECT_UPDATE_ATTACK)
@@ -290,10 +304,19 @@ RULES.B11=function(c,p,v)
 end
 RULES.B12=function() end --opening hand: set by the engine
 RULES.B13=function(c,p,v)
-	local e=aura(c,p,EFFECT_EXTRA_SUMMON_COUNT,nil,true,false,nil,
-		function() return Duel.GetTurnPlayer()==p and Duel.GetTurnCount(p)<=v end,LOCATION_HAND+LOCATION_MZONE)
-	--shown when the duel asks which Normal Summon to use
-	e:SetDescription(aux.Stringid(c:GetOriginalCode(),0))
+	local function con() return Duel.GetTurnPlayer()==p and Duel.GetTurnCount(p)<=v end
+	Duel.LoadScript("journey_mods.lua")
+	Journey.MoreSummons(c,p,function() return con() and 1 or 0 end)
+	--shown when the second one of a turn is made
+	local turn,n=-1,0
+	for _,code in ipairs({EVENT_SUMMON_SUCCESS,EVENT_MSET}) do
+		on(c,p,code,function(e,tp,eg,ep,ev,re,r,rp)
+			if rp~=p then return end
+			if turn~=Duel.GetTurnCount() then turn,n=Duel.GetTurnCount(),0 end
+			n=n+1
+			if n==2 and con() then show() end
+		end)
+	end
 end
 
 --Whole field
@@ -521,16 +544,21 @@ local function on_spell(c,p,who,fn)
 	end)
 end
 --The first `limit` times each turn a card of p that passes target would be destroyed for
---`reason`, it is not.
+--`reason`, it is not. For each card the core asks the targets of all such effects, then their values, and spends every one that
+--says yes: JOURNEY_SPARED (shared with the modifiers) lets only the first of them answer, so that two hold twice and not both at once.
 local function protect(c,p,loc,limit,target,reason)
 	local e=Effect.CreateEffect(c)
 	e:SetType(EFFECT_TYPE_FIELD)
 	e:SetCode(EFFECT_INDESTRUCTABLE_COUNT)
 	e:SetProperty(EFFECT_FLAG_SET_AVAILABLE)
 	e:SetTargetRange(loc,0)
-	e:SetTarget(target)
+	e:SetTarget(function(...) JOURNEY_SPARED=false return target(...) end)
 	e:SetCountLimit(limit)
-	e:SetValue(function(e,re,r,rp) return (r&reason)~=0 end)
+	e:SetValue(function(e,re,r,rp)
+		if JOURNEY_SPARED or (r&reason)==0 then return false end
+		JOURNEY_SPARED=true
+		return true
+	end)
 	Duel.RegisterEffect(e,p)
 	return e
 end
@@ -582,7 +610,9 @@ end
 RULES.B26=function(c,p,v) stats(c,p,function() return v*monsters(p) end,true,false) end
 RULES.B27=function(c,p,v) stats(c,p,v,true,false,nil,function() return Duel.GetLP(p)<Duel.GetLP(1-p) end) end
 RULES.B28=function(c,p,v) stats(c,p,-v,false,true,nil,function() return monsters(p)>monsters(1-p) end) end
-RULES.B29=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() mill(1-p,v) end) end
+--B29, H13: in the endless chapters, where duels are long, the last cards stay: no enemy is beaten by its Deck alone.
+local function erode(p,v,stay) mill(p,JOURNEY_LP_LEFT and math.min(v,Duel.GetFieldGroupCount(p,LOCATION_DECK,0)-stay) or v) end
+RULES.B29=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() erode(1-p,v,20) end) end
 RULES.B30=function(c,p,v) on_spell(c,p,1-p,function() damage(1-p,v) end) end
 RULES.B31=function(c,p,v)
 	protect(c,p,LOCATION_ONFIELD,v,function(e,tc) return tc:IsSpellTrap() end,REASON_EFFECT)
@@ -655,8 +685,8 @@ E.set_from_deck=set_from_deck
 --B61: v random Traps of the owner's Deck are Set when the duel starts.
 RULES.B61=function(c,p,v) at_start(c,p,function() set_from_deck(p,v,Card.IsTrap) end) end
 --B62: the first v Spells of the owner that resolve each turn give a random face-up monster of
---the owner 500 ATK/DEF (counted by hand: a count limit does not hold back this kind of effect).
-RULES.B62=function(c,p,v)
+--the owner `more` ATK/DEF (counted by hand: a count limit does not hold back this kind of effect).
+RULES.B62=function(c,p,v,_,more)
 	local turn,used=-1,0
 	on_spell(c,p,p,function()
 		if Duel.GetTurnCount()~=turn then turn,used=Duel.GetTurnCount(),0 end
@@ -666,11 +696,11 @@ RULES.B62=function(c,p,v)
 		used=used+1
 		local tc=g:RandomSelect(p,1):GetFirst()
 		Duel.HintSelection(Group.FromCards(tc))
-		atk_on(c,tc,500)
+		atk_on(c,tc,more or 500)
 		local e=Effect.CreateEffect(c)
 		e:SetType(EFFECT_TYPE_SINGLE)
 		e:SetCode(EFFECT_UPDATE_DEFENSE)
-		e:SetValue(500)
+		e:SetValue(more or 500)
 		e:SetReset(RESET_EVENT+RESETS_STANDARD)
 		tc:RegisterEffect(e)
 	end)
@@ -852,10 +882,11 @@ local function burn_source(rp)
 end
 E.burn_source=burn_source
 
---A random face-up monster of the opponent of p with at most `maxatk` ATK (nil if none). `use` (per_turn) is
---spent only when there is one; with no use left nothing is pointed at.
+--A random face-up monster of the opponent of p with at most `maxatk` ATK (nil if none; 9999: whatever its ATK, as the text of
+--that tier says). `use` (per_turn) is spent only when there is one; with no use left nothing is pointed at.
+local ANY_ATK=9999
 local function foe_monster(p,maxatk,use)
-	local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and tc:GetAttack()<=maxatk end,p,0,LOCATION_MZONE,nil)
+	local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and (maxatk==ANY_ATK or tc:GetAttack()<=maxatk) end,p,0,LOCATION_MZONE,nil)
 	if #g==0 or not use() then return nil end
 	local tc=g:RandomSelect(p,1):GetFirst()
 	Duel.HintSelection(Group.FromCards(tc))
@@ -978,9 +1009,9 @@ RULES.B89=function(c,p,v)
 		end
 	end,function(e,tp,eg) return summoned(eg,p,tribute_summoned) end)
 end
---B90: each monster of the owner that is Tributed for a Summon heals them v.
+--B90: each monster of the owner that is Tributed (for a Summon, a cost, a Ritual) heals them v.
 RULES.B90=function(c,p,v)
-	local function mine(tc) return tc:GetPreviousControler()==p and (tc:GetReason()&REASON_SUMMON)~=0 end
+	local function mine(tc) return tc:GetPreviousControler()==p end
 	on(c,p,EVENT_RELEASE,function(e,tp,eg) heal_share(p,v*eg:FilterCount(mine,nil)) end,
 		function(e,tp,eg) return eg:IsExists(mine,1,nil) end)
 end
@@ -1094,7 +1125,7 @@ RULES.B100=function(c,p,v)
 		local a,d=Duel.GetAttacker(),Duel.GetAttackTarget()
 		if not (a and d) then return end
 		local foe=a:IsControler(p) and d or a
-		if foe:IsControler(1-p) and foe:IsFaceup() and foe:IsLocation(LOCATION_MZONE) and foe:GetBaseAttack()<=v and foe:IsAbleToRemove() and use() then
+		if foe:IsControler(1-p) and foe:IsFaceup() and foe:IsLocation(LOCATION_MZONE) and (v==ANY_ATK or foe:GetBaseAttack()<=v) and foe:IsAbleToRemove() and use() then
 			show()
 			Duel.Remove(foe,POS_FACEUP,REASON_EFFECT)
 		end
@@ -1124,14 +1155,14 @@ RULES.B102=function(c,p,v)
 	end,function(e,tp,eg) return eg:IsExists(from_field,1,nil) end)
 	local function back()
 		if turn~=Duel.GetTurnCount() then return end
-		local list={}
+		local g=Group.CreateGroup()
 		for _,tc in ipairs(seen) do
 			if tc:IsLocation(LOCATION_REMOVED) and tc:IsFaceup() and tc:IsMonster() and tc:IsLevelBelow(v) and not tc:IsType(TYPE_TOKEN)
-				and tc:IsCanBeSpecialSummoned(holder,0,p,false,false) then list[#list+1]=tc end
+				and tc:IsCanBeSpecialSummoned(holder,0,p,false,false) then g:AddCard(tc) end
 		end
-		if #list==0 or Duel.GetLocationCount(p,LOCATION_MZONE)<=0 or not use() then return end
+		if #g==0 or Duel.GetLocationCount(p,LOCATION_MZONE)<=0 or not use() then return end
 		show()
-		Duel.SpecialSummon(list[math.random(#list)],0,p,p,false,false,POS_FACEUP)
+		Duel.SpecialSummon(g:RandomSelect(p,1),0,p,p,false,false,POS_FACEUP)
 	end
 	each_turn(c,p,PHASE_END,p,back)
 	each_turn(c,p,PHASE_END,1-p,back)
@@ -1256,8 +1287,9 @@ RULES.B116=function(c,p,v)
 end
 --B117: when the opponent activates a Spell while the owner controls a face-up Spellcaster, they lose v.
 RULES.B117=function(c,p,v)
-	on_spell(c,p,1-p,function()
-		if faceup_count(p,function(tc) return tc:IsRace(RACE_SPELLCASTER) end)>0 then damage(1-p,v) end
+	--at the activation: the Spell may take the Spellcaster along
+	on(c,p,EVENT_CHAINING,function() damage(1-p,v) end,function(e,tp,eg,ep,ev,re,r,rp)
+		return rp==1-p and activation(re,TYPE_SPELL) and faceup_count(p,function(tc) return tc:IsRace(RACE_SPELLCASTER) end)>0
 	end)
 end
 --B118: once a turn, when a Fiend of the owner deals battle damage: the opponent discards a random card, or loses v with no hand.
@@ -1300,7 +1332,9 @@ RULES.B121=function(c,p,v)
 end
 --B122: Beasts/Beast-Warriors of the owner gain v ATK during the turn they were summoned.
 RULES.B122=function(c,p,v)
-	stats(c,p,v,true,false,function(e,tc) return tc:IsRace(BEASTS) and tc:GetTurnID()==Duel.GetTurnCount() end)
+	stats(c,p,v,true,false,function(e,tc)
+		return tc:IsRace(BEASTS) and (tc:IsStatus(STATUS_SUMMON_TURN) or tc:IsStatus(STATUS_FLIP_SUMMON_TURN) or tc:IsStatus(STATUS_SPSUMMON_TURN))
+	end)
 end
 --B123: when a Beast/Beast-Warrior of the owner is destroyed: their other face-up ones gain v ATK for good.
 RULES.B123=function(c,p,v)
@@ -1311,24 +1345,23 @@ RULES.B123=function(c,p,v)
 		return monsters_destroyed(eg,p,BEASTS)>0 and Duel.IsExistingMatchingCard(beast,p,LOCATION_MZONE,0,1,nil)
 	end)
 end
---B124: once a turn, when a Zombie of the owner destroys a monster of Level v or lower by battle: it comes to the owner's field at the Main Phase 2.
+--B124: once a turn, when a Zombie of the owner destroys a monster of Level v or lower by battle: it comes to the owner's field after the Battle Phase.
 RULES.B124=function(c,p,v)
 	local use=per_turn(1)
 	local holder=Effect.CreateEffect(c)
 	local pending={}
-	on(c,p,EVENT_BATTLE_DESTROYING,function()
-		local a=Duel.GetAttacker()
-		local d=a and a:GetBattleTarget()
-		if d and use() then
-			show()
-			pending[#pending+1]=d
-		end
-	end,function(e,tp,eg)
-		local a=Duel.GetAttacker()
-		local d=a and a:GetBattleTarget()
-		return a~=nil and d~=nil and eg:IsContains(a) and a:IsControler(p) and a:IsRace(RACE_ZOMBIE) and d:IsControler(1-p) and d:IsLevelBelow(v)
-	end)
-	on(c,p,EVENT_PHASE_START+PHASE_MAIN2,function()
+	--what a Zombie of the owner (the attacker or its target) just destroyed
+	local function prey(eg)
+		local z=battler(p)
+		local d=z and eg:IsContains(z) and z:IsRace(RACE_ZOMBIE) and z:GetBattleTarget()
+		return d and d:GetPreviousControler()==1-p and d:IsLevelBelow(v) and not d:IsType(TYPE_TOKEN) and d or nil
+	end
+	on(c,p,EVENT_BATTLE_DESTROYING,function(e,tp,eg)
+		if not use() then return end
+		show()
+		pending[#pending+1]=prey(eg)
+	end,function(e,tp,eg) return prey(eg)~=nil end)
+	local function rise()
 		local list=pending
 		pending={}
 		for _,tc in ipairs(list) do
@@ -1336,7 +1369,10 @@ RULES.B124=function(c,p,v)
 				Duel.SpecialSummon(tc,0,p,p,false,false,POS_FACEUP_ATTACK)
 			end
 		end
-	end,function() return #pending>0 end)
+	end
+	--a turn may go from the Battle Phase to the End Phase
+	on(c,p,EVENT_PHASE_START+PHASE_MAIN2,rise,function() return #pending>0 end)
+	on(c,p,EVENT_PHASE_START+PHASE_END,rise,function() return #pending>0 end)
 end
 --B125: each time a Zombie of the owner is Special Summoned from the GY, the opponent loses v.
 RULES.B125=function(c,p,v)
@@ -1348,7 +1384,7 @@ end
 RULES.B126=function(c,p,v)
 	each_turn(c,p,PHASE_STANDBY,p,function()
 		if faceup_count(p,function(tc) return tc:IsRace(SEA) end)<2 then return end
-		local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and tc:GetAttack()<=v and tc:IsAbleToHand() end,p,0,LOCATION_MZONE,nil)
+		local g=Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and (v==ANY_ATK or tc:GetAttack()<=v) and tc:IsAbleToHand() end,p,0,LOCATION_MZONE,nil)
 		if #g==0 then return end
 		local tc=g:RandomSelect(p,1):GetFirst()
 		Duel.HintSelection(Group.FromCards(tc))
@@ -1386,7 +1422,7 @@ end
 RULES.B130=function(c,p,v)
 	local q=quota(3)
 	on(c,p,EVENT_RECOVER,function() if q.take(1)>0 then damage(1-p,v) end end,
-		function(e,tp,eg,ep,ev) return ep==p and ev>0 and q.left()>0 end)
+		function(e,tp,eg,ep,ev) return ep==p and gains(p,ev) and q.left()>0 end)
 end
 --B131: once a turn, a Fairy of the owner is not destroyed, and the owner gains v LP.
 RULES.B131=function(c,p,v)
@@ -1520,6 +1556,7 @@ local function faceup(p,want)
 	return Duel.GetMatchingGroup(function(tc) return tc:IsFaceup() and (not want or want(tc)) end,p,LOCATION_MZONE,0,nil)
 end
 local function def_on(c,tc,v)
+	v=math.min(v,MOST-tc:GetDefense())
 	local e=Effect.CreateEffect(c)
 	e:SetType(EFFECT_TYPE_SINGLE)
 	e:SetCode(EFFECT_UPDATE_DEFENSE)
@@ -1676,17 +1713,17 @@ RULES.B65=function(c,p,v)
 end
 --B66: once a turn, an Insect/Plant/Reptile Normal Summoned calls another one (Level v or lower) from the Deck.
 RULES.B66=function(c,p,v)
-	local use=per_turn(1)
+	local q=quota(1)
 	local holder=Effect.CreateEffect(c)
 	on(c,p,EVENT_SUMMON_SUCCESS,function()
-		if use() then call_from(p,holder,LOCATION_DECK,function(tc) return tc:IsRace(SWARM) and tc:IsLevelBelow(v) end) end
-	end,function(e,tp,eg) return summoned(eg,p,is_race(SWARM)) end)
+		if call_from(p,holder,LOCATION_DECK,function(tc) return tc:IsRace(SWARM) and tc:IsLevelBelow(v) end) then q.take(1) end
+	end,function(e,tp,eg) return q.left()>0 and summoned(eg,p,is_race(SWARM)) end)
 end
 --B67: each time the owner gains LP: Fairies gain v ATK for good.
 RULES.B67=function(c,p,v)
 	on(c,p,EVENT_RECOVER,function()
 		for tc in aux.Next(faceup(p,is_race(RACE_FAIRY))) do atk_on(c,tc,v) end
-	end,function(e,tp,eg,ep,ev) return ep==p and ev>0 and #faceup(p,is_race(RACE_FAIRY))>0 end)
+	end,function(e,tp,eg,ep,ev) return ep==p and gains(p,ev) and #faceup(p,is_race(RACE_FAIRY))>0 end)
 end
 --B68: a Winged Beast/Thunder that destroys a monster by battle burns v% of that monster's ATK.
 RULES.B68=function(c,p,v)
@@ -1723,7 +1760,7 @@ end
 RULES.B141=function(c,p,v)
 	local turn,sum,due=-1,0,false
 	on_damage(c,p,false,true,function(val,r,re,rp)
-		if val>0 and by_effect(r) and burn_source(rp)==p then due=true end
+		if by_effect(r) then due=val>0 and burn_source(rp)==p end
 		return val
 	end)
 	on(c,p,EVENT_DAMAGE,function(e,tp,eg,ep,ev)
@@ -1793,6 +1830,7 @@ RULES.B147=function(c,p,v)
 end
 --B148: +v ATK, but the owner cannot gain LP (what was gained is taken back at once).
 RULES.B148=function(c,p,v)
+	no_heal[p]=true
 	aura(c,p,EFFECT_UPDATE_ATTACK,v,true,false)
 	on(c,p,EVENT_RECOVER,function(e,tp,eg,ep,ev)
 		show()
@@ -1835,7 +1873,7 @@ end
 RULES.B153=function(c,p,v)
 	local q=quota(10)
 	on(c,p,EVENT_RECOVER,function(e,tp,eg,ep,ev) if q.take(1)>0 then damage(1-p,percent(ev,v)) end end,
-		function(e,tp,eg,ep,ev) return ep==p and percent(ev,v)>0 and q.left()>0 end)
+		function(e,tp,eg,ep,ev) return ep==p and gains(p,percent(ev,v)) and q.left()>0 end)
 end
 --B154: a destroyed monster of the owner leaves v% of its ATK to each of the others.
 RULES.B154=function(c,p,v)
@@ -1948,11 +1986,12 @@ RULES.E05=function(c,p,v)
 	local use=per_turn(1)
 	local holder=Effect.CreateEffect(c)
 	local pending=nil
+	local function prey(tc) return destroyed_by(tc,p) and not tc:IsType(TYPE_TOKEN) end
 	on(c,p,EVENT_BATTLE_DESTROYED,function(e,tp,eg)
 		if not use() then return end
 		show()
-		pending=eg:Filter(destroyed_by,nil,p):GetFirst()
-	end,function(e,tp,eg) return eg:IsExists(destroyed_by,1,nil,p) end)
+		pending=eg:Filter(prey,nil):GetFirst()
+	end,function(e,tp,eg) return eg:IsExists(prey,1,nil) end)
 	local function rise()
 		local tc=pending
 		pending=nil
@@ -2013,7 +2052,6 @@ end
 --E10: v times a turn, a Spell the foe uses is copied into the owner's hand.
 RULES.E10=function(c,p,v)
 	local q=quota(v)
-	on_spell(c,p,1-p,function() end)
 	on(c,p,EVENT_CHAIN_SOLVED,function(e,tp,eg,ep,ev,re)
 		if q.take(1)<=0 then return end
 		show()
@@ -2066,7 +2104,9 @@ RULES.E13=function(c,p,v)
 		local n=#g
 		Duel.SendtoGrave(g,REASON_EFFECT)
 		lose_share(1-p,8*n)
-		Duel.Draw(1-p,n,REASON_EFFECT)
+		--a mine at the bottom of the Deck: nothing left to draw is no reason to lose
+		n=math.min(n,Duel.GetFieldGroupCount(1-p,LOCATION_DECK,0))
+		if n>0 then Duel.Draw(1-p,n,REASON_EFFECT) end
 	end,function() return next(mines)~=nil and Duel.IsExistingMatchingCard(is_mine,1-p,LOCATION_HAND,0,1,nil) end)
 end
 --E14: the wheel at the owner's Standby Phase.
@@ -2391,7 +2431,7 @@ end
 RULES.H10=function(c,p,v) on_normal_summon(c,p,p,function() damage(p,v) end) end
 RULES.H11=function(c,p,v) aura(c,p,EFFECT_UPDATE_DEFENSE,-v,true,false) end
 RULES.H12=function(c,p,v) attack_bonus(c,p,-v,true,false) end
-RULES.H13=function(c,p,v) each_turn(c,p,PHASE_END,p,function() mill(p,v) end) end
+RULES.H13=function(c,p,v) each_turn(c,p,PHASE_END,p,function() erode(p,v,10) end) end
 RULES.H14=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() heal(1-p,v) end) end
 RULES.H15=function(c,p,v) stats(c,p,-v,true,false,level_from(5)) end
 RULES.H16=function(c,p,v)
@@ -2616,6 +2656,7 @@ E.lib={
 	on_summon=on_summon,on_kill=on_kill,summoned=summoned,tribute_summoned=tribute_summoned,
 	monsters=monsters,hand=hand,draw=draw,faceup=faceup,call_from=call_from,copy_of=copy_of,enter=enter,
 	per_turn=per_turn,quota=quota,show=show,activation=activation,level_from=level_from,is_race=is_race,
+	once=once,player_effect=player_effect,
 }
 Duel.LoadScript("journey_realm.lua")
 

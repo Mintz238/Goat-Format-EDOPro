@@ -17,8 +17,9 @@ import journey_sim as js
 
 # GOAT_SIM_LOCAL=1: run journey_sim.exe (build_win.py) on this PC instead of the emulator; many more cores
 LOCAL = os.environ.get("GOAT_SIM_LOCAL", "") not in ("", "0")
-LOCAL_DIR = os.path.join(js.HERE, "build_win", "data")
-LOCAL_EXE = os.path.join(js.HERE, "build_win", "journey_sim.exe")
+# GOAT_SIM_ID: a folder of its own for the scripts and cards, so that several test runs can work side by side
+LOCAL_DIR = os.path.join(js.HERE, "build_win", "data" + os.environ.get("GOAT_SIM_ID", ""))
+LOCAL_EXE = os.path.join(js.HERE, os.environ.get("GOAT_SIM_BUILD", "build_win"), "journey_sim.exe")
 SHARDS = int(os.environ.get("GOAT_SIM_SHARDS", str(max(2, (os.cpu_count() or 4) - 2) if LOCAL else 4)))
 BATCH = f"{js.DEVICE}_batch"
 RESULT = re.compile(r"RESULT winner=(\d+) how=(\S+) turns=(\d+) lp0=(-?\d+) lp1=(-?\d+) prompts=(\d+) errors=(\d+)")

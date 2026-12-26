@@ -144,7 +144,8 @@ void SoundManager::RefreshSoundsList() {
 		{NEXT_TURN, EPRO_TEXT("./sound/nextturn.{}"sv)},
 		{PHASE, EPRO_TEXT("./sound/phase.{}"sv)},
 		{PLAYER_ENTER, EPRO_TEXT("./sound/playerenter.{}"sv)},
-		{CHAT, EPRO_TEXT("./sound/chatmessage.{}"sv)}
+		{CHAT, EPRO_TEXT("./sound/chatmessage.{}"sv)},
+		{BREAK, EPRO_TEXT("./sound/break.{}"sv)}
 	};
 	const auto extensions = mixer->GetSupportedSoundExtensions();
 	for(const auto& sound : fx) {
