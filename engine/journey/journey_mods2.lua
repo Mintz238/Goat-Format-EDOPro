@@ -7,7 +7,7 @@ local foes,mine,lose_atk,count,random_to_hand,low_monster=L.opp_faceup_monsters,
 local trigger,single,equip,watch,at_once,my_phase_at_once=L.trigger,L.single,L.equip,L.watch,L.at_once,L.my_phase_at_once
 local atk_while,damage_step,after_battle,survived,lasting,grown_atk=L.atk_while,L.damage_step,L.after_battle,L.survived,L.lasting,L.grown_atk
 local summoned_as,was_on_field,from_field,tributed,mod_count,burn_share=L.summoned_as,L.was_on_field,L.from_field,L.tributed,L.mod_count,L.burn_share
-local dealt,killed,base_atk_pct,keepers,quietly=L.dealt,L.killed,L.base_atk_pct,L.keepers,L.quietly
+local dealt,killed,keepers,quietly=L.dealt,L.killed,L.keepers,L.quietly
 local SUMMONS,ST_RANGE=L.SUMMONS,L.ST_RANGE
 local MOST=500000000 --ATK and damage are 32-bit numbers in the engine
 
@@ -140,28 +140,35 @@ J.CARD.evolve=function(c,v)
 		n=n+1
 		if n>=v and not done then
 			done=true
-			base_atk_pct(h,h,200)
+			lose_atk(h,h,math.max(0,h:GetAttack()))
 		end
 	end)
+end
+--The ATK a monster had when it left the field; its printed one if it was never there.
+local function last_atk(tc)
+	return math.max(0,tc:IsPreviousLocation(LOCATION_MZONE) and tc:GetPreviousAttackOnField() or tc:GetTextAttack())
 end
 J.CARD.corpse_eater=function(c,v,acts,desc)
 	trigger(c,desc,SUMMONS,CATEGORY_REMOVE,function(e,tp)
 		local h=e:GetHandler()
-		local g=Duel.GetMatchingGroup(function(tc) return tc:IsMonster() and tc:GetTextAttack()>0 and tc:IsAbleToRemove() end,tp,LOCATION_GRAVE,LOCATION_GRAVE,nil)
+		local g=Duel.GetMatchingGroup(function(tc) return tc:IsMonster() and last_atk(tc)>0 and tc:IsAbleToRemove() end,tp,LOCATION_GRAVE,LOCATION_GRAVE,nil)
 		if #g==0 or not h:IsFaceup() or not h:IsRelateToEffect(e) then return end
-		local tc=g:GetMaxGroup(Card.GetTextAttack):GetFirst()
-		local x=pct(tc:GetTextAttack(),v)
+		local tc=g:GetMaxGroup(last_atk):GetFirst()
+		local x=pct(last_atk(tc),v)
 		Duel.HintSelection(Group.FromCards(tc))
 		if Duel.Remove(tc,POS_FACEUP,REASON_EFFECT)>0 then lose_atk(h,h,x) end
 	end)
 end
---A price: one of your own.
+--A price: the weakest of your own, if it is weaker than this card.
 J.CARD.cannibal=function(c,v)
 	my_phase_at_once(c,PHASE_STANDBY,LOCATION_MZONE,function(e)
 		local h=e:GetHandler()
 		local p=h:GetControler()
-		local tc=random_one(p,Duel.GetMatchingGroup(function(x) return x~=h end,p,LOCATION_MZONE,0,nil))
-		local x=pct(tc:IsFaceup() and tc:GetAttack() or tc:GetBaseAttack(),v)
+		local function strength(x) return x:IsFaceup() and x:GetAttack() or math.max(0,x:GetBaseAttack()) end
+		local g=Duel.GetMatchingGroup(function(x) return x~=h and strength(x)<h:GetAttack() end,p,LOCATION_MZONE,0,nil)
+		if #g==0 or not h:IsLocation(LOCATION_MZONE) or not h:IsFaceup() then return end
+		local tc=g:GetMinGroup(strength):GetFirst()
+		local x=pct(strength(tc),v)
 		if Duel.Destroy(tc,REASON_EFFECT)>0 and h:IsFaceup() and h:IsLocation(LOCATION_MZONE) then lose_atk(h,h,x) end
 	end,function(e) return count(e:GetHandler():GetControler(),LOCATION_MZONE)>1 end)
 end
@@ -498,11 +505,17 @@ J.AFTER.mulligan=function(e,tp,v)
 	if n>0 then Duel.SendtoDeck(g,nil,SEQ_DECKBOTTOM,REASON_EFFECT) end
 	draw(tp,n+v)
 end
---v copies of it, without modifiers, into the Deck.
-J.AFTER.propagate=function(e,tp,v)
-	local mt=e:GetHandler():GetMetatable()
+--At the end of the turn a copy of it, without modifiers, lies Set on the field.
+J.AFTER.propagate=function(e,tp)
+	local mt,desc=e:GetHandler():GetMetatable(),desc_of(e,"propagate")
 	local base=mt.journey_base or e:GetHandler():GetOriginalCode()
-	for i=1,v do Duel.SendtoDeck(Duel.CreateToken(tp,base),tp,SEQ_DECKSHUFFLE,REASON_EFFECT) end
+	listen(e:GetHandler(),tp,EVENT_PHASE_START+PHASE_END,function()
+		if Duel.GetLocationCount(tp,LOCATION_SZONE)>0 then
+			J.show(tp,desc)
+			Duel.SSet(tp,Duel.CreateToken(tp,base),tp,false)
+		end
+		return true
+	end)
 end
 
 ---------------------------------------------------------------- Equip, Continuous and Field cards

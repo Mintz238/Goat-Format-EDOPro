@@ -5030,15 +5030,15 @@
    "text_en": "When this card inflicts battle damage: at the start of your next turn, your opponent takes {v}% of it again.",
    "levels": [
     {
-     "v": 30,
+     "v": 50,
      "tier": "C"
     },
     {
-     "v": 50,
+     "v": 80,
      "tier": "B"
     },
     {
-     "v": 100,
+     "v": 130,
      "tier": "A"
     }
    ],
@@ -5186,15 +5186,15 @@
    "text_en": "When this card goes from the field to the Graveyard: shuffle it into the Deck, with {v} more ATK for this duel.",
    "levels": [
     {
-     "v": 400,
+     "v": 600,
      "tier": "C"
     },
     {
-     "v": 700,
+     "v": 1000,
      "tier": "B"
     },
     {
-     "v": 1200,
+     "v": 1600,
      "tier": "A"
     }
    ],
@@ -5247,15 +5247,15 @@
    "text_en": "When this card attacks: roll a die; for that battle it gains {v} ATK times the result.",
    "levels": [
     {
-     "v": 100,
+     "v": 150,
      "tier": "C"
     },
     {
-     "v": 180,
+     "v": 250,
      "tier": "B"
     },
     {
-     "v": 300,
+     "v": 400,
      "tier": "A"
     }
    ],
@@ -5339,8 +5339,8 @@
    "impl": "eat_grave",
    "name_vi": "Ăn Xác",
    "name_en": "Corpse Eater",
-   "text_vi": "Khi lá này được triệu hồi thành công: loại bỏ quái có ATK cao nhất trong Mộ của hai bên, lá này +{v}% ATK của nó.",
-   "text_en": "When this card is Summoned: banish the monster with the highest ATK in either Graveyard; this card gains {v}% of that ATK.",
+   "text_vi": "Khi lá này được triệu hồi thành công: loại bỏ quái mạnh nhất trong Mộ của hai bên, lá này +{v}% ATK cuối cùng của nó.",
+   "text_en": "When this card is Summoned: banish the strongest monster in either Graveyard; this card gains {v}% of the last ATK it had.",
    "levels": [
     {
      "v": 25,
@@ -5366,19 +5366,19 @@
    "impl": "price_eat_own",
    "name_vi": "Ăn Thịt Đồng Loại",
    "name_en": "Cannibal",
-   "text_vi": "Đầu lượt của bạn: phá hủy ngẫu nhiên 1 quái khác của bạn, lá này +{v}% ATK của nó.",
-   "text_en": "At the start of your turn: 1 random other monster you control is destroyed, and this card gains {v}% of its ATK.",
+   "text_vi": "Đầu lượt của bạn: phá hủy quái khác yếu nhất của bạn nếu nó yếu hơn lá này, lá này +{v}% ATK của nó.",
+   "text_en": "At the start of your turn: your weakest other monster is destroyed if it is weaker than this card, which gains {v}% of its ATK.",
    "levels": [
     {
-     "v": 60,
+     "v": 100,
      "tier": "C"
     },
     {
-     "v": 100,
+     "v": 160,
      "tier": "B"
     },
     {
-     "v": 160,
+     "v": 250,
      "tier": "A"
     }
    ],
@@ -5419,8 +5419,8 @@
    "impl": "double_base_atk",
    "name_vi": "Tiến Hóa",
    "name_en": "Evolution",
-   "text_vi": "Sau {v} lượt của bạn ở trên sân mặt ngửa: ATK gốc của lá này nhân đôi.",
-   "text_en": "After {v} of your turns face-up on the field: this card's original ATK is doubled.",
+   "text_vi": "Sau {v} lượt của bạn ở trên sân mặt ngửa: ATK của lá này nhân đôi.",
+   "text_en": "After {v} of your turns face-up on the field: this card's ATK is doubled.",
    "levels": [
     {
      "v": 3,
@@ -5493,15 +5493,15 @@
    "text_en": "Each time this card survives a battle: {v} more ATK and DEF for good. (so far: +{n} ATK/DEF)",
    "levels": [
     {
-     "v": 40,
+     "v": 60,
      "tier": "C"
     },
     {
-     "v": 80,
+     "v": 120,
      "tier": "B"
     },
     {
-     "v": 150,
+     "v": 200,
      "tier": "A"
     }
    ],
@@ -5890,15 +5890,15 @@
    "text_en": "After this card resolves: at the end of your opponent's 2nd turn from then, your opponent loses {v}% of their starting LP.",
    "levels": [
     {
-     "v": 6,
+     "v": 4,
      "tier": "C"
     },
     {
-     "v": 10,
+     "v": 7,
      "tier": "B"
     },
     {
-     "v": 16,
+     "v": 11,
      "tier": "A"
     }
    ],
@@ -6003,23 +6003,21 @@
   {
    "id": "propagate",
    "group": "spelltrap",
-   "impl": "copies_to_deck",
+   "impl": "set_a_copy",
    "name_vi": "Nhân Giống",
    "name_en": "Propagate",
-   "text_vi": "Sau khi lá này giải quyết xong: xáo {v} bản sao không có modify của nó vào Deck của bạn.",
-   "text_en": "After this card resolves: shuffle {v} copies of it without modifiers into your Deck.",
+   "text_vi": "Sau khi lá này giải quyết xong: cuối lượt đó, úp 1 bản sao không có modify của nó xuống sân của bạn.",
+   "text_en": "After this card resolves: at the end of that turn, Set 1 copy of it without modifiers on your field.",
    "levels": [
     {
      "v": 1,
-     "tier": "C"
-    },
-    {
-     "v": 2,
-     "tier": "B"
+     "tier": "A"
     }
    ],
    "exclude": [
     "draws",
+    "searches",
+    "stays_on_field",
     "no_activation"
    ],
    "kind": "buff"
