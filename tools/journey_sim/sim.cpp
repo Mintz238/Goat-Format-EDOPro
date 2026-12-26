@@ -8,7 +8,7 @@
 //   row <same 9 numbers>             one more database row for this duel only (variants, rule cards)
 //   scripts <dir>                    script search folder (repeatable, first hit wins)
 //   variant <code> <base> <alias> <n> <mod> <value> ...   script of a modified card, generated here
-//   rulecard <code> <env> <value>    script of an environment rule card, generated here
+//   rulecard <code> <env> <value> [data] [collected]    script of an environment rule card, generated here
 //   seed <n>
 //   lp <player> <lp> <start hand> <lp cap>
 //   card <player> <code> <location> <position>
@@ -403,7 +403,12 @@ int run_duel(const std::vector<std::string>& lines) {
 				std::string name;
 				long v;
 				in >> name >> v;
-				mods += std::string(i ? "," : "") + "{\"" + name + "\"," + std::to_string(v) + "}";
+				std::string grown; // "devour:500 60" = what the modifier has collected so far
+				if(auto at = name.find(':'); at != std::string::npos) {
+					grown = "," + name.substr(at + 1);
+					name.resize(at);
+				}
+				mods += std::string(i ? "," : "") + "{\"" + name + "\"," + std::to_string(v) + grown + "}";
 			}
 			virtual_scripts["c" + std::to_string(code) + ".lua"] = "local s,id=GetID()\nDuel.LoadScript(\"journey_mods.lua\")\nJourney.Variant(s," +
 				std::to_string(base) + ",{" + mods + "}," + std::to_string(alias) + ")\n";
@@ -412,8 +417,11 @@ int run_duel(const std::vector<std::string>& lines) {
 			std::string env;
 			long v;
 			in >> code >> env >> v;
+			std::string rest, one; // data and what a growing sigil has collected, as Lua values: {1} 640
+			while(in >> one)
+				rest += "," + one;
 			virtual_scripts["c" + std::to_string(code) + ".lua"] = "local s,id=GetID()\nDuel.LoadScript(\"journey_env.lua\")\nJourneyEnv.Rule(s,\"" +
-				env + "\"," + std::to_string(v) + ")\n";
+				env + "\"," + std::to_string(v) + rest + ")\n";
 		} else if(key == "scripts") {
 			std::string path;
 			std::getline(in >> std::ws, path);

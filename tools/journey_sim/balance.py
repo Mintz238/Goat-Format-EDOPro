@@ -30,7 +30,9 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 import journey_sim as js  # noqa: E402
+from mod_scale import SCALE  # noqa: E402
 
 ROOT = js.ROOT
 DATA = os.path.join(ROOT, "data", "journey")
@@ -39,6 +41,46 @@ RULE_BASE = 1_950_000_000
 VARIANT_BASE = js.VARIANT_BASE
 TIERS = ["C", "B", "A", "S"]
 ENV_TIERS = ["Thường", "Hiếm", "Sử thi", "Huyền thoại"]
+
+# ---------------------------------------------------------------- the endless chapters (--depth): port of app/src/journey/abyss.ts
+ABYSS = dict(floor=20, lp=1.03, atk=450, grow=1.05, sigil=1500, follow=0.65, slow=0.04)
+
+
+def pressure(depth):
+    return max(0, round(ABYSS["atk"] * (ABYSS["grow"] ** max(0, depth - ABYSS["floor"]) - 1) / 10) * 10)
+
+
+def foe_lp(depth):
+    return (2000 + 500 * (depth - 1)) * ABYSS["lp"] ** max(0, depth - ABYSS["floor"])
+
+
+def own_lp(depth):
+    """A player's max LP by then: the start, the bosses, what shops and events add."""
+    return 5000 + 250 * depth + 750 * (depth - 20) if depth > 20 else round(foe_lp(depth))
+
+
+def factor(scale, depth):
+    floors = depth - ABYSS["floor"]
+    if not scale or floors <= 0:
+        return 1
+    if scale == "atk":
+        return (1 + pressure(depth) / ABYSS["sigil"]) ** ABYSS["follow"]
+    if scale == "hit":
+        return (foe_lp(depth) / foe_lp(ABYSS["floor"])) ** ABYSS["follow"]
+    return 1 + ABYSS["slow"] * floors
+
+
+def deep(v, scale, depth):
+    """The number v of a sigil or modifier at that depth."""
+    if scale == "limit":
+        return v if v >= 9999 or v == 0 else v + pressure(depth)
+    x = v * factor(scale, depth)
+    return v if x == v else round(x) if x < 100 else round(x / 10) * 10
+
+
+# How often a growing modifier grows in one duel, for a card of its own (a guess of how a player plays, not of the bot)
+GROWS = dict(devour=.35, ascend=.5, blood_memory=.35, veteran_path=1, endure=.7, attuned=.5, flip_growth=.35, tribute_pride=.35,
+             ember=.5, spring=.5, quenched=.3, foundation=1, soul_eater=.35, bloodlust=.45)
 
 # ---------------------------------------------------------------- data
 
@@ -81,6 +123,8 @@ class Catalog:
         self.mods = load("modifiers.json")["modifiers"]
         self.envs = load("environments.json")["defs"]
         self.tags = load("card_tags.json")
+        for m in self.mods:
+            m.setdefault("scale", SCALE.get(m["id"]))
         templates = load("templates.json")
         starter = load("starter.json")
         self.decks = [Deck("starter", starter["main"], starter.get("extra", []))]
@@ -227,7 +271,7 @@ def build_tests(cat, args):
         for v in (100, 200, 300, 500, 800, 1200):
             tests.append(Test(f"reffervor:{v}", "reffervor", f"Fervor {v} (chuẩn)", env=next(d for d in cat.envs if d["id"] == "B05"),
                               value=v, panel=pick_panel(cat, size, 3), cls="ref"))
-    if what in ("mods", "all"):
+    if what in ("mods", "all", "controls"):
         for m in cat.mods:
             if not wanted(m["id"]) and not (only and m["kind"] in only) and not (only and m["group"] in only):
                 continue
@@ -240,9 +284,9 @@ def build_tests(cat, args):
                 if not panel:
                     continue
                 tests.append(Test(f"mod:{m['id']}:{lv}", "mod", f"{m['name_en']} ({m['id']}) {level['v']}", mod=m, lv=lv,
-                                  tier=TIERS.index(level["tier"]), value=level["v"], panel=panel,
+                                  tier=TIERS.index(level["tier"]), value=deep(level["v"], m.get("scale") if args.scaled else None, args.depth), panel=panel,
                                   cls=mod_class(m), group=m["group"], sign=-1 if m["kind"] == "debuff" else 1))
-    if what in ("sigils", "all"):
+    if what in ("sigils", "all", "controls"):
         for d in cat.envs:
             if not wanted(d["id"]) and not (only and d["kind"] in only):
                 continue
@@ -267,9 +311,17 @@ def build_tests(cat, args):
                 if not panel:
                     continue
                 tests.append(Test(f"env:{d['id']}:{tier}", "env", f"{d['name_en']} ({d['id']}) {d['values'][tier]}", env=d, tier=tier,
-                                  value=d["values"][tier], panel=panel, cls=env_class(d), group=d["kind"],
+                                  value=deep(d["values"][tier], d.get("scale"), args.depth), panel=panel, cls=env_class(d), group=d["kind"],
                                   sign=-1 if d["kind"] == "harm" else 1))
-    return tests
+    # the same decks in the same order with no buff at all: in the endless context a deck is not worth 50% by itself
+    controls = {}
+    for t in tests:
+        controls.setdefault(control_key(t), Test(control_key(t), "null", "đối chứng " + " ".join(d.name for d in t.panel), panel=t.panel, cls="ref"))
+    return list(controls.values()) if what == "controls" else tests
+
+
+def control_key(test):
+    return f"ctl:{zlib.crc32(' '.join(d.name for d in test.panel).encode()):08x}"
 
 
 # ---------------------------------------------------------------- duels
@@ -287,7 +339,7 @@ def make_duel(test, k, args):
     rng = random.Random(zlib.crc32(f"{test.key}/{k}".encode()))
     cards = [(c, i >= len(deck.main)) for i, c in enumerate(deck.cards())]
     mods = []  # per card index: (name, value) list
-    copies = 0
+    copies = grown = 0
     rules = [[], []]
     hands = [5, 5]
     if test.kind in ("mod", "refatk"):
@@ -296,10 +348,17 @@ def make_duel(test, k, args):
         picked = rng.sample(el, min(args.dose, len(el)))
         copies = len(picked)
         name = mod["id"]
+        if mod["impl"] == "atk_per_100_gold":  # the gold held grows too
+            test.value = deep(mod["levels"][lv]["v"], mod.get("scale"), args.depth) * (3 if args.depth <= 20 else 10)
         for i in picked:
             cards[i] = (("mod", cards[i][0], name, test.value), cards[i][1])
+        if args.duels and name in GROWS:
+            grown = grown_after(mod, lv, args)
     if test.kind in ("env", "reffervor"):
-        rules[treated].append((test.env["id"], test.value))
+        kept = {"B142": test.env["values"][test.tier] * 2.5, "B144": test.value * 4, "B145": 12}.get(test.env["id"], 0) * args.duels
+        if "fixed" in test.env:
+            kept = deep(test.env["fixed"], test.env.get("fixed_scale", "atk"), args.depth)
+        rules[treated].append((test.env["id"], f"{test.value} nil {int(kept)}" if kept else test.value))
         if test.env["id"] == "B12":
             hands[treated] += min(6, test.value)
         if test.env["id"] == "H04":
@@ -307,7 +366,8 @@ def make_duel(test, k, args):
     lines = [f"cards {js.DEVICE}/cards.tsv", f"scripts {js.DEVICE}/journey", f"scripts {js.DEVICE}/script",
              f"seed {args.seed + k}", f"mode bot {args.turns} {args.prompts}"]
     for p in (0, 1):
-        lines.append(f"lp {p} {args.lp} {hands[p]} 0")
+        own = args.lp if not args.depth else own_lp(args.depth) if p == treated else round(foe_lp(args.depth))
+        lines.append(f"lp {p} {own} {hands[p]} 0")
     variants = {}
     decks = {0: [], 1: []}
     extras = {0: [], 1: []}
@@ -323,12 +383,28 @@ def make_duel(test, k, args):
                     if code is None:
                         code = VARIANT_BASE + len(variants) + 1
                         variants[(base, name, value)] = code
-                        lines.append(row_text(js.variant_row(code, base, [(name, value)])))
-                        lines.append(f"variant {code} {base} {js.ROWS[base][1]} 1 {name} {value}")
+                        row = js.variant_row(code, base, [(name, value)])
+                        kind = test.mod.get("grow")
+                        if grown and kind in ("atk", "both"):
+                            row[4] += grown if row[4] >= 0 else 0
+                            row[5] += grown if row[5] >= 0 and kind == "both" else 0
+                        lines.append(row_text(row))
+                        lines.append(f"variant {code} {base} {js.ROWS[base][1]} 1 {name}{f':{grown}' if grown else ''} {value}")
             (extras if is_extra else decks)[p].append(code)
         # the engine does not shuffle: the same order for the same duel number whatever the buff
         random.Random(args.seed + k * 2 + p).shuffle(decks[p])
     n = 0
+    if args.depth:
+        p_atk = pressure(args.depth)
+        for p in (0, 1):
+            n += 1
+            lines.append(row_text((RULE_BASE + n, 0, 0, 2, 0, 0, 0, 0, 0)))
+            lines.append(f"rulecard {RULE_BASE + n} X24 1 nil {args.boost if p == treated else p_atk}")
+            lines.append(f"rule {p} {RULE_BASE + n}")
+        n += 1
+        lines.append(row_text((RULE_BASE + n, 0, 0, 2, 0, 0, 0, 0, 0)))
+        lines.append(f"rulecard {RULE_BASE + n} MAXLP {own_lp(args.depth)}" + (" {1}" if args.depth > 20 else ""))
+        lines.append(f"rule {treated} {RULE_BASE + n}")
     for p in (0, 1):
         for env, value in rules[p]:
             n += 1
@@ -344,6 +420,21 @@ def make_duel(test, k, args):
 
 
 CATALOG = None
+
+
+def grown_after(mod, lv, args):
+    """What a growing modifier has collected after --duels duels (the later half of them at the present depth's numbers)."""
+    v, total = mod["levels"][lv]["v"], 0.0
+    for k in range(args.duels):
+        depth = 2 * (k + 1)
+        atk = 1800 + pressure(depth)
+        if mod["id"] == "soul_eater":
+            total += GROWS[mod["id"]] * v / 100 * atk
+        elif mod["id"] == "bloodlust":
+            total += GROWS[mod["id"]] * v / 100 * min(atk + total, deep(mod["cap"], "atk", depth))
+        else:
+            total += GROWS[mod["id"]] * deep(v, mod.get("scale") if args.scaled else None, depth)
+    return int(total)
 
 
 def cat_fits(test, code):
@@ -436,6 +527,24 @@ def cmd_run(args):
         eta = (total - done) / max(1e-9, speed)
         print(f"  {done}/{total} duels  {speed:.1f}/s  còn ~{eta / 60:.0f} phút", flush=True)
     cmd_report(args, tests, results)
+
+
+def cmd_calibrate(args):
+    """The ATK every monster of the treated side needs for an even duel at --depth against the LP and the pressure there."""
+    global CATALOG
+    import batch
+    CATALOG = Catalog()
+    batch.prepare()
+    test = Test("null", "null", "", panel=pick_panel(CATALOG, args.decks, 1))
+    low, high = -1500, pressure(args.depth) * 4 + 6000
+    for _ in range(9):
+        args.boost = round((low + high) / 2)
+        built = [make_duel(test, k, args) for k in range(args.n)]
+        out = batch.run_scenarios([b[0] for b in built])
+        won = sum(1 for (_, i), r in zip(built, out) if r.get("winner") == i["treated"]) / args.n
+        turns = sum(r.get("turns", 0) for r in out) / args.n
+        print(f"depth {args.depth}: LP {own_lp(args.depth)} against {round(foe_lp(args.depth))}, foe +{pressure(args.depth)}, own +{args.boost}: {won:.1%}, {turns:.1f} turns", flush=True)
+        low, high = (args.boost, high) if won < 0.5 else (low, args.boost)
 
 
 def cmd_list(args):
@@ -646,8 +755,8 @@ def cmd_report(args, tests=None, results=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["run", "report", "list"])
-    ap.add_argument("--what", default="all", choices=["mods", "sigils", "ref", "all"])
+    ap.add_argument("command", choices=["run", "report", "list", "calibrate"])
+    ap.add_argument("--what", default="all", choices=["mods", "sigils", "ref", "controls", "all"])
     ap.add_argument("--n", type=int, default=300, help="duels per test (added up with earlier runs)")
     ap.add_argument("--dose", type=int, default=10, help="copies of the deck that get the card modifier")
     ap.add_argument("--lp", type=int, default=4000)
@@ -658,11 +767,17 @@ def main():
     ap.add_argument("--prompts", type=int, default=6000)
     ap.add_argument("--seed", type=int, default=100000)
     ap.add_argument("--chunk", type=int, default=2000, help="duels per round trip to the emulator")
+    ap.add_argument("--depth", type=int, default=0, help="play in the endless tower at this depth: both sides under the same pressure")
+    ap.add_argument("--boost", type=int, default=0, help="with --depth: ATK of the treated side's monsters (calibrate finds it)")
+    ap.add_argument("--duels", type=int, default=0, help="duels a growing modifier has behind it")
+    ap.add_argument("--scaled", type=int, default=1, help="0: modifiers keep their fixed numbers in the endless tower")
     ap.add_argument("--fresh", action="store_true", help="ignore saved results")
     ap.add_argument("--tag", default="", help="suffix of the results file (to keep separate experiments, e.g. _test)")
     args = ap.parse_args()
     if args.command == "run":
         cmd_run(args)
+    elif args.command == "calibrate":
+        cmd_calibrate(args)
     elif args.command == "list":
         cmd_list(args)
     else:
