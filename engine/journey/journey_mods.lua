@@ -69,6 +69,8 @@ end
 --They never run if the activation or its effect is negated, because the
 --wrapped operation is not called then. "You" is the activating player (tp).
 J.AFTER={}
+--What an AFTER modifier has to watch from the start of the duel: fn(c,v).
+J.INIT={}
 J.AFTER.insight=function(e,tp,v)
 	draw(tp,v)
 end
@@ -1927,7 +1929,7 @@ local function with_show(c,desc,fn)
 	if not desc then return fn() end
 	local reg=Card.RegisterEffect
 	Card.RegisterEffect=function(rc,e,...)
-		if rc==c and not e:IsHasType(EFFECT_TYPE_ACTIVATE) and e:GetCode()~=EVENT_ADJUST then
+		if rc==c and not J.noshow and not e:IsHasType(EFFECT_TYPE_ACTIVATE) and e:GetCode()~=EVENT_ADJUST then
 			local op=e:GetOperation()
 			if op then
 				e:SetOperation(function(e,tp,...)
@@ -1941,6 +1943,13 @@ local function with_show(c,desc,fn)
 	local ok,err=pcall(fn)
 	Card.RegisterEffect=reg
 	if not ok then error(err,0) end
+end
+
+--What fn registers acts without telling anyone (a Set card, a card in the hand).
+local function quietly(fn)
+	J.noshow=true
+	fn()
+	J.noshow=nil
 end
 
 --The engine runs the operation of an Equip Spell even when its effect is negated (Imperial Order): it only equips then.
@@ -1994,6 +2003,7 @@ function J.Apply(c,base,mods)
 		--str16 is no text of a modifier (duelLaunch.ts: the bot's list)
 		local desc=(code>=1900000000 and i<=15) and aux.Stringid(code,i-1) or nil
 		local slot=J.Slot(c,i,m[3],m[4])
+		if J.INIT[id] then J.INIT[id](c,v) end
 		if id=="echo" then
 			echo={desc}
 		elseif id=="double_cast" then
@@ -2055,6 +2065,7 @@ function J.Grant(tc,holder)
 	local id,v=m[1],m[2]
 	if J.ONCE[id] and has_mod(tc,id) then return false end
 	local desc=aux.Stringid(holder,0)
+	if J.INIT[id] then J.INIT[id](tc,v) end
 	if GRANT_STAT[id] then
 		for _,s in ipairs(GRANT_STAT[id]) do single(tc,s[1],s[2]*v) end
 	elseif J.AFTER[id] then
@@ -2101,3 +2112,14 @@ function J.Variant(s,code,mods,alias)
 		J.Apply(c,base,mods)
 	end
 end
+
+--journey_mods2.lua holds the modifiers of v2.8.0; it uses these helpers.
+J.lib={
+	draw=draw,random_one=random_one,atk_until_eot=atk_until_eot,to_hand=to_hand,opp_faceup_monsters=opp_faceup_monsters,
+	my_faceup_monsters=my_faceup_monsters,lose_atk=lose_atk,count=count,random_to_hand=random_to_hand,low_monster=low_monster,
+	trigger=trigger,single=single,equip=equip,watch=watch,at_once=at_once,my_phase_at_once=my_phase_at_once,atk_while=atk_while,
+	damage_step=damage_step,after_battle=after_battle,survived=survived,lasting=lasting,grown_atk=grown_atk,summoned_as=summoned_as,
+	was_on_field=was_on_field,from_field=from_field,tributed=tributed,mod_count=mod_count,burn_share=burn_share,dealt=dealt,killed=killed,
+	base_atk_pct=base_atk_pct,keepers=keepers,quietly=quietly,SUMMONS=SUMMONS,ST_RANGE=ST_RANGE,
+}
+Duel.LoadScript("journey_mods2.lua")
