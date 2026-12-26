@@ -65,7 +65,7 @@ export interface ModDef {
   on_win?: boolean;
   /** endless chapters: what its fixed number is, so it follows the enemies (abyss.ts modScaled): ATK/DEF, LP the other side loses,
    * LP of its owner, what weakens its owner's card, or `cap` alone. Written by tools/mod_scale.py */
-  scale?: 'atk' | 'hit' | 'heal' | 'harm' | 'cap';
+  scale?: 'atk' | 'hit' | 'heal' | 'harm' | 'share' | 'cap';
   /** the most that counts at once ({c} in the text) */
   cap?: number;
 }
@@ -167,7 +167,10 @@ export interface EnvDef {
   mild?: boolean;
   /** endless chapters: what its number is, so it grows with the depth: ATK/DEF, LP the other side loses, LP its owner gains, or
    * the highest ATK of a monster it may hit (abyss.ts scaled) */
-  scale?: 'atk' | 'hit' | 'heal' | 'limit';
+  scale?: 'atk' | 'hit' | 'heal' | 'share' | 'limit';
+  /** one more sentence in the endless chapters */
+  deep_vi?: string;
+  deep_en?: string;
   /** a second number that is the same at every tier ({a} in the text; the script gets it as n). It grows as `fixed_scale` (default ATK) */
   fixed?: number;
   fixed_scale?: 'atk' | 'hit' | 'heal';

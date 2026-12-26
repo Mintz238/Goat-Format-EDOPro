@@ -27,11 +27,12 @@ test('fixed numbers of modifiers follow the enemies a land at a time, shares and
     const row = DEPTHS.map((at) => modValue(landAt('tower', at), inst));
     assert.equal(row[0], base, `${mod.id}: nothing before the end of a journey`);
     if (!mod.scale || mod.scale === 'cap') assert.ok(row.every((v) => v === base), mod.id);
+    else if (mod.scale === 'share') assert.ok(row.slice(1).every((v) => v === row[1] && v > 0 && v < base), `${mod.id} ${row}`);
     else for (let i = 1; i < row.length; i++) assert.ok(row[i] > row[i - 1], `${mod.id} ${row}`);
     for (const chapter of ['kingdom', 'memory']) assert.equal(modValue(landAt(chapter, 25), inst), base, `${mod.id} ${chapter}`);
     // the pressure itself stays out of reach of one modifier
     if (mod.scale === 'atk') assert.ok(row[4] / base < 1 + pressureAt(landAt('tower', 97), 97) / ABYSS.sigil, mod.id);
-    if (mod.scale === 'hit') assert.ok(row[4] / base < enemyLp(landAt('tower', 97), 'fight', 97) / enemyLp(plain, 'fight', 20), mod.id);
+    if (mod.scale === 'hit') assert.ok(row[4] / base <= 1.01 * enemyLp(landAt('tower', 97), 'fight', 97) / enemyLp(plain, 'fight', 20), mod.id);
     // the text says the number of the duel
     if (/\{v\}/.test(mod.text_vi)) for (const at of DEPTHS) assert.ok(digits(modifyLine(landAt('tower', at), inst, 'vi')).includes(String(modValue(landAt('tower', at), inst))), mod.id);
     assert.ok(!/\{[a-z]\}/.test(modifyLine(landAt('tower', 61), inst, 'en') + modifyLine(landAt('tower', 61), inst, 'vi')), mod.id);

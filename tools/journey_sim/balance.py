@@ -43,7 +43,7 @@ TIERS = ["C", "B", "A", "S"]
 ENV_TIERS = ["Thường", "Hiếm", "Sử thi", "Huyền thoại"]
 
 # ---------------------------------------------------------------- the endless chapters (--depth): port of app/src/journey/abyss.ts
-ABYSS = dict(floor=20, lp=1.03, atk=450, grow=1.05, sigil=1500, follow=0.65, slow=0.04)
+ABYSS = dict(floor=20, lp=1.03, atk=450, grow=1.05, sigil=1500, follow=0.65, mod_atk=0.8, mod_hit=0.85, harm=0.5, slow=0.04, share=0.45)
 
 
 def pressure(depth):
@@ -59,23 +59,25 @@ def own_lp(depth):
     return 5000 + 250 * depth + 750 * (depth - 20) if depth > 20 else round(foe_lp(depth))
 
 
-def factor(scale, depth):
+def factor(scale, depth, mod=False, harm=False):
     floors = depth - ABYSS["floor"]
     if not scale or floors <= 0:
         return 1
-    if scale == "atk":
-        return (1 + pressure(depth) / ABYSS["sigil"]) ** ABYSS["follow"]
+    if scale == "share":
+        return ABYSS["share"]
+    if scale == "atk" or scale == "harm":
+        return (1 + pressure(depth) / ABYSS["sigil"]) ** ABYSS["mod_atk" if mod else "harm" if harm else "follow"]
     if scale == "hit":
-        return (foe_lp(depth) / foe_lp(ABYSS["floor"])) ** ABYSS["follow"]
+        return (foe_lp(depth) / foe_lp(ABYSS["floor"])) ** ABYSS["mod_hit" if mod else "follow"]
     return 1 + ABYSS["slow"] * floors
 
 
-def deep(v, scale, depth):
+def deep(v, scale, depth, mod=False, harm=False):
     """The number v of a sigil or modifier at that depth."""
     if scale == "limit":
         return v if v >= 9999 or v == 0 else v + pressure(depth)
-    x = v * factor(scale, depth)
-    return v if x == v else round(x) if x < 100 else round(x / 10) * 10
+    x = v * factor(scale, depth, mod, harm)
+    return v if x == v else max(1, round(x)) if x < 100 else round(x / 10) * 10
 
 
 # How often a growing modifier grows in one duel, for a card of its own (a guess of how a player plays, not of the bot)
@@ -284,7 +286,7 @@ def build_tests(cat, args):
                 if not panel:
                     continue
                 tests.append(Test(f"mod:{m['id']}:{lv}", "mod", f"{m['name_en']} ({m['id']}) {level['v']}", mod=m, lv=lv,
-                                  tier=TIERS.index(level["tier"]), value=deep(level["v"], m.get("scale") if args.scaled else None, args.depth), panel=panel,
+                                  tier=TIERS.index(level["tier"]), value=deep(level["v"], m.get("scale") if args.scaled else None, args.depth, True), panel=panel,
                                   cls=mod_class(m), group=m["group"], sign=-1 if m["kind"] == "debuff" else 1))
     if what in ("sigils", "all", "controls"):
         for d in cat.envs:
@@ -311,7 +313,7 @@ def build_tests(cat, args):
                 if not panel:
                     continue
                 tests.append(Test(f"env:{d['id']}:{tier}", "env", f"{d['name_en']} ({d['id']}) {d['values'][tier]}", env=d, tier=tier,
-                                  value=deep(d["values"][tier], d.get("scale"), args.depth), panel=panel, cls=env_class(d), group=d["kind"],
+                                  value=deep(d["values"][tier], d.get("scale"), args.depth, harm=d["kind"] == "harm"), panel=panel, cls=env_class(d), group=d["kind"],
                                   sign=-1 if d["kind"] == "harm" else 1))
     # the same decks in the same order with no buff at all: in the endless context a deck is not worth 50% by itself
     controls = {}
@@ -349,7 +351,7 @@ def make_duel(test, k, args):
         copies = len(picked)
         name = mod["id"]
         if mod["impl"] == "atk_per_100_gold":  # the gold held grows too
-            test.value = deep(mod["levels"][lv]["v"], mod.get("scale"), args.depth) * (3 if args.depth <= 20 else 10)
+            test.value = deep(mod["levels"][lv]["v"], mod.get("scale"), args.depth, True) * (3 if args.depth <= 20 else 10)
         for i in picked:
             cards[i] = (("mod", cards[i][0], name, test.value), cards[i][1])
         if args.duels and name in GROWS:
@@ -433,7 +435,7 @@ def grown_after(mod, lv, args):
         elif mod["id"] == "bloodlust":
             total += GROWS[mod["id"]] * v / 100 * min(atk + total, deep(mod["cap"], "atk", depth))
         else:
-            total += GROWS[mod["id"]] * deep(v, mod.get("scale") if args.scaled else None, depth)
+            total += GROWS[mod["id"]] * deep(v, mod.get("scale") if args.scaled else None, depth, True)
     return int(total)
 
 
