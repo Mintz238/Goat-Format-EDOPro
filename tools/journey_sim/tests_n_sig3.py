@@ -92,9 +92,10 @@ S("B168", "a Trap", lambda v, a: a.foe + "T.sset(%d)\n" % JAR + ROUND + run("H=T
 S("B179", "Polymerization", lambda v, a: a.main + EMPTY + run("T.hand($P,%d) T.hand($P,%d) T.hand($P,%d)" % (POLY, FIRE_MANIP, MASAKI)) + use(POLY) + e("the Fusion", n("P", "MZONE", FLAME_SWORDSMAN), 1) + e("one material", n("P", "HAND"), 1) + e("the other", n("P", "GRAVE", FIRE_MANIP) + "+" + n("P", "GRAVE", MASAKI), 1), more=[("FUSIONPOOL", 0, [FLAME_SWORDSMAN])])
 S("B179", "other Special Summons", lambda v, a: EMPTY + special("P", FLAME_SWORDSMAN) + e("nothing", n("P", "HAND"), 0), [G("P", OX)])
 # ---------------------------------------------------------------- LP
-S("B172", "rewinds", lambda v, a: own_turn(1, a) + burn("P", 6500) + e("back", lp("P"), 1500 + pct(6500, v)) + burn("P", 3000) + e("safe this turn", lp("P"), 1500 + pct(6500, v)) + PASS + burn("P", 1500) + e("not the next", lp("P"), pct(6500, v)) + burn("P", pct(6500, v) - 100) + e("once", lp("P"), 100))
+S("B172", "rewinds", lambda v, a: own_turn(1, a) + burn("P", 6500) + e("back", lp("P"), 1500 + pct(6500, v)) + burn("P", 3000) + e("safe this turn", lp("P"), 1500 + pct(6500, v)) + PASS + burn("P", 1000) + e("not the next", lp("P"), 500 + pct(6500, v)) + burn("P", pct(6500, v) + 400) + e("once", lp("P"), 100))
 S("B172", "to the last turn", lambda v, a: own_turn(1, a) + burn("P", 3000) + e("not below half", lp("P"), 5000) + ROUND + burn("P", 3500) + e("5000", lp("P"), 1500 + pct(3500, v)))
-S("B172", "death is death", lambda v, a: own_turn(1, a) + burn("P", 7999) + e("alive", lp("P"), 1 + pct(7999, v)))
+S("B172", "even a deadly blow", lambda v, a: own_turn(1, a) + burn("P", 9000) + e("alive", lp("P"), 1 + pct(7999, v)) + burn("P", 9000) + e("safe", lp("P"), 1 + pct(7999, v)) + PASS + burn("P", pct(7999, v) - 99) + e("not the next turn", lp("P"), 100))
+S("B172", "a deadly attack", lambda v, a: own_turn(1, a) + PASS + BATTLE + e("alive", lp("P"), 1 + pct(1999, v)), [F("F", BEWD)], lp=(2000, 2000))
 S("B172", "in battle", lambda v, a: own_turn(1, a) + PASS + BATTLE + e("the second one does nothing", lp("P"), 1000 + pct(3000, v)), [F("F", BEWD)] * 2, lp=(4000, 4000))
 S("B172", "Oath of No Retreat", lambda v, a: own_turn(1, a) + burn("P", 7000) + e("no way back", lp("P"), 1000), more=[("B148", 800)])
 S("B176", "blood", lambda v, a: run("Duel.PayLPCost($P,1000)") + e("ATK", atk("P", OX), 1700 + pct(1000, v)) + run("Duel.PayLPCost($F,1000)") + e("theirs", atk("P", OX), 1700 + pct(1000, v)) + PASS + e("stays", atk("P", OX), 1700 + pct(1000, v)), [F("P", OX)])

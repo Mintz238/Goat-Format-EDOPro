@@ -211,11 +211,15 @@ RULES.B171=function(c,p,v)
 end
 
 --B172 Rewind the Clock: once, when the LP fall below half of what they were when the owner's last turn began, v% of the loss
---comes back and nothing more hurts this turn. It is no LP gain, but the Oath of No Retreat (B148) holds here too.
+--comes back and nothing more hurts this turn. A deadly blow leaves 1 LP for that. It is no LP gain, but the Oath of No Retreat (B148) holds here too.
 RULES.B172=function(c,p,v)
 	local saved,safe,done=JOURNEY_START_LP[p],-1,false
 	each_turn(c,p,START_TURN,p,function() saved=Duel.GetLP(p) end)
-	on_damage(c,p,true,false,function(val) return safe==Duel.GetTurnCount() and 0 or val end)
+	on_damage(c,p,true,false,function(val)
+		if safe==Duel.GetTurnCount() then return 0 end
+		if not done and saved>2 and L.can_heal(p) and val>=Duel.GetLP(p) then return Duel.GetLP(p)-1 end
+		return val
+	end)
 	on(c,p,EVENT_ADJUST,function()
 		done=true
 		safe=Duel.GetTurnCount()

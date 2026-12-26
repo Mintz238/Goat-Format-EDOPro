@@ -623,7 +623,7 @@
   "from_floor": 3,
   "choices": [
    {
-    "vi": "Trả 90 vàng: nhận 1 gói Fusion.",
+    "vi": "Trả 90 vàng: nhận 1 gói Dung Hợp.",
     "en": "Pay 90 gold: gain a Fusion bundle.",
     "effect": {
      "cost_gold": 90,
@@ -631,7 +631,7 @@
     }
    },
    {
-    "vi": "Làm thí nghiệm: nhận 1 gói Fusion, bộ bài thêm 1 lá mang debuff.",
+    "vi": "Làm thí nghiệm: nhận 1 gói Dung Hợp, bộ bài thêm 1 lá mang debuff.",
     "en": "Be the test subject: gain a Fusion bundle, a debuffed card joins your deck.",
     "effect": {
      "bundle": "fusion",

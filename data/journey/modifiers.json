@@ -758,7 +758,7 @@
    "impl": "on_material_draw",
    "name_vi": "Di Chúc",
    "name_en": "Testament",
-   "text_vi": "Khi lá này được dùng làm nguyên liệu Fusion hoặc Nghi thức: rút 1 lá.",
+   "text_vi": "Khi lá này được dùng làm nguyên liệu Dung Hợp hoặc Nghi Lễ: rút 1 lá.",
    "text_en": "When this card is used as a Fusion or Ritual Material: draw 1 card.",
    "levels": [
     {
@@ -997,7 +997,7 @@
    "impl": "on_ritual_summon_draw",
    "name_vi": "Thiên Khải",
    "name_en": "Revelation",
-   "text_vi": "Khi lá này được triệu hồi Nghi thức: rút {v} lá.",
+   "text_vi": "Khi lá này được Triệu Hồi Nghi Lễ: rút {v} lá.",
    "text_en": "When this card is Ritual Summoned: draw {v} card(s).",
    "levels": [
     {
@@ -1036,7 +1036,7 @@
    "impl": "on_fusion_summon_damage",
    "name_vi": "Hợp Thể Bùng Nổ",
    "name_en": "Fusion Burst",
-   "text_vi": "Khi lá này được triệu hồi Fusion: gây {v} sát thương cho đối thủ.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: gây {v} sát thương cho đối thủ.",
    "text_en": "When this card is Fusion Summoned: inflict {v} damage to your opponent.",
    "levels": [
     {
@@ -1058,7 +1058,7 @@
    "impl": "on_fusion_summon_draw",
    "name_vi": "Hợp Thể Trí Tuệ",
    "name_en": "Fusion Insight",
-   "text_vi": "Khi lá này được triệu hồi Fusion: rút {v} lá.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: rút {v} lá.",
    "text_en": "When this card is Fusion Summoned: draw {v} card(s).",
    "levels": [
     {
@@ -1526,7 +1526,7 @@
    "impl": "battling_monster_atk_down",
    "name_vi": "Giá Băng",
    "name_en": "Frostbite",
-   "text_vi": "Quái giao chiến với lá này mất {v} ATK trong Damage Step.",
+   "text_vi": "Quái giao chiến với lá này mất {v} ATK trong trận đánh đó.",
    "text_en": "A monster battling this card loses {v} ATK in the Damage Step.",
    "levels": [
     {
@@ -1961,7 +1961,7 @@
    "impl": "on_fusion_summon_recover",
    "name_vi": "Hợp Thể Hồi Sinh",
    "name_en": "Fusion Renewal",
-   "text_vi": "Khi lá này được triệu hồi Fusion: hồi {v}% LP tối đa.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: hồi {v}% LP tối đa.",
    "text_en": "When this card is Fusion Summoned: gain {v}% of your max LP.",
    "levels": [
     {
@@ -1983,7 +1983,7 @@
    "impl": "on_fusion_summon_destroy",
    "name_vi": "Hợp Thể Hủy Diệt",
    "name_en": "Fusion Ruin",
-   "text_vi": "Khi lá này được triệu hồi Fusion: phá hủy ngẫu nhiên 1 lá trên sân của đối thủ.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: phá hủy ngẫu nhiên 1 lá trên sân của đối thủ.",
    "text_en": "When this card is Fusion Summoned: destroy a random card your opponent controls.",
    "levels": [
     {
@@ -2000,7 +2000,7 @@
    "impl": "on_ritual_summon_damage",
    "name_vi": "Thánh Hỏa",
    "name_en": "Sacred Fire",
-   "text_vi": "Khi lá này được triệu hồi Nghi thức: gây {v} sát thương cho đối thủ.",
+   "text_vi": "Khi lá này được Triệu Hồi Nghi Lễ: gây {v} sát thương cho đối thủ.",
    "text_en": "When this card is Ritual Summoned: inflict {v} damage to your opponent.",
    "levels": [
     {
@@ -2022,7 +2022,7 @@
    "impl": "on_ritual_summon_destroy",
    "name_vi": "Thần Phạt",
    "name_en": "Divine Punishment",
-   "text_vi": "Khi lá này được triệu hồi Nghi thức: phá hủy ngẫu nhiên 1 quái của đối thủ.",
+   "text_vi": "Khi lá này được Triệu Hồi Nghi Lễ: phá hủy ngẫu nhiên 1 quái của đối thủ.",
    "text_en": "When this card is Ritual Summoned: destroy a random monster your opponent controls.",
    "levels": [
     {
@@ -3432,7 +3432,7 @@
    "impl": "atk_down_when_attacking",
    "name_vi": "Do Dự",
    "name_en": "Hesitant",
-   "text_vi": "Khi lá này tấn công: −{v} ATK trong Damage Step.",
+   "text_vi": "Khi lá này tấn công: −{v} ATK trong trận đánh đó.",
    "text_en": "When it attacks: −{v} ATK in the Damage Step.",
    "levels": [
     {
@@ -5321,7 +5321,7 @@
    "impl": "attack_no_response",
    "name_vi": "Đòn Câm Lặng",
    "name_en": "Silent Strike",
-   "text_vi": "Khi lá này tấn công: đối thủ không thể kích hoạt Phép/Bẫy đến hết Damage Step.",
+   "text_vi": "Khi lá này tấn công: đối thủ không thể kích hoạt Phép/Bẫy đến hết trận đánh đó.",
    "text_en": "When this card attacks: your opponent cannot activate Spells/Traps until the end of the Damage Step.",
    "levels": [
     {
@@ -5638,7 +5638,7 @@
    "impl": "atk_of_materials",
    "name_vi": "Tinh Hoa",
    "name_en": "Essence",
-   "text_vi": "Khi lá này được triệu hồi Fusion: +{v}% tổng ATK của các nguyên liệu.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: +{v}% tổng ATK của các nguyên liệu.",
    "text_en": "When this card is Fusion Summoned: it gains {v}% of the total ATK of its materials.",
    "levels": [
     {
@@ -5666,7 +5666,7 @@
    "impl": "materials_return",
    "name_vi": "Tách Thể",
    "name_en": "Split Apart",
-   "text_vi": "Khi lá này bị phá hủy trên sân: Triệu hồi Đặc biệt tối đa {v} nguyên liệu Fusion của nó từ Mộ của bạn.",
+   "text_vi": "Khi lá này bị phá hủy trên sân: Triệu hồi Đặc biệt tối đa {v} nguyên liệu Dung Hợp của nó từ Mộ của bạn.",
    "text_en": "When this card is destroyed on the field: Special Summon up to {v} of its Fusion Materials from your Graveyard.",
    "levels": [
     {
@@ -5689,7 +5689,7 @@
    "impl": "ritual_spell_back",
    "name_vi": "Vọng Nghi Lễ",
    "name_en": "Ritual Echo",
-   "text_vi": "Khi lá này được triệu hồi Nghi thức: thêm ngẫu nhiên 1 lá Phép Nghi thức từ Mộ của bạn lên tay.",
+   "text_vi": "Khi lá này được Triệu Hồi Nghi Lễ: thêm ngẫu nhiên 1 lá Phép Nghi Lễ từ Mộ của bạn lên tay.",
    "text_en": "When this card is Ritual Summoned: add 1 random Ritual Spell from your Graveyard to your hand.",
    "levels": [
     {
