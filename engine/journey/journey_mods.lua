@@ -1490,7 +1490,7 @@ J.CARD.glass_blade=function(c,v)
 end
 J.AFTER.soul_price=function(e,tp,v)
 	draw(tp,v)
-	lose_pct(tp,8*v)
+	lose_pct(tp,5*v)
 end
 J.CARD.gambler=function(c,v)
 	local tosses=0 --only the last toss counts: after a negated attack or a replay the one before it would still be there

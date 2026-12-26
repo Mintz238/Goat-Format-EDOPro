@@ -485,7 +485,8 @@
    ],
    "exclude": [],
    "kind": "buff",
-   "player_only": true
+   "player_only": true,
+   "scale": "share"
   },
   {
    "id": "forge",
@@ -1251,7 +1252,8 @@
     "no_activation"
    ],
    "kind": "buff",
-   "player_only": true
+   "player_only": true,
+   "scale": "share"
   },
   {
    "id": "chain_burn",
@@ -1378,7 +1380,8 @@
     }
    ],
    "exclude": [],
-   "kind": "buff"
+   "kind": "buff",
+   "scale": "share"
   },
   {
    "id": "library",
@@ -4324,15 +4327,15 @@
    "text_en": "Each time this card is flipped face-up: {v} more ATK and DEF for good. (so far: +{n} ATK/DEF)",
    "levels": [
     {
-     "v": 200,
+     "v": 150,
      "tier": "C"
     },
     {
-     "v": 400,
+     "v": 300,
      "tier": "B"
     },
     {
-     "v": 700,
+     "v": 500,
      "tier": "A"
     }
    ],
@@ -4615,7 +4618,8 @@
     "atk_unknown"
    ],
    "kind": "buff",
-   "once": true
+   "once": true,
+   "scale": "atk"
   },
   {
    "id": "soul_price",
@@ -4623,8 +4627,8 @@
    "impl": "price_draw",
    "name_vi": "Bán Linh Hồn",
    "name_en": "Sell Your Soul",
-   "text_vi": "Sau khi lá này giải quyết xong: rút {v} lá và mất 8% LP tối đa cho mỗi lá.",
-   "text_en": "After this card resolves: draw {v} card(s) and lose 8% of your max LP for each.",
+   "text_vi": "Sau khi lá này giải quyết xong: rút {v} lá và mất 5% LP tối đa cho mỗi lá.",
+   "text_en": "After this card resolves: draw {v} card(s) and lose 5% of your max LP for each.",
    "levels": [
     {
      "v": 1,
@@ -4668,7 +4672,8 @@
     "atk_unknown"
    ],
    "kind": "buff",
-   "once": true
+   "once": true,
+   "scale": "atk"
   },
   {
    "id": "double_cast",

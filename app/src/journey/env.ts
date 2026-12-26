@@ -334,7 +334,7 @@ export function envText(data: JourneyData, env: { id: string; value: number; n?:
     template = template.replace(/\{g\}/g, lpNum(countedGold(gold)));
     env = { ...env, value: goldTotal(env.value, gold) };
   }
-  if (sharesOfLeft(data)) template = leftWords(template, lang);
+  if (sharesOfLeft(data)) template = leftWords(template, lang) + (def.deep_vi ? ` ${lang === 'en' ? def.deep_en : def.deep_vi}` : '');
   const words = WORDS[lang][owner];
   const rung = def.tier_value ? data.env.tiers[env.value - 1] : undefined;
   const shown = rung ? rung[lang] : lpNum(env.value);
