@@ -73,3 +73,20 @@ test('a rage names the cards it calls', () => {
   assert.match(t, /Blue-Eyes White Dragon/);
   assert.match(t, /Obelisk the Tormentor/);
 });
+
+test('Blitz (B170) grows only after a quick victory', () => {
+  const run = inDuel([], [{ id: 'B170', tier: 1 }]);
+  const after = (turns?: number) => R.applyDuelResult(run, d, { ...won([]), turns }, NOW).env[0].n ?? 0;
+  assert.equal(after(8), d.envDefs.get('B170')!.values[1]);
+  assert.equal(after(9), 0);
+  assert.equal(after(undefined), 0, 'a duel of unknown length is not quick');
+});
+
+test('the Bottomless Chest (B173) holds cards of the Main Deck, the same ones when the duel is opened again', () => {
+  const run = inDuel([], [{ id: 'B173', tier: 3 }]);
+  const chest = () => R.buildDuelPayload(run, d, OPTS).playerRules.find((r) => r.env === 'B173')!.data!;
+  assert.equal(chest().length, 40);
+  assert.deepEqual(chest(), chest());
+  assert.ok(chest().every((id) => d.cards.has(id) && !(d.cards.get(id)!.type & 0x40)));
+  assert.ok(new Set(chest()).size > 30);
+});

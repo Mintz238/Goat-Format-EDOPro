@@ -24,7 +24,7 @@ const PLACES: [NodeKind, string, string][] = [
   ['rest', 'Lửa trại', 'Rests'],
   ['shop', 'Cửa hàng', 'Shops'],
   ['event', 'Sự kiện', 'Events'],
-  ['fusion_shop', 'Shop Fusion', 'Fusion shops'],
+  ['fusion_shop', 'Tiệm Dung Hợp', 'Fusion shops'],
   ['treasure', 'Rương cổ vật', 'Relic chests'],
   ['game', 'Trò Chơi Bóng Tối', 'Shadow Games'],
   ['wonder', 'Kỳ quan', 'Wonders'],

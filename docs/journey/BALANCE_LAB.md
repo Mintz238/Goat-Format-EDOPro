@@ -179,3 +179,98 @@ Trước khi chỉnh, vài buff lệch hẳn giữa hai nơi (thường / tháp,
 
 Sai số khoảng 4% cho mỗi ô (n = 400). Để nguyên có chủ ý: Phản công (B27), Thề không lùi (B148), Chinh phạt (B142) mạnh hơn ở tháp, vì ở đó
 người chơi thường đuối LP và trận dài; Đất mẹ, Ma giới, Quân đoàn (B38, B43, B40) yếu hơn ở tháp; và các buff rút bài, vì bot không biết tận dụng.
+
+## Nội dung v2.8.0 (2026-12-26)
+
+25 ấn ký mới, đo như mục trên (n = 400, sai số khoảng 2,5%). Cột tháp đã trừ mốc của tháp (−9%), nên hai cột so được với nhau.
+
+| Ấn ký | Hành trình thường | Tháp, tầng 60 |
+|---|---|---|
+| Giờ thứ 25 (B158) | +3 / +1 / +3 / +12 | +6 / +7 / +8 / +11 |
+| Hợp xướng sắc màu (B159) | +5 / +8 / +14 / +17 | +8 / +8 / +11 / +19 |
+| Vay nặng lãi (B160) | +4 / +8 / +12 / +14 | +1 / +3 / +5 / +6 |
+| Tay không bắt giặc (B161) | +5 / +7 / +8 / +8 | +3 / +4 / +6 / +7 |
+| Hồi kết (B162) | +6 / +6 / +7 / +8 | +13 / +16 / +16 / +18 |
+| Kẻ giật dây (B163) | +10 / +15 / +15 / +17 | +3 / +0 / +6 / +9 |
+| Thợ vá (B164) | +2 / +2 / +4 / +4 | +2 / +3 / +3 / +4 |
+| Tổng tiến công (B165) | +3 / +4 / +5 / +5 | +4 / +5 / +6 / +8 |
+| Tro giấy (B166) | +4 / +6 / +8 / +12 | +1 / +2 / +3 / +5 |
+| Đại phục sinh (B167) | +3 / +3 / +4 / +4 | +2 / +6 / +4 / +7 |
+| Phong ấn mở màn (B168) | +3 / +11 / +14 / +20 | +2 / +7 / +9 / +16 |
+| Thùng phá sảnh (B169) | +6 / +6 / +9 / +10 | +4 / +7 / +8 / +10 |
+| Tốc chiến tốc thắng (B170) | +2 / +6 / +12 / +14 | +8 / +14 / +21 / +24 |
+| Giận âm ỉ (B171) | +8 / +9 / +11 / +16 | +4 / +5 / +8 / +12 |
+| Quay ngược đồng hồ (B172) | +9 / +10 / +13 / +15 | +0 / +0 / +1 / +1 |
+| Rương không đáy (B173) | +0 / +4 / +4 / +8 | +5 / +6 / +7 / +19 |
+| Độc cô cầu bại (B174) | +13 / +12 / +13 / +14 | +5 / +5 / +5 / +6 |
+| Đồng xu hai mặt (B175) | +2 / +2 / +2 / +2 | -0 / -0 / -0 / -0 |
+| Huyết tế (B176) | +10 / +13 / +14 / +17 | +11 / +13 / +18 / +21 |
+| Sương mù chiến tranh (B177) | +5 / +8 / +10 / +13 | +3 / +4 / +5 / +4 |
+| Thường dân nổi dậy (B178) | +4 / +4 / +4 / +6 | +1 / +2 / +2 / +4 |
+| Cặn dung hợp (B179) | +3 / +3 / +3 / +3 | +0 / +0 / +0 / +0 |
+| Chén tràn (B180) | +6 / +8 / +12 / +17 | +2 / +3 / +4 / +5 |
+| Tương khắc (B181) | +4 / +5 / +6 / +8 | +2 / +2 / +2 / +4 |
+| Sao chổi (B182) | +8 / +8 / +8 / +13 | +7 / +6 / +4 / +6 |
+
+Đã chỉnh sau lượt đo đầu: Độc Cô Cầu Bại chỉ chặn phá trong chiến đấu (trước đó bậc Thường đã +16%); Quay Ngược Đồng Hồ còn 1 lần mỗi trận
+nhưng cứu được cả đòn chí mạng; Tổng Tiến Công tính từ đòn thứ 2 thay vì thứ 3; Chén Tràn tính từ 60% LP; Tương Khắc rút thêm bài khi thắng; Vay Nặng
+Lãi cho vay nhiều hơn. Đồng Xu Hai Mặt, Cặn Dung Hợp và Thường Dân Nổi Dậy là ấn ký hẹp: bộ bài mẫu của lab gần như không dùng tới chúng.
+
+50 modify mới, 10 lá trong bộ bài mang modify đó, hành trình thường:
+
+| Modify | % thắng thêm ở từng mức |
+|---|---|
+| Điềm Gở (omen) | +6 / +10 / +14 |
+| Bão Phép (storm) | +6 / +9 / +14 |
+| Ăn Xác (corpse_eater) | +4 / +6 / +12 |
+| Ngũ Sắc (rainbow) | +8 / +9 / +10 |
+| Ủ Lâu Năm (aging) | +5 / +8 / +9 |
+| Kết Giới Câm (null_ward) | +9 |
+| Đông Đảo (swarm) | +4 / +6 / +8 |
+| Huyền Thoại (legend) | +6 / +6 / +8 |
+| Tiến Hóa (evolve) | +5 / +4 / +8 |
+| Đà Tiến (momentum) | +4 / +5 / +7 |
+| Thả Dê (flock) | +4 / +5 / +3 |
+| Số May (lucky_die) | +2 / +2 / +5 |
+| Sụp Đổ (collapse) | +5 |
+| Gọi Về (return_exile) | +4 |
+| Thánh Địa (sanctuary) | +4 |
+| Tiếp Viện (relief) | +3 |
+| Đòn Vọng (aftershock) | +1 / +2 / +3 |
+| Ăn Thịt Đồng Loại (cannibal) | +1 / +3 / +0 |
+| Lời Nguyền Cuối (curse_touch) | +2 / +2 / +3 |
+| Tôi Luyện (survivor) | -0 / +0 / +3 |
+| Ngủ Đông (hibernate) | +2 / +3 / +2 |
+| Vọng Nghi Lễ (ritual_echo) | +3 |
+| Chia Lại Bài (mulligan) | +3 / -1 |
+| Tách Thể (unfuse) | +2 / +2 |
+| Chướng Ngại (barricade) | +2 / +2 |
+| Uy Áp (dread_lord) | -0 / +1 / +2 |
+| Trộm Mộ (grave_theft) | +2 |
+| Nhập Hồn (possess) | +2 |
+| Truy Nã (wanted) | -0 / +1 |
+| Ma Kiếm (soul_blade) | +1 / +1 / +1 |
+| Tráo Gươm (swap_atk) | +1 |
+| Vật Tế Kép (double_tribute) | +1 |
+| Gọi Đồng Tộc (kin_call) | +1 |
+| Giáp Phản (reflect) | +1 |
+| Khiêu Khích (taunt) | +0 |
+| Nhảy Dù (drop_in) | +0 |
+| Đòn Ngược (flip_curse) | +0 |
+| Luân Hồi (reborn_deck) | -2 / -1 / +0 |
+| Tinh Hoa (fusion_legacy) | -0 / -0 / +0 |
+| Ảo Ảnh (mirage) | +0 |
+| Sư Phụ (mentor) | -0 / -1 / -1 |
+| Phục Binh (flip_call) | -0 |
+| Đòn Câm Lặng (silent_strike) | -1 |
+| Quá Nhiệt (overheat) | -1 / -1 |
+| Giả Kim (alchemy) | -1 / -2 / -2 |
+| Truyền Linh (spirit_gift) | -1 / -1 / -2 |
+| Nhân Giống (propagate) | -1 |
+| Thủy Triều (spirit_tide) | -1 |
+| Ánh Mắt Hóa Đá (petrify) | -2 |
+| Thế Mạng (guardian) | -2 |
+
+Mốc của modify cũ cùng cách đo: trung vị −1 ở bậc C, +1 ở B, +4 ở A, +3 ở S. Đã chỉnh: Điềm Gở từ 6/10/16% xuống 4/7/11%; Nhân Giống úp bản sao xuống
+sân (đặt vào Deck thì có hại, −8%); Ăn Thịt Đồng Loại không ăn quái mạnh hơn mình; Tiến Hóa nhân đôi ATK hiện có và Ăn Xác tính ATK lúc rời sân, để theo kịp ở
+tháp. Bot của lab không biết dùng Quá Nhiệt, Vật Tế Kép, Khiêu Khích, Giả Kim, Trộm Mộ và các modify cho quái Linh Hồn, nên số của chúng không nói lên gì.

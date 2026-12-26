@@ -223,6 +223,13 @@ everybody has 48 cards, builds a deck of at least 40, and the eight fight a knoc
 - Prizes: DP and cards of the draft for the collection (`LEVELS`), up to rarity A / SS / any by table.
 - Checked with real bots: 40 quarter-finals, no Lua errors, 15.5 turns on average, the stronger deck won 24.
 
+## Content of v2.8.0
+
+50 modifiers and 25 sigils (B158-B182), listed with their numbers in [CONTENT_V280.md](CONTENT_V280.md), measured in
+[BALANCE_LAB.md](BALANCE_LAB.md). Rules: `engine/journey/journey_mods2.lua` and `journey_sigils2.lua`, loaded at the end of the older files, which
+hand over their helpers in `Journey.lib` and `JourneyEnv.lib`. New fields: `EnvDef.max_turns` (Blitz grows after a victory in that many turns),
+`AFTER` modifiers may leave a listener behind (`listen` in journey_mods2.lua: Ill Omen, Null Ward, Propagate).
+
 ## What is new
 
 `ui/Guide.tsx`: a window with twelve doors to the things only this branch has. It opens by itself once for every save (`profile.guide`) and

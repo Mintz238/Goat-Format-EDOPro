@@ -2503,7 +2503,8 @@ local function best_die(code,p)
 	end
 	return 6
 end
-RULES.C01=function(c,p,v)
+--Tosses for p's cards: each bad result turns good with a chance of `chance`% (the core takes all results from here).
+local function lucky(c,p,chance)
 	if not E.coin_calls then
 		E.coin_calls=true
 		local announce=Duel.AnnounceCoin
@@ -2513,27 +2514,41 @@ RULES.C01=function(c,p,v)
 			return r
 		end
 	end
-	on(c,p,EFFECT_TOSS_COIN_CHOOSE,function(e,tp,eg,ep,ev,re,r,rp)
+	local function turns() return chance>=100 or Duel.GetRandomNumber(1,100)<=chance end
+	--n results: best(i) is the good one, low..high what a toss can show
+	local function results(n,low,high,best)
+		local res={}
+		for i=1,n do
+			res[i]=chance>=100 and best(i) or Duel.GetRandomNumber(low,high)
+			if res[i]~=best(i) and turns() then
+				show()
+				res[i]=best(i)
+			end
+		end
+		return res
+	end
+	on(c,p,EFFECT_TOSS_COIN_CHOOSE,function()
 		local call=E.called[p]
 		E.called[p]=nil
-		local res={Duel.GetCoinResult()}
-		for i=1,#res do res[i]=call~=nil and call or COIN_HEADS end
-		Duel.SetCoinResult(table.unpack(res))
+		local n=select("#",Duel.GetCoinResult())
+		Duel.SetCoinResult(table.unpack(results(n,0,1,function() return call~=nil and call or COIN_HEADS end)))
 	end,function(e,tp,eg,ep,ev,re,r,rp) return ep==p and rp==p end)
 	on(c,p,EFFECT_TOSS_DICE_CHOOSE,function(e,tp,eg,ep,ev,re,r,rp)
 		local code=tossed_for(re)
-		local res={Duel.GetDiceResult()}
+		local n=select("#",Duel.GetDiceResult())
+		local best
 		if code==DICE_JAR then
 			--both players roll (the first dice are ep's): the owner's die 6, the other 1
 			local first=ev&0xffff
-			for i=1,#res do res[i]=((i<=first)==(ep==p)) and 6 or 1 end
+			best=function(i) return ((i<=first)==(ep==p)) and 6 or 1 end
 		else
 			local d=best_die(code,p)
-			for i=1,#res do res[i]=d end
+			best=function() return d end
 		end
-		Duel.SetDiceResult(table.unpack(res))
+		Duel.SetDiceResult(table.unpack(results(n,1,6,best)))
 	end,function(e,tp,eg,ep,ev,re,r,rp) return rp==p or tossed_for(re)==DICE_JAR end)
 end
+RULES.C01=function(c,p) lucky(c,p,100) end
 
 --C02: every v-th Draw Phase of the owner, the deepest piece of Exodia in the owner's Deck moves
 --to the top (every other card goes down one place), so that is the card drawn. The owner cannot
@@ -2648,7 +2663,7 @@ end
 
 ---------------------------------------------------------------- lands, bosses, souls
 
---journey_realm.lua holds the rest of the rules; it uses these helpers.
+--journey_realm.lua and journey_sigils2.lua hold the rest of the rules; they use these helpers.
 E.lib={
 	damage=damage,heal=heal,heal_share=heal_share,start_share=start_share,burn_share=burn_share,percent=percent,
 	on=on,each_turn=each_turn,every_turn=every_turn,at_start=at_start,aura=aura,stats=stats,
@@ -2656,9 +2671,11 @@ E.lib={
 	on_summon=on_summon,on_kill=on_kill,summoned=summoned,tribute_summoned=tribute_summoned,
 	monsters=monsters,hand=hand,draw=draw,faceup=faceup,call_from=call_from,copy_of=copy_of,enter=enter,
 	per_turn=per_turn,quota=quota,show=show,activation=activation,level_from=level_from,is_race=is_race,
-	once=once,player_effect=player_effect,
+	once=once,player_effect=player_effect,protect=protect,before_damage=before_damage,lucky=lucky,from_rule=from_rule,
+	can_heal=function(p) return not no_heal[p] end,
 }
 Duel.LoadScript("journey_realm.lua")
+Duel.LoadScript("journey_sigils2.lua")
 
 ---------------------------------------------------------------- rule card
 

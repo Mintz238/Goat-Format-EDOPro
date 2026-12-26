@@ -104,7 +104,8 @@ test('the Twin Mirror doubles the next sigil however it was picked, and waits wh
   assert.deepEqual([smith.env.length, smith.relics![0].left], [1, 1]);
   // unique sigils with one strength do the same with two of them (Legacy hands out twice)
   const single = plain.env.defs.filter((x) => x.unique && !x.retired && new Set(x.values).size === 1 && x.id !== 'B50').map((x) => x.id);
-  assert.deepEqual(single.sort(), [...R.ONE_IS_ENOUGH].sort());
+  // two 25th Hours skip the same turn, two Two-Faced Coins ask the same question
+  assert.deepEqual([...single, 'B158', 'B175'].sort(), [...R.ONE_IS_ENOUGH].sort());
 });
 
 test('a relic that could do nothing any more is not offered', () => {

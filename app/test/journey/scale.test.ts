@@ -41,7 +41,7 @@ test('fixed numbers of modifiers follow the enemies a land at a time, shares and
 
 test('every modifier with a big fixed number has a scale', () => {
   for (const mod of plain.modifiers.modifiers) {
-    const share = /\{v\}\s?%/.test(mod.text_en) || mod.impl === 'gold_on_battle_destroy';
+    const share = /\{v\}\s?%/.test(mod.text_en) || mod.impl === 'gold_on_battle_destroy' || mod.id === 'alchemy'; // gold does not grow
     if (!share && Math.max(...mod.levels.map((l) => l.v)) > 12) assert.ok(mod.scale, mod.id);
   }
 });

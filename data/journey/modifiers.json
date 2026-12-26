@@ -758,7 +758,7 @@
    "impl": "on_material_draw",
    "name_vi": "Di Chúc",
    "name_en": "Testament",
-   "text_vi": "Khi lá này được dùng làm nguyên liệu Fusion hoặc Nghi thức: rút 1 lá.",
+   "text_vi": "Khi lá này được dùng làm nguyên liệu Dung Hợp hoặc Nghi Lễ: rút 1 lá.",
    "text_en": "When this card is used as a Fusion or Ritual Material: draw 1 card.",
    "levels": [
     {
@@ -997,7 +997,7 @@
    "impl": "on_ritual_summon_draw",
    "name_vi": "Thiên Khải",
    "name_en": "Revelation",
-   "text_vi": "Khi lá này được triệu hồi Nghi thức: rút {v} lá.",
+   "text_vi": "Khi lá này được Triệu Hồi Nghi Lễ: rút {v} lá.",
    "text_en": "When this card is Ritual Summoned: draw {v} card(s).",
    "levels": [
     {
@@ -1036,7 +1036,7 @@
    "impl": "on_fusion_summon_damage",
    "name_vi": "Hợp Thể Bùng Nổ",
    "name_en": "Fusion Burst",
-   "text_vi": "Khi lá này được triệu hồi Fusion: gây {v} sát thương cho đối thủ.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: gây {v} sát thương cho đối thủ.",
    "text_en": "When this card is Fusion Summoned: inflict {v} damage to your opponent.",
    "levels": [
     {
@@ -1058,7 +1058,7 @@
    "impl": "on_fusion_summon_draw",
    "name_vi": "Hợp Thể Trí Tuệ",
    "name_en": "Fusion Insight",
-   "text_vi": "Khi lá này được triệu hồi Fusion: rút {v} lá.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: rút {v} lá.",
    "text_en": "When this card is Fusion Summoned: draw {v} card(s).",
    "levels": [
     {
@@ -1526,7 +1526,7 @@
    "impl": "battling_monster_atk_down",
    "name_vi": "Giá Băng",
    "name_en": "Frostbite",
-   "text_vi": "Quái giao chiến với lá này mất {v} ATK trong Damage Step.",
+   "text_vi": "Quái giao chiến với lá này mất {v} ATK trong trận đánh đó.",
    "text_en": "A monster battling this card loses {v} ATK in the Damage Step.",
    "levels": [
     {
@@ -1961,7 +1961,7 @@
    "impl": "on_fusion_summon_recover",
    "name_vi": "Hợp Thể Hồi Sinh",
    "name_en": "Fusion Renewal",
-   "text_vi": "Khi lá này được triệu hồi Fusion: hồi {v}% LP tối đa.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: hồi {v}% LP tối đa.",
    "text_en": "When this card is Fusion Summoned: gain {v}% of your max LP.",
    "levels": [
     {
@@ -1983,7 +1983,7 @@
    "impl": "on_fusion_summon_destroy",
    "name_vi": "Hợp Thể Hủy Diệt",
    "name_en": "Fusion Ruin",
-   "text_vi": "Khi lá này được triệu hồi Fusion: phá hủy ngẫu nhiên 1 lá trên sân của đối thủ.",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: phá hủy ngẫu nhiên 1 lá trên sân của đối thủ.",
    "text_en": "When this card is Fusion Summoned: destroy a random card your opponent controls.",
    "levels": [
     {
@@ -2000,7 +2000,7 @@
    "impl": "on_ritual_summon_damage",
    "name_vi": "Thánh Hỏa",
    "name_en": "Sacred Fire",
-   "text_vi": "Khi lá này được triệu hồi Nghi thức: gây {v} sát thương cho đối thủ.",
+   "text_vi": "Khi lá này được Triệu Hồi Nghi Lễ: gây {v} sát thương cho đối thủ.",
    "text_en": "When this card is Ritual Summoned: inflict {v} damage to your opponent.",
    "levels": [
     {
@@ -2022,7 +2022,7 @@
    "impl": "on_ritual_summon_destroy",
    "name_vi": "Thần Phạt",
    "name_en": "Divine Punishment",
-   "text_vi": "Khi lá này được triệu hồi Nghi thức: phá hủy ngẫu nhiên 1 quái của đối thủ.",
+   "text_vi": "Khi lá này được Triệu Hồi Nghi Lễ: phá hủy ngẫu nhiên 1 quái của đối thủ.",
    "text_en": "When this card is Ritual Summoned: destroy a random monster your opponent controls.",
    "levels": [
     {
@@ -3432,7 +3432,7 @@
    "impl": "atk_down_when_attacking",
    "name_vi": "Do Dự",
    "name_en": "Hesitant",
-   "text_vi": "Khi lá này tấn công: −{v} ATK trong Damage Step.",
+   "text_vi": "Khi lá này tấn công: −{v} ATK trong trận đánh đó.",
    "text_en": "When it attacks: −{v} ATK in the Damage Step.",
    "levels": [
     {
@@ -4938,6 +4938,1188 @@
     },
     {
      "v": 100,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "momentum",
+   "group": "monster",
+   "impl": "attack_streak",
+   "name_vi": "Đà Tiến",
+   "name_en": "Momentum",
+   "text_vi": "Mỗi lượt liên tiếp của bạn mà lá này tấn công: +{v} ATK. Bỏ một lượt không tấn công thì mất hết.",
+   "text_en": "{v} more ATK for each of your turns in a row in which this card attacked. Miss one turn and all of it is gone.",
+   "levels": [
+    {
+     "v": 300,
+     "tier": "C"
+    },
+    {
+     "v": 500,
+     "tier": "B"
+    },
+    {
+     "v": 900,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "mirage",
+   "group": "monster",
+   "impl": "coin_negate_attack",
+   "name_vi": "Ảo Ảnh",
+   "name_en": "Mirage",
+   "text_vi": "Khi lá này bị tấn công: tung xu, ngửa thì đòn tấn công bị vô hiệu.",
+   "text_en": "When this card is attacked: toss a coin; on heads the attack is negated.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "battle_proof"
+   ],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "rainbow",
+   "group": "monster",
+   "impl": "atk_per_attribute",
+   "name_vi": "Ngũ Sắc",
+   "name_en": "Prismatic",
+   "text_vi": "+{v} ATK cho mỗi Thuộc tính khác nhau của các quái mặt ngửa trên sân (cả hai bên).",
+   "text_en": "{v} more ATK for each different Attribute among the face-up monsters on the field (both sides).",
+   "levels": [
+    {
+     "v": 250,
+     "tier": "C"
+    },
+    {
+     "v": 400,
+     "tier": "B"
+    },
+    {
+     "v": 650,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "aftershock",
+   "group": "monster",
+   "impl": "damage_again",
+   "name_vi": "Đòn Vọng",
+   "name_en": "Aftershock",
+   "text_vi": "Khi lá này gây sát thương chiến đấu: đầu lượt kế của bạn, đối thủ chịu thêm {v}% sát thương đó.",
+   "text_en": "When this card inflicts battle damage: at the start of your next turn, your opponent takes {v}% of it again.",
+   "levels": [
+    {
+     "v": 50,
+     "tier": "C"
+    },
+    {
+     "v": 80,
+     "tier": "B"
+    },
+    {
+     "v": 130,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "petrify",
+   "group": "monster",
+   "impl": "battled_cannot_attack",
+   "name_vi": "Ánh Mắt Hóa Đá",
+   "name_en": "Stone Gaze",
+   "text_vi": "Quái giao chiến với lá này mà còn sống không thể tấn công trong lượt kế của người điều khiển nó.",
+   "text_en": "A monster that battles this card and survives cannot attack during its controller's next turn.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "curse_touch",
+   "group": "monster",
+   "impl": "destroyer_loses_atk",
+   "name_vi": "Lời Nguyền Cuối",
+   "name_en": "Dying Curse",
+   "text_vi": "Khi lá này bị phá hủy trong chiến đấu: quái đã giao chiến với nó mất {v}% ATK vĩnh viễn.",
+   "text_en": "When this card is destroyed by battle: the monster it battled loses {v}% of its ATK for good.",
+   "levels": [
+    {
+     "v": 30,
+     "tier": "C"
+    },
+    {
+     "v": 50,
+     "tier": "B"
+    },
+    {
+     "v": 80,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "battle_proof"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "swarm",
+   "group": "monster",
+   "impl": "atk_per_copy",
+   "name_vi": "Đông Đảo",
+   "name_en": "Strength in Numbers",
+   "text_vi": "+{v} ATK cho mỗi bản sao khác của lá này trong bộ bài của bạn (tính lúc vào trận).",
+   "text_en": "{v} more ATK for each other copy of this card in your deck (counted when the duel starts).",
+   "levels": [
+    {
+     "v": 100,
+     "tier": "C"
+    },
+    {
+     "v": 180,
+     "tier": "B"
+    },
+    {
+     "v": 300,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "double_tribute",
+   "group": "monster",
+   "impl": "two_tributes",
+   "name_vi": "Vật Tế Kép",
+   "name_en": "Worth Two",
+   "text_vi": "Lá này được tính là 2 vật hiến tế khi bạn Triệu hồi bằng hiến tế.",
+   "text_en": "This card counts as 2 Tributes for a Tribute Summon.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "kin_call",
+   "group": "monster",
+   "impl": "battle_float_type",
+   "name_vi": "Gọi Đồng Tộc",
+   "name_en": "Call of the Kin",
+   "text_vi": "Khi lá này bị phá hủy trong chiến đấu: Triệu hồi Đặc biệt từ Deck ngẫu nhiên 1 quái cùng Loại có Cấp thấp hơn, ở thế thủ.",
+   "text_en": "When this card is destroyed by battle: Special Summon 1 random monster of the same Type and a lower Level from your Deck in Defense Position.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "level_1",
+    "battle_proof"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "possess",
+   "group": "monster",
+   "impl": "battle_take_control",
+   "name_vi": "Nhập Hồn",
+   "name_en": "Possession",
+   "text_vi": "Khi lá này bị phá hủy trong chiến đấu: bạn điều khiển quái đã giao chiến với nó đến hết lượt kế của bạn.",
+   "text_en": "When this card is destroyed by battle: you control the monster it battled until the end of your next turn.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "battle_proof"
+   ],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "reborn_deck",
+   "group": "monster",
+   "impl": "grave_to_deck_atk",
+   "name_vi": "Luân Hồi",
+   "name_en": "Cycle of Rebirth",
+   "text_vi": "Khi lá này từ sân vào Mộ: xáo nó về Deck, với thêm {v} ATK trong trận này.",
+   "text_en": "When this card goes from the field to the Graveyard: shuffle it into the Deck, with {v} more ATK for this duel.",
+   "levels": [
+    {
+     "v": 600,
+     "tier": "C"
+    },
+    {
+     "v": 1000,
+     "tier": "B"
+    },
+    {
+     "v": 1600,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown",
+    "fusion",
+    "exodia",
+    "leaves_the_duel"
+   ],
+   "kind": "buff",
+   "once": true,
+   "scale": "atk"
+  },
+  {
+   "id": "aging",
+   "group": "monster",
+   "impl": "atk_in_hand",
+   "name_vi": "Ủ Lâu Năm",
+   "name_en": "Well Aged",
+   "text_vi": "Đầu mỗi lượt của bạn, nếu lá này ở trên tay: +{v} ATK trong trận này.",
+   "text_en": "At the start of each of your turns, while this card is in your hand: {v} more ATK for this duel.",
+   "levels": [
+    {
+     "v": 200,
+     "tier": "C"
+    },
+    {
+     "v": 350,
+     "tier": "B"
+    },
+    {
+     "v": 600,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown",
+    "fusion"
+   ],
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "lucky_die",
+   "group": "monster",
+   "impl": "die_atk",
+   "name_vi": "Số May",
+   "name_en": "Lucky Roll",
+   "text_vi": "Khi lá này tấn công: tung xúc xắc, +{v} ATK nhân số chấm trong trận đánh đó.",
+   "text_en": "When this card attacks: roll a die; for that battle it gains {v} ATK times the result.",
+   "levels": [
+    {
+     "v": 150,
+     "tier": "C"
+    },
+    {
+     "v": 250,
+     "tier": "B"
+    },
+    {
+     "v": 400,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "hibernate",
+   "group": "monster",
+   "impl": "grow_while_set",
+   "name_vi": "Ngủ Đông",
+   "name_en": "Hibernation",
+   "text_vi": "Cuối mỗi lượt của cả hai bên, nếu lá này đang úp trên sân: +{v} ATK và DEF trong trận này.",
+   "text_en": "At the end of each player's turn, while this card is Set on the field: {v} more ATK and DEF for this duel.",
+   "levels": [
+    {
+     "v": 250,
+     "tier": "C"
+    },
+    {
+     "v": 450,
+     "tier": "B"
+    },
+    {
+     "v": 800,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown",
+    "def_unknown",
+    "special_summon_only"
+   ],
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "taunt",
+   "group": "monster",
+   "impl": "only_target",
+   "name_vi": "Khiêu Khích",
+   "name_en": "Taunt",
+   "text_vi": "Khi lá này mặt ngửa trên sân: quái của đối thủ chỉ có thể tấn công nó.",
+   "text_en": "While this card is face-up on the field: your opponent's monsters can only attack this card.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "battle_proof"
+   ],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "silent_strike",
+   "group": "monster",
+   "impl": "attack_no_response",
+   "name_vi": "Đòn Câm Lặng",
+   "name_en": "Silent Strike",
+   "text_vi": "Khi lá này tấn công: đối thủ không thể kích hoạt Phép/Bẫy đến hết trận đánh đó.",
+   "text_en": "When this card attacks: your opponent cannot activate Spells/Traps until the end of the Damage Step.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "corpse_eater",
+   "group": "monster",
+   "impl": "eat_grave",
+   "name_vi": "Ăn Xác",
+   "name_en": "Corpse Eater",
+   "text_vi": "Khi lá này được triệu hồi thành công: loại bỏ quái mạnh nhất trong Mộ của hai bên, lá này +{v}% ATK cuối cùng của nó.",
+   "text_en": "When this card is Summoned: banish the strongest monster in either Graveyard; this card gains {v}% of the last ATK it had.",
+   "levels": [
+    {
+     "v": 25,
+     "tier": "C"
+    },
+    {
+     "v": 45,
+     "tier": "B"
+    },
+    {
+     "v": 80,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "cannibal",
+   "group": "monster",
+   "impl": "price_eat_own",
+   "name_vi": "Ăn Thịt Đồng Loại",
+   "name_en": "Cannibal",
+   "text_vi": "Đầu lượt của bạn: phá hủy quái khác yếu nhất của bạn nếu nó yếu hơn lá này, lá này +{v}% ATK của nó.",
+   "text_en": "At the start of your turn: your weakest other monster is destroyed if it is weaker than this card, which gains {v}% of its ATK.",
+   "levels": [
+    {
+     "v": 100,
+     "tier": "C"
+    },
+    {
+     "v": 160,
+     "tier": "B"
+    },
+    {
+     "v": 250,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "player_only": true,
+   "kind": "buff"
+  },
+  {
+   "id": "overheat",
+   "group": "monster",
+   "impl": "three_attacks_cooling",
+   "name_vi": "Quá Nhiệt",
+   "name_en": "Overheat",
+   "text_vi": "Lá này tấn công được 3 lần mỗi Pha Chiến Đấu; sau mỗi đòn, ATK của nó chỉ còn {v}% đến hết lượt.",
+   "text_en": "This card can attack 3 times each Battle Phase; after each attack only {v}% of its ATK is left until the end of the turn.",
+   "levels": [
+    {
+     "v": 50,
+     "tier": "A"
+    },
+    {
+     "v": 75,
+     "tier": "S"
+    }
+   ],
+   "exclude": [
+    "atk_unknown",
+    "own_double_attack"
+   ],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "evolve",
+   "group": "monster",
+   "impl": "double_base_atk",
+   "name_vi": "Tiến Hóa",
+   "name_en": "Evolution",
+   "text_vi": "Sau {v} lượt của bạn ở trên sân mặt ngửa: ATK của lá này nhân đôi.",
+   "text_en": "After {v} of your turns face-up on the field: this card's ATK is doubled.",
+   "levels": [
+    {
+     "v": 3,
+     "tier": "C"
+    },
+    {
+     "v": 2,
+     "tier": "B"
+    },
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown",
+    "spirit"
+   ],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "wanted",
+   "group": "monster",
+   "impl": "mark_draw",
+   "name_vi": "Truy Nã",
+   "name_en": "Wanted",
+   "text_vi": "Khi lá này được triệu hồi thành công: đánh dấu quái mạnh nhất của đối thủ. Khi quái đó rời sân: rút {v} lá.",
+   "text_en": "When this card is Summoned: mark your opponent's strongest monster. When that monster leaves the field: draw {v} card(s).",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    },
+    {
+     "v": 2,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "exodia"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "guardian",
+   "group": "monster",
+   "impl": "battle_stand_in",
+   "name_vi": "Thế Mạng",
+   "name_en": "Stand-In",
+   "text_vi": "Khi quái khác của bạn sắp bị phá hủy trong chiến đấu: lá này bị phá hủy thay.",
+   "text_en": "When another monster you control would be destroyed by battle: this card is destroyed instead.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "C"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "survivor",
+   "group": "monster",
+   "impl": "grow_on_survive",
+   "name_vi": "Tôi Luyện",
+   "name_en": "Battle Scars",
+   "text_vi": "Mỗi khi lá này sống sót sau một trận đánh: +{v} ATK và DEF mãi mãi. (đã tích: +{n} ATK/DEF)",
+   "text_en": "Each time this card survives a battle: {v} more ATK and DEF for good. (so far: +{n} ATK/DEF)",
+   "levels": [
+    {
+     "v": 60,
+     "tier": "C"
+    },
+    {
+     "v": 120,
+     "tier": "B"
+    },
+    {
+     "v": 200,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown",
+    "def_unknown"
+   ],
+   "grow": "both",
+   "player_only": true,
+   "no_grant": true,
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "mentor",
+   "group": "monster",
+   "impl": "grow_deck_monster",
+   "name_vi": "Sư Phụ",
+   "name_en": "Mentor",
+   "text_vi": "Mỗi khi lá này phá hủy quái trong chiến đấu: 1 quái ngẫu nhiên trong Deck của bạn +{v} ATK mãi mãi.",
+   "text_en": "Each time this card destroys a monster by battle: 1 random monster in your Deck gains {v} ATK for good.",
+   "levels": [
+    {
+     "v": 150,
+     "tier": "C"
+    },
+    {
+     "v": 300,
+     "tier": "B"
+    },
+    {
+     "v": 500,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "player_only": true,
+   "no_grant": true,
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "legend",
+   "group": "normal_monster",
+   "impl": "atk_per_own_mod",
+   "name_vi": "Huyền Thoại",
+   "name_en": "Legend",
+   "text_vi": "+{v} ATK cho mỗi modify trên lá này.",
+   "text_en": "{v} more ATK for each modifier on this card.",
+   "levels": [
+    {
+     "v": 150,
+     "tier": "C"
+    },
+    {
+     "v": 250,
+     "tier": "B"
+    },
+    {
+     "v": 400,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown"
+   ],
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "dread_lord",
+   "group": "tribute_monster",
+   "impl": "tribute_weaken_all",
+   "name_vi": "Uy Áp",
+   "name_en": "Dread Lord",
+   "text_vi": "Khi lá này được triệu hồi bằng hiến tế: mọi quái mặt ngửa của đối thủ mất {v} ATK vĩnh viễn.",
+   "text_en": "When this card is Tribute Summoned: all face-up monsters of your opponent lose {v} ATK for good.",
+   "levels": [
+    {
+     "v": 600,
+     "tier": "C"
+    },
+    {
+     "v": 1000,
+     "tier": "B"
+    },
+    {
+     "v": 1700,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "flip_call",
+   "group": "flip_monster",
+   "impl": "flip_calls_flip",
+   "name_vi": "Phục Binh",
+   "name_en": "Hidden Reserves",
+   "text_vi": "Khi lá này được lật mặt ngửa: Triệu hồi Đặc biệt từ Deck ngẫu nhiên 1 quái Lật cấp 4 trở xuống, úp ở thế thủ.",
+   "text_en": "When this card is flipped face-up: Special Summon 1 random Level 4 or lower Flip monster from your Deck in face-down Defense Position.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "flip_curse",
+   "group": "flip_monster",
+   "impl": "flip_zero_atk",
+   "name_vi": "Đòn Ngược",
+   "name_en": "Counterstrike",
+   "text_vi": "Khi lá này bị tấn công và lật mặt ngửa: ATK của quái tấn công thành 0 đến hết lượt.",
+   "text_en": "When this card is attacked and flipped face-up: the attacking monster's ATK becomes 0 until the end of the turn.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "fusion_legacy",
+   "group": "fusion_monster",
+   "impl": "atk_of_materials",
+   "name_vi": "Tinh Hoa",
+   "name_en": "Essence",
+   "text_vi": "Khi lá này được Triệu Hồi Dung Hợp: +{v}% tổng ATK của các nguyên liệu.",
+   "text_en": "When this card is Fusion Summoned: it gains {v}% of the total ATK of its materials.",
+   "levels": [
+    {
+     "v": 15,
+     "tier": "C"
+    },
+    {
+     "v": 25,
+     "tier": "B"
+    },
+    {
+     "v": 45,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "atk_unknown",
+    "contact_fusion"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "unfuse",
+   "group": "fusion_monster",
+   "impl": "materials_return",
+   "name_vi": "Tách Thể",
+   "name_en": "Split Apart",
+   "text_vi": "Khi lá này bị phá hủy trên sân: Triệu hồi Đặc biệt tối đa {v} nguyên liệu Dung Hợp của nó từ Mộ của bạn.",
+   "text_en": "When this card is destroyed on the field: Special Summon up to {v} of its Fusion Materials from your Graveyard.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    },
+    {
+     "v": 3,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "contact_fusion"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "ritual_echo",
+   "group": "ritual_monster",
+   "impl": "ritual_spell_back",
+   "name_vi": "Vọng Nghi Lễ",
+   "name_en": "Ritual Echo",
+   "text_vi": "Khi lá này được Triệu Hồi Nghi Lễ: thêm ngẫu nhiên 1 lá Phép Nghi Lễ từ Mộ của bạn lên tay.",
+   "text_en": "When this card is Ritual Summoned: add 1 random Ritual Spell from your Graveyard to your hand.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "spirit_tide",
+   "group": "spirit_monster",
+   "impl": "return_bounces",
+   "name_vi": "Thủy Triều",
+   "name_en": "Ebb and Flow",
+   "text_vi": "Khi lá này từ sân trở về tay: trả ngẫu nhiên 1 quái của đối thủ về tay.",
+   "text_en": "When this card returns from the field to the hand: return 1 random monster of your opponent to the hand.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff"
+  },
+  {
+   "id": "spirit_gift",
+   "group": "spirit_monster",
+   "impl": "grow_hand_monster",
+   "name_vi": "Truyền Linh",
+   "name_en": "Spirit Gift",
+   "text_vi": "Khi lá này từ sân trở về tay: 1 quái khác ngẫu nhiên trên tay bạn +{v} ATK mãi mãi.",
+   "text_en": "When this card returns from the field to the hand: 1 random other monster in your hand gains {v} ATK for good.",
+   "levels": [
+    {
+     "v": 100,
+     "tier": "C"
+    },
+    {
+     "v": 200,
+     "tier": "B"
+    },
+    {
+     "v": 350,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "player_only": true,
+   "no_grant": true,
+   "kind": "buff",
+   "scale": "atk"
+  },
+  {
+   "id": "storm",
+   "group": "spelltrap",
+   "impl": "damage_per_spell",
+   "name_vi": "Bão Phép",
+   "name_en": "Spell Storm",
+   "text_vi": "Sau khi lá này giải quyết xong: gây {v} sát thương cho mỗi lá Phép/Bẫy đã được kích hoạt trong lượt này.",
+   "text_en": "After this card resolves: inflict {v} damage for each Spell/Trap activated this turn.",
+   "levels": [
+    {
+     "v": 150,
+     "tier": "C"
+    },
+    {
+     "v": 250,
+     "tier": "B"
+    },
+    {
+     "v": 400,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "no_activation"
+   ],
+   "kind": "buff",
+   "scale": "hit"
+  },
+  {
+   "id": "grave_theft",
+   "group": "spelltrap",
+   "impl": "steal_grave_spell",
+   "name_vi": "Trộm Mộ",
+   "name_en": "Grave Robber",
+   "text_vi": "Sau khi lá này giải quyết xong: lấy ngẫu nhiên 1 lá Phép từ Mộ của đối thủ lên tay bạn.",
+   "text_en": "After this card resolves: take 1 random Spell from your opponent's Graveyard into your hand.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "draws",
+    "searches",
+    "no_activation"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "flock",
+   "group": "spelltrap",
+   "impl": "goat_tokens",
+   "name_vi": "Thả Dê",
+   "name_en": "Flock",
+   "text_vi": "Sau khi lá này giải quyết xong: Triệu hồi Đặc biệt {v} Token Dê ở thế thủ.",
+   "text_en": "After this card resolves: Special Summon {v} Goat Token(s) in Defense Position.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "C"
+    },
+    {
+     "v": 2,
+     "tier": "B"
+    },
+    {
+     "v": 3,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "no_activation"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "drop_in",
+   "group": "spelltrap",
+   "impl": "summon_from_hand",
+   "name_vi": "Nhảy Dù",
+   "name_en": "Airdrop",
+   "text_vi": "Sau khi lá này giải quyết xong: Triệu hồi Đặc biệt ngẫu nhiên 1 quái cấp 4 trở xuống từ tay bạn.",
+   "text_en": "After this card resolves: Special Summon 1 random Level 4 or lower monster from your hand.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "no_activation"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "sanctuary",
+   "group": "spelltrap",
+   "impl": "no_battle_damage",
+   "name_vi": "Thánh Địa",
+   "name_en": "Sanctuary",
+   "text_vi": "Sau khi lá này giải quyết xong: bạn không nhận sát thương chiến đấu đến hết lượt kế tiếp.",
+   "text_en": "After this card resolves: you take no battle damage until the end of the next turn.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "no_activation"
+   ],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "swap_atk",
+   "group": "spelltrap",
+   "impl": "trade_atk",
+   "name_vi": "Tráo Gươm",
+   "name_en": "Trade Blades",
+   "text_vi": "Sau khi lá này giải quyết xong: quái yếu nhất của bạn và quái mạnh nhất của đối thủ đổi ATK cho nhau đến hết lượt.",
+   "text_en": "After this card resolves: your weakest monster and your opponent's strongest monster trade their ATK until the end of the turn.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "no_activation"
+   ],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "omen",
+   "group": "spelltrap",
+   "impl": "delayed_share",
+   "name_vi": "Điềm Gở",
+   "name_en": "Ill Omen",
+   "text_vi": "Sau khi lá này giải quyết xong: cuối lượt thứ 2 của đối thủ kể từ đó, đối thủ mất {v}% LP lúc vào trận của họ.",
+   "text_en": "After this card resolves: at the end of your opponent's 2nd turn from then, your opponent loses {v}% of their starting LP.",
+   "levels": [
+    {
+     "v": 4,
+     "tier": "C"
+    },
+    {
+     "v": 7,
+     "tier": "B"
+    },
+    {
+     "v": 11,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "no_activation"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "null_ward",
+   "group": "spelltrap",
+   "impl": "negate_next",
+   "name_vi": "Kết Giới Câm",
+   "name_en": "Null Ward",
+   "text_vi": "Sau khi lá này giải quyết xong: lá Phép/Bẫy kế tiếp mà đối thủ kích hoạt bị vô hiệu; lá đáng lẽ ở lại sân thì vào Mộ.",
+   "text_en": "After this card resolves: the next Spell/Trap your opponent activates is negated; one that would stay on the field goes to the GY.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "no_activation"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "return_exile",
+   "group": "spelltrap",
+   "impl": "banished_to_hand",
+   "name_vi": "Gọi Về",
+   "name_en": "Return from Exile",
+   "text_vi": "Sau khi lá này giải quyết xong: thêm ngẫu nhiên 1 lá đang bị loại bỏ của bạn lên tay.",
+   "text_en": "After this card resolves: add 1 random banished card of yours to your hand.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [
+    "draws",
+    "searches",
+    "no_activation"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "alchemy",
+   "group": "spelltrap",
+   "impl": "gold",
+   "name_vi": "Giả Kim",
+   "name_en": "Alchemy",
+   "text_vi": "Sau khi lá này giải quyết xong: nhận {v} vàng sau trận (mỗi trận tối đa 3 lần).",
+   "text_en": "After this card resolves: gain {v} gold after the duel (at most 3 times per duel).",
+   "levels": [
+    {
+     "v": 6,
+     "tier": "C"
+    },
+    {
+     "v": 12,
+     "tier": "B"
+    },
+    {
+     "v": 20,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "no_activation"
+   ],
+   "player_only": true,
+   "kind": "buff"
+  },
+  {
+   "id": "mulligan",
+   "group": "spelltrap",
+   "impl": "new_hand",
+   "name_vi": "Chia Lại Bài",
+   "name_en": "Mulligan",
+   "text_vi": "Sau khi lá này giải quyết xong: đặt cả tay xuống đáy Deck, rồi rút lại chừng ấy lá và thêm {v} lá.",
+   "text_en": "After this card resolves: put your hand on the bottom of the Deck, then draw that many cards and {v} more.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    },
+    {
+     "v": 2,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "draws",
+    "searches",
+    "no_activation"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "propagate",
+   "group": "spelltrap",
+   "impl": "set_a_copy",
+   "name_vi": "Nhân Giống",
+   "name_en": "Propagate",
+   "text_vi": "Sau khi lá này giải quyết xong: cuối lượt đó, úp 1 bản sao không có modify của nó xuống sân của bạn.",
+   "text_en": "After this card resolves: at the end of that turn, Set 1 copy of it without modifiers on your field.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "draws",
+    "searches",
+    "stays_on_field",
+    "no_activation"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "soul_blade",
+   "group": "equip",
+   "impl": "equip_foe_atk",
+   "name_vi": "Ma Kiếm",
+   "name_en": "Soul Blade",
+   "text_vi": "Quái được trang bị lá này được thêm ATK bằng {v}% ATK của quái mạnh nhất của đối thủ.",
+   "text_en": "The equipped monster gains ATK equal to {v}% of the ATK of your opponent's strongest monster.",
+   "levels": [
+    {
+     "v": 20,
+     "tier": "C"
+    },
+    {
+     "v": 35,
+     "tier": "B"
+    },
+    {
+     "v": 60,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "equip_foe"
+   ],
+   "kind": "buff"
+  },
+  {
+   "id": "reflect",
+   "group": "equip",
+   "impl": "equip_reflect",
+   "name_vi": "Giáp Phản",
+   "name_en": "Mirror Armor",
+   "text_vi": "Đối thủ chịu thay sát thương chiến đấu bạn phải nhận từ các trận đánh của quái được trang bị lá này.",
+   "text_en": "Your opponent takes the battle damage you would take from battles of the equipped monster.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [
+    "equip_foe"
+   ],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "barricade",
+   "group": "continuous",
+   "impl": "attack_limit",
+   "name_vi": "Chướng Ngại",
+   "name_en": "Barricade",
+   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi lượt quái của đối thủ chỉ tấn công được tối đa {v} lần.",
+   "text_en": "While this card is face-up on the field: your opponent's monsters can attack at most {v} time(s) per turn.",
+   "levels": [
+    {
+     "v": 2,
+     "tier": "B"
+    },
+    {
+     "v": 1,
+     "tier": "A"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "relief",
+   "group": "continuous",
+   "impl": "summon_on_loss",
+   "name_vi": "Tiếp Viện",
+   "name_en": "Relief Troops",
+   "text_vi": "Khi lá này mặt ngửa trên sân: mỗi lượt 1 lần, khi quái của bạn bị phá hủy, Triệu hồi Đặc biệt ngẫu nhiên 1 quái cấp 4 trở xuống từ tay bạn.",
+   "text_en": "While this card is face-up on the field: once per turn, when a monster you control is destroyed, Special Summon 1 random Level 4 or lower monster from your hand.",
+   "levels": [
+    {
+     "v": 1,
+     "tier": "B"
+    }
+   ],
+   "exclude": [],
+   "kind": "buff",
+   "once": true
+  },
+  {
+   "id": "collapse",
+   "group": "persistent",
+   "impl": "on_leave_destroy",
+   "name_vi": "Sụp Đổ",
+   "name_en": "Collapse",
+   "text_vi": "Khi lá này rời sân lúc đang mặt ngửa: phá hủy ngẫu nhiên 1 lá trên sân của đối thủ.",
+   "text_en": "When this face-up card leaves the field: destroy 1 random card your opponent controls.",
+   "levels": [
+    {
+     "v": 1,
      "tier": "A"
     }
    ],

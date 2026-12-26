@@ -28,6 +28,7 @@ DEVICE = "/data/local/tmp/journey_sim"
 CDB = os.path.join(ROOT, "engine", "runtime", "cards_en.cdb")
 SCRIPTS = os.path.join(ROOT, "engine", "runtime", "script")
 JOURNEY = os.path.join(ROOT, "engine", "journey")
+LUA_FILES = sorted(f for f in os.listdir(JOURNEY) if f.startswith("journey_") and f.endswith(".lua"))
 DRIVER = 999999999
 VARIANT_BASE = 1_900_000_000
 RULE_BASE = 1_950_000_000
@@ -198,7 +199,7 @@ def setup_device():
             adb("push", os.path.join(tmp, "cards.tsv"), f"{DEVICE}/cards.tsv")
             adb("push", os.path.join(tmp, "stamp"), f"{DEVICE}/stamp")
     adb("shell", f"mkdir -p {DEVICE}/journey")
-    for fn in ("journey_mods.lua", "journey_env.lua", "journey_realm.lua"):
+    for fn in LUA_FILES:
         adb("push", os.path.join(JOURNEY, fn), f"{DEVICE}/journey/{fn}")
     adb("push", os.path.join(HERE, "prelude.lua"), f"{DEVICE}/prelude.lua")
     adb("push", exe, f"{DEVICE}/journey_sim")

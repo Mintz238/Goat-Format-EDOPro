@@ -22,6 +22,7 @@ local function clock(n,max)
 	cur.shown=true
 	Duel.Hint(HINT_JOURNEY,cur.p,aux.Stringid(cur.c:GetOriginalCode(),(max<<8)|n))
 end
+E.clock=clock
 --op() at every n-th Standby Phase of player `who`; the turn before it, the clock is shown.
 local function every_nth(c,p,who,n,op)
 	each_turn(c,p,PHASE_STANDBY,who,function()
