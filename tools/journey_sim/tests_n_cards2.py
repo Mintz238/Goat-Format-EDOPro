@@ -150,11 +150,15 @@ HOLE = 22959079
 case("Dimensionhole with a full field", use(HOLE) + e("away", n(0, "MZONE"), 4) + e("the zone is closed", "Duel.GetLocationCount(0,LOCATION_MZONE)", 0) + PASS + PASS + e("back", n(0, "MZONE"), 5),
      [(0, HOLE, HAND, 1)] + full(0, 5))
 
+case("Dimensionhole, but another card took the monster", use(HOLE) + run("Duel.SendtoHand(T.find(0,LOCATION_REMOVED,%d),nil,REASON_EFFECT)" % MOKEY) + PASS + PASS + e("does not come back", n(0, "MZONE"), 0),
+     [(0, HOLE, HAND, 1)] + full(0, 1))
 case("Dimensionhole", use(HOLE) + PASS + PASS + e("in its own zone", "Duel.GetFieldCard(0,LOCATION_MZONE,0)~=nil", "true"), [(0, HOLE, HAND, 1)] + full(0, 1))
 
 # --- Double Spell
 DOUBLE = 24096228
 case("Double Spell normal", use(DOUBLE) + e("LP", "T.lp(0)", 8500) + e("goes to its owner", n(1, "GRAVE", MEDICINE), 1), [(0, DOUBLE, HAND, 1), (0, MST, HAND, 1), (1, MEDICINE, GRAVE, 1)])
+case("Double Spell and Double Spells in their GY", use(DOUBLE) + e("LP", "T.lp(0)", 8500), [(0, DOUBLE, HAND, 1), (0, MST, HAND, 1), (1, MEDICINE, GRAVE, 1)] + [(1, DOUBLE, GRAVE, 1)] * 4)
+case("Double Spell with nothing but Double Spells", run("local c=T.find(0,LOCATION_HAND,%d) T.check('offered',c:GetActivateEffect():IsActivatable(0,false,false),false)" % DOUBLE), [(0, DOUBLE, HAND, 1), (0, MST, HAND, 1)] + [(p, DOUBLE, GRAVE, 1) for p in (0, 1)] * 3)
 case("Double Spell equip", use(DOUBLE) + e("equipped", "T.atk(0,%d)" % PUMPKING, 2200) + e("mine", n(0, "SZONE", SWORD), 1), [(0, DOUBLE, HAND, 1), (0, MST, HAND, 1), (0, PUMPKING, MZONE, ATTACK), (1, SWORD, GRAVE, 1)])
 case("Double Spell continuous", use(DOUBLE) + e("mine", n(0, "SZONE", UNDERDOG), 1), [(0, DOUBLE, HAND, 1), (0, MST, HAND, 1), (1, UNDERDOG, GRAVE, 1)])
 UMI = 22702055
