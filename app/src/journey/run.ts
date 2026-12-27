@@ -66,7 +66,7 @@ import {
 } from './cards.ts';
 import { findNode, generateMap, lastFloor, makeFloors, nextChoices } from './map.ts';
 import { assignFoes, landEnv, placeSpecials, planEnemy, enemyDef, refreshFoes, strengthOf } from './enemies.ts';
-import { SIGNATURE } from './bonds.ts';
+import { FRIEND_CARDS } from './bonds.ts';
 import { KEEP_PRICE, LIGHT_PAY, PARCEL_CHANCE, parcelDef, PARCELS } from './parcels.ts';
 import { GUEST_CHANCE, GUESTS, OFFER_BOND, SIT_BOND, type CampGain } from './camp.ts';
 import { SHADOW_ROUND } from './hall.ts';
@@ -336,17 +336,29 @@ function takeSigil(run: JourneyRun, env: EnvInst) {
   if (!ONE_IS_ENOUGH.includes(env.id) && useRelic(run, 'twin_mirror')) run.env.push({ ...env });
 }
 
-/** The favourite card of the soul, once the player is close to it: level 3 and 4 bring a mod each (bonds.ts). */
-export function bondCard(data: JourneyData, soul: string, level: number, seed: number): RunCard | null {
-  const base = SIGNATURE[soul];
-  if (level < 2 || !base || !data.cards.has(base)) return null;
+/** The cards the soul offers a friend: level 3 and 4 bring a mod each (bonds.ts). */
+export function friendCards(data: JourneyData, soul: string, level: number, seed: number): RunCard[] {
+  if (level < 2) return [];
   const rng = makeRng(seed ^ 0x50a1);
-  const card: RunCard = { base, mods: [] };
-  for (const tier of (['B', 'A'] as Tier[]).slice(0, level - 2)) {
-    const mod = canAddMod(data, card) ? modAtMost(data, card, tier, rng) : null;
-    if (mod) card.mods = [...card.mods, mod];
-  }
-  return card;
+  return (FRIEND_CARDS[soul] ?? [])
+    .filter((base) => data.cards.has(base))
+    .map((base) => {
+      const card: RunCard = { base, mods: [] };
+      for (const tier of (['B', 'A'] as Tier[]).slice(0, level - 2)) {
+        const mod = canAddMod(data, card) ? modAtMost(data, card, tier, rng) : null;
+        if (mod) card.mods = [...card.mods, mod];
+      }
+      return card;
+    });
+}
+
+/** Take card `index` of the soul, or none (null). */
+export function friendPick(src: JourneyRun, index: number | null): JourneyRun {
+  const run = clone(src);
+  const s = expect(run, 'friend_pick');
+  if (index !== null) run.deck.push(cloneCard(s.cards[index] ?? fail(`no card ${index}`)));
+  toMap(run);
+  return run;
 }
 
 function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunOptions & { rules: RunRules }): JourneyRun {
@@ -356,7 +368,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
   const data = runData(plain, { rules });
   const rng = makeRng(seed);
   if (chapter.arena) return newArenaRun(plain, data, seed, now, opts, rng);
-  const gift = rules.daily ? null : bondCard(data, rules.soul, rules.bond ?? 0, seed);
+  const gifts = rules.daily ? [] : friendCards(data, rules.soul, rules.bond ?? 0, seed);
   const grudge = opts.nemesis && !rules.daily && !rules.guest ? cleanCards(plain, opts.nemesis.cards) : undefined;
   const run: JourneyRun = {
     version: RUN_VERSION,
@@ -372,7 +384,7 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
     lpBought: 0,
     env: [],
     gold: data.economy.gold.start,
-    deck: [...(chapter.id === 'academy' ? [POLYMERIZATION, POLYMERIZATION].map((base): RunCard => ({ base, mods: [] })) : []), ...(gift ? [gift] : [])],
+    deck: [...(chapter.id === 'academy' ? [POLYMERIZATION, POLYMERIZATION].map((base): RunCard => ({ base, mods: [] })) : [])],
     picks: 0,
     usedEnemies: [],
     usedEvents: [],
@@ -413,10 +425,14 @@ function newLandRun(plain: JourneyData, seed: number, now: string, opts: NewRunO
   if ((rules.perks.heirloom ?? 0) > 0) queue.push({ type: 'relic_pick', source: 'start', offers: relicOffers(run, rng, 3, 'common'), skip: 0 });
   queue.push({ type: 'crossroads', offers: landOffers(data, run, rng) });
   const scenes = opts.scenes ?? [];
-  if (scenes.length) {
-    queue.unshift(...scenes.slice(1).map((scene): RunScreen => ({ type: 'story', scene })), run.screen);
-    run.screen = { type: 'story', scene: scenes[0] };
-  }
+  // the story first, then the card of the soul, then the packs (which look at the deck)
+  const [opening, ...rest]: RunScreen[] = [
+    ...scenes.map((scene): RunScreen => ({ type: 'story', scene })),
+    ...(gifts.length ? [{ type: 'friend_pick', cards: gifts } as RunScreen] : []),
+    run.screen,
+  ];
+  queue.unshift(...rest);
+  run.screen = opening;
   run.queue = queue;
   run.rng = rng.state();
   return run;

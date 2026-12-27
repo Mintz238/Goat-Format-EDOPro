@@ -9,7 +9,7 @@ import { soulDef, soulName, SOULS } from '../journey/heroes';
 import { relicDef, RELICS } from '../journey/relics';
 import { BRANCHES, buyPerk, chapterOpen, FEATS, levelOpen, PERKS, perkState, resetPerks, soulAwake, wakeSoul, type JourneyMeta, type PerkDef } from '../journey/meta';
 import { classicWins } from '../journey/progress';
-import { bondLevel, bondPoints, BOND_GIFTS, BOND_NAMES, BOND_STEPS, newTalk, SIGNATURE, talkDef, talksOf } from '../journey/bonds';
+import { bondLevel, bondPoints, BOND_GIFTS, BOND_NAMES, BOND_STEPS, FRIEND_CARDS, newTalk, SIGNATURE, talkDef, talksOf } from '../journey/bonds';
 import { acesOf, hallOf, shadowOf } from '../journey/hall';
 import { cleanTwists, readCode, twistPoints, TWISTS } from '../journey/twists';
 import { dailyOf, dayKey } from '../journey/daily';
@@ -395,10 +395,11 @@ const Bond: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; soul: s
   const from = level ? BOND_STEPS[level - 1] : 0;
   const to = BOND_STEPS[level];
   const card = SIGNATURE[soul];
-  const gift = (i: number) => tr(BOND_GIFTS[i], lang).replace('{card}', cardNameOf(data, card, lang));
+  const gift = (i: number) => tr(BOND_GIFTS[i], lang);
+  const three = (FRIEND_CARDS[soul] ?? []).map((id) => cardNameOf(data, id, lang)).join(', ');
   return (
     <div className="jl-bond" data-bond={level}>
-      <span className={`sig ${level >= 2 ? 'have' : ''}`} title={gift(2)}>
+      <span className={`sig ${level >= 2 ? 'have' : ''}`} title={`${gift(2)}: ${three}`}>
         <Art id={card} />
       </span>
       <div>
@@ -408,7 +409,7 @@ const Bond: React.FC<{ data: JourneyData; meta: JourneyMeta; lang: Lang; soul: s
         <i className="bar">
           <u style={{ width: `${to ? Math.min(100, ((n - from) / (to - from)) * 100) : 100}%` }} />
         </i>
-        <small>{to ? `${n}/${to}: ${gift(level + 1)}` : L(`Luôn có ${cardNameOf(data, card, lang)}`, `Always with ${cardNameOf(data, card, lang)}`)}</small>
+        <small>{to ? `${n}/${to}: ${gift(level + 1)}` : L('Lá tặng đã mạnh nhất', 'The cards are at their best')}</small>
       </div>
       <nav>
         {talksOf(meta, soul).map((x) => (

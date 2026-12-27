@@ -147,7 +147,7 @@ export const HANDBOOK: HandEntry[] = [
   },
   {
     id: 'bond', group: 'home', icon: '💞', name: T('Gắn bó', 'Bonds'),
-    text: T('Đi cùng một linh hồn càng lâu thì càng thân: mở chuyện riêng, rồi lá bài ruột của họ vào bộ bài khởi đầu của bạn và mạnh dần.', 'The longer you travel with a soul, the closer you get: private talks, then their favourite card in your starting deck, which grows stronger.'),
+    text: T('Đi cùng một linh hồn càng lâu thì càng thân: mở chuyện riêng, rồi mỗi lượt chơi họ đưa ra 3 lá để bạn chọn 1. Càng thân, các lá đó càng mạnh.', 'The longer you travel with a soul, the closer you get: private talks, then 3 cards at the start of every run, of which you may take 1. The closer you are, the stronger they get.'),
     aside: T('Có người chỉ mở lòng ở lần thứ mười. Ta tính theo thế kỷ.', 'Some only open up the tenth time. I count in centuries.'),
   },
   {
@@ -184,6 +184,8 @@ export const handEntry = (id: string) => byId.get(id);
 export function handFor(run: JourneyRun): string {
   const s = run.screen;
   switch (s.type) {
+    case 'friend_pick':
+      return 'bond';
     case 'start_pack':
       return 'formula';
     case 'start_gift':

@@ -30,7 +30,7 @@ import { TaleView } from '../ui/JourneyTales';
 import { handCard, TestHand } from '../ui/TestHand';
 import { Handbook } from '../ui/Handbook';
 import { handFor } from '../journey/handbook';
-import { Bag, Blessing, Campfire, Parcel, contractNote, Contracts, Crossroads, floorsOf, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
+import { Bag, Blessing, Campfire, Parcel, contractNote, Contracts, Crossroads, floorsOf, FriendPick, Grudge, LandBackdrop, LandBanner, LandLaw, RelicPick, Revenge, RunGainsView, SecondChance, ShadowGame, StoryScene, tauntOf, tr } from '../ui/JourneyLands';
 import { runData, knobsOf } from '../journey/tune';
 import { emptyMeta, type JourneyMeta } from '../journey/meta';
 import { Hatch, Wonder, WonderFace, wonderName } from '../ui/JourneyWonders';
@@ -1674,6 +1674,7 @@ export const JourneyView: React.FC<Props> = ({ profile, data: plain, idx, charac
 
   if (s.type === 'crossroads') body = <Crossroads {...ui} />;
   else if (s.type === 'relic_pick') body = <RelicPick {...ui} />;
+  else if (s.type === 'friend_pick') body = <FriendPick {...ui} />;
   else if (s.type === 'game') body = s.game.kind === 'endgame' ? <EndgameTable {...ui} busy={duelBusy} onPlay={(id) => onPuzzle(id, true)} /> : <ShadowGame {...ui} />;
   else if (s.type === 'second_chance') body = <SecondChance {...ui} />;
   else if (s.type === 'revenge') body = <Revenge {...ui} />;

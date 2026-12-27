@@ -20,7 +20,7 @@ import { knobsOf } from '../journey/tune';
 import { GUESTS, quietLine, SIT_BOND, type CampGain } from '../journey/camp';
 import { KEEP_PRICE, LIGHT, LIGHT_PAY, parcelDef } from '../journey/parcels';
 import { WONDERS } from '../journey/wonders';
-import { BOND_GIFTS, BOND_NAMES, SIGNATURE } from '../journey/bonds';
+import { BOND_GIFTS, BOND_NAMES } from '../journey/bonds';
 import { HIGHLOW_STEPS, MEMORY_MISSES, SLOT_BET, SLOT_FACES } from '../journey/games';
 import type { GameAction } from '../journey/games';
 import { lostLine, sceneDef, SPEAKER, type Scene } from '../journey/story';
@@ -29,7 +29,7 @@ import { copyText } from '../utils/copyText';
 import { missingPic } from '../utils/missingPic';
 import { Ico, Portrait } from './icons';
 import { Art } from './JourneyRooms';
-import { lookName, ModChips, type Look } from './TierMark';
+import { lookName, ModChips, ModRows, type Look } from './TierMark';
 import { Weather } from './Weather';
 
 export type Lang = 'vi' | 'en';
@@ -310,6 +310,54 @@ export const RelicPick: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lan
               <b>{tr(r.name, lang)}</b>
               <p>{tr(r.text, lang)}</p>
               {r.charges ? <em>{L(`Dùng được ${r.charges} lần`, `${r.charges} use(s)`)}</em> : null}
+            </button>
+          );
+        })}
+      </div>
+    </Stage>
+  );
+};
+
+// ---------------------------------------------------------------- the card of a friend
+
+/** The soul of the run lends one of its three cards, or none, before the packs are opened. */
+export const FriendPick: React.FC<{ run: JourneyRun; data: JourneyData; lang: Lang; themed: boolean; act: Act }> = ({ run, data, lang, themed, act }) => {
+  const s = run.screen as Of<'friend_pick'>;
+  const L = say(lang);
+  const soul = run.rules!.soul;
+  const name = soulName(soulDef(soul), lang);
+  return (
+    <Stage
+      kind="friend"
+      art={s.cards[0].base}
+      hue={chapterDef(run.rules!.chapter).hue}
+      title={L(`Quà của ${name}`, `A gift from ${name}`)}
+      text={L('Chọn 1 lá cho bộ bài của bạn, hoặc bỏ qua.', 'Take 1 card for your deck, or skip.')}
+      foot={
+        <Btn themed={themed} dj="friend-skip" onClick={() => act(() => R.friendPick(run, null), 'click')}>
+          {L('Bỏ qua', 'Skip')}
+        </Btn>
+      }
+    >
+      <div className="jl-friend" data-mods={Math.max(...s.cards.map((c) => c.mods.length))}>
+        {s.cards.map((c, i) => {
+          const d = data.cards.get(c.base) as { type: number; atk?: number; def?: number; level?: number; desc_vi?: string; desc_en?: string } | undefined;
+          return (
+            <button key={c.base} data-journey={`friend-${i}`} style={{ '--i': i } as React.CSSProperties} onClick={() => act(() => R.friendPick(run, i), 'rare_pull')}>
+              <span className="top">
+                <img src={`goat://pics/${c.base}.jpg`} alt="" draggable={false} onError={missingPic} />
+                <span>
+                  <b>{cardNameOf(data, c.base, lang)}</b>
+                  <small>
+                    {L('Cấp', 'Level')} {d?.level}{' '}
+                    <br />
+                    ATK {d?.atk} / DEF {d?.def}
+                  </small>
+                </span>
+              </span>
+              {/* the text of a Normal Monster tells no rule: with modifiers it only takes their room */}
+              {!(c.mods.length && (d?.type ?? 0) & 0x10) && <p>{(lang === 'vi' ? d?.desc_vi : d?.desc_en) ?? d?.desc_en}</p>}
+              {c.mods.length > 0 && <ModRows data={data} card={c} lang={lang} />}
             </button>
           );
         })}
@@ -1247,7 +1295,7 @@ export const RunGainsView: React.FC<{ run: JourneyRun; meta: JourneyMeta; data: 
               title: g.bond.to > g.bond.from ? L(`${tr(BOND_NAMES[g.bond.to], lang)}!`, `${tr(BOND_NAMES[g.bond.to], lang)}!`) : L('Gắn bó hơn', 'A little closer'),
               text:
                 g.bond.to > g.bond.from
-                  ? `${nameOf(data, g.bond.soul, lang)}: ${tr(BOND_GIFTS[g.bond.to], lang).replace('{card}', cardNameOf(data, SIGNATURE[g.bond.soul], lang))}`
+                  ? `${nameOf(data, g.bond.soul, lang)}: ${tr(BOND_GIFTS[g.bond.to], lang)}`
                   : `${nameOf(data, g.bond.soul, lang)} +${g.bond.n} ♥`,
               face: g.bond.soul,
             },

@@ -26,6 +26,8 @@ export function step(run: JourneyRun, d: JourneyData, rng: Rng, lose: (run: Jour
     }
     case 'start_pack':
       return s.opened ? R.packNext(run, d) : R.packOpen(run, d, rng.int(0, s.offers.length - 1));
+    case 'friend_pick':
+      return R.friendPick(run, maybe(s.cards.length));
     case 'start_gift':
       return R.giftPick(run, d, 0);
     case 'start_env':

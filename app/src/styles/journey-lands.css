@@ -231,6 +231,32 @@
 .jl-god:hover { transform: translateY(-9px) scale(1.03); }
 .jl-godsigil { width: 250px; display: flex; flex-direction: column; gap: 9px; }
 
+/* ---------------------------------------------------------------- the card of a friend */
+.jl-friend { display: flex; justify-content: center; align-items: stretch; gap: 14px; width: 100%; max-height: 100%; }
+.jl-friend button { flex: 1 1 0; min-width: 0; max-width: 310px; display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; overflow-y: auto; text-align: left; font-family: inherit; color: var(--ink); background: var(--panel); border: var(--edge); border-radius: var(--rad); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); cursor: pointer; animation: jlDeal 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; animation-delay: calc(0.1s + var(--i) * 110ms); transition: transform 0.16s; }
+.jl-friend button:hover { transform: translateY(-5px); }
+.jl-friend button:active { transform: scale(0.98); }
+.jl-friend .top { display: flex; gap: 10px; align-items: center; }
+.jl-friend .top > span { min-width: 0; }
+.jl-friend img { width: 84px; border-radius: 4px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+.jl-friend b { display: block; font-family: var(--titlef); font-weight: var(--titlew); font-size: 17px; line-height: 1.15; }
+.jl-friend small { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.jl-friend p { margin: 0; font-size: 13px; line-height: 1.35; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend:not([data-mods='0']) { gap: 9px; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend:not([data-mods='0']) button { gap: 5px; padding: 7px 9px; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend:not([data-mods='0']) img { width: 36px; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend:not([data-mods='0']) .top > span > b { font-size: 15.5px; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend:not([data-mods='0']) .top br { display: none; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend:not([data-mods='0']) small { margin-top: 2px; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend:not([data-mods='0']) p { font-size: 12px; line-height: 1.24; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend .tm-row { padding: 3px 7px 4px; font-size: 12px; line-height: 1.2; }
+:is([data-canvas='low'], [data-canvas='tall']) .jl-friend .tm-row b { font-size: 15px; }
+
+:is([data-canvas='low'], [data-canvas='tall']) [data-jl='friend'] .jl-head { padding-top: 4px; }
+:is([data-canvas='low'], [data-canvas='tall']) [data-jl='friend'] .jl-head h1 { font-size: 22px; }
+:is([data-canvas='low'], [data-canvas='tall']) [data-jl='friend'] .jl-head p { margin: 0; font-size: 13px; }
+:is([data-canvas='low'], [data-canvas='tall']) [data-jl='friend'] .jl-foot { padding: 2px 14px 7px; }
+
 /* ---------------------------------------------------------------- contracts */
 .jl-pacts { display: flex; flex-direction: column; gap: 6px; --pick: var(--u-select, #ffd86b); }
 .jl-pacts h3 { margin: 0; font-family: var(--u-title, var(--font-display)); font-size: 16px; line-height: 1.2; }

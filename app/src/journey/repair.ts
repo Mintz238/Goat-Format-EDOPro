@@ -143,6 +143,8 @@ function fixScreen(s: RunScreen, run: JourneyRun, data: JourneyData): RunScreen 
     case 'env_pick':
     case 'reward':
       return s.offers.length ? s : null;
+    case 'friend_pick':
+      return s.cards.length ? s : null;
     case 'blessing':
       return s.cards.every((id) => data.cards.has(id)) ? s : { ...s, cards: s.cards.filter((id) => data.cards.has(id)) };
     case 'relic_pick': {

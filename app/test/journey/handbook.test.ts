@@ -31,7 +31,7 @@ test('its numbers are those of the game', () => {
 });
 
 test('every screen of a run has its entry', () => {
-  const kinds = ['map', 'start_pack', 'start_gift', 'start_env', 'env_pick', 'trial', 'trial_reward', 'core_reward', 'ransom', 'altar', 'rest', 'revenge', 'camp', 'parcel', 'wonder', 'hatch', 'crossroads', 'relic_pick', 'story', 'game', 'second_chance', 'blessing', 'fusion_shop', 'shop', 'event', 'over'];
+  const kinds = ['map', 'friend_pick', 'start_pack', 'start_gift', 'start_env', 'env_pick', 'trial', 'trial_reward', 'core_reward', 'ransom', 'altar', 'rest', 'revenge', 'camp', 'parcel', 'wonder', 'hatch', 'crossroads', 'relic_pick', 'story', 'game', 'second_chance', 'blessing', 'fusion_shop', 'shop', 'event', 'over'];
   for (const type of kinds) for (const rules of [undefined, { chapter: 'kingdom' }]) assert.ok(handEntry(handFor({ rules, screen: { type } as unknown as RunScreen } as unknown as JourneyRun)), type);
   const duel = (enemy: object, more = {}) => handFor({ rules: {}, screen: { type: 'duel', enemy, ...more } } as unknown as JourneyRun);
   assert.equal(duel({ kind: 'boss' }), 'power');

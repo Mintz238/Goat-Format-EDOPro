@@ -1,4 +1,4 @@
-// Travelling with a soul brings the player closer to it: talks to read, and its favourite card joins the starting deck.
+// Travelling with a soul brings the player closer to it: talks to read, and a card of three for the starting deck.
 // docs/journey/AI_MODIFY.md, "Bonds". The talks change no rules.
 
 import type { JourneyMeta } from './meta.ts';
@@ -15,9 +15,9 @@ export const BOND_NAMES: Text[] = [T('Người lạ', 'Strangers'), T('Quen mặ
 export const BOND_GIFTS: Text[] = [
   T('', ''),
   T('Trò chuyện lần đầu', 'A first talk'),
-  T('{card} vào bộ bài đầu lượt', '{card} joins your starting deck'),
-  T('Trò chuyện lần hai, {card} có 1 modify Hiếm', 'A second talk, {card} carries a Rare modifier'),
-  T('Trò chuyện lần ba, {card} có thêm 1 modify Cực hiếm', 'A third talk, {card} carries an Epic modifier too'),
+  T('Chọn 1 trong 3 lá tặng khi bắt đầu lượt chơi', 'Take 1 of 3 cards when a run starts'),
+  T('Trò chuyện lần hai, lá tặng có 1 modify Hiếm', 'A second talk, the cards carry a Rare modifier'),
+  T('Trò chuyện lần ba, lá tặng có thêm 1 modify Cực hiếm', 'A third talk, the cards carry an Epic modifier too'),
 ];
 /** Which talk a level opens. */
 const TALK_AT = [1, 3, 4];
@@ -28,25 +28,27 @@ export const bondLevel = (meta: Pick<JourneyMeta, 'bond'>, soul: string) => bond
 /** What one run adds: a floor 1, the boss of a land 4, a won chapter 12. */
 export const runBond = (run: JourneyRun, won: boolean) => (run.at ? Number(run.at.split('-')[0]) : 0) + run.stats.bossesWon * 4 + (won ? 12 : 0);
 
-/** The card a soul gives a friend: always one that can be played from the start. */
-export const SIGNATURE: Record<string, number> = {
-  yugi: 40640057, // Kuriboh
-  jonouchi: 71625222, // Time Wizard
-  anzu: 90925163, // Dancing Fairy
-  kaiba: 17444133, // Kaiser Sea Horse
-  mai: 80316585, // Cyber Harpie Lady
-  haga: 26185991, // Pinch Hopper
-  kajiki: 3643300, // The Legendary Fisherman
-  rebecca: 64752646, // Fire Princess
-  solomon: 93221206, // Ancient Elf
-  ishizu: 82108372, // Mudora
-  judai: 57116033, // Winged Kuriboh
-  shadi: 32012841, // Millennium Shield
-  pegasus: 42386471, // Toon Gemini Elf
-  bakura: 5434080, // Headless Knight
-  marik: 4335645, // Newdoria
-  phantom_duelist: 71413901, // Breaker the Magical Warrior
+/** The cards a soul offers a friend at the start of a run, one to take or none: each is of use alone, in any deck. The first is its favourite. */
+export const FRIEND_CARDS: Record<string, [number, number, number]> = {
+  yugi: [40640057, 73752131, 65240384], // Kuriboh, Skilled Dark Magician, Big Shield Gardna
+  jonouchi: [71625222, 423705, 78658564], // Time Wizard, Gearfried the Iron Knight, Goblin Attack Force
+  anzu: [90925163, 95956346, 21297224], // Dancing Fairy, Shining Angel, Hysteric Fairy
+  kaiba: [62651957, 39507162, 17444133], // X-Head Cannon, Blade Knight, Kaiser Sea Horse
+  mai: [80316585, 94004268, 93920745], // Cyber Harpie Lady, Amazoness Swords Woman, Penguin Soldier
+  haga: [54652250, 35052053, 81843628], // Man-Eater Bug, Insect Knight, Needle Worm
+  kajiki: [49003308, 85802526, 93920745], // Gagagigo, Cure Mermaid, Penguin Soldier
+  rebecca: [45985838, 11384280, 3510565], // Solar Flare Dragon, Cannon Soldier, Stealth Bird
+  solomon: [31560081, 45141844, 11091375], // Magician of Faith, Old Vindictive Magician, Luster Dragon
+  ishizu: [82108372, 24317029, 37101832], // Mudora, Gravekeeper's Spy, Gravekeeper's Guard
+  judai: [57116033, 20721928, 70074904], // Winged Kuriboh, Elemental HERO Sparkman, D.D. Assailant
+  shadi: [65240384, 30190809, 31812496], // Big Shield Gardna, Gear Golem the Moving Fortress, Stone Statue of the Aztecs
+  pegasus: [69140098, 13215230, 5257687], // Gemini Elf, Dream Clown, Jowls of Dark Demise
+  bakura: [23205979, 88240808, 95178994], // Spirit Reaper, Kycoo the Ghost Destroyer, Giant Germ
+  marik: [4335645, 52090844, 90980792], // Newdoria, Bowganian, Dark Jeroid
+  phantom_duelist: [71413901, 2134346, 88240808], // Breaker the Magical Warrior, Asura Priest, Kycoo the Ghost Destroyer
 };
+/** The favourite card of each soul: its picture stands for the bond. */
+export const SIGNATURE: Record<string, number> = Object.fromEntries(Object.entries(FRIEND_CARDS).map(([soul, ids]) => [soul, ids[0]]));
 
 type Say = [who: 'me' | 'soul' | 'tell', vi: string, en: string];
 const talk = (soul: string, n: number, art: number, hue: [string, string], title: Text, says: Say[]): Scene & { soul: string; n: number } => ({

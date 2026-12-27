@@ -861,6 +861,8 @@ export type RunScreen =
   /** opening the starting packs: `offers` are pack ids; `opened` the cards of the pack just opened (the last one is
    * the link card, which can be swapped for another of `link.options` until the next round) */
   | { type: 'start_pack'; round: number; offers: string[]; opened: RunCard[] | null; openedIndex?: number; link?: { options: RunCard[]; pick: number; /** why each option is offered */ why?: Why[] } }
+  /** the soul of the run offers a friend one of its cards (bonds.ts), before the packs */
+  | { type: 'friend_pick'; cards: RunCard[] }
   /** gifts of the pack combos, one combo after the other (`index`); then the starting buff */
   | { type: 'start_gift'; combos: PackCombo[]; index: number }
   | { type: 'start_env'; slots: { env: EnvInst; rerolled: boolean }[]; bonus?: EnvInst; envAdded?: EnvInst[] }

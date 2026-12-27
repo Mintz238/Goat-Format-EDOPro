@@ -13,11 +13,16 @@ const rec = { ...R.emptyRecords(), runs: 1 };
 
 test('every soul has a card of the pool to give and three talks', () => {
   for (const s of SOULS) {
-    const card = d.cards.get(B.SIGNATURE[s.id]);
-    assert.ok(card, `${s.id} gives no card`);
-    assert.ok(card.type & 0x1, `${s.id} gives a monster`);
-    // it must be of use in a starting hand: no tributes
-    assert.ok(card.level <= 5, `${s.id}: ${card.name_en} is Level ${card.level}`);
+    const ids = B.FRIEND_CARDS[s.id];
+    assert.equal(new Set(ids).size, 3, s.id);
+    for (const id of ids) {
+      const card = d.cards.get(id);
+      assert.ok(card, `${s.id}: ${id} is not in the pool`);
+      assert.ok(card.type & 0x1, `${s.id} gives a monster`);
+      // of use in any starting hand: no Tributes, not only through another card (Toon, Spirit of Umi...)
+      assert.ok(card.level <= 4, `${s.id}: ${card.name_en} is Level ${card.level}`);
+      assert.ok(!(card.type & 0x400000), `${s.id}: ${card.name_en} needs Toon World`);
+    }
     const talks = B.TALKS.filter((t) => t.soul === s.id);
     assert.deepEqual(talks.map((t) => t.n), [1, 2, 3], s.id);
     for (const t of talks) {
@@ -44,22 +49,44 @@ test('levels open the talks one by one', () => {
   assert.equal(B.bondLevel(emptyMeta(), 'yugi'), 0);
 });
 
-test('a friend starts with the favourite card of the soul, better at levels 3 and 4', () => {
+test('a friend picks one of three cards of the soul or none, better at levels 3 and 4', () => {
   for (const s of SOULS)
     for (const bond of [0, 1, 2, 3, 4]) {
       const run = R.newRun(d, 7, NOW, { rules: rules({ chapter: 'kingdom', soul: s.id, ...(bond ? { bond } : {}) }) });
-      const got = run.deck.filter((c) => c.base === B.SIGNATURE[s.id]);
-      assert.equal(got.length, bond >= 2 ? 1 : 0, `${s.id} at ${bond}`);
-      if (bond < 2) continue;
-      assert.equal(got[0].mods.length, bond - 2, `${s.id} at ${bond}: ${JSON.stringify(got[0])}`);
-      if (bond === 4) assert.equal(tierOf(got[0].mods[1]), 'A', s.id);
+      const x = run.screen;
+      assert.equal(x.type, bond >= 2 ? 'friend_pick' : 'start_pack', `${s.id} at ${bond}`);
+      if (x.type !== 'friend_pick') continue;
+      assert.deepEqual(x.cards.map((c) => c.base), B.FRIEND_CARDS[s.id]);
+      assert.equal(run.deck.length, 0, 'nothing is in the deck before the choice');
+      for (const c of x.cards) {
+        assert.equal(c.mods.length, bond - 2, `${s.id} at ${bond}: ${JSON.stringify(c)}`);
+        if (bond === 4) assert.equal(tierOf(c.mods[1]), 'A', s.id);
+      }
+      x.cards.forEach((c, i) => {
+        const next = R.friendPick(run, i);
+        assert.deepEqual(next.deck, [c]);
+        assert.equal(next.screen.type, 'start_pack');
+      });
+      const none = R.friendPick(run, null);
+      assert.deepEqual([none.deck.length, none.screen.type], [0, 'start_pack']);
+      assert.throws(() => R.friendPick(run, 3));
     }
+});
+
+test('the story comes before the card of the soul, and that before the packs', () => {
+  let run = R.newRun(d, 7, NOW, { rules: rules({ soul: 'pegasus', bond: 2 }), scenes: ['prologue', 'kingdom'] });
+  const seen = [run.screen.type];
+  run = R.storyNext(R.storyNext(run));
+  seen.push(run.screen.type);
+  run = R.friendPick(run, 0);
+  seen.push(run.screen.type);
+  assert.deepEqual(seen, ['story', 'friend_pick', 'start_pack']);
 });
 
 test('the bond changes neither the map of a seed nor a daily run', () => {
   const at = (o: object) => R.newRun(d, 21, NOW, { rules: rules({ chapter: 'battle_city', soul: 'mai', ...o }) });
   const { deck: _a, rules: _b, ...plain } = at({});
-  const { deck: _c, rules: _e, ...close } = at({ bond: 4 });
+  const { deck: _c, rules: _e, ...close } = R.friendPick(at({ bond: 4 }), 1);
   assert.deepEqual(close, plain);
   assert.equal(at({ bond: 4, daily: '2026-12-23' }).deck.length, 0);
 });

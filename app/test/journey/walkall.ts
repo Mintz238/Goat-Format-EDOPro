@@ -110,6 +110,10 @@ export function actions(run: JourneyRun, d: JourneyData, rng: Rng): Act[] {
         if (s.round === 1) add('reroll', () => R.packReroll(run, d));
       }
       break;
+    case 'friend_pick':
+      s.cards.forEach((_, i) => add('take', () => R.friendPick(run, i), true));
+      add('skip', () => R.friendPick(run, null), true);
+      break;
     case 'start_gift':
       s.combos[s.index].options.forEach((o, i) => add(`gift ${o.kind}`, () => R.giftPick(run, d, i), true));
       break;

@@ -17,7 +17,7 @@ export function cueFor(screen: AppScreen, run?: JourneyRun | null): Cue {
   if (screen !== 'journey') return cue('home');
   if (!run) return cue('journey');
   const s = run.screen;
-  if (s.type === 'over' || s.type === 'crossroads' || s.type === 'start_pack' || s.type === 'start_gift' || s.type === 'start_env') return cue('journey');
+  if (s.type === 'over' || s.type === 'crossroads' || s.type === 'friend_pick' || s.type === 'start_pack' || s.type === 'start_gift' || s.type === 'start_env') return cue('journey');
   // a table with a shadow game or an endgame on it
   if (s.type === 'game') return cue('odd');
   const land = run.rules ? (run.stages?.at(-1)?.region ?? 'journey') : 'road';
