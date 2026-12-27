@@ -58,7 +58,6 @@ STRINGS = {
     (14291024, 0): ('Select 1 "Gradius"', 'Chọn 1 "Gradius"'),  # Gradius' Option
     (14644902, 0): SUMMON,  # Summoner of Illusions
     (14878871, 0): SUMMON,  # Rescue Cat
-    (15259703, 0): ("Pay 500 LP? If not, this card is destroyed.", "Trả 500 LP? Nếu không, lá bài này bị phá hủy."),  # Toon World
     (16227556, 0): ("Look at 1 random card in your opponent's hand", "Xem ngẫu nhiên 1 lá bài trên tay đối thủ"),  # Inspection
     (16956455, 0): DESTROY,  # Chiron the Mage
     (17597059, 0): BOUNCE,  # Byser Shock
@@ -164,20 +163,14 @@ STRINGS = {
 
 
 ARCHFIEND = ("", '(This card is always treated as an "Archfiend" card.)\n'), ("", '(Lá bài này luôn được coi là một lá bài "Archfiend".)\n')
-TOON = 'This card cannot be Normal Summoned or Set. This card can only be Special Summoned while "Toon World" is on your side the field.'
-THE_FIELD = ("is on your side the field", "is on your side of the field"), None
 THIS_TURN = (("until the end of your turn", "until the end of this turn"), ("cho đến hết lượt của bạn", "cho đến hết lượt này"))
 # card: (old, new) in the English text, (old, new) in the Vietnamese one; an empty old text puts the new one in front
 TEXTS = {
     6850209: ARCHFIEND,  # A Deal with Dark Ruler
     40619825: ARCHFIEND,  # Axe of Despair
-    91842653: ((TOON, ARCHFIEND[0][1] + TOON.replace("side the", "side of the")), ARCHFIEND[1]),  # Toon Summoned Skull
     # The Immortal of Thunder: destroyed face-down, or Special Summoned face-up, it costs nothing
     84926738: (("to the Graveyard, you lose", "to the Graveyard after it was flipped face-up, you lose"), ("từ sân xuống Mộ, bạn mất", "từ sân xuống Mộ sau khi đã được lật ngửa, bạn mất")),
     85489096: (("of of the Labyrinth", "of the Labyrinth"),) * 2,  # Arsenal Summoner
-    53183600: THE_FIELD,  # Blue-Eyes Toon Dragon
-    38369349: THE_FIELD,  # Manga Ryu-Ran
-    65458948: THE_FIELD,  # Toon Mermaid
     # Graceful Dice, Skull Dice: they end with the turn they are used in, the opponent's too
     74137509: THIS_TURN,
     126218: THIS_TURN,
@@ -186,7 +179,69 @@ TEXTS = {
 }
 
 
+# Whole texts (English, Vietnamese). The Toon cards share their sentences; the two kinds of Toon monsters are different on
+# purpose, as in 2005: the first four come only through Toon World and pay to attack.
+TOON_BOTH = ('Cannot attack the turn it is Summoned. If "Toon World" on the field is destroyed, destroy this card.',
+             'Không thể tấn công trong lượt được Triệu Hồi. Nếu "Toon World" trên sân bị phá hủy, phá hủy lá bài này.')
+TOON_OLD = ('Cannot be Normal Summoned/Set. Must first be Special Summoned from your hand while you control "Toon World", by Tributing '
+            '2 monsters (1 if this card is Level 5 or 6, none if it is Level 4 or lower). ' + TOON_BOTH[0] + ' You must pay 500 LP to '
+            'declare an attack with this card. If your opponent controls no Toon monsters, this card can attack your opponent directly. '
+            'If your opponent controls a face-up Toon monster, this card can only attack Toon monsters.',
+            'Không thể Triệu Hồi Thường/Úp. Lần đầu phải được Triệu Hồi Đặc Biệt từ tay khi bạn điều khiển "Toon World", bằng cách Hiến Tế '
+            '2 quái thú (1 nếu lá bài này Cấp 5 hoặc 6, không cần nếu Cấp 4 trở xuống). ' + TOON_BOTH[1] + ' Phải trả 500 LP để tuyên bố '
+            'tấn công bằng lá bài này. Nếu đối thủ không điều khiển quái thú Toon nào, lá bài này có thể tấn công trực tiếp đối thủ. '
+            'Nếu đối thủ điều khiển quái thú Toon ngửa, lá bài này chỉ có thể tấn công quái thú Toon.')
+TOON_NEW = (TOON_BOTH[0] + ' While you control "Toon World" and your opponent controls no Toon monsters, this card can attack your opponent directly. ',
+            TOON_BOTH[1] + ' Khi bạn điều khiển "Toon World" và đối thủ không điều khiển quái thú Toon nào, lá bài này có thể tấn công trực tiếp đối thủ. ')
+
+
+def toon(en, vi):
+    return TOON_NEW[0] + en, TOON_NEW[1] + vi
+
+
+FULL = {
+    53183600: TOON_OLD,  # Blue-Eyes Toon Dragon
+    38369349: TOON_OLD,  # Manga Ryu-Ran
+    65458948: TOON_OLD,  # Toon Mermaid
+    91842653: (ARCHFIEND[0][1] + TOON_OLD[0], ARCHFIEND[1][1] + TOON_OLD[1]),  # Toon Summoned Skull
+    79875176: toon("You can Tribute 1 monster; inflict 500 damage to your opponent.",
+                   "Bạn có thể Hiến Tế 1 quái thú; gây 500 sát thương cho đối thủ."),  # Toon Cannon Soldier
+    42386471: toon("If this card inflicts battle damage to your opponent: Discard 1 random card from your opponent's hand.",
+                   "Nếu lá bài này gây sát thương chiến đấu cho đối thủ: Bỏ ngẫu nhiên 1 lá bài từ tay đối thủ."),  # Toon Gemini Elf
+    16392422: toon("If this card inflicts battle damage to your opponent: Draw 1 card.",
+                   "Nếu lá bài này gây sát thương chiến đấu cho đối thủ: Rút 1 lá bài."),  # Toon Masked Sorcerer
+    15270885: toon("If this card attacks, it is changed to Defense Position at the end of the Battle Phase, and its battle position "
+                   "cannot be changed until the End Phase of your next turn.",
+                   "Nếu lá bài này tấn công, nó bị chuyển sang tư thế Phòng Thủ vào cuối Pha Chiến Đấu, và tư thế chiến đấu của nó "
+                   "không thể bị thay đổi cho đến Pha Kết Thúc của lượt tiếp theo của bạn."),  # Toon Goblin Attack Force
+    43509019: ("When an opponent's monster declares an attack targeting a face-up Level 4 or lower Toon monster you control: You can make "
+               "the attack a direct attack instead.",
+               "Khi quái thú của đối thủ tuyên bố tấn công 1 quái thú Toon ngửa Cấp 4 trở xuống bạn điều khiển: Bạn có thể đổi đòn đó "
+               "thành tấn công trực tiếp."),  # Toon Defense
+    89997728: ('Add 1 card from your Deck to your hand that includes "Toon" in its card name, or is named "Manga Ryu-Ran".',
+               'Thêm 1 lá bài có "Toon" trong tên, hoặc có tên "Manga Ryu-Ran", từ Bộ Bài lên tay bạn.'),  # Toon Table of Contents
+    15259703: ("Activate this card by paying 1000 LP.", "Kích hoạt lá bài này bằng cách trả 1000 LP."),  # Toon World
+    # the official cards, as the GOAT list names them (build_goat_pool.py)
+    28563545: ("When this card is Normal Summoned or Flip Summoned: Target 1 face-up Dragon-Type monster on the field; destroy it.",
+               "Khi lá bài này được Triệu Hồi Thường hoặc Triệu Hồi Lật: Chọn 1 quái thú Tộc Rồng ngửa trên sân; phá hủy nó."),  # Dragon Seeker
+    15800838: ("Declare 1 card name; if that card is in your opponent's hand, they must discard all copies of it, otherwise you discard "
+               "1 random card.",
+               "Tuyên bố 1 tên lá bài; nếu lá bài đó có trên tay đối thủ, họ phải bỏ tất cả các bản sao của nó, nếu không bạn bỏ ngẫu "
+               "nhiên 1 lá bài."),  # Mind Crush
+    80604091: ("During your Main Phase or your opponent's Battle Phase: You can pay 500 LP; immediately after this effect resolves, Normal "
+               "Summon/Set 1 monster.",
+               "Trong Pha Chính của bạn hoặc Pha Chiến Đấu của đối thủ: Bạn có thể trả 500 LP; ngay sau khi hiệu ứng này được giải quyết, "
+               "Triệu Hồi Thường hoặc Úp 1 quái thú."),  # Ultimate Offering
+    99173029: ("Spirit monsters do not return to the hand during the End Phase. Once per turn, during your End Phase, discard 1 card or "
+               "destroy this card. When this card leaves the field, all face-up Spirit monsters go back to the owners' hands.",
+               "Các quái thú Spirit không quay về tay trong Pha Kết Thúc. Mỗi lượt 1 lần, trong Pha Kết Thúc của bạn, bỏ 1 lá bài hoặc "
+               "phá hủy lá bài này. Khi lá bài này rời sân, đưa tất cả quái thú Spirit ngửa về tay chủ sở hữu."),  # Spiritual Energy Settle Machine
+}
+
+
 def corrected(code, lang, text):
+    if code in FULL:
+        return FULL[code][lang]
     old, new = TEXTS[code][lang] or ("", "")
     return text.replace(old, new, 1) if old else text if text.startswith(new) else new + text
 
@@ -200,11 +255,11 @@ def correct_texts():
         o = json.loads(old)
         if name == "catalog.json":
             for c in o["cards"]:
-                if c["id"] in TEXTS:
+                if c["id"] in TEXTS or c["id"] in FULL:
                     c["desc_en"], c["desc_vi"] = corrected(c["id"], 0, c["desc_en"]), corrected(c["id"], 1, c["desc_vi"])
             new = json.dumps(o, ensure_ascii=False)
         else:
-            for code in TEXTS:
+            for code in [*TEXTS, *FULL]:
                 if str(code) in o["descriptions"]:
                     o["descriptions"][str(code)] = corrected(code, 1, o["descriptions"][str(code)])
             new = json.dumps(o, ensure_ascii=False, indent=2).replace("\n", "\r\n")
@@ -221,7 +276,7 @@ def main():
         n = 0
         for (code, i), text in STRINGS.items():
             n += db.execute(f"update texts set str{i + 1}=? where id=? and trim(coalesce(str{i + 1},''))=''", (text[k], code)).rowcount
-        for code in TEXTS:
+        for code in [*TEXTS, *FULL]:
             for i, desc in db.execute("select t.id, t.desc from texts t join datas d on d.id=t.id where d.id=? or d.alias=?", (code, code)).fetchall():
                 if corrected(code, k, desc) != desc:
                     n += db.execute("update texts set desc=? where id=?", (corrected(code, k, desc), i)).rowcount

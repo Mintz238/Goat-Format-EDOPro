@@ -111,6 +111,15 @@ def main():
                 if canon not in raw_lf or lim < raw_lf[canon]:
                     raw_lf[canon] = lim
 
+    # An older print counts only when the GOAT list names it. Toon World, Mind Crush and others stand there with their
+    # official id, so they are the official cards (until v2.8.0 they came as the older print).
+    listed = set()
+    with open(os.path.join(RAW, "LFLists", "GOAT.lflist.conf"), "r", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            if line[:1].isdigit():
+                listed.add(int(line.split()[0]))
+    pre_overrides = {alias: ov for alias, ov in pre_overrides.items() if ov[2] in listed or alias not in listed}
+
     # Filter Standard Goat Format cards directly from GOAT.lflist.conf
     selected_cards = []
     seen_base_ids = set()

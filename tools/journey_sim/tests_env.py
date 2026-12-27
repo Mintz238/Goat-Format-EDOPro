@@ -191,6 +191,18 @@ CASES.append(Case("FUSIONPOOL: no Polymerization, no Fusion",
 CASES.append(Case("FUSIONPOOL: the foe gets none",
                   e("foe extra", "T.count(1,LOCATION_EXTRA)", 0), cards=[field(0, OX)], rules0=[("FUSIONPOOL", 0, POOL)]))
 
+# start effects happen once, also when one of them asks for a zone while others wait (B61 Sets a Trap, "preset"; 2026-12-27)
+TRAPS_IN_DECK = [(0, JAR, DECK, SET)] * 3
+for first, rules in (("B61 first", [("B61", 2), ("B15", 500)]), ("B61 last", [("B15", 500), ("B61", 2)]),
+                     ("B61 and two more", [("B61", 2), ("B15", 500), ("B15", 500)])):
+    hits = 500 * sum(1 for r in rules if r[0] == "B15")
+    CASES.append(Case("START once: " + first, e("damage once", LP1, 8000 - hits) + e("two traps", N(0, "SZONE"), 2),
+                      cards=TRAPS_IN_DECK, rules0=rules))
+CASES.append(Case("START once: B61 of the player, B15 of the foe", e("damage once", LP0, 7500) + e("two traps", N(0, "SZONE"), 2),
+                  cards=TRAPS_IN_DECK, rules0=[("B61", 2)], rules1=[("B15", 500)]))
+CASES.append(Case("START once: a preset Trap and B15", e("damage once", LP1, 7500) + e("Set", N(0, "SZONE"), 1),
+                  cards=[(0, "v1", DECK, SET)], variants=[(JAR, [("preset", 1)])], rules0=[("B15", 500)]))
+
 # sigils and modifiers tell the client what fired (HINT_JOURNEY 204, 2026-12-18): who, which card, which line
 RB, VB = 1_950_000_000, 1_900_000_000
 CASES.append(Case("SHOW: a sigil at the start of the duel is quiet", e("healed", LP0, 8480), rules0=[("B14", 6)], shown=[]))

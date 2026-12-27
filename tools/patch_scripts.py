@@ -58,10 +58,6 @@ fix(73414375, ("IsExistingTarget(s.rmfilter,p,0,LOCATION_MZONE|LOCATION_GRAVE,1,
 
 # ---------------- cards 0-270 of the pool (303660 ... 19153634)
 
-# Toon World, Dragon Seeker: the text of the question/effect was taken from a card that is not in the pool ("???" on the
-# screen; the texts are in tools/effect_strings.py).
-fix(15259703, ("aux.Stringid(17874674,1)", "aux.Stringid(id,0)"))
-fix(28563545, ("aux.Stringid(276357,0)", "aux.Stringid(id,0)"))
 # Trap of Board Eraser: could also be used when only the opponent takes the damage (it then cost them a card for nothing).
 fix(3055837, ("\tif ex then return true end\n", "\tif ex and (cp==tp or cp==PLAYER_ALL) then return true end\n"),
     ("""\tif not ex then return false end
@@ -176,6 +172,16 @@ fix(37313786, ("\t\tDuel.Draw(tp,5-gc,REASON_EFFECT)", "\t\tif gc<5 then Duel.Dr
 # Michizure: could not be used when the monster fell in battle.
 fix(37580756, ("e1:SetProperty(EFFECT_FLAG_CARD_TARGET)", "e1:SetProperty(EFFECT_FLAG_CARD_TARGET+EFFECT_FLAG_DAMAGE_STEP)"))
 fix(38369349, *TOON)
+# Manga Ryu-Ran: "cannot attack the turn it is Summoned" for every kind of Summon, as on the other Toon monsters.
+fix(38369349, ("\te7:SetOperation(s.atklimit)\n\tc:RegisterEffect(e7)\n", """\te7:SetOperation(s.atklimit)
+	c:RegisterEffect(e7)
+	local e7a=e7:Clone()
+	e7a:SetCode(EVENT_SUMMON_SUCCESS)
+	c:RegisterEffect(e7a)
+	local e7b=e7:Clone()
+	e7b:SetCode(EVENT_FLIP_SUMMON_SUCCESS)
+	c:RegisterEffect(e7b)
+"""))
 
 # ---------------- cards 542-812
 

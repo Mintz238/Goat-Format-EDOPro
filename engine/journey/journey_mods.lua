@@ -1243,7 +1243,11 @@ J.CARD.preset=function(c,v)
 		local a=Effect.CreateEffect(c)
 		a:SetType(EFFECT_TYPE_FIELD+EFFECT_TYPE_CONTINUOUS)
 		a:SetCode(EVENT_ADJUST)
+		local begun=false
 		a:SetOperation(function(a)
+			--the core may run it a second time while another card is being Set (see at_start in journey_env.lua)
+			if begun then return end
+			begun=true
 			a:Reset()
 			local p=c:GetOwner()
 			--the owner picks the zone, as for any Set (no Lua call places a Spell/Trap without asking)

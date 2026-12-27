@@ -498,13 +498,18 @@ RULES.S24=function(c,p,v) each_turn(c,p,PHASE_STANDBY,1-p,function() damage(1-p,
 ---------------------------------------------------------------- more of the pool
 
 --Once, as soon as the duel is under way (the rule cards start before LP can move).
+--e:Reset() alone is not enough: when an earlier one asks the player something (B61 Sets a Trap), the core runs the others
+--in the middle and then once more from its own list. So each one remembers that it has begun.
 local function at_start(c,p,fn)
+	local begun=false
 	on(c,p,EVENT_ADJUST,function(e)
+		begun=true
 		e:Reset()
+		local quiet=E.quiet
 		E.quiet=true --nothing is shown for what happens as the duel opens
 		fn()
-		E.quiet=false
-	end)
+		E.quiet=quiet
+	end,function() return not begun end)
 end
 --At the start of every turn (either player's); fn(turn player).
 local function every_turn(c,p,fn)

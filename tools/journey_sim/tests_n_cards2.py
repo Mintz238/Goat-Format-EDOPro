@@ -196,6 +196,36 @@ for name, code, down, field, left in (("Level 5", RYURAN, 2, 1, 1), ("Level 5 wi
     case("Manga Ryu-Ran " + name, YES + SPECIAL + e("summoned", "T.n(0,LOCATION_MZONE,V[1])", 1) + e("Tributes", n(0, "MZONE"), left),
          [(0, "v1", HAND, 1), (0, TOON_WORLD, SZONE, ATTACK)] + full(0, field), variants=[(code, [("lighten", down)])])
 
+# --- Toon World: 1000 LP once and nothing in the Standby Phases (the official card, as in the GOAT list)
+case("Toon World costs 1000 once", use(TOON_WORLD) + e("paid", "T.lp(0)", 7000) + PASS * 6 + e("nothing more", "T.lp(0)", 7000) + e("still there", n(0, "SZONE", TOON_WORLD), 1),
+     [(0, TOON_WORLD, HAND, 1)])
+case("Toon World gives no LP back", use(TOON_WORLD) + PASS * 2 + run("Duel.Destroy(T.find(0,LOCATION_SZONE,%d),REASON_EFFECT)" % TOON_WORLD) + e("LP", "T.lp(0)", 7000), [(0, TOON_WORLD, HAND, 1)])
+# --- the four that come through Toon World: Tributes by Level, never without it, no attack in that turn, 500 LP for each attack
+CAN = "(T.find(0,LOCATION_HAND,%d):IsSpecialSummonable() and 1 or 0)"
+ADD = "T.steps[#T.steps+1]={a=6,code=%d}\n"
+WORLD_UP = (0, TOON_WORLD, SZONE, ATTACK)
+for name, code, tributes, atk in (("Blue-Eyes Toon Dragon", 53183600, 2, 3000), ("Manga Ryu-Ran", RYURAN, 2, 2200), ("Toon Summoned Skull", 91842653, 1, 2500), ("Toon Mermaid", TOON_MERMAID, 0, 1400)):
+    fodder = full(0, tributes)
+    case(name + " without Toon World", e("not offered", CAN % code, 0), [(0, code, HAND, 1)] + fodder)
+    if tributes:
+        case(name + " without Tributes", e("not offered", CAN % code, 0), [(0, code, HAND, 1), WORLD_UP] + full(0, tributes - 1))
+    case(name + " through Toon World", YES + ADD % code + e("summoned", n(0, "MZONE", code), 1) + e("Tributes", n(0, "GRAVE", MOKEY), tributes)
+         + PASS + PASS + BATTLE + e("500 paid", "T.lp(0)", 7500) + e("attacked directly", "T.lp(1)", 8000 - atk),
+         [(0, code, HAND, 1), WORLD_UP, (1, MOKEY, MZONE, DEFENSE)] + fodder)
+    case(name + " falls with Toon World", run("Duel.Destroy(T.find(0,LOCATION_SZONE,%d),REASON_EFFECT)" % TOON_WORLD) + e("gone", n(0, "MZONE"), 0), [(0, code, MZONE, ATTACK), WORLD_UP])
+# --- the four that are Normal Summoned: also without Toon World, attacks cost nothing, direct only with it
+for name, code, atk in (("Toon Cannon Soldier", 79875176, 1400), ("Toon Gemini Elf", 42386471, 1900), ("Toon Goblin Attack Force", 15270885, 2300), ("Toon Masked Sorcerer", 16392422, 900)):
+    case(name + " Normal Summon", "T.summon(%d)\n" % code + e("summoned", n(0, "MZONE", code), 1) + e("cannot attack yet", "(T.mon(0,%d):IsHasEffect(EFFECT_CANNOT_ATTACK) and 1 or 0)" % code, 1), [(0, code, HAND, 1)])
+    case(name + " direct with Toon World", PASS + PASS + BATTLE + e("free", "T.lp(0)", 8000) + e("direct", "T.lp(1)", 8000 - atk), [(0, code, MZONE, ATTACK), WORLD_UP, (1, MOKEY, MZONE, DEFENSE)])
+    case(name + " falls with Toon World", run("Duel.Destroy(T.find(0,LOCATION_SZONE,%d),REASON_EFFECT)" % TOON_WORLD) + e("gone", n(0, "MZONE"), 0), [(0, code, MZONE, ATTACK), WORLD_UP])
+# --- official cards that used to come as an older print
+CRUSH2, SETTLE, SPIRIT = 15800838, 99173029, 3078576  # Yata-Garasu
+case("Mind Crush, wrong name", "SEEN=0 local cc=Duel.ConfirmCards Duel.ConfirmCards=function(...) SEEN=SEEN+1 return cc(...) end\nDuel.AnnounceCard=function() return %d end\n" % BEWD + PASS + PASS + use(CRUSH2)
+     + e("my card is gone", n(0, "GRAVE", GEMINI), 1) + e("their hand stays hidden", "SEEN", 0), [(0, CRUSH2, SZONE, SET), (0, GEMINI, HAND, 1), (1, OX, HAND, 1)], decks=[[GEMINI] * 20, [MOKEY] * 20])
+case("Settle Machine leaves: Spirits go back", run("Duel.Destroy(T.find(0,LOCATION_SZONE,%d),REASON_EFFECT)" % SETTLE) + e("back", n(0, "MZONE"), 0) + e("theirs too", n(1, "MZONE"), 0),
+     [(0, SETTLE, SZONE, ATTACK), (0, SPIRIT, MZONE, ATTACK), (1, SPIRIT, MZONE, ATTACK)])
+case("Dragon Seeker, Normal Summon", "T.summon(28563545)\n" + e("dragon gone", n(1, "MZONE", BEWD), 0), [(0, 28563545, HAND, 1), (0, MOKEY, MZONE, ATTACK), (1, BEWD, MZONE, ATTACK)])
+
 # --- control effects with a full field: the monster stays where it is
 AUSSA, FALLING, ARCHFIEND = 37970940, 32919136, 35798491
 case("Aussa", "T.flip(%d)\n" % AUSSA + e("mine", n(0, "MZONE", GEMINI), 1) + run("Duel.Destroy(T.mon(0,%d),REASON_EFFECT)" % AUSSA) + e("goes back", n(1, "MZONE", GEMINI), 1), [(0, AUSSA, MZONE, SET), (1, GEMINI, MZONE, ATTACK)])
@@ -209,7 +239,7 @@ SEEKER, YADO = 28563545, 29380133
 FORCED = "do local old=Effect.SetType Effect.SetType=function(c,t) if t&EFFECT_TYPE_TRIGGER_O~=0 then t=(t&~EFFECT_TYPE_TRIGGER_O)|EFFECT_TYPE_TRIGGER_F end return old(c,t) end end\n"
 case("Yado Karu asks for the order", FORCED + "ALL=Duel.SelectMatchingCard Duel.SelectMatchingCard=function(p,f,sp,a,b,x,y,...) return ALL(p,f,sp,a,b,x==1 and y==99 and 3 or x,y,...) end\nSORTED=0 local sort=Duel.SortDeckbottom Duel.SortDeckbottom=function(a,b,c) SORTED=c return sort(a,b,c) end\n"
      + "T.flip(%d)\n" % YADO + e("3 cards sorted", "SORTED", 3) + e("hand", n(0, "HAND"), 1), [(0, YADO, MZONE, ATTACK)], hand=(3, 0))
-case("Dragon Seeker", FORCED + "T.flip(%d)\n" % SEEKER + e("dragon gone", n(1, "MZONE", BEWD), 0), [(0, SEEKER, MZONE, DEFENSE), (1, BEWD, MZONE, ATTACK)])
+case("Dragon Seeker, Flip Summon", "T.flip(%d)\n" % SEEKER + e("dragon gone", n(1, "MZONE", BEWD), 0), [(0, SEEKER, MZONE, SET), (1, BEWD, MZONE, ATTACK)])
 
 # --- Cyber Jar: what is Set gets shuffled on both sides
 JAR = 34124316
